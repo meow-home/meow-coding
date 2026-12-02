@@ -4,7 +4,7 @@ import {
 } from 'lucide-react'
 import BaseDropdown from '../components/common/BaseDropdown'
 import logoMark from '../assets/logo-mark.png'
-import type { ShellAppId, ShellProps } from './ShellRoot'
+import type { ShellApp, ShellAppId, ShellProps } from './ShellRoot'
 
 const LAUNCHER_ICONS: Record<ShellAppId, ReactNode> = {
   chat: <MessagesSquare size={18} aria-hidden="true" />,
@@ -15,7 +15,16 @@ const LAUNCHER_ICONS: Record<ShellAppId, ReactNode> = {
   tasks: <Activity size={18} aria-hidden="true" />
 }
 
-export default function Shelf({ shell }: { shell: ShellProps }) {
+export interface ShelfLauncher extends ShellApp {
+  open: boolean
+  active: boolean
+}
+
+export default function Shelf({ shell, apps, onLaunch }: {
+  shell: ShellProps
+  apps: ShelfLauncher[]
+  onLaunch: (id: ShellAppId) => void
+}) {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
@@ -25,7 +34,7 @@ export default function Shelf({ shell }: { shell: ShellProps }) {
       </div>
 
       <div className="shell-launchers">
-        {shell.apps.map(app => (
+        {apps.map(app => (
           <button
             key={app.id}
             type="button"
@@ -38,7 +47,7 @@ export default function Shelf({ shell }: { shell: ShellProps }) {
             title={app.label}
             aria-label={app.label}
             aria-pressed={app.open}
-            onClick={() => shell.onToggleApp(app.id)}
+            onClick={() => onLaunch(app.id)}
           >
             <span className="shell-launcher-icon">{LAUNCHER_ICONS[app.id]}</span>
           </button>

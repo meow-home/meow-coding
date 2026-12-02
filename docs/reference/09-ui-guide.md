@@ -43,13 +43,26 @@ props object instead of the title bar/sidebar/status-bar tree; every dialog rend
   chip, the browser status dot, the update badge, the theme toggle and an HH:MM clock; Linux draws the
   min/max/close controls in the bar. Windows reserves 138 px on the right, macOS 78 px on the left.
 - **Shelf** — 62 px glass column: the accent logo, launchers (Sessions, Terminal, Browser, Files, Git,
-  Tasks — `--app-*` tints, a running dot when open, an accent bar when focused; they run the same toggles
-  as the title-bar toolbar) and the user menu (Settings, Providers, Check for updates, Layout → Classic).
+  Tasks — `--app-*` tints, a running dot when the window exists, an accent bar when it is focused; a click
+  opens / restores / focuses, or minimizes the focused window) and the user menu (Settings, Providers,
+  Check for updates, Layout → Classic).
 - **Wallpaper** — base color, a centered 48 px hairline grid, 5 % noise and two blurred glows: the active
   room's `projectColor` and the accent.
-- **Body** — until the window layer lands, the active project's `WorkspaceView` fills the area right of
-  the shelf; kept-alive projects stay mounted as `.workspace-hidden` exactly as in classic. Switching
-  layouts closes the Files panel through the existing unsaved-changes confirmation.
+- **Body** — one `WindowLayer` per mounted project, each rendering that room's windows. Kept-alive
+  projects stay mounted as `.workspace-hidden` exactly as in classic, so their sessions and windows keep
+  running. Switching layouts closes the Files panel through the existing unsaved-changes confirmation.
+- **Windows** — `ShellWindow` frames host the existing panels unchanged: chat (a session rail with the
+  project's `SessionList`, its `WorkspaceView` and the selected session's context breakdown), terminal,
+  browser, files, preview, tasks, sub-agents and git. The open flags (`panelsByPath`, `sessionPanelsMap`,
+  preview and sub-agent state) remain the source of truth — opening/closing a window writes them, and
+  `syncRoomWindows` mirrors them into the per-room geometry (`meow.shell.windows.<projectPath>`,
+  debounced). Drag by the title bar, resize from the right/bottom/corner, snap left/right by dragging to
+  an edge (top = maximize) with an accent preview, double-click the title bar to maximize/restore,
+  `Ctrl+Alt+←/→/↑/↓` on the focused window, and minimize/restore from the shelf. A maximized or snapped
+  window restores its previous size under the cursor when dragged. The chat window cannot be closed, only
+  minimized; when every window is minimized the room shows a "No windows in this project" card. The
+  Files window renders into the same portal host as classic, so unsaved edits survive a move and closing
+  it still asks before discarding.
 
 `shell/shell.css` holds every shell rule and a `prefers-reduced-motion` block that removes all of its
 transitions and animations.

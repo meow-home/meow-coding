@@ -182,7 +182,7 @@
   gap: 8px;
   padding: 8px;
 }
-.shell-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.shell-main { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 
 /* Shelf — glass column. */
 .shell-shelf {
@@ -259,6 +259,203 @@
   box-shadow: inset 0 0 0 1px var(--hairline-strong);
 }
 .shell-me:hover { filter: brightness(1.15); }
+
+/* ---------- windows ---------- */
+.shell-room-layer { position: absolute; inset: 0; }
+
+.shell-window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  min-width: 340px;
+  min-height: 200px;
+  background: var(--bg-chat);
+  border-radius: 12px;
+  box-shadow: var(--shadow-2), 0 0 0 1px var(--hairline);
+  overflow: hidden;
+}
+/* Geometry animates for snap/maximize, never under the pointer. */
+.shell-window:not(.dragging):not(.resizing) {
+  transition:
+    left 0.24s cubic-bezier(.2, .8, .2, 1),
+    top 0.24s cubic-bezier(.2, .8, .2, 1),
+    width 0.24s cubic-bezier(.2, .8, .2, 1),
+    height 0.24s cubic-bezier(.2, .8, .2, 1),
+    box-shadow 0.2s;
+}
+.shell-window.focused { box-shadow: var(--shadow-3), 0 0 0 1px var(--hairline-strong); }
+.shell-window-max { border-radius: 10px; }
+.shell-window.minimized { display: none; }
+
+.shell-window-bar {
+  position: relative;
+  height: 40px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 10px;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--hairline);
+  user-select: none;
+  cursor: default;
+}
+.shell-window-icon {
+  --lnch-color: var(--ac);
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--lnch-color);
+  background: color-mix(in srgb, var(--lnch-color) 14%, transparent);
+}
+.shell-window-icon.app-terminal { --lnch-color: var(--app-terminal); }
+.shell-window-icon.app-browser { --lnch-color: var(--app-browser); }
+.shell-window-icon.app-files { --lnch-color: var(--app-files); }
+.shell-window-icon.app-git { --lnch-color: var(--app-git); }
+.shell-window-icon.app-tasks { --lnch-color: var(--app-tasks); }
+.shell-window:not(.focused) .shell-window-icon { filter: grayscale(1); opacity: 0.7; }
+.shell-window-title {
+  font-weight: 500;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+.shell-window:not(.focused) .shell-window-title { color: var(--text-dim); }
+.shell-window-sub {
+  color: var(--text-faint);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shell-window-sub::before { content: '/'; margin-right: 8px; color: var(--hairline-strong); }
+.shell-window-actions { margin-left: auto; display: flex; gap: 6px; flex: none; }
+.shell-window-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: var(--bg-hover);
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.shell-window-btn:hover { background: var(--bg-active); color: var(--text); }
+.shell-window-btn-close:hover { background: var(--red); color: #fff; }
+
+.shell-window-scan {
+  height: 1px;
+  flex: none;
+  margin-top: -1px;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--hairline);
+}
+.shell-window-scan::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, var(--ac), transparent);
+  animation: shell-scan 1.6s ease-in-out infinite;
+}
+@keyframes shell-scan { from { left: -30%; } to { left: 100%; } }
+
+.shell-window-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+/* The window frame replaces the panels' own expand button. */
+.shell-window .panel-actions .icon-btn[title="Expand"] { display: none; }
+
+.shell-window-resize { position: absolute; z-index: 4; }
+.shell-window-resize-right { top: 40px; right: 0; bottom: 16px; width: 6px; cursor: ew-resize; }
+.shell-window-resize-bottom { left: 0; right: 16px; bottom: 0; height: 6px; cursor: ns-resize; }
+.shell-window-resize-corner { right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; }
+
+.shell-snap-preview {
+  position: absolute;
+  border-radius: 12px;
+  background: var(--ac-soft);
+  box-shadow: inset 0 0 0 1px var(--ac-line);
+  pointer-events: none;
+  z-index: 4000;
+  transition: left 0.18s, top 0.18s, width 0.18s, height 0.18s;
+}
+
+/* ---------- chat window ---------- */
+.shell-chat { flex: 1; min-height: 0; display: flex; }
+.shell-rail {
+  width: 220px;
+  flex: none;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 8px;
+  overflow: hidden;
+  border-right: 1px solid var(--hairline);
+  background: color-mix(in srgb, var(--bg-chat) 96%, var(--text));
+}
+.shell-rail .session-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0; }
+.shell-new-session {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 32px;
+  margin-bottom: 8px;
+  border: none;
+  border-radius: 8px;
+  background: var(--ac);
+  color: #fff;
+  font-weight: 500;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.shell-new-session:hover { filter: brightness(1.08); }
+.shell-rail-context {
+  flex: none;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--bg-input);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.shell-chat-body { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+
+/* ---------- empty room ---------- */
+.shell-empty-room {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  width: 340px;
+  padding: 26px;
+  text-align: center;
+  background: var(--shell-glass);
+  backdrop-filter: blur(24px);
+  border-radius: 14px;
+  box-shadow: var(--shadow-2), 0 0 0 1px var(--hairline);
+  z-index: 2;
+}
+.shell-empty-room h4 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.shell-empty-room p { margin: 0 0 16px; font-size: 13px; color: var(--text-dim); }
+.shell-empty-actions { display: flex; gap: 8px; justify-content: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .shell *,

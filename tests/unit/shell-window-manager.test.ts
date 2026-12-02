@@ -10,7 +10,9 @@ import {
   reduceRoomWindows,
   roomStorageKey,
   serializeRoom,
+  syncRoomWindows,
   toPixels,
+  windowLaunch,
   type RoomWindows,
   type WindowKind
 } from '../../src/renderer/src/shell/window-manager'
@@ -325,6 +327,44 @@ describe('chat window', () => {
     expect(state.windows.chat).toBeDefined()
     expect(state.windows.chat!.minimized).toBe(true)
     expect(state.focused).toBeNull()
+  })
+})
+
+describe('window launch and flag sync', () => {
+  it('opens a missing window, restores a minimized one, focuses a background one and minimizes the focused one', () => {
+    let state = open('terminal', open('chat'))
+    expect(windowLaunch(state, 'files')).toEqual({ type: 'open' })
+
+    state = reduceRoomWindows(state, { type: 'minimize', kind: 'terminal' }, AREA)
+    expect(windowLaunch(state, 'terminal')).toEqual({ type: 'dispatch', action: { type: 'restore', kind: 'terminal' } })
+
+    state = reduceRoomWindows(state, { type: 'focus', kind: 'chat' }, AREA)
+    expect(windowLaunch(state, 'terminal')).toEqual({ type: 'dispatch', action: { type: 'restore', kind: 'terminal' } })
+    expect(windowLaunch(state, 'chat')).toEqual({ type: 'dispatch', action: { type: 'minimize', kind: 'chat' } })
+  })
+
+  it('focuses a visible window that is not focused', () => {
+    const state = open('terminal', open('chat'))
+    expect(windowLaunch(state, 'chat')).toEqual({ type: 'dispatch', action: { type: 'focus', kind: 'chat' } })
+  })
+
+  it('syncs the window set to the open flags and always keeps the chat window', () => {
+    const synced = syncRoomWindows(emptyRoom(), ['chat', 'terminal', 'git'], AREA)
+    expect(Object.keys(synced.windows).sort()).toEqual(['chat', 'git', 'terminal'])
+    expect(synced.focused).toBe('git')
+
+    const next = syncRoomWindows(synced, ['chat', 'git'], AREA)
+    expect(Object.keys(next.windows).sort()).toEqual(['chat', 'git'])
+
+    const kept = syncRoomWindows(next, ['chat', 'git'], AREA)
+    expect(kept).toBe(next)
+  })
+
+  it('never closes the chat window even when it is not listed as desired', () => {
+    const state = open('chat')
+    const next = syncRoomWindows(state, [], AREA)
+    expect(next.windows.chat).toBeDefined()
+    expect(next).toBe(state)
   })
 })
 

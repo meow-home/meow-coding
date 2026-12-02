@@ -1,9 +1,23 @@
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { BrowserStatusInfo } from '@shared/browser-types'
 import type { GitStatus, UpdaterStatusEvent } from '@shared/types'
 import TopBar from './TopBar'
 import Shelf from './Shelf'
 import Wallpaper from './Wallpaper'
+import WindowLayer, { type ShellRoomView } from './WindowLayer'
+import {
+  emptyRoom,
+  parseRoom,
+  reduceRoomWindows,
+  roomStorageKey,
+  serializeRoom,
+  syncRoomWindows,
+  windowLaunch,
+  type RoomAction,
+  type RoomWindows,
+  type WindowKind,
+  type WorkArea
+} from './window-manager'
 
 export interface ShellRoom {
   path: string
@@ -19,17 +33,13 @@ export type ShellAppId = 'chat' | 'terminal' | 'browser' | 'files' | 'git' | 'ta
 export interface ShellApp {
   id: ShellAppId
   label: string
-  open: boolean
-  active: boolean
 }
 
-/**
- * Everything the shell needs from `App`, grouped so `App` builds it once and the
- * shell components take one object instead of ~25 props. The body (the project's
- * panes) is passed as `children`.
- */
+/** Everything the shell needs from `App`, grouped so `App` builds it once. */
 export interface ShellProps {
   rooms: ShellRoom[]
+  /** One entry per mounted project: the room's window contents. */
+  roomViews: ShellRoomView[]
   activePath: string | null
   git: GitStatus | null
   browser: BrowserStatusInfo | null
@@ -45,7 +55,8 @@ export interface ShellProps {
   onReorderRooms: (paths: string[]) => void
   onChooseFolder: () => void
   onToggleGit: () => void
-  onToggleApp: (id: ShellAppId) => void
+  /** Writes the app's open flag for a launcher whose window does not exist yet. */
+  onOpenApp: (id: ShellAppId, path: string, sessionId: string) => void
   onOpenBrowserDialog: () => void
   onOpenUpdate: () => void
   onOpenSettings: () => void
@@ -54,17 +65,153 @@ export interface ShellProps {
   onSwitchToClassic: () => void
 }
 
-export default function ShellRoot({ shell, children }: { shell: ShellProps; children: ReactNode }) {
+function loadRoom(path: string): RoomWindows {
+  try {
+    return parseRoom(localStorage.getItem(roomStorageKey(path)))
+  } catch {
+    return emptyRoom()
+  }
+}
+
+export default function ShellRoot({ shell }: { shell: ShellProps }) {
+  const mainRef = useRef<HTMLElement>(null)
+  const [area, setArea] = useState<WorkArea>({ width: 0, height: 0, widgetWidth: 0 })
+  const [roomStates, setRoomStates] = useState<Record<string, RoomWindows>>({})
+
+  useLayoutEffect(() => {
+    const element = mainRef.current
+    if (!element) return
+    const measure = () => {
+      const rect = element.getBoundingClientRect()
+      const width = Math.max(0, Math.round(rect.width))
+      const height = Math.max(0, Math.round(rect.height))
+      setArea(prev => (prev.width === width && prev.height === height ? prev : { width, height, widgetWidth: 0 }))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+
+  // Load each room's persisted windows the first time its project is mounted.
+  const pathsKey = shell.roomViews.map(view => view.path).join('|')
+  useEffect(() => {
+    if (!area.width || !area.height) return
+    setRoomStates(prev => {
+      let changed = false
+      const next = { ...prev }
+      for (const path of pathsKey ? pathsKey.split('|') : []) {
+        if (!next[path]) {
+          // A stored layout may predate a window resize: clamp it on load.
+          next[path] = reduceRoomWindows(loadRoom(path), { type: 'clampAll' }, area)
+          changed = true
+        }
+      }
+      return changed ? next : prev
+    })
+  }, [pathsKey, area])
+
+  // Persist geometry per room, debounced: a drag writes once it settles.
+  const persistTimers = useRef(new Map<string, number>())
+  useEffect(() => {
+    const timers = persistTimers.current
+    for (const [path, state] of Object.entries(roomStates)) {
+      const existing = timers.get(path)
+      if (existing) window.clearTimeout(existing)
+      timers.set(path, window.setTimeout(() => {
+        timers.delete(path)
+        localStorage.setItem(roomStorageKey(path), serializeRoom(state))
+      }, 250))
+    }
+  }, [roomStates])
+  useEffect(() => () => {
+    for (const timer of persistTimers.current.values()) window.clearTimeout(timer)
+  }, [])
+
+  // A work-area resize keeps every window's title bar inside the area.
+  useEffect(() => {
+    if (!area.width || !area.height) return
+    setRoomStates(prev => {
+      let changed = false
+      const next: Record<string, RoomWindows> = {}
+      for (const [path, state] of Object.entries(prev)) {
+        const clamped = reduceRoomWindows(state, { type: 'clampAll' }, area)
+        next[path] = clamped
+        if (clamped !== state) changed = true
+      }
+      return changed ? next : prev
+    })
+  }, [area])
+
+  const dispatchRoom = useCallback((path: string, action: RoomAction) => {
+    if (!area.width || !area.height) return
+    setRoomStates(prev => {
+      const current = prev[path]
+      if (!current) return prev
+      const next = reduceRoomWindows(current, action, area)
+      return next === current ? prev : { ...prev, [path]: next }
+    })
+  }, [area])
+
+  const syncRoom = useCallback((path: string, desired: WindowKind[]) => {
+    if (!area.width || !area.height) return
+    setRoomStates(prev => {
+      const current = prev[path]
+      if (!current) return prev
+      const next = syncRoomWindows(current, desired, area)
+      return next === current ? prev : { ...prev, [path]: next }
+    })
+  }, [area])
+
+  const launchApp = useCallback((id: ShellAppId) => {
+    const path = shell.activePath
+    const room = shell.roomViews.find(view => view.path === path)
+    const state = path ? roomStates[path] : undefined
+    if (!path || !room) return
+    if (!state) {
+      shell.onOpenApp(id, room.path, room.activeSessionId)
+      return
+    }
+    const launch = windowLaunch(state, id)
+    if (launch.type === 'open') shell.onOpenApp(id, room.path, room.activeSessionId)
+    else dispatchRoom(path, launch.action)
+  }, [shell, roomStates, dispatchRoom])
+
   const activeIndex = shell.rooms.findIndex(room => room.path === shell.activePath)
   const activeRoom = activeIndex >= 0 ? shell.rooms[activeIndex] : null
+  const activeState = shell.activePath ? roomStates[shell.activePath] : undefined
+  const launcherApps = useMemo(
+    () => shell.apps.map(app => ({
+      ...app,
+      open: Boolean(activeState?.windows[app.id]),
+      active: activeState?.focused === app.id
+    })),
+    [shell.apps, activeState]
+  )
+
   return (
     <div className="shell">
       <Wallpaper color={activeRoom?.color ?? null} index={Math.max(activeIndex, 0)} />
       <TopBar shell={shell} />
       <div className="shell-body">
-        <Shelf shell={shell} />
-        <main className="shell-main">
-          <div className="main-panes">{children}</div>
+        <Shelf shell={shell} apps={launcherApps} onLaunch={launchApp} />
+        <main className="shell-main" ref={mainRef}>
+          {shell.roomViews.map(view => (
+            <WindowLayer
+              key={view.path}
+              room={view}
+              state={roomStates[view.path] ?? null}
+              area={area}
+              active={view.path === shell.activePath}
+              dispatch={dispatchRoom}
+              sync={syncRoom}
+              onLaunch={launchApp}
+            />
+          ))}
         </main>
       </div>
     </div>

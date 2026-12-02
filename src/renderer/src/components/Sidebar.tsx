@@ -1,19 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  ChevronDown, ChevronRight, Code, CornerDownRight, FolderOpen, FolderSymlink, GitBranch, Moon,
-  MoreVertical, PanelLeft, Pencil, Plus, RefreshCw, Server, Settings, Square, Sun, Terminal, Trash2, X
+  ChevronDown, ChevronRight, Code, FolderOpen, FolderSymlink, GitBranch, Moon,
+  MoreVertical, PanelLeft, Plus, RefreshCw, Server, Settings, Sun, Terminal, X
 } from 'lucide-react'
 import BaseDropdown from './common/BaseDropdown'
 import ConfirmDialog from './ConfirmDialog'
+import SessionList from './SessionList'
 import type { WorkspaceRuntime, WorkspaceSummary } from '@shared/types'
-import { DRAFT_SESSION_ID } from '@shared/types'
 import { applyTheme, type Theme } from '../theme'
 
 function MoreIcon() {
   return <MoreVertical size={14} aria-hidden="true" />
 }
-
-type SessionStatus = 'running' | 'waiting' | 'idle'
 
 interface Props {
   collapsed?: boolean
@@ -148,21 +146,6 @@ export default function Sidebar({
   const handleDragEnd = () => {
     setDraggedPath(null)
     setDropTarget(null)
-  }
-
-  // The real run state of a session, independent of the status dot: a session
-  // blocked on a prompt still has `status === 'running'` and must stay stoppable.
-  const isSessionRunning = (path: string, id: string): boolean =>
-    runtimes[path]?.agents.find(a => a.agentId === id)?.status === 'running'
-
-  // A session is "waiting" when it has a pending permission/question prompt,
-  // "running" while a turn is in flight, and "idle" otherwise. Waiting wins over
-  // running: a blocked session's `AgentState.status` stays 'running' for the whole
-  // turn, so testing running first would make the yellow dot unreachable.
-  const sessionStatus = (path: string, id: string): SessionStatus => {
-    if (needsInput[path]?.includes(id)) return 'waiting'
-    if (isSessionRunning(path, id)) return 'running'
-    return 'idle'
   }
 
   return (
@@ -344,36 +327,16 @@ export default function Sidebar({
               </div>
             </div>
             {expanded[ws.projectPath] && (
-              <ul className="session-list">
-                {ws.sessions.filter(s => s.id !== DRAFT_SESSION_ID).map(s => {
-                  const status = sessionStatus(ws.projectPath, s.id)
-                  const running = isSessionRunning(ws.projectPath, s.id)
-                  const activeSession = activeSessionByPath[ws.projectPath] === s.id && ws.projectPath === activePath
-                  const parent = s.parentAgentId
-                    ? ws.sessions.find(p => p.id === s.parentAgentId)
-                    : undefined
-                  return (
-                    <li
-                      key={s.id}
-                      className={`session-row ${activeSession ? 'active' : ''}${s.parentAgentId ? ' sub-session' : ''}`}
-                      title={parent ? `Sub-session of ${parent.name}` : undefined}
-                      onClick={() => onSelectSession(ws.projectPath, s.id)}
-                    >
-                      {s.parentAgentId && (
-                        <CornerDownRight className="session-sub-icon" size={12} aria-hidden="true" />
-                      )}
-                      <span className="session-name">{s.name}</span>
-                      <span className={`session-dot session-status-${status}`} aria-label={status} />
-                      <SessionRowMenu
-                        running={running}
-                        onRename={name => onRenameSession(ws.projectPath, s.id, name)}
-                        onDelete={() => onDeleteSession(ws.projectPath, s.id)}
-                        onStop={() => onStopSession(s.id)}
-                      />
-                    </li>
-                  )
-                })}
-              </ul>
+              <SessionList
+                sessions={ws.sessions}
+                runtime={runtimes[ws.projectPath]}
+                needsInput={needsInput[ws.projectPath] ?? []}
+                activeSessionId={ws.projectPath === activePath ? (activeSessionByPath[ws.projectPath] ?? null) : null}
+                onSelectSession={id => onSelectSession(ws.projectPath, id)}
+                onRenameSession={(id, name) => onRenameSession(ws.projectPath, id, name)}
+                onDeleteSession={id => onDeleteSession(ws.projectPath, id)}
+                onStopSession={onStopSession}
+              />
             )}
           </li>
           )
@@ -444,84 +407,5 @@ export default function Sidebar({
         />
       )}
     </aside>
-  )
-}
-
-/**
- * Per-session `...` menu: Rename (inline input), Delete (always) and Stop (only
- * while running). Owns its own outside-click handling — `open` is local state,
- * so Sidebar's document listener cannot close it.
- */
-function SessionRowMenu({ running, onRename, onDelete, onStop }: {
-  running: boolean
-  onRename: (name: string) => void
-  onDelete: () => void
-  onStop: () => void
-}) {
-  const [open, setOpen] = useState(false)
-  const [renaming, setRenaming] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  const [name, setName] = useState('')
-
-  return (
-    <span className="session-menu" onClick={e => e.stopPropagation()}>
-      <BaseDropdown
-        open={open}
-        onOpenChange={setOpen}
-        placement="bottom-end"
-        menuClassName="sidebar-menu-dropdown session-menu-dropdown"
-        trigger={(
-          <button
-            className="icon-btn"
-            title="Session menu"
-            aria-label="Session menu"
-          >
-            <MoreVertical size={13} aria-hidden="true" />
-          </button>
-        )}
-      >
-        <button className="menu-item" onClick={() => { setOpen(false); setRenaming(true) }}>
-          <Pencil size={16} aria-hidden="true" />
-          Rename
-        </button>
-        {running && (
-          <button className="menu-item" onClick={() => { setOpen(false); onStop() }}>
-            <Square size={16} aria-hidden="true" />
-            Stop
-          </button>
-        )}
-        <div className="menu-sep" aria-hidden="true" />
-        <button className="menu-item danger" onClick={() => { setOpen(false); setConfirmDelete(true) }}>
-          <Trash2 size={16} aria-hidden="true" />
-          Delete
-        </button>
-      </BaseDropdown>
-      {renaming && (
-        <input
-          className="input session-rename-input"
-          autoFocus
-          placeholder="Session name"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === 'Enter' && name.trim()) { onRename(name.trim()); setRenaming(false); setName('') }
-            if (e.key === 'Escape') { setRenaming(false); setName('') }
-          }}
-          onBlur={() => { setRenaming(false); setName('') }}
-        />
-      )}
-      {confirmDelete && (
-        <ConfirmDialog
-          title="Delete session"
-          message="Are you sure you want to delete this session? This action cannot be undone."
-          confirmLabel="Delete"
-          onConfirm={() => {
-            setConfirmDelete(false)
-            onDelete()
-          }}
-          onCancel={() => setConfirmDelete(false)}
-        />
-      )}
-    </span>
   )
 }

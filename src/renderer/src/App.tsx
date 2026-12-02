@@ -38,6 +38,8 @@ import { getLayout, setLayout, subscribeLayout, type Layout } from './layout'
 import { applyTheme } from './theme'
 import { projectColor } from './shell/project-color'
 import ShellRoot, { type ShellApp, type ShellAppId, type ShellProps } from './shell/ShellRoot'
+import type { ShellRoomView } from './shell/WindowLayer'
+import type { WindowKind } from './shell/window-manager'
 
 export interface PaneModel {
   agent: AgentConfig
@@ -63,6 +65,43 @@ function draftPaneModel(projectPath: string): PaneModel {
 
 // Upper bound on how many projects stay mounted as keep-alives.
 export const MAX_KEEP_ALIVE = 5
+
+// The session a project's panes show: the remembered one while it still exists,
+// the first session otherwise, and the draft when the project has none.
+function activeSessionOf(runtime: WorkspaceRuntime, activeSessionByPath: Record<string, string>): string {
+  const remembered = activeSessionByPath[runtime.workspace.projectPath]
+  const agents = runtime.workspace.agents
+  if (remembered === DRAFT_SESSION_ID || agents.length === 0) return DRAFT_SESSION_ID
+  return remembered && agents.some(agent => agent.id === remembered) ? remembered : (agents[0]?.id ?? DRAFT_SESSION_ID)
+}
+
+function tasksPanelSessions(runtime: WorkspaceRuntime, backgrounds: Record<string, boolean>): TasksPanelSession[] {
+  return runtime.workspace.agents.map(agent => {
+    const state = runtime.agents.find(s => s.agentId === agent.id)
+    return {
+      id: agent.id,
+      name: agent.name,
+      cwd: agent.cwd,
+      mode: agent.mode,
+      model: agent.model,
+      parentAgentId: agent.parentAgentId,
+      status: state?.status ?? 'idle',
+      alert: state?.alert ?? 'normal',
+      exitCode: state?.exitCode ?? null,
+      lastOutputAt: state?.lastOutputAt ?? null,
+      background: backgrounds[agent.id] ?? false
+    }
+  })
+}
+
+const SHELL_APPS: ShellApp[] = [
+  { id: 'chat', label: 'Sessions' },
+  { id: 'terminal', label: 'Terminal' },
+  { id: 'browser', label: 'Browser' },
+  { id: 'files', label: 'Files' },
+  { id: 'git', label: 'Git' },
+  { id: 'tasks', label: 'Tasks' }
+]
 
 // Which panels a project folder shows. Panels are per project, not global: the
 // session-scoped ones remember the session they were opened for, so switching
@@ -142,13 +181,10 @@ function WorkspaceView({
     return realPanes
   }, [runtime, activeSessionByPath, draftPane])
 
-  const activeId = useMemo(() => {
-    const remembered = activeSessionByPath[runtime.workspace.projectPath]
-    if (remembered === DRAFT_SESSION_ID || panes.length === 0) {
-      return DRAFT_SESSION_ID
-    }
-    return remembered && panes.some(p => p.agent.id === remembered) ? remembered : (panes[0]?.agent.id ?? DRAFT_SESSION_ID)
-  }, [panes, runtime.workspace.projectPath, activeSessionByPath])
+  const activeId = useMemo(
+    () => activeSessionOf(runtime, activeSessionByPath),
+    [runtime, activeSessionByPath]
+  )
 
   return (
     <>
@@ -403,24 +439,25 @@ export default function App() {
     setPreviewOpenBySession(prev => ({ ...prev, [activePreviewKey]: false }))
     setPreviewFull(false)
   }, [activePreviewKey])
-  const handlePreviewToFiles = useCallback((path: string) => {
-    const project = activePathRef.current
-    if (!project) return
+  const openPreviewInFiles = useCallback((projectPath: string, previewKey: string, path: string) => {
     setFilesFull(false)
-    updatePanels(project, { files: true })
+    updatePanels(projectPath, { files: true })
     filesOpenSeq.current += 1
     setFilesOpenRequest({ path, seq: filesOpenSeq.current })
     // The editor owns the file now: drop its preview tab, and the panel with it
     // when that was the last one.
-    if (activePreviewKey) {
-      const next = closeTabs(previewTabsBySession[activePreviewKey] ?? EMPTY_OPEN_TABS, [path])
-      setPreviewTabsBySession(prev => ({ ...prev, [activePreviewKey]: next }))
-      if (next.tabs.length === 0) {
-        setPreviewOpenBySession(prev => ({ ...prev, [activePreviewKey]: false }))
-        setPreviewFull(false)
-      }
+    const next = closeTabs(previewTabsBySession[previewKey] ?? EMPTY_OPEN_TABS, [path])
+    setPreviewTabsBySession(prev => ({ ...prev, [previewKey]: next }))
+    if (next.tabs.length === 0) {
+      setPreviewOpenBySession(prev => ({ ...prev, [previewKey]: false }))
+      setPreviewFull(false)
     }
-  }, [activePreviewKey, previewTabsBySession, updatePanels])
+  }, [previewTabsBySession, updatePanels])
+  const handlePreviewToFiles = useCallback((path: string) => {
+    const project = activePathRef.current
+    if (!project || !activePreviewKey) return
+    openPreviewInFiles(project, activePreviewKey, path)
+  }, [activePreviewKey, openPreviewInFiles])
   // A viewable file lands in the preview panel of the session that asked. The
   // subscription is mount-once; the active key is read from a ref.
   const previewKeyRef = useRef<string | null>(null)
@@ -510,16 +547,18 @@ export default function App() {
     setFilesFull(false)
     updatePanels(activePath, { files: true })
   }, [activePath, filesOpenFor, requestCloseFiles, updatePanels])
-  // Shelf launchers: same toggles as the title-bar toolbar.
-  const handleToggleShellApp = useCallback((id: ShellAppId) => {
+  // Shelf launchers open a panel for the room's active session (which may not be
+  // App's remembered one yet: the first session of a freshly opened project).
+  const openShellApp = useCallback((id: ShellAppId, path: string, sessionId: string) => {
     if (id === 'chat') return
-    if (id === 'git') { handleToggleGit(); return }
-    if (id === 'files') { handleToggleFilesPanel(); return }
-    if (!activeSessionId || activeSessionId === DRAFT_SESSION_ID) return
-    if (id === 'terminal') handleToggleTerminal(activeSessionId)
-    else if (id === 'browser') handleToggleBrowser(activeSessionId)
-    else handleToggleTasks()
-  }, [handleToggleGit, handleToggleFilesPanel, handleToggleTerminal, handleToggleBrowser, handleToggleTasks, activeSessionId])
+    if (id === 'git') { updatePanels(path, { git: true }); return }
+    if (id === 'files') { setFilesFull(false); updatePanels(path, { files: true }); return }
+    if (!sessionId || sessionId === DRAFT_SESSION_ID) return
+    if (id === 'terminal') { setTerminalFull(false); updateSessionPanels(sessionId, { terminal: true }); return }
+    if (id === 'browser') { setBrowserFull(false); updateSessionPanels(sessionId, { browser: true }); return }
+    setTasksFull(false)
+    updateSessionPanels(sessionId, { tasks: true })
+  }, [updatePanels, updateSessionPanels])
   useEffect(() => window.api.onBrowserTabsChanged((event) => {
     setBrowserAgentActiveIds(prev => {
       const next = new Set(prev)
@@ -1212,24 +1251,7 @@ export default function App() {
   const tasksRuntime = tasksOpenFor
     ? Object.values(runtimes).find(rt => rt.workspace.agents.some(a => a.id === tasksOpenFor)) ?? null
     : null
-  const tasksSessions: TasksPanelSession[] = tasksRuntime
-    ? tasksRuntime.workspace.agents.map(agent => {
-      const state = tasksRuntime.agents.find(s => s.agentId === agent.id)
-      return {
-        id: agent.id,
-        name: agent.name,
-        cwd: agent.cwd,
-        mode: agent.mode,
-        model: agent.model,
-        parentAgentId: agent.parentAgentId,
-        status: state?.status ?? 'idle',
-        alert: state?.alert ?? 'normal',
-        exitCode: state?.exitCode ?? null,
-        lastOutputAt: state?.lastOutputAt ?? null,
-        background: backgrounds[agent.id] ?? false
-      }
-    })
-    : []
+  const tasksSessions: TasksPanelSession[] = tasksRuntime ? tasksPanelSessions(tasksRuntime, backgrounds) : []
   const handleOpenTaskSession = useCallback((id: string) => {
     void window.api.setAgentBackground(id, false)
     const owner = Object.values(runtimesRef.current).find(rt => rt.workspace.agents.some(a => a.id === id))
@@ -1263,7 +1285,7 @@ export default function App() {
     <FilesOverlay
       key={`files:${filesOpenFor}`}
       projectPath={filesOpenFor}
-      full={filesFull}
+      full={layout === 'shell' ? false : filesFull}
       onToggleFull={() => setFilesFull(v => !v)}
       onClose={requestCloseFiles}
       onDirtyChange={setFilesDirty}
@@ -1368,26 +1390,198 @@ export default function App() {
     window.addEventListener('mouseup', onUp)
   }, [currentRowFractions])
 
+  const workspaceViewFor = useCallback((path: string) => (
+    <WorkspaceView
+      runtime={runtimes[path]}
+      backgrounds={backgrounds}
+      activeSessionByPath={activeSessionByPath}
+      onActiveChange={handleWorkspaceActiveChange}
+      onSendDraftMessage={onSendDraftMessage}
+      onToggleTerminal={handleToggleTerminal}
+      onToggleBrowser={handleToggleBrowser}
+      onRunCommand={handleRunCommand}
+      onOpenSubagent={handleOpenSubagent}
+      onOpenTasks={handleOpenTasks}
+      onOpenGit={handleOpenGit}
+      projects={projectOptions}
+      onSelectProject={onNewSession}
+      onChooseFolder={handleChooseFolder}
+    />
+  ), [
+    runtimes, backgrounds, activeSessionByPath, handleWorkspaceActiveChange, onSendDraftMessage,
+    handleToggleTerminal, handleToggleBrowser, handleRunCommand, handleOpenSubagent, handleOpenTasks,
+    handleOpenGit, projectOptions, onNewSession, handleChooseFolder
+  ])
+
+  // One window-content bundle per mounted project: the shell's `WindowLayer`
+  // maps the same open flags the classic layout uses to movable windows.
+  const shellRoomViews: ShellRoomView[] = useMemo(() => {
+    const paths = [...keepAliveOrder]
+    if (activePath && runtimes[activePath] && !paths.includes(activePath)) paths.unshift(activePath)
+    return paths.filter(path => Boolean(runtimes[path])).map(path => {
+      const runtime = runtimes[path]
+      const sessionId = activeSessionOf(runtime, activeSessionByPath)
+      const sessionAgent = sessionId === DRAFT_SESSION_ID
+        ? null
+        : runtime.workspace.agents.find(agent => agent.id === sessionId) ?? null
+      const sessionReady = Boolean(sessionAgent)
+      const panels = sessionReady ? (sessionPanelsMap[sessionId] ?? CLOSED_SESSION_PANELS) : CLOSED_SESSION_PANELS
+      const projectPanels = panelsByPath[path] ?? CLOSED_PANELS
+      const sessionName = sessionAgent?.name ?? 'New session'
+      const previewKey = sessionReady ? sessionId : `draft:${path}`
+      const previewState = previewTabsBySession[previewKey] ?? EMPTY_OPEN_TABS
+      const previewShown = Boolean(previewOpenBySession[previewKey]) && previewState.tabs.length > 0
+      const projectSubs = openSubagents.filter(item => item.projectPath === path)
+      const subsShown = projectSubs.length > 0 && sessionReady && !panels.subagentsHidden
+      const subsActive = projectSubs.some(item => item.taskId === activeSubagentId)
+        ? activeSubagentId
+        : projectSubs[projectSubs.length - 1]?.taskId ?? null
+      const running = Boolean(sessionAgent && runtime.agents.find(state => state.agentId === sessionId)?.status === 'running')
+      const previewRoot = sessionAgent?.cwd ?? runtime.workspace.projectPath
+
+      const closePanel = (kind: WindowKind) => {
+        if (kind === 'files') { requestCloseFiles(); return }
+        if (kind === 'git') { updatePanels(path, { git: false }); return }
+        if (kind === 'preview') { setPreviewOpenBySession(prev => ({ ...prev, [previewKey]: false })); return }
+        if (!sessionReady) return
+        if (kind === 'terminal') { updateSessionPanels(sessionId, { terminal: false }); return }
+        if (kind === 'browser') { updateSessionPanels(sessionId, { browser: false }); return }
+        if (kind === 'tasks') {
+          updateSessionPanels(sessionId, { tasks: false })
+          setTasksFull(false)
+          setMonitorsFocus(null)
+          return
+        }
+        if (kind === 'subagents') updateSessionPanels(sessionId, { subagentsHidden: true })
+      }
+
+      const terminalContent = sessionReady && panels.terminal ? (
+        <TerminalOverlay
+          key={`terminal:${sessionId}`}
+          agentId={sessionId}
+          full={false}
+          onToggleFull={() => {}}
+          onClose={() => closePanel('terminal')}
+          onOpenBrowser={agentId => updateSessionPanels(agentId, { browser: true })}
+          pendingCommand={terminalRunRequest && terminalRunRequest.agentId === sessionId ? terminalRunRequest : null}
+          onCommandConsumed={handleRunCommandConsumed}
+        />
+      ) : null
+      const tasksContent = sessionReady && panels.tasks ? (
+        <TasksPanel
+          key={`tasks:${sessionId}`}
+          agentId={sessionId}
+          sessions={tasksPanelSessions(runtime, backgrounds)}
+          full={false}
+          onToggleFull={() => {}}
+          onClose={() => closePanel('tasks')}
+          focus={monitorsFocus}
+          onFocusApplied={handleMonitorsFocusApplied}
+          onOpenSession={handleOpenTaskSession}
+          onStopSession={onStopSession}
+          onRemoveSession={id => handleRemovePane(path, id)}
+        />
+      ) : null
+
+      return {
+        path,
+        name: runtime.workspace.name,
+        activeSessionId: sessionId,
+        sessions: runtime.workspace.agents,
+        runtime,
+        needsInput: needsInput[path] ?? [],
+        running,
+        open: {
+          chat: true,
+          terminal: Boolean(terminalContent),
+          browser: sessionReady && panels.browser,
+          files: filesOpenFor === path,
+          git: Boolean(projectPanels.git),
+          tasks: Boolean(tasksContent),
+          preview: previewShown,
+          subagents: subsShown
+        },
+        title: sessionName,
+        chat: <div className="workspace-active">{workspaceViewFor(path)}</div>,
+        files: filesOpenFor === path ? <div className="files-panel-host" ref={attachFilesHost} /> : null,
+        git: projectPanels.git ? (
+          <GitPanel
+            key={`git:${path}`}
+            projectPath={path}
+            full={false}
+            onToggleFull={() => {}}
+            onClose={() => closePanel('git')}
+          />
+        ) : null,
+        terminal: terminalContent,
+        // The native browser view can only follow one window: it mounts in the
+        // current room and re-attaches when that room becomes active again.
+        browser: path === activePath && sessionReady && panels.browser ? (
+          <BrowserOverlay
+            key={`browser:${sessionId}`}
+            agentId={sessionId}
+            full={false}
+            onToggleFull={() => {}}
+            onClose={() => closePanel('browser')}
+          />
+        ) : null,
+        tasks: tasksContent,
+        preview: previewShown ? (
+          <PreviewPanel
+            key={`preview:${previewKey}`}
+            tabs={previewState}
+            root={previewRoot}
+            agentId={sessionReady ? sessionId : null}
+            full={false}
+            onToggleFull={() => {}}
+            onClose={() => closePanel('preview')}
+            onActivate={tabPath => setPreviewTabsBySession(prev => ({
+              ...prev,
+              [previewKey]: activateTab(prev[previewKey] ?? EMPTY_OPEN_TABS, tabPath)
+            }))}
+            onCloseTab={tabPath => {
+              const next = closeTabs(previewTabsBySession[previewKey] ?? EMPTY_OPEN_TABS, [tabPath])
+              setPreviewTabsBySession(prev => ({ ...prev, [previewKey]: next }))
+              if (next.tabs.length === 0) setPreviewOpenBySession(prev => ({ ...prev, [previewKey]: false }))
+            }}
+            onOpenInFiles={tabPath => openPreviewInFiles(path, previewKey, tabPath)}
+          />
+        ) : null,
+        subagents: subsShown ? (
+          <SubagentOverlay
+            key={`subagents:${path}`}
+            items={projectSubs}
+            activeId={subsActive}
+            onSelect={setActiveSubagentId}
+            onCloseTab={handleCloseSubagent}
+            full={false}
+            onToggleFull={() => {}}
+            onClose={() => closePanel('subagents')}
+          />
+        ) : null,
+        onClose: closePanel,
+        onSelectSession: id => onSelectSession(path, id),
+        onNewSession: () => { void onNewSession(path) },
+        onRenameSession: (id, name) => onRenameSession(path, id, name),
+        onDeleteSession: id => onDeleteSession(path, id),
+        onStopSession
+      }
+    })
+  }, [
+    keepAliveOrder, activePath, runtimes, activeSessionByPath, sessionPanelsMap, panelsByPath,
+    previewTabsBySession, previewOpenBySession, openSubagents, activeSubagentId, backgrounds,
+    terminalRunRequest, monitorsFocus, filesOpenFor, needsInput, workspaceViewFor, attachFilesHost,
+    requestCloseFiles, updatePanels, updateSessionPanels, handleRunCommandConsumed,
+    handleMonitorsFocusApplied, handleOpenTaskSession, onStopSession, handleRemovePane,
+    handleCloseSubagent, openPreviewInFiles, onSelectSession, onNewSession, onRenameSession,
+    onDeleteSession
+  ])
+
   const workspaceViews = (
     <>
       {activePath && runtimes[activePath] && (
         <div className="workspace-active">
-          <WorkspaceView
-            runtime={runtimes[activePath]}
-            backgrounds={backgrounds}
-            activeSessionByPath={activeSessionByPath}
-            onActiveChange={handleWorkspaceActiveChange}
-            onSendDraftMessage={onSendDraftMessage}
-            onToggleTerminal={handleToggleTerminal}
-            onToggleBrowser={handleToggleBrowser}
-            onRunCommand={handleRunCommand}
-            onOpenSubagent={handleOpenSubagent}
-            onOpenTasks={handleOpenTasks}
-            onOpenGit={handleOpenGit}
-            projects={projectOptions}
-            onSelectProject={onNewSession}
-            onChooseFolder={handleChooseFolder}
-          />
+          {workspaceViewFor(activePath)}
         </div>
       )}
       {/* Hidden projects stay mounted (display:none) so their ChatPanels keep
@@ -1397,37 +1591,14 @@ export default function App() {
         .filter(p => p !== activePath && runtimes[p])
         .map(p => (
           <div className="workspace-hidden" key={p} aria-hidden="true">
-            <WorkspaceView
-              runtime={runtimes[p]}
-              backgrounds={backgrounds}
-              activeSessionByPath={activeSessionByPath}
-              onActiveChange={handleWorkspaceActiveChange}
-              onSendDraftMessage={onSendDraftMessage}
-              onToggleTerminal={handleToggleTerminal}
-              onToggleBrowser={handleToggleBrowser}
-              onRunCommand={handleRunCommand}
-              onOpenSubagent={handleOpenSubagent}
-              onOpenTasks={handleOpenTasks}
-              onOpenGit={handleOpenGit}
-              projects={projectOptions}
-              onSelectProject={onNewSession}
-              onChooseFolder={handleChooseFolder}
-            />
+            {workspaceViewFor(p)}
           </div>
         ))}
     </>
   )
 
-  const shellApps: ShellApp[] = useMemo(() => [
-    { id: 'chat', label: 'Sessions', open: !!activePath, active: true },
-    { id: 'terminal', label: 'Terminal', open: !!terminalOpenFor, active: false },
-    { id: 'browser', label: 'Browser', open: !!browserOpenFor, active: false },
-    { id: 'files', label: 'Files', open: !!filesOpenFor, active: false },
-    { id: 'git', label: 'Git', open: !!gitOpenFor, active: false },
-    { id: 'tasks', label: 'Tasks', open: !!tasksOpenFor, active: false }
-  ], [activePath, terminalOpenFor, browserOpenFor, filesOpenFor, gitOpenFor, tasksOpenFor])
-
   const shellProps: ShellProps = useMemo(() => ({
+    roomViews: shellRoomViews,
     rooms: workspaces.map(ws => ({
       path: ws.projectPath,
       name: ws.name,
@@ -1442,7 +1613,7 @@ export default function App() {
     browserBackend,
     update: updateStatus,
     updateChecking,
-    apps: shellApps,
+    apps: SHELL_APPS,
     onOpenRoom: path => { void openWorkspace(path) },
     onNewSession,
     onOpenGit: handleOpenGit,
@@ -1451,7 +1622,7 @@ export default function App() {
     onReorderRooms: paths => { void handleReorderWorkspaces(paths) },
     onChooseFolder: () => { void handleChooseFolder() },
     onToggleGit: handleToggleGit,
-    onToggleApp: handleToggleShellApp,
+    onOpenApp: openShellApp,
     onOpenBrowserDialog: () => setBrowserDialogOpen(true),
     onOpenUpdate: () => setUpdateDialogOpen(true),
     onOpenSettings: () => { setSettingsTab('agents'); setShowSettings(true) },
@@ -1460,15 +1631,15 @@ export default function App() {
     onSwitchToClassic: () => switchLayout('classic')
   }), [
     workspaces, runtimes, needsInput, activePath, activeRuntime, browser, browserBackend, updateStatus,
-    updateChecking, shellApps, openWorkspace, onNewSession, handleOpenGit, refreshWorkspaces,
-    removeWorkspace, handleReorderWorkspaces, handleChooseFolder, handleToggleGit, handleToggleShellApp,
+    updateChecking, shellRoomViews, openWorkspace, onNewSession, handleOpenGit, refreshWorkspaces,
+    removeWorkspace, handleReorderWorkspaces, handleChooseFolder, handleToggleGit, openShellApp,
     handleCheckUpdate, switchLayout
   ])
 
   return (
     <div className="app">
       {layout === 'shell' ? (
-        <ShellRoot shell={shellProps}>{workspaceViews}</ShellRoot>
+        <ShellRoot shell={shellProps} />
       ) : (
         <>
       <TitleBar
@@ -1646,7 +1817,7 @@ export default function App() {
       />
         </>
       )}
-      {layout === 'classic' && filesPanel && createPortal(filesPanel, filesHost)}
+      {filesPanel && createPortal(filesPanel, filesHost)}
       {confirmCloseFiles && (
         <ConfirmDialog
           title="Discard unsaved changes"

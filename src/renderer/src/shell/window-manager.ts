@@ -377,6 +377,41 @@ export function reduceRoomWindows(state: RoomWindows, action: RoomAction, area: 
   }
 }
 
+/**
+ * What a shelf launcher does for `kind`: open it when it does not exist (the
+ * caller writes the app's open flag), restore it when minimized, focus it when
+ * it sits behind another window, and minimize it when it is already focused —
+ * the chat window included.
+ */
+export type WindowLaunch =
+  | { type: 'open' }
+  | { type: 'dispatch'; action: RoomAction }
+
+export function windowLaunch(state: RoomWindows, kind: WindowKind): WindowLaunch {
+  const win = state.windows[kind]
+  if (!win) return { type: 'open' }
+  if (win.minimized) return { type: 'dispatch', action: { type: 'restore', kind } }
+  if (state.focused !== kind) return { type: 'dispatch', action: { type: 'focus', kind } }
+  return { type: 'dispatch', action: { type: 'minimize', kind } }
+}
+
+/**
+ * Makes the window set match the room's open flags: opens every desired kind that
+ * has no state yet and closes the ones whose flag went away. The chat window is
+ * always desired — it can only be minimized, never closed.
+ */
+export function syncRoomWindows(state: RoomWindows, desired: readonly WindowKind[], area: WorkArea): RoomWindows {
+  const wanted = new Set<WindowKind>(desired)
+  wanted.add('chat')
+  let next = state
+  for (const kind of WINDOW_KINDS) {
+    const has = Boolean(next.windows[kind])
+    if (wanted.has(kind) && !has) next = reduceRoomWindows(next, { type: 'open', kind }, area)
+    else if (!wanted.has(kind) && has) next = reduceRoomWindows(next, { type: 'close', kind }, area)
+  }
+  return next
+}
+
 export function serializeRoom(state: RoomWindows): string {
   const windows: Partial<Record<WindowKind, WindowState>> = {}
   for (const kind of WINDOW_KINDS) {
