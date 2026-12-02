@@ -425,6 +425,7 @@ Everything else: $ARGUMENTS
 | `meow.files.sideWidth` | number, Files panel tree/editor splitter position (≥ 160px); absent = CSS default |
 | `meow.sidebar.expanded` | JSON map of project path → expanded (bool) |
 | `meow.activeSessionByPath` | JSON map of project path → active session id |
+| `meow.shell.windows.<projectPath>` | JSON `RoomWindows` for one shell room: `{ windows: { <kind>: { geom, prev, mode, minimized, z } }, focused }`, geometry as fractions of the work area; bad entries are dropped on parse |
 
 `src/renderer/src/theme.ts` exposes `applyTheme()` and `watchTheme()`; `main.tsx` calls both before
 first paint.
