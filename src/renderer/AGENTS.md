@@ -25,7 +25,9 @@ React renderer (no direct Node/Electron access).
   `paletteSection`): a mount-once window listener opens/closes it on `Ctrl/Cmd+K` in both layouts — except
   while an xterm has focus, where the key stays with the terminal (readline kill-line) — and the palette
   runs its items through the same App handlers (session jump, room switch, panel toggles, settings, theme,
-  layout).
+  layout). It also owns the shell's toasts (`shellToasts`, pushed on a finished turn, a new needs-input
+  prompt and a downloaded update, capped at 3) and Do not disturb (`meow.shell.dnd`, muting toasts and
+  pausing the ticker).
 - `src/components/` — `Sidebar` (project list; expand a project to see its session rows with a
   status dot and a per-row rename/stop/delete menu, plus a `+` that creates and activates a
   session; a delegated sub-session is indented under its parent with a branch glyph), `SessionPanes`, `Pane`, `SessionTitle`, `EmptyState`,

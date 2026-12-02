@@ -309,7 +309,8 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
     const current = activityRef.current
     const next = { ...current, ...patch }
     if (next.tool === current.tool && next.target === current.target &&
-        next.progress === current.progress && next.waiting === current.waiting) return
+        next.progress === current.progress && next.waiting === current.waiting &&
+        next.cost === current.cost && next.tokens === current.tokens) return
     activityRef.current = next
     onActivityRef.current?.(agentId, next)
   }, [agentId])
@@ -403,6 +404,7 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
       setCompactThreshold(info.compactThreshold)
       setSessionCost(info.sessionCost)
       setContextSections(info.sections ?? [])
+      reportActivity({ cost: info.sessionCost })
     })
   }, [agentId])
 

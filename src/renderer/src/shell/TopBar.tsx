@@ -6,6 +6,7 @@ import BaseDropdown from '../components/common/BaseDropdown'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { browserPillLabel } from '../components/browserPillLabel'
 import Ticker from './Ticker'
+import QuickSettings from './QuickSettings'
 import { getTheme, setTheme, subscribeTheme } from '../theme'
 import type { ShellProps } from './ShellRoot'
 
@@ -124,7 +125,7 @@ export default function TopBar({ shell, onJump }: {
         </button>
       </div>
 
-      <Ticker items={shell.ticker} onJump={onJump} />
+      <Ticker items={shell.ticker} onJump={onJump} paused={shell.dnd} />
 
       <div className="shell-topbar-right">
         {shell.contextPercent !== null && (
@@ -185,6 +186,7 @@ export default function TopBar({ shell, onJump }: {
           {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
         </button>
         <span className="shell-clock">{clock}</span>
+        <QuickSettings dnd={shell.dnd} onToggleDnd={shell.onToggleDnd} onOpenSettings={shell.onOpenSettings} />
         {showCustomControls && (
           <div className="title-bar-controls shell-wincontrols" onDoubleClick={e => e.stopPropagation()}>
             <button className="title-bar-btn" aria-label="Minimize" onClick={() => void window.api.minimizeWindow()}>

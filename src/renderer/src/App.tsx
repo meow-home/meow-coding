@@ -40,7 +40,11 @@ import { projectColor } from './shell/project-color'
 import ShellRoot, { type ShellApp, type ShellAppId, type ShellProps } from './shell/ShellRoot'
 import type { ShellRoomView } from './shell/WindowLayer'
 import type { WindowKind } from './shell/window-manager'
-import { sessionActivity, type SessionActivityMap, type SessionActivityUpdate } from './shell/session-activity'
+import { sessionActivity, usageSummary, type SessionActivityMap, type SessionActivityUpdate } from './shell/session-activity'
+import {
+  DND_STORAGE_KEY, dismissToast, enqueueToast, finishedToast, needsInputToast, updateToastItem,
+  type ToastItem
+} from './shell/toast-queue'
 import CommandPalette from './shell/CommandPalette'
 import type { PaletteItem, PaletteSectionId } from './shell/palette-items'
 
@@ -229,11 +233,38 @@ export default function App() {
   const [sessionActivityMap, setSessionActivityMap] = useState<SessionActivityMap>({})
   const [unreadFinished, setUnreadFinished] = useState<ReadonlySet<string>>(() => new Set())
   const prevAgentStatus = useRef<Record<string, AgentStatus>>({})
+  const [shellToasts, setShellToasts] = useState<ToastItem[]>([])
+  const toastSeq = useRef(0)
+  const prevNeedsInput = useRef<Set<string>>(new Set())
+  const [dnd, setDnd] = useState(() => localStorage.getItem(DND_STORAGE_KEY) === '1')
+  const pushToast = useCallback((toast: ToastItem) => {
+    setShellToasts(list => enqueueToast(list, toast))
+  }, [])
+  const toggleDnd = useCallback(() => {
+    setDnd(prev => {
+      const next = !prev
+      localStorage.setItem(DND_STORAGE_KEY, next ? '1' : '0')
+      return next
+    })
+  }, [])
+  const sessionInfo = useCallback((agentId: string) => {
+    for (const workspace of workspaces) {
+      const session = workspace.sessions.find(item => item.id === agentId)
+      if (session) {
+        return { agentId, projectPath: workspace.projectPath, projectName: workspace.name, title: session.name }
+      }
+    }
+    return null
+  }, [workspaces])
+  useEffect(() => {
+    if (dnd) setShellToasts([])
+  }, [dnd])
   const handleSessionActivity = useCallback((agentId: string, update: SessionActivityUpdate) => {
     setSessionActivityMap(prev => {
       const current = prev[agentId]
       if (current && current.tool === update.tool && current.target === update.target &&
-          current.progress === update.progress && current.waiting === update.waiting) return prev
+          current.progress === update.progress && current.waiting === update.waiting &&
+          current.cost === update.cost && current.tokens === update.tokens) return prev
       return { ...prev, [agentId]: update }
     })
   }, [])
@@ -1219,7 +1250,40 @@ export default function App() {
       }
       return changed ? set : prev
     })
-  }, [runtimes, shownAgentId])
+    if (dnd) return
+    const focused = document.hasFocus()
+    for (const id of finished) {
+      if (id === shownAgentId && focused) continue
+      const info = sessionInfo(id)
+      if (!info) continue
+      const changedFiles = Boolean(runtimes[info.projectPath]?.git?.dirtyCount)
+      toastSeq.current += 1
+      pushToast(finishedToast(info, changedFiles, toastSeq.current))
+    }
+  }, [runtimes, shownAgentId, dnd, sessionInfo, pushToast])
+
+  // A session that starts waiting for an answer gets a toast (unless the user is
+  // already looking at it in the focused window).
+  useEffect(() => {
+    const current = new Set<string>()
+    for (const ids of Object.values(needsInput)) for (const id of ids) current.add(id)
+    const previous = prevNeedsInput.current
+    prevNeedsInput.current = current
+    if (dnd) return
+    const focused = document.hasFocus()
+    for (const id of current) {
+      if (previous.has(id)) continue
+      if (id === shownAgentId && focused) continue
+      const info = sessionInfo(id)
+      if (info) pushToast(needsInputToast(info))
+    }
+  }, [needsInput, dnd, shownAgentId, sessionInfo, pushToast])
+
+  // The shell's update notice replaces the classic UpdateToast.
+  useEffect(() => {
+    if (!updateToast || dnd) return
+    pushToast(updateToastItem(updateToast))
+  }, [updateToast, dnd, pushToast])
   useEffect(() => {
     if (!shownAgentId) return
     setUnreadFinished(prev => {
@@ -1291,6 +1355,30 @@ export default function App() {
     if (activePathRef.current !== path) void openWorkspace(path)
     handleWorkspaceActiveChange(path, id)
   }, [openWorkspace, handleWorkspaceActiveChange])
+  const dismissShellToast = useCallback((id: string) => {
+    setShellToasts(list => dismissToast(list, id))
+    if (id.startsWith('update:')) {
+      dismissedUpdateRef.current = id.slice('update:'.length)
+      setUpdateToast(null)
+    }
+  }, [])
+  const openShellToast = useCallback((toast: ToastItem) => {
+    setShellToasts(list => dismissToast(list, toast.id))
+    if (toast.kind === 'update') {
+      setUpdateDialogOpen(true)
+      return
+    }
+    if (toast.agentId && toast.projectPath) jumpToSession(toast.projectPath, toast.agentId)
+  }, [jumpToSession])
+  const reviewShellDiff = useCallback((toast: ToastItem) => {
+    setShellToasts(list => dismissToast(list, toast.id))
+    if (!toast.projectPath) return
+    if (activePathRef.current !== toast.projectPath) void openWorkspace(toast.projectPath)
+    handleOpenGit(toast.projectPath)
+  }, [handleOpenGit, openWorkspace])
+  const restartForUpdate = useCallback(() => {
+    void window.api.installUpdate()
+  }, [])
 
   const openPalette = useCallback((section: PaletteSectionId | null = null) => {
     setPaletteSection(section)
@@ -1751,6 +1839,8 @@ export default function App() {
     </>
   )
 
+  const shellUsage = useMemo(() => usageSummary(workspaces, sessionActivityMap), [workspaces, sessionActivityMap])
+
   const paletteData = useMemo(() => ({
     workspaces,
     runtimes,
@@ -1776,6 +1866,14 @@ export default function App() {
     avatars: shellActivity.avatars,
     avatarOverflow: shellActivity.overflow,
     contextPercent,
+    usage: shellUsage,
+    toasts: shellToasts,
+    onDismissToast: dismissShellToast,
+    onOpenToast: openShellToast,
+    onReviewDiff: reviewShellDiff,
+    onRestartUpdate: restartForUpdate,
+    dnd,
+    onToggleDnd: toggleDnd,
     onOpenPalette: openPalette,
     onJumpToSession: jumpToSession,
     rooms: workspaces.map(ws => ({
@@ -1810,8 +1908,9 @@ export default function App() {
     onSwitchToClassic: () => switchLayout('classic')
   }), [
     workspaces, runtimes, needsInput, activePath, activeRuntime, browser, browserBackend, updateStatus,
-    updateChecking, shellRoomViews, shellActivity, contextPercent, openPalette, jumpToSession,
-    openWorkspace, onNewSession, handleOpenGit, refreshWorkspaces, removeWorkspace,
+    updateChecking, shellRoomViews, shellActivity, contextPercent, shellUsage, shellToasts,
+    dismissShellToast, openShellToast, reviewShellDiff, restartForUpdate, dnd, toggleDnd, openPalette,
+    jumpToSession, openWorkspace, onNewSession, handleOpenGit, refreshWorkspaces, removeWorkspace,
     handleReorderWorkspaces, handleChooseFolder, handleToggleGit, openShellApp, handleCheckUpdate,
     switchLayout
   ])
@@ -2035,7 +2134,7 @@ export default function App() {
           onCancelInstall={() => void window.api.cancelUpdateInstall()}
         />
       )}
-      {updateToast && (
+      {layout === 'classic' && updateToast && (
         <UpdateToast
           version={updateToast}
           onRestart={() => void window.api.installUpdate()}

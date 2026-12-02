@@ -4,23 +4,26 @@ import type { TickerItem } from './session-activity'
 interface Props {
   items: TickerItem[]
   onJump: (item: TickerItem) => void
+  /** Do not disturb: no scrolling or pulsing. */
+  paused?: boolean
 }
 
 /** Top-bar activity ticker: one entry per live session, scrolling only when the
  * items do not fit. The second copy makes the loop seamless. */
-export default function Ticker({ items, onJump }: Props) {
+export default function Ticker({ items, onJump, paused = false }: Props) {
   const outerRef = useRef<HTMLDivElement>(null)
   const copyRef = useRef<HTMLDivElement>(null)
-  const [scrolling, setScrolling] = useState(false)
+  const [overflowing, setOverflowing] = useState(false)
+  const scrolling = overflowing && !paused
 
   useLayoutEffect(() => {
     const outer = outerRef.current
     const copy = copyRef.current
     if (!outer || !copy) {
-      setScrolling(false)
+      setOverflowing(false)
       return
     }
-    const measure = () => setScrolling(copy.scrollWidth > outer.clientWidth + 1)
+    const measure = () => setOverflowing(copy.scrollWidth > outer.clientWidth + 1)
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(outer)
@@ -44,7 +47,7 @@ export default function Ticker({ items, onJump }: Props) {
   ))
 
   return (
-    <div className="shell-ticker" ref={outerRef}>
+    <div className={`shell-ticker${paused ? ' paused' : ''}`} ref={outerRef}>
       {items.length > 0 && (
         <div
           className={`shell-ticker-in${scrolling ? ' scrolling' : ''}`}

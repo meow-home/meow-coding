@@ -59,6 +59,20 @@ props object instead of the title bar/sidebar/status-bar tree; every dialog rend
   while the session is not the one the current room shows).
 - **Wallpaper** — base color, a centered 48 px hairline grid, 5 % noise and two blurred glows: the active
   room's `projectColor` and the accent.
+- **Widgets** — a right-hand column under the windows: Clock (time + date), Usage (tokens and cost summed
+  from the sessions loaded since launch, with a 7-bar sparkline of the most recent ones) and Sessions
+  (running/waiting; clicking one jumps to it). Hidden below a 1280 px viewport or while a window in the
+  current room is maximized. The column counts as reserved work-area width (`widgetWidth`), so default
+  window placement and snapping leave it free; widgets never take keyboard focus.
+- **Toasts** — bottom-left next to the shelf, max three, 10 s each, paused while hovered, dismissible: a
+  finished session (Open, plus Review diff when that room's git status reports changes), a session that
+  needs input (Open) and a downloaded update (Later / Restart now — the shell replaces the classic
+  `UpdateToast`). A toast for the session shown in the focused window is skipped. Do not disturb
+  (`meow.shell.dnd`, in Quick settings) mutes all toasts and stops the ticker motion.
+- **Quick settings** — the sliders button after the clock opens a `BaseDropdown` with the theme
+  (Dark/Light), the five accent swatches, Do not disturb and four real switches: notifications for
+  needs-input and finished turns, LSP diagnostics and auto compaction, written through the same settings
+  IPC as the Settings dialog.
 - **Command palette** — `Ctrl/Cmd+K` in **both** layouts (or the top-bar Search button) opens a
   `BaseModal` palette with three sections: **Sessions** (every non-draft session of every project, live
   ones first, with project and status), **Actions** (New session here, Open terminal, Open browser,

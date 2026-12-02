@@ -8,6 +8,7 @@ import {
   sessionCode,
   shortenTarget,
   toolLabel,
+  usageSummary,
   type SessionActivityInput
 } from '../../src/renderer/src/shell/session-activity'
 
@@ -73,6 +74,38 @@ describe('toolLabel / shortenTarget', () => {
     const long = 'x'.repeat(60)
     expect(shortenTarget(long)).toHaveLength(36)
     expect(shortenTarget(long).endsWith('…')).toBe(true)
+  })
+})
+
+describe('usageSummary', () => {
+  it('sums the cost and tokens the sessions reported', () => {
+    const result = usageSummary(
+      [workspace(A, 'alpha', [{ id: 'a1', name: 'one' }, { id: 'a2', name: 'two' }, { id: 'a3', name: 'three' }])],
+      { a1: { cost: 1.5, tokens: 1000 }, a2: { cost: 0.25, tokens: 400 } }
+    )
+    expect(result.cost).toBeCloseTo(1.75)
+    expect(result.tokens).toBe(1400)
+    // Newest first in the store, displayed oldest → newest; a3 has no data.
+    expect(result.bars).toEqual([0.25, 1.5])
+  })
+
+  it('uses tokens when the session has no cost yet', () => {
+    const result = usageSummary(
+      [workspace(A, 'alpha', [{ id: 'a1', name: 'one' }])],
+      { a1: { cost: 0, tokens: 900 } }
+    )
+    expect(result.bars).toEqual([900])
+  })
+
+  it('keeps only the seven most recent sessions in the sparkline', () => {
+    const sessions = Array.from({ length: 9 }, (_, i) => ({ id: `s${i}`, name: `s${i}` }))
+    const activity = Object.fromEntries(sessions.map((session, i) => [session.id, { tokens: i + 1 }]))
+    const result = usageSummary([workspace(A, 'alpha', sessions)], activity)
+    expect(result.bars).toEqual([7, 6, 5, 4, 3, 2, 1])
+  })
+
+  it('is all zeros when nothing reported usage', () => {
+    expect(usageSummary([workspace(A, 'alpha', [{ id: 'a1', name: 'one' }])], {})).toEqual({ cost: 0, tokens: 0, bars: [] })
   })
 })
 

@@ -5,7 +5,10 @@ import TopBar from './TopBar'
 import Shelf from './Shelf'
 import Wallpaper from './Wallpaper'
 import WindowLayer, { type ShellRoomView } from './WindowLayer'
-import type { ShelfAvatar, TickerItem } from './session-activity'
+import type { ShelfAvatar, TickerItem, WidgetUsage } from './session-activity'
+import type { ToastItem } from './toast-queue'
+import Widgets from './Widgets'
+import Toasts from './Toasts'
 import type { PaletteSectionId } from './palette-items'
 import {
   emptyRoom,
@@ -48,6 +51,17 @@ export interface ShellProps {
   avatarOverflow: number
   /** Context usage of the shown session, when it is known. */
   contextPercent: number | null
+  /** Usage of every session loaded since launch (the Usage widget). */
+  usage: WidgetUsage
+  /** Bottom-left notices; classic keeps `UpdateToast` instead. */
+  toasts: ToastItem[]
+  onDismissToast: (id: string) => void
+  onOpenToast: (toast: ToastItem) => void
+  onReviewDiff: (toast: ToastItem) => void
+  onRestartUpdate: () => void
+  /** Do not disturb mutes toasts and stops the ticker. */
+  dnd: boolean
+  onToggleDnd: () => void
   /** Opens the command palette (the shelf overflow asks for the Sessions section). */
   onOpenPalette: (section?: PaletteSectionId | null) => void
   /** Switch room + select the session (the shell then focuses its chat window). */
@@ -85,9 +99,13 @@ function loadRoom(path: string): RoomWindows {
   }
 }
 
+const WIDGET_COLUMN_WIDTH = 264
+const WIDGET_MIN_VIEWPORT = 1280
+
 export default function ShellRoot({ shell }: { shell: ShellProps }) {
   const mainRef = useRef<HTMLElement>(null)
-  const [area, setArea] = useState<WorkArea>({ width: 0, height: 0, widgetWidth: 0 })
+  const [size, setSize] = useState({ width: 0, height: 0 })
+  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth)
   const [roomStates, setRoomStates] = useState<Record<string, RoomWindows>>({})
 
   useLayoutEffect(() => {
@@ -97,17 +115,30 @@ export default function ShellRoot({ shell }: { shell: ShellProps }) {
       const rect = element.getBoundingClientRect()
       const width = Math.max(0, Math.round(rect.width))
       const height = Math.max(0, Math.round(rect.height))
-      setArea(prev => (prev.width === width && prev.height === height ? prev : { width, height, widgetWidth: 0 }))
+      setSize(prev => (prev.width === width && prev.height === height ? prev : { width, height }))
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)
-    window.addEventListener('resize', measure)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', measure)
-    }
+    return () => observer.disconnect()
   }, [])
+
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const activeState = shell.activePath ? roomStates[shell.activePath] : undefined
+  const anyMaximized = Boolean(activeState && Object.values(activeState.windows)
+    .some(win => win && win.mode === 'max' && !win.minimized))
+  const widgetsVisible = viewportWidth >= WIDGET_MIN_VIEWPORT && !anyMaximized
+  // The widget column is part of the work area: default placement and snapping
+  // use the free width left of it.
+  const area = useMemo<WorkArea>(
+    () => ({ ...size, widgetWidth: widgetsVisible ? WIDGET_COLUMN_WIDTH : 0 }),
+    [size, widgetsVisible]
+  )
 
   // Load each room's persisted windows the first time its project is mounted.
   const pathsKey = shell.roomViews.map(view => view.path).join('|')
@@ -205,7 +236,6 @@ export default function ShellRoot({ shell }: { shell: ShellProps }) {
 
   const activeIndex = shell.rooms.findIndex(room => room.path === shell.activePath)
   const activeRoom = activeIndex >= 0 ? shell.rooms[activeIndex] : null
-  const activeState = shell.activePath ? roomStates[shell.activePath] : undefined
   const launcherApps = useMemo(
     () => shell.apps.map(app => ({
       ...app,
@@ -222,6 +252,12 @@ export default function ShellRoot({ shell }: { shell: ShellProps }) {
       <div className="shell-body">
         <Shelf shell={shell} apps={launcherApps} onLaunch={launchApp} onJump={jumpToSession} />
         <main className="shell-main" ref={mainRef}>
+          <Widgets
+            hidden={!widgetsVisible}
+            usage={shell.usage}
+            sessions={shell.ticker.filter(item => item.status !== 'done')}
+            onJump={jumpToSession}
+          />
           {shell.roomViews.map(view => (
             <WindowLayer
               key={view.path}
@@ -236,6 +272,13 @@ export default function ShellRoot({ shell }: { shell: ShellProps }) {
           ))}
         </main>
       </div>
+      <Toasts
+        toasts={shell.toasts}
+        onDismiss={shell.onDismissToast}
+        onOpen={shell.onOpenToast}
+        onReviewDiff={shell.onReviewDiff}
+        onRestartUpdate={shell.onRestartUpdate}
+      />
     </div>
   )
 }

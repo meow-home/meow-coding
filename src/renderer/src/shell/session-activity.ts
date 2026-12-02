@@ -15,6 +15,10 @@ export interface SessionActivityUpdate {
   target?: string
   /** Context usage percentage when it is known (the avatar ring). */
   progress?: number
+  /** Session cost in dollars (the Usage widget). */
+  cost?: number
+  /** Input + output tokens of the session (the Usage widget). */
+  tokens?: number
   /** The prompt the session is blocked on, when it is waiting. */
   waiting?: 'approval' | 'input'
 }
@@ -61,6 +65,16 @@ export interface SessionActivityResult {
 
 export const SHELF_AVATAR_CAP = 8
 const TARGET_MAX = 36
+const USAGE_BARS = 7
+
+export interface WidgetUsage {
+  /** Total cost of the sessions loaded since launch. */
+  cost: number
+  /** Total input + output tokens of those sessions. */
+  tokens: number
+  /** The most recent sessions' cost (or tokens when cost is zero), oldest first. */
+  bars: number[]
+}
 
 interface Row {
   agentId: string
@@ -177,4 +191,23 @@ export function sessionActivity(input: SessionActivityInput): SessionActivityRes
     avatars: avatars.slice(0, SHELF_AVATAR_CAP),
     overflow: Math.max(0, avatars.length - SHELF_AVATAR_CAP)
   }
+}
+
+/** Sums the usage ChatPanel reported, plus a 7-bar sparkline of the most recent
+ *  sessions (the store lists sessions newest first). */
+export function usageSummary(workspaces: WorkspaceSummary[], activity: SessionActivityMap): WidgetUsage {
+  let cost = 0
+  let tokens = 0
+  const values: number[] = []
+  for (const workspace of workspaces) {
+    for (const session of workspace.sessions) {
+      const entry = activity[session.id]
+      if (!entry) continue
+      if (entry.cost !== undefined) cost += entry.cost
+      if (entry.tokens !== undefined) tokens += entry.tokens
+      const value = entry.cost !== undefined && entry.cost > 0 ? entry.cost : entry.tokens
+      if (value !== undefined) values.push(value)
+    }
+  }
+  return { cost, tokens, bars: values.slice(0, USAGE_BARS).reverse() }
 }
