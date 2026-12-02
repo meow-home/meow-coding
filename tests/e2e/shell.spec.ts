@@ -11,10 +11,16 @@ const LAYOUT_KEY = 'meow.layout'
 const ROOM_STORAGE_PREFIX = 'meow.shell.windows.'
 const WIDGET_COLUMN_WIDTH = 264
 
-// Electron leaves cache file handles open briefly after app.close() on Windows;
-// retry so a transient EPERM/EBUSY never masks a real assertion failure.
+// Windows can hold a temp directory for a moment after app.close() (a shell or
+// conhost releasing its cwd handle), longer than the usual 5x200ms retry. A
+// cleanup failure must never fail the test — the OS reclaims the temp dir — but
+// assertions run before it and are never swallowed.
 function cleanupDir(dir: string): void {
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })
+  } catch (error) {
+    console.warn(`[e2e] could not remove ${dir}: ${(error as Error).message}`)
+  }
 }
 
 interface SeedProject {
@@ -135,6 +141,15 @@ test('the terminal opens from the shelf as a window', async () => {
       await expect(window.locator('.shell-window[data-kind="terminal"]')).toBeVisible()
       await expect(window.locator('.shell-window[data-kind="terminal"] .xterm')).toBeVisible({ timeout: 20000 })
       await expect(window.locator('.shell-launcher.app-terminal.running')).toHaveCount(1)
+      // Let the shell finish starting (its prompt lands in the rows) and close the
+      // window before the app, so the PTY is fully spawned when app.close() kills
+      // the tree and the project dir is released promptly.
+      await expect.poll(async () => {
+        const text = await window.locator('.shell-window[data-kind="terminal"] .xterm-rows').textContent()
+        return (text ?? '').trim().length
+      }).toBeGreaterThan(0)
+      await window.locator('.shell-window[data-kind="terminal"] .shell-window-btn[aria-label="Close window"]').click()
+      await expect(window.locator('.shell-window[data-kind="terminal"]')).toHaveCount(0)
     } finally {
       await app.close()
     }
