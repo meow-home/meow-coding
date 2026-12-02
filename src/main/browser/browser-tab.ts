@@ -675,6 +675,9 @@ export class BrowserTab {
     call: BrowserCall | undefined
   ): Promise<BrowserCommandResult | null> {
     if (name !== 'click' && name !== 'type' && name !== 'select') return null
+    // `browser_*` allowed without prompting (rule / saved always-allow): the
+    // user already said yes to this tool, so the site gate does not ask again.
+    if (call?.preapproved) return null
     if ((this.deps.siteApproval ?? (() => 'ask'))() === 'off') return null
     const url = this.host.getUrl()
     const origin = originOf(url)
@@ -727,7 +730,9 @@ export class BrowserTab {
   /**
    * `evaluate` runs arbitrary script with the page's signed-in session, so every
    * call asks — on every origin, loopback included, whatever `browser.siteApproval`
-   * says — and nothing is remembered.
+   * says — and nothing is remembered. The one exception is a tool-level `allow`
+   * (`browser_*` in the permission rules or a saved always-allow): that is the
+   * user asking for no prompts on this tool at all.
    */
   private async scriptGate(
     params: Record<string, unknown>,
@@ -735,6 +740,7 @@ export class BrowserTab {
   ): Promise<BrowserCommandResult | null> {
     const expression = String(params.expression ?? '')
     if (!expression.trim()) return { ok: false, error: 'evaluate requires expression' }
+    if (call?.preapproved) return null
     const url = this.host.getUrl()
     const origin = originOf(url)
     const site = origin === 'null' ? (url || 'about:blank') : origin

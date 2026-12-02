@@ -277,6 +277,7 @@ Notable details:
 | `getTodos()` | Reads the session's current todo list back (a `LoopDeps` dep, also passed through to `ToolContext` so `todowrite` can compare against the previous list) so the loop can nudge a stale one and restate a carried-over list at turn start; absent for subagents, which is also why they never get the nudge |
 | `emitSubagent(taskId, e)` | Bubbles subagent progress up as `subagent-event` |
 | `ask(question)` | Emits `prompt-request` (`kind: 'question'`) and awaits the answer |
+| `preapproved` | `true` when the tool-level decision was `allow` (an allow rule, a saved always-allow or a PreToolUse hook), not a prompt answer; tools with their own in-page gate (`browser_*`) skip that second prompt |
 | `onFileRead(filePath)` | Returns a `<system-reminder>` block with nearby `AGENTS.md`/`CLAUDE.md` content, deduped across the session |
 | `onArtifact(entry)` | Records a created/edited file for the Artifacts panel |
 | `backgroundProcs` | Store for long-lived background shell processes (`bash run_in_background` / `bash_output` / `kill_shell`) |

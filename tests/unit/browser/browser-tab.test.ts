@@ -920,6 +920,17 @@ describe('BrowserTab site approval', () => {
     tab.destroy()
   })
 
+  it('does not prompt when the tool-level permission is allow', async () => {
+    const cdp = new FakeCdp()
+    primeClick(cdp)
+    const ask = vi.fn(async (_q: QuestionPrompt) => 'Deny')
+    const { tab } = makeApprovalTab(cdp, { url: 'https://example.com/' })
+    const result = await tab.run('click', { selector: '#b' }, { ownerId: 'agent-1', ask, preapproved: true })
+    expect(result.ok).toBe(true)
+    expect(ask).not.toHaveBeenCalled()
+    tab.destroy()
+  })
+
   it('never prompts for a stale ref', async () => {
     const cdp = new FakeCdp()
     const ask = vi.fn(async (_q: QuestionPrompt) => 'Allow once')
@@ -1108,6 +1119,17 @@ describe('BrowserTab script approval', () => {
     await tab.run('evaluate', { expression: 'document.title' }, { ownerId: 'agent-1', ask })
     expect(ask).toHaveBeenCalledTimes(1)
     expect(ask.mock.calls[0][0].question).toContain('browser_evaluate on http://127.0.0.1:3000')
+    tab.destroy()
+  })
+
+  it('runs without asking when the tool-level permission is allow', async () => {
+    const cdp = new FakeCdp()
+    cdp.responses['Runtime.evaluate'] = { result: { type: 'number', value: 2 } }
+    const ask = vi.fn(async (_q: QuestionPrompt) => 'Deny')
+    const { tab } = makeScriptTab(cdp, { url: 'https://example.com/' })
+    const result = await tab.run('evaluate', { expression: '1 + 1' }, { ownerId: 'agent-1', ask, preapproved: true })
+    expect(result).toEqual({ ok: true, data: { type: 'number', value: 2 } })
+    expect(ask).not.toHaveBeenCalled()
     tab.destroy()
   })
 

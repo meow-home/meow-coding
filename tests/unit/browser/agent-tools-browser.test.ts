@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createBrowserTools } from '../../../src/main/agent/tools/browser'
 import { ChromeBackend } from '../../../src/main/browser/chrome-backend'
 import { BrowserRouter } from '../../../src/main/browser/browser-router'
-import type { BrowserBackend, BrowserBridgeLike, BrowserLauncherLike } from '../../../src/main/browser/browser-backend'
+import type { BrowserBackend, BrowserBridgeLike, BrowserCall, BrowserLauncherLike } from '../../../src/main/browser/browser-backend'
 import type { ToolContext } from '../../../src/main/agent/tools/types'
 import type { BrowserCommandName } from '../../../src/shared/browser-types'
 
@@ -129,6 +129,29 @@ describe('browser tools', () => {
     expect(prompt.question).toContain('document.title')
     expect(prompt.options.map(o => o.label)).toEqual(['Run once', 'Deny'])
     expect(bridge.execute).toHaveBeenLastCalledWith('evaluate', { expression: 'document.title', tabId: 5 }, undefined)
+  })
+
+  it('the Chrome backend runs the script without asking when the tool-level permission is allow', async () => {
+    const bridge = fakeBridge()
+    const chrome = new ChromeBackend({ bridge, launcher: fakeLauncher() })
+    const ask = vi.fn(async () => 'Deny')
+    const r = await chrome.execute('evaluate', { expression: 'document.title' }, { ownerId: 'agent-1', ask, preapproved: true })
+    expect(r).toEqual({ ok: true, data: { echoed: 'evaluate' } })
+    expect(ask).not.toHaveBeenCalled()
+    expect(bridge.calls.map(c => c.name)).toEqual(['evaluate'])
+  })
+
+  it('the browser tools forward a tool-level allow as preapproved', async () => {
+    const seen: BrowserCall[] = []
+    const execute = vi.fn(async (_name: BrowserCommandName, _params: Record<string, unknown>, call: BrowserCall) => {
+      seen.push(call)
+      return { ok: true as const, data: {} }
+    })
+    const tools = toolsFor(fakeBackend({ execute }).backend)
+    await tools.find(t => t.name === 'browser_evaluate')!.run({ expression: '1 + 1' }, { ...ctx, preapproved: true })
+    await tools.find(t => t.name === 'browser_evaluate')!.run({ expression: '1 + 1' }, ctx)
+    expect(seen[0]).toMatchObject({ ownerId: 'agent-1', preapproved: true })
+    expect(seen[1]).not.toHaveProperty('preapproved')
   })
 
   it('the Chrome backend never sends a script the user did not approve', async () => {

@@ -781,6 +781,7 @@ export class SessionRunner {
           callId: call.id,
           taskId: this.deps.taskId,
           turn: this.deps.turn,
+          preapproved: decision === 'allow',
           snapshots: this.deps.snapshots,
           snapshotAgentId: this.deps.snapshotAgentId,
           diagnostics: this.deps.diagnostics,

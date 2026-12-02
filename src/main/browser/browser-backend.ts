@@ -21,6 +21,8 @@ export interface BrowserCall {
   ownerId: string
   ask(question: QuestionPrompt): Promise<string | null>
   signal?: AbortSignal
+  /** The tool-level permission was `allow`: the in-page gates do not ask again. */
+  preapproved?: boolean
 }
 
 export interface BrowserBackend {

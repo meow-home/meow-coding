@@ -8,7 +8,7 @@ The tool registry for the native Meow agent. Each file exports a `ToolDefinition
 
 | File | Responsibility |
 |---|---|
-| `types.ts` | `ToolDefinition` interface + `ToolSchema` type — the contract every tool implements. `concurrencySafe?: boolean` marks read-only tools that may run in parallel (default: runs alone). |
+| `types.ts` | `ToolDefinition` interface + `ToolSchema` type — the contract every tool implements. `concurrencySafe?: boolean` marks read-only tools that may run in parallel (default: runs alone). `ToolContext.preapproved` is `true` when the tool-level permission decision was `allow` (rule / saved always-allow / hook), so a tool with its own in-page gate (`browser_*`) skips that second prompt. |
 | `registry.ts` | `createDefaultTools()` — the default tool map handed to `MeowAgentManager`. |
 | `bash.ts` | Runs shell commands (`bashTool`, `bashOutputTool`, `killShellTool`). Windows: wraps via git-bash fallback; kills process tree on timeout/abort; supports `run_in_background` to spawn long-lived processes managed via `BackgroundProcessStore`. `bash_output` blocks up to `wait_s` (default 15, max 300) via `BackgroundProcessStore.waitForNew`, returning early on new/matching output, exit, or abort. |
 | `monitor.ts` | `monitorTool` — async watch over a background shell or polled command; returns immediately (`background: true`) by default, or with `wait: true` awaits up to 60 seconds and returns an immediate/buffered resolution through the tool result without a duplicate feed notification. With only `id` and no `until_*` condition it waits on an already-registered monitor (`MonitorStore.has`), which is how a `delegate_session` id is watched. |
@@ -28,7 +28,7 @@ The tool registry for the native Meow agent. Each file exports a `ToolDefinition
 | `revert.ts` | Revert files via snapshot store. |
 | `skill.ts` | Load a skill into context. |
 | `websearch.ts` / `webfetch.ts` | Web search / page fetch (need API keys). |
-| `browser.ts` | `browser_*` tools over a `BrowserRouterLike`: owner is `snapshotAgentId ?? agentId` (no owner → `browser: no session context`), `browser_start` can switch the session between `builtin` (default) and `chrome`; `browser_console`/`browser_network` accept an optional `tabId`; `browser_handoff` hands the tab to the user (built-in only); `browser_evaluate` runs a script in the page (≤ 20 000 characters, default 30 s timeout), each call approved by the user in the backend. |
+| `browser.ts` | `browser_*` tools over a `BrowserRouterLike`: owner is `snapshotAgentId ?? agentId` (no owner → `browser: no session context`), `browser_start` can switch the session between `builtin` (default) and `chrome`; `browser_console`/`browser_network` accept an optional `tabId`; `browser_handoff` hands the tab to the user (built-in only); `browser_evaluate` runs a script in the page (≤ 20 000 characters, default 30 s timeout), each call approved by the user in the backend unless `ctx.preapproved` (`browser_*` allowed without prompting) is set. |
 | `office.ts` | Create/read/edit Office documents via the officecli CLI. |
 | `lsp.ts` | LSP diagnostics for a file (via `../lsp/`). |
 | `snapshot-util.ts` | Snapshot helpers for tools. |

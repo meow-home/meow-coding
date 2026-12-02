@@ -12,7 +12,12 @@ const NO_CONTEXT = 'browser: no session context'
 function callFor(ctx: ToolContext): BrowserCall | null {
   const ownerId = ctx.snapshotAgentId ?? ctx.agentId
   if (!ownerId) return null
-  return { ownerId, ask: q => ctx.ask(q), ...(ctx.signal ? { signal: ctx.signal } : {}) }
+  return {
+    ownerId,
+    ask: q => ctx.ask(q),
+    ...(ctx.signal ? { signal: ctx.signal } : {}),
+    ...(ctx.preapproved ? { preapproved: true } : {})
+  }
 }
 
 export function createBrowserTools(router: BrowserRouterLike): ToolDefinition[] {

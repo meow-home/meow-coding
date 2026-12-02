@@ -32,15 +32,21 @@ export class ChromeBackend implements BrowserBackend {
     return this.deps.bridge.execute(name, params, timeoutMs)
   }
 
-  /** Every script asks first: it runs with the user's real Chrome session. */
+  /**
+   * Every script asks first: it runs with the user's real Chrome session. A
+   * tool-level `allow` (permission rule or saved always-allow) is the user
+   * asking for no prompts on `browser_*`, so it runs straight away.
+   */
   private async evaluate(params: Record<string, unknown>, call: BrowserCall, timeoutMs?: number): Promise<BrowserCommandResult> {
     const expression = String(params.expression ?? '')
     if (!expression.trim()) return { ok: false, error: 'evaluate requires expression' }
     const site = await this.describeTab(params.tabId)
     if (call.signal?.aborted) return { ok: false, error: 'browser command aborted: evaluate' }
-    const answer = await call.ask(evaluatePrompt(site, expression)).catch(() => null)
-    if (call.signal?.aborted) return { ok: false, error: 'browser command aborted: evaluate' }
-    if (answer !== EVALUATE_RUN_ONCE) return { ok: false, error: `script not approved on ${site}` }
+    if (!call.preapproved) {
+      const answer = await call.ask(evaluatePrompt(site, expression)).catch(() => null)
+      if (call.signal?.aborted) return { ok: false, error: 'browser command aborted: evaluate' }
+      if (answer !== EVALUATE_RUN_ONCE) return { ok: false, error: `script not approved on ${site}` }
+    }
     return this.deps.bridge.execute('evaluate', params, timeoutMs)
   }
 
