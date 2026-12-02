@@ -5,7 +5,7 @@ import { Save, Check, FoldVertical, UnfoldVertical } from 'lucide-react'
 import CodeMirror, { Extension } from '@uiw/react-codemirror'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { foldAll, unfoldAll } from '@codemirror/language'
-import type { EditorView } from '@codemirror/view'
+import { EditorView } from '@codemirror/view'
 import { javascript } from '@codemirror/lang-javascript'
 import { json } from '@codemirror/lang-json'
 import { html } from '@codemirror/lang-html'
@@ -15,7 +15,8 @@ import { python } from '@codemirror/lang-python'
 
 import { imageMimeType } from '@shared/image'
 import MarkdownText from '../chat/MarkdownText'
-import { baseName } from '../files/file-path'
+import { baseName, relativePath } from '../files/file-path'
+import { openFilePreview } from '../preview/open-preview'
 
 interface Props {
   path: string
@@ -28,19 +29,15 @@ interface Props {
   toolbarActions?: ReactNode
   /** When set, the toolbar renders there instead of inline: the Files panel's full-width bar. */
   toolbarHost?: HTMLElement | null
-  /** Extra editor extensions (the Files panel's send-line gutter); the popup passes none. */
+  /** Extra editor extensions (the Files panel's send-line gutter); the preview passes none. */
   extraExtensions?: Extension[]
   onDirtyChange?: (dirty: boolean) => void
-}
-
-// The Files panel labels a file by its path inside the project; the popup window
-// has no project root and keeps the absolute path.
-function relativePath(root: string, absPath: string): string {
-  const toPosix = (p: string): string => p.replace(/\\/g, '/').replace(/\/+$/, '')
-  const base = toPosix(root)
-  const target = toPosix(absPath)
-  if (target === base) return baseName(target)
-  return target.startsWith(`${base}/`) ? target.slice(base.length + 1) : absPath
+  /** Preview surface: no Save, no edits, no dirty state. */
+  readOnly?: boolean
+  /** Toolbar path override (the preview shows the project-relative path). */
+  pathLabel?: string
+  /** Session that opened this file; markdown links open in its Preview panel. */
+  agentId?: string | null
 }
 
 function getLanguageExtension(ext: string): Extension[] {
@@ -71,9 +68,9 @@ function getLanguageExtension(ext: string): Extension[] {
   }
 }
 
-// Toolbar + body of the file viewer, shared by the popup FileViewer window and
-// the Files overlay tab. The host supplies the flex container.
-export default function FileContentView({ path: filePath, root, active = true, hideFileActions = false, toolbarActions, toolbarHost, extraExtensions, onDirtyChange }: Props) {
+// Toolbar + body of a file, shared by the Files panel (editable) and the Preview
+// panel (read-only). The host supplies the flex container.
+export default function FileContentView({ path: filePath, root, active = true, hideFileActions = false, toolbarActions, toolbarHost, extraExtensions, onDirtyChange, readOnly = false, pathLabel, agentId = null }: Props) {
   const [content, setContent] = useState<string | null>(null)
   const [editedContent, setEditedContent] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -89,10 +86,10 @@ export default function FileContentView({ path: filePath, root, active = true, h
   const isMarkdown = !isImage && (ext === 'md' || ext === 'markdown')
   const showsEditor = !isImage && !error && content !== null && !(isMarkdown && !showRawMd)
 
-  const extensions = useMemo(
-    () => (extraExtensions ? [...getLanguageExtension(ext), ...extraExtensions] : getLanguageExtension(ext)),
-    [ext, extraExtensions]
-  )
+  const extensions = useMemo(() => {
+    const base = extraExtensions ? [...getLanguageExtension(ext), ...extraExtensions] : getLanguageExtension(ext)
+    return readOnly ? [...base, EditorView.editable.of(false)] : base
+  }, [ext, extraExtensions, readOnly])
 
   useEffect(() => {
     if (isImage) {
@@ -162,13 +159,13 @@ export default function FileContentView({ path: filePath, root, active = true, h
   }, [editedContent, content])
 
   const openLinkedFile = useCallback((p: string) => {
-    void window.api.openFile({ path: p, root })
-  }, [root])
+    void openFilePreview({ path: p, root, agentId: agentId ?? undefined })
+  }, [root, agentId])
 
   const toolbar = (
     <div className={hideFileActions ? 'viewer-toolbar files-bar' : 'viewer-toolbar'}>
       <span className="viewer-path" title={filePath}>
-        {hideFileActions ? relativePath(root, filePath) : filePath}
+        {pathLabel ?? (hideFileActions ? relativePath(root, filePath) : filePath)}
       </span>
       <div className="viewer-actions">
         {isMarkdown && (
@@ -176,7 +173,7 @@ export default function FileContentView({ path: filePath, root, active = true, h
             {showRawMd ? 'Markdown Preview' : 'Edit Source'}
           </button>
         )}
-        {hideFileActions && showsEditor && (
+        {(hideFileActions || readOnly) && showsEditor && (
           <button
             className="icon-btn"
             title={folded ? 'Unfold all' : 'Fold all'}
@@ -194,7 +191,7 @@ export default function FileContentView({ path: filePath, root, active = true, h
               : <FoldVertical size={14} aria-hidden="true" />}
           </button>
         )}
-        {!hideFileActions && !isImage && (
+        {!hideFileActions && !readOnly && !isImage && (
           <button
             className={`btn small ${isDirty ? 'primary' : ''}`}
             onClick={() => void save()}
@@ -249,7 +246,12 @@ export default function FileContentView({ path: filePath, root, active = true, h
             <img className="viewer-image" src={image} alt={baseName(filePath)} />
           )
         ) : error ? (
-          <div className="viewer-error">{error}</div>
+          <div className="viewer-error">
+            <span>{error}</span>
+            <button className="btn small" onClick={() => void window.api.openFileWithSystem(filePath)}>
+              Open with OS app
+            </button>
+          </div>
         ) : content === null ? (
           <div className="viewer-loading">Loading…</div>
         ) : isMarkdown && !showRawMd ? (

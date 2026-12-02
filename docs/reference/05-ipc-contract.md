@@ -47,7 +47,7 @@ function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
 
 | Key | Channel | Method |
 |---|---|---|
-| `FileOpen` | `file:open` | `openFile(payload: FileViewerPayload)` — text → viewer window, binary → system app, unknown extension → probed |
+| `FileOpen` | `file:open` | `openFile(payload: FileViewerPayload): FileOpenResult` — resolves the path and answers `{ kind: 'viewer', path, root }` (the renderer docks its Preview panel), `{ kind: 'system' }` (binary/unknown-binary opened with the OS app) or `{ kind: 'missing' }` (notification shown) |
 | `FileViewerGetContent` | `file-viewer:get-content` | `getFileContent(path): FileContentResult` |
 | `FileViewerOpenInEditor` | `file-viewer:open-in-editor` | `openFileInEditor(path)` |
 | `FileViewerShowInFolder` | `file-viewer:show-in-folder` | `showFileInFolder(path)` |
@@ -212,8 +212,8 @@ function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
 | `CliCheck` | `cli:check` | `checkCli(): CliCheckResult` — is `agy` installed and new enough (no model run) |
 | `CliTest` | `cli:test` | `testCli(): CliTestResult` — runs one short read-only prompt end to end |
 
-Window handlers resolve their target via `BrowserWindow.fromWebContents(e.sender)`, so the same
-calls work from the File viewer popup window.
+Window handlers resolve their target via `BrowserWindow.fromWebContents(e.sender)`, so they act on
+the window that sent the call.
 
 `AgentApi` also carries one non-function property: **`platform: string`** (`process.platform`,
 captured in preload).

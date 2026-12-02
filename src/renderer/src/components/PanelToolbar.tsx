@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity, Code, Folder, FolderSymlink, Globe, GitBranch, ListTree, MoreHorizontal, SquareTerminal } from 'lucide-react'
+import { Activity, Code, FileText, Folder, FolderSymlink, Globe, GitBranch, ListTree, MoreHorizontal, SquareTerminal } from 'lucide-react'
 import BaseDropdown from './common/BaseDropdown'
 
 interface Props {
@@ -14,19 +14,23 @@ interface Props {
   browserOpen: boolean
   browserAgentActive: boolean
   filesOpen: boolean
+  previewOpen: boolean
+  /** The session has at least one preview tab; the toggle is inert before that. */
+  previewAvailable: boolean
   gitOpen: boolean
   onToggleSubagents: () => void
   onToggleTerminal: () => void
   onToggleTasks: () => void
   onToggleBrowser: () => void
   onToggleFiles: () => void
+  onTogglePreview: () => void
   onToggleGit: () => void
 }
 
 /** Opens and closes the right-side panels from the title bar. */
 export default function PanelToolbar({
   projectPath, sessionReady, subagentsAvailable, subagentsOpen, terminalOpen, tasksOpen, browserOpen,
-  browserAgentActive, filesOpen, gitOpen, onToggleSubagents, onToggleTerminal, onToggleTasks, onToggleBrowser, onToggleFiles, onToggleGit
+  browserAgentActive, filesOpen, previewOpen, previewAvailable, gitOpen, onToggleSubagents, onToggleTerminal, onToggleTasks, onToggleBrowser, onToggleFiles, onTogglePreview, onToggleGit
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const isMac = window.api.platform === 'darwin'
@@ -81,6 +85,15 @@ export default function PanelToolbar({
         onClick={onToggleFiles}
       >
         <Folder size={15} aria-hidden="true" />
+      </button>
+      <button
+        className={`icon-btn ${previewOpen ? 'active' : ''}`}
+        title={previewAvailable ? 'Toggle file preview' : 'Open a file from the conversation'}
+        aria-label="Toggle file preview"
+        disabled={!previewAvailable && !previewOpen}
+        onClick={onTogglePreview}
+      >
+        <FileText size={15} aria-hidden="true" />
       </button>
       <button
         className={`icon-btn ${gitOpen ? 'active' : ''}`}

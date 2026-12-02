@@ -30,7 +30,7 @@ import type { LearnedLimitEntry } from './agent/learned-limits'
 import { SavedPermissions } from './agent/saved-permissions'
 import type { SavedPermission } from './agent/saved-permissions'
 import { createDefaultTools } from './agent/tools/registry'
-import { isTextPath, openFileViewer, openWithSystemApp, readFileContent, readImageDataUrl } from './file-viewer'
+import { isImagePath, isTextPath, openWithSystemApp, readFileContent, readImageDataUrl } from './file-viewer'
 import { MeowAgentManager } from './meow-agent-manager'
 import { SessionDelegationService } from './session-delegation-service'
 import { SessionDelegationStore, normalizeProjectPath } from './session-delegation-store'
@@ -65,7 +65,7 @@ import { AntigravityCli } from './cli-agents'
 import { registerCliAgentsIpc } from './cli-agents/ipc'
 import { Channels } from '../shared/ipc'
 import { formatLogArg, safeJson } from '../shared/log-helpers'
-import type { AgentState, Command, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, ProjectSearchHit, PromptResponse, SessionDelegation, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent, Workspace, WorkspaceRuntime } from '../shared/types'
+import type { AgentState, Command, FileOpenResult, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, ProjectSearchHit, PromptResponse, SessionDelegation, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent, Workspace, WorkspaceRuntime } from '../shared/types'
 
 let win: BrowserWindow | null = null
 let isQuitting = false
@@ -1000,30 +1000,33 @@ export function registerIpcHandlers(): void {
     const err = await shell.openPath(projectPath)
     if (err) console.error('[meow] open folder failed:', err)
   })
-  ipcMain.handle(Channels.FileOpen, async (_e, payload: FileViewerPayload) => {
+  ipcMain.handle(Channels.FileOpen, async (_e, payload: FileViewerPayload): Promise<FileOpenResult> => {
     const abs = path.resolve(payload.root, payload.path)
     try {
       const st = await stat(abs)
       if (!st.isFile()) throw new Error('not a file')
     } catch {
       new Notification({ title: 'Meow Coding', body: `[meow] File not found: ${payload.path}` }).show()
-      return
+      return { kind: 'missing' }
     }
+    // Images render in the panel; the other binaries keep the OS app.
+    if (isImagePath(abs)) return { kind: 'viewer', path: abs, root: payload.root }
     const kind = isTextPath(abs)
     if (kind === false) {
       await openWithSystemApp(abs)
-      return
+      return { kind: 'system' }
     }
     if (kind === true) {
-      openFileViewer(payload, () => win)
-      return
+      // The renderer docks the preview panel; no window is created here.
+      return { kind: 'viewer', path: abs, root: payload.root }
     }
     // Unknown extension: probe content to decide text vs binary.
     try {
       await readFileContent(abs)
-      openFileViewer(payload, () => win)
+      return { kind: 'viewer', path: abs, root: payload.root }
     } catch {
       await openWithSystemApp(abs)
+      return { kind: 'system' }
     }
   })
   ipcMain.handle(Channels.FileViewerGetContent, (_e, absPath: string) => readFileContent(absPath))

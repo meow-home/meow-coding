@@ -15,6 +15,7 @@ import ToolCallCard from './ToolCallCard'
 import ToolCluster, { type ClusterStep } from './ToolCluster'
 import TodoCard from './TodoCard'
 import MarkdownText from './MarkdownText'
+import { openFilePreview } from '../preview/open-preview'
 import ModePicker from './ModePicker'
 import ContextFooter from './ContextFooter'
 import BaseDropdown from '../common/BaseDropdown'
@@ -581,8 +582,8 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
   }, [agentId, cwd])
 
   const openFile = useCallback((p: string) => {
-    void window.api.openFile({ path: p, root: cwd })
-  }, [cwd])
+    void openFilePreview({ path: p, root: cwd, agentId })
+  }, [cwd, agentId])
 
   // Applies deltas accumulated during one animation frame. Copy-on-write keeps
   // the updater pure and gives memoized rows a fresh object with new text.

@@ -3,6 +3,7 @@ import { CirclePlus, Pencil } from 'lucide-react'
 import type { ArtifactEntry } from '@shared/types'
 import FileContextMenu, { type FileMenuState } from './FileContextMenu'
 import { truncatePath } from './truncatePath'
+import { openFilePreview } from './preview/open-preview'
 
 interface Props {
   root: string | null
@@ -90,7 +91,7 @@ export default function RightPanelArtifacts({ root, artifacts, onClear }: Props)
                 <div
                   key={entry.id}
                   className="artifact-row"
-                  onClick={() => root && void window.api.openFile({ path: entry.absPath, root })}
+                  onClick={() => root && void openFilePreview({ path: entry.absPath, root })}
                   onContextMenu={e => {
                     e.preventDefault()
                     setMenu({ x: e.clientX, y: e.clientY, absPath: entry.absPath })

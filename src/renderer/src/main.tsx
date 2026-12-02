@@ -1,7 +1,6 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import FileViewer from './components/FileViewer'
 import '@fontsource-variable/instrument-sans'
 import '@fontsource-variable/bricolage-grotesque'
 import './styles.css'
@@ -10,14 +9,12 @@ import { applyFontSize, watchFontSize } from './font'
 import type { LogLevel } from '@shared/types'
 import { formatConsoleArgs } from '@shared/log-helpers'
 
-// Every renderer (main window, FileViewer popup) applies the persisted theme
-// before first paint, and re-applies it when the user toggles the theme in the
-// main window (localStorage syncs across same-origin windows).
+// The renderer applies the persisted theme before first paint, and re-applies it
+// when the user toggles the theme (localStorage syncs across windows).
 applyTheme()
 watchTheme()
 
-// Applied before first paint so the FileViewer popup inherits the persisted
-// font size, and re-applied when the main window changes it.
+// Applied before first paint, and re-applied when the setting changes.
 applyFontSize()
 watchFontSize()
 
@@ -71,9 +68,6 @@ if (!window.api || !g2.__meowUncaughtPatched) {
 patchConsoleLogging()
 
 const rootEl = document.getElementById('root')!
-const params = new URLSearchParams(window.location.search)
-const fileParam = params.get('file')
-const rootParam = params.get('root') ?? ''
 
 if (!window.api) {
   createRoot(rootEl).render(
@@ -83,13 +77,6 @@ if (!window.api) {
         then run <code>npm run dev</code> again.
       </p>
     </div>
-  )
-} else if (fileParam) {
-  // File-viewer popup window (opened by main via ?file=...&root=...).
-  createRoot(rootEl).render(
-    <React.StrictMode>
-      <FileViewer path={fileParam} root={rootParam} />
-    </React.StrictMode>
   )
 } else {
   createRoot(rootEl).render(

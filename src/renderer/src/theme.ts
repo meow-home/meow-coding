@@ -10,14 +10,12 @@ export function applyTheme(theme?: Theme): void {
   const resolved = theme ?? getTheme()
   document.documentElement.setAttribute('data-theme', resolved)
   // Keep the Windows titleBarOverlay min/max/close buttons in step with the
-  // app theme; without this they stay dark even in light mode. The main window
-  // is the only one with an overlay, but the call is harmless from popups.
+  // app theme; without this they stay dark even in light mode.
   void window.api?.setTitleBarTheme(resolved)
 }
 
-// Popup windows (Git viewer, FileViewer) are separate renderers; they re-apply
-// the theme when the main window toggles it via localStorage (`storage` fires
-// across same-origin windows).
+// Re-apply the theme when another window changes it (`storage` fires across
+// same-origin windows).
 export function watchTheme(onChange?: (theme: Theme) => void): () => void {
   const onStorage = (e: StorageEvent) => {
     if (e.key !== THEME_STORAGE_KEY) return

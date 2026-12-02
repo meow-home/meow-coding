@@ -3,18 +3,12 @@
 React 19 + TypeScript, no UI framework, no CSS-in-JS. All data flows through `window.api`
 (typed `AgentApi`). **Never import `electron` or `node:*` in the renderer.**
 
-## 9.1 Entry point and window routing
+## 9.1 Entry point
 
-`src/renderer/src/main.tsx` routes by query string — the same bundle serves three window types:
+`src/renderer/src/main.tsx` mounts `<App>` — there is one window type. A file opened from the
+conversation renders in the docked Preview panel, never in a popup window.
 
-| Condition | Renders |
-|---|---|
-| `window.api` missing | A fallback telling the user preload did not load |
-| `?file=<path>&root=<dir>` | `<FileViewer>` in a popup `BrowserWindow` |
-| otherwise | `<App>` — the main window |
-
-Every renderer calls `applyTheme()` and `watchTheme()` before first paint, so popups inherit the
-main window's theme (see [9.6](#96-theming)).
+The renderer calls `applyTheme()` and `watchTheme()` before first paint (see [9.6](#96-theming)).
 
 ## 9.2 Layout
 
@@ -44,7 +38,7 @@ reads like a code viewer: open files are header tabs (with maximize/restore and 
 editor sits below them on the left, and a filterable, lazily loaded directory tree is the right column —
 dotfiles and `node_modules` are listed. A per-file bar under the header spans the full panel width above
 both columns (the editor and the tree start below it) and shows the open file's path relative to the
-project — in the UI face, not the popup's mono — and, on the right, its Markdown toggle, a single
+project — in the UI face, not the code face — and, on the right, its Markdown toggle, a single
 **Fold all** / **Unfold all** toggle (code files only), a **Toggle file tree** button and the `⋮` Files menu
 (Focus filter, Refresh, Collapse all, Close all tabs, Copy path, Reveal in Folder, Open in VS Code). With no
 open file the bar still renders with an empty path in the same place, so the toggle and menu stay reachable
@@ -58,7 +52,7 @@ on the active tab, filled once pinned — makes a tab permanent and sorts it fir
 pinned tabs, and the X still closes any tab. Code files also get a `+` in a gutter left of the line numbers
 (hover a line to reveal it): clicking it sends that line — or the selected lines, when the click is inside the
 selection — to the composer of the panel's own project's active session, as a fenced block headed by the
-project-relative `path:line`; the markdown preview, images and the popup file window have no gutter. A
+project-relative `path:line`; the markdown preview and images have no gutter. A
 directory row is its chevron plus the name — no folder icon —
 and a file row puts its typed icon (code, JSON, Markdown, image, styles, config, `.gitignore`, generic
 fallback) in that same slot, so at a given depth both start at the same x; the open-file tabs use the same
@@ -97,7 +91,20 @@ the artifact store/IPC remain, but nothing renders it.
 
 ### Files panel: saving
 
-Open files are tabs in the panel header and stay mounted while hidden, so switching tabs keeps unsaved edits. Ctrl/Cmd+S saves the active file, and an unsaved file shows a dot after its name. Closing an unsaved tab or the panel asks to discard the edits, whether from the close button, the title bar button or a project switch; keeping them after a switch returns to that project. Escape does not close the panel while anything is unsaved. Expanding the panel keeps tabs, edits and undo, because its React tree stays in one portal and only the DOM node moves. Quitting the app does not ask. The popup file window keeps its Save, Open in VS Code and Copy buttons, since it has no tab or panel menu.
+Open files are tabs in the panel header and stay mounted while hidden, so switching tabs keeps unsaved edits. Ctrl/Cmd+S saves the active file, and an unsaved file shows a dot after its name. Closing an unsaved tab or the panel asks to discard the edits, whether from the close button, the title bar button or a project switch; keeping them after a switch returns to that project. Escape does not close the panel while anything is unsaved. Expanding the panel keeps tabs, edits and undo, because its React tree stays in one portal and only the DOM node moves. Quitting the app does not ask.
+
+### Preview panel
+
+Clicking a file path in the conversation opens it in a **Preview** panel: a read-only, session-scoped
+panel in the same right-hand grid as Files, Terminal and Browser. `App` keeps `previewTabsBySession`
+(`files/open-tabs` state per session) and `previewOpenBySession`; a draft session is keyed `draft:<cwd>`.
+`window.api.openFile` is a classifier — main resolves the path and answers `viewer`, `system` or `missing` —
+and only `viewer` reaches the panel (`preview/open-preview.ts`), so binary/PDF/Office files still open with
+the OS app and a missing file only raises the notification. Tabs are permanent: opening the same path again
+focuses its tab, and closing the last tab closes the panel. The panel reuses `FileContentView` with
+`readOnly` (no Save, CodeMirror not editable) and renders markdown, images and highlighted code. `Edit` hands
+the file to the Files panel (its `openRequest` opens it as a permanent tab) and drops the preview tab. The
+title bar's `FileText` button toggles the panel and stays disabled until the session has opened a file.
 
 ### Tasks panel
 
@@ -177,8 +184,9 @@ background flags, browser status, update status, sidebar collapsed state (`sideb
 right-panel state, artifacts, the Files panel state (`filesOpenFor` — closed by default, closed on project
 switch; `filesFull` — docked by default; `filesWidth` — docked width, persisted in `localStorage`), the
 terminal panel state (`terminalOpenFor`, `terminalFull`, and `terminalRunRequest` — the command a chat
-command box asked to run, cleared by the panel once consumed), and the active session per project
-(`activeSessionByPath`).
+command box asked to run, cleared by the panel once consumed), the Preview panel state
+(`previewTabsBySession`, `previewOpenBySession`, `previewFull`, and `filesOpenRequest` — a file handed to the
+Files panel), and the active session per project (`activeSessionByPath`).
 
 ```ts
 export interface PaneModel { agent: AgentConfig; state: AgentState; git: GitStatus | null }
@@ -190,7 +198,8 @@ stale value.
 
 Event subscriptions set up in `App`: `onAgentState`, `onGitStatus`,
 `onAgentBackground`, `onAgentConfig`, `onBrowserStatus`, `onBrowserOpenInstallGuide`,
-`onUpdaterStatus`, `onArtifactsChanged`. Every one returns an unsubscribe function
+`onUpdaterStatus`, `onArtifactsChanged`, plus the renderer-only `onPreviewOpen` bus (`preview/open-preview.ts`)
+that carries a file main classified as viewable into the Preview panel. Every one returns an unsubscribe function
 that must be called in the effect cleanup. (The Tasks panel subscribes to
 `onBackgroundProcData` itself, per expanded shell row, so the app hub does not.)
 
@@ -226,7 +235,6 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 | Component | Responsibility |
 |---|---|
 | `TitleBar.tsx` | Custom window chrome for frameless platforms, painted with the chat surface (`--bg-chat`) so the header and the conversation read as one panel; when collapsed, hovering the title bar brand region reveals a floating full sidebar popover dropdown menu. Between the brand and the panel tools it seats the active session's title (`SessionTitle`); with the sidebar collapsed the brand strip shrinks to the logo + toggle so the title moves left, next to the expand button. |
-| `PopupTitleBar.tsx` | Same for the FileViewer popup (drag region + Linux min/max/close) |
 | `Sidebar.tsx` | Project list; header action bar features a vertical menu with a single "New session" (`Plus` icon) full-width menu item without border radius or bottom border (adding a folder as a project moved to the new session's footer picker). Each project row is a lightweight group header — the project name (bright on the current project, dim otherwise) followed by a **trailing** expand/collapse chevron, with the `+` (new session) and `...` (project menu) icons revealed on hover / while the project is current. The project path lives on the row's `title`: there is no path line and no session count. An expanded project lists its **sessions**, indented: a status dot (green = running, yellow = waiting on input, none when idle; it hangs in the row indent, so names stay aligned), the name, and a trailing `...` menu that appears on hover / when active. A session created by `delegate_session` is a **sub-session**: it sits directly under the session that spawned it, one indent deeper, with a small branch glyph before the name and a `Sub-session of <parent>` tooltip; its row keeps its own status dot and menu. Deleting a session also deletes its sub-sessions. The active session is a full-width rounded pill. The per-row `...` menu holds Rename (via inline input), Stop (when running) and Delete. The project `...` menu holds Open, Open in VS Code, Git, Open Folder, Open Terminal (a real OS terminal window via `openSystemTerminal`) and Remove. The `+` button activates a draft session; deleting a project's last session transitions the workspace to a draft session pane, and adding a folder as a project (`Choose folder…` in the draft footer) registers the project only — no default `meow` session is created. Creating a backend session is deferred until the user sends their first message. Expanded state persists in `localStorage` (`meow.sidebar.expanded`). Also: Providers entry and theme toggle in the footer menu. Projects with sessions waiting on a permission/question prompt show a red count badge (and a dot on the collapsed-rail avatar). |
 | `StatusBar.tsx` | Workspace name, git branch (plus `↑N` unpushed / `↓N` behind and a tooltip naming the upstream), running count, app version — the version slot turns into an "Update available" / "Updating 42%" / "Restart to update" pill while an update is downloading or downloaded, and clicking it opens the update dialog |
 | `SessionPanes.tsx` | Session layout of one project: **every session stays mounted** (inactive ones carry the `hidden` attribute, hidden by CSS and never unmounted) so a session that is not showing keeps streaming/answering. The active session is **controlled** by `App` (`activeId` + `onActiveChange`, remembered per project path so switching workspaces restores the session that was showing); it reports the first session when the stored id no longer exists |
@@ -237,8 +245,9 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 | `RightPanel.tsx` | Resizable panel with a fixed header; **both tabs stay mounted** for instant switching (**parked** — nothing renders it since the Files panel took its slot) |
 | `RightPanelTree.tsx` | Lazy directory tree; auto-expands the project root; background refresh (**parked**) |
 | `RightPanelArtifacts.tsx` | `.md` files agents created/edited (**parked**) |
-| `FileViewer.tsx` | Popup file viewer: `PopupTitleBar` + the shared `file-content/FileContentView.tsx` |
-| `file-content/FileContentView.tsx` | Toolbar (Raw/Highlighted toggle, Open in VS Code, Copy) + body of a file (CodeMirror editor, rendered markdown, or an image), shared by the popup window and the Files overlay tab. With `hideFileActions` the toolbar is the panel's per-file bar: project-relative path, one Fold all / Unfold all toggle (state kept per open file) and the host's `toolbarActions`; `toolbarHost` portals it into the panel's full-width bar, and an inactive tab renders no toolbar. `extraExtensions` carries the Files panel's send-line gutter; the popup passes none |
+| `file-content/FileContentView.tsx` | Toolbar (Markdown source/preview toggle, Open in VS Code, Copy) + body of a file (CodeMirror editor, rendered markdown, or an image), shared by the Files panel and the Preview panel. With `hideFileActions` the toolbar is the panel's per-file bar: project-relative path, one Fold all / Unfold all toggle (state kept per open file) and the host's `toolbarActions`; `toolbarHost` portals it into the panel's full-width bar, and an inactive tab renders no toolbar. `extraExtensions` carries the Files panel's send-line gutter. `readOnly` hides Save and makes the editor non-editable; `pathLabel` overrides the bar's path; `agentId` routes markdown links into that session's Preview panel |
+| `preview/PreviewPanel.tsx` | The Preview panel: shared `PanelHeader` tabs (file icon, name, close) over one mounted `FileContentView` per tab (read-only, only the active one visible), plus an empty state. The bar's `Edit` hands the active file to the Files panel and Reveal opens it in the OS file manager. Docked it is a cell of the right-panels grid; `full` overlays the pane area |
+| `preview/open-preview.ts` | `openFilePreview(payload)` calls `window.api.openFile` (main classifies the path) and, for a `viewer` answer only, emits a `PreviewOpenRequest` (`{ path, root, agentId }`) on a small renderer bus that `App` subscribes to with `onPreviewOpen`. Every "open this file" caller uses it; no window is created |
 | `files/FilesOverlay.tsx` | The Files panel: the shared panel header with the open-file tabs and maximize/restore/close, a per-file bar (`.files-bar`) spanning the full panel width between the header and `.files-body` — rendered into a host element by the active tab's `FileContentView`, with the project-relative path and the file actions plus Toggle file tree / the `⋮` Files menu (the empty state renders its own bar into the same host, so it does not jump when the first file opens) — the active tab's `FileContentView` on the left and the tree side on the right (drag the `.files-side-resizer` splitter on its left edge — dragging left widens it — ≥ `FILES_SIDE_MIN_WIDTH` 160px while leaving the editor ≥ `FILES_MAIN_MIN_WIDTH` 160px; the width persists in `localStorage` `meow.files.sideWidth` and applies to both modes, double-click resets to the CSS default of 42% docked / 20rem expanded; hiding it persists in `meow.files.treeHidden` and only sets `hidden`, so expanded folders survive); docked on the right with a drag-to-resize left edge, or expanded over the pane area (same mounted instance, so tabs/tree survive the toggle). Both modes are elevated by `--shadow-panel`, whose blur is tuned to fade out inside the panel's 0.333333rem offset from `.main` (expanded mode layers it on top of the `--bg-chat` backdrop ring that hides the pane chrome) |
 | `files/FilesTree.tsx` | Lazily loaded tree of the overlay; lists dotfiles and `node_modules`; `?`-prefixed filter searches file contents and lists `path:line` hits; refreshes on context changes. A directory row is its chevron plus the name (no folder icon) and a file row puts the typed `file-icon` in the same slot; rows are tall rounded pills (`--menu-hover`/`--menu-active`, `--radius`, 1rem indent per level); in a git repository a changed file tints its name and shows its status letter at the row's right edge, a changed directory shows a dot, and the status comes from `git-decorations` (one `gitGetStatusDetail` call per debounce, on mount, on `reloadToken` and on context changes). A row click opens a preview; a file row double click opens permanent |
 | `processes/TasksPanel.tsx` | The Tasks panel (`TasksPanel` default export): a right-hand column panel with **one expandable list of cards** instead of tabs — background sessions, background shells, polled commands and delegations, grouped `Active` / `Finished` under a rule-less caption. A card is a wrapping title line (state dot + kind icon + label), a `kind · id` line, the state chip above the elapsed/age on the right, and — while live — a stop icon button that runs the card's stop action without expanding it; clicking the card expands it in place (multi-open) to facts (mono kv), content (last two messages via `listChatMessages`, the live output box via `backgroundProcSubscribe`/`backgroundProcUnsubscribe`, or the resolved watch's result) and the kind's actions (`Open session`/`Stop`/`Delete` with a confirm, `Kill process`, `Stop watching`/`Dismiss` via `monitorsCancel`, `Open session` for a delegation watch; stop/kill are red). Its header is minimal: title, total count, maximize and close. Docked it is a cell of `.right-panels-grid`, maximized (`.full`) it covers the pane area like Files. Polls `backgroundProcsList`/`monitorsList` every ~1.5s; its optional `focus` prop (`{ monitorId?, seq }`, applied once then dropped through `onFocusApplied`) lets the chat's background tasks card expand one watch |
@@ -246,7 +255,7 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 | `files/open-tabs.ts` | Pure tab rules over `{ tabs, activeTab }`: `openTab` (single click = preview, double click = permanent, an open file only activates, a preview is replaced in place), `promoteTab`, `togglePinned` (permanent, sorts first), `closeTabs`, `closeAllTabs` (keeps pinned), `activateTab` |
 | `files/file-icon.tsx` | `fileIconKind` / `fileIconFor` / `FileIcon`: a file name → lucide icon + colour class (code, JSON, Markdown, image, styles, config, `.gitignore`, generic); colours are theme tokens in `styles.css` |
 | `files/git-decorations.ts` | Pure git status helpers: `buildGitDecorations` (porcelain path → `{ letter, kind }` plus ancestor directories; `M`/`A`/`D`/`R`/`T`/`U`, untracked-directory prefixes, quote stripping), `decorationFor`, `directoryDecoration`, `projectRelativePath` |
-| `files/file-path.ts` | `baseName` / `joinProjectPath` — renderer-side path helpers (the renderer must not import `node:path`) |
+| `files/file-path.ts` | `baseName` / `joinProjectPath` / `relativePath` — renderer-side path helpers (the renderer must not import `node:path`) |
 | `files/tree-filter.ts` | `filterTree` — name filter over already-loaded directories, keeping the ancestor chain of every match |
 | `FileContextMenu.tsx` | Context menu for tree/artifact entries and the Files overlay (Copy path when `showCopyPath`) |
 
@@ -318,7 +327,7 @@ Chat conventions:
   terminal panel and types the whole block there (`App` → `terminalRunRequest` →
   `TerminalOverlay`); Copy writes the command to the clipboard and flashes a check for 1.5 s.
   `console`/`terminal` fences stay plain code — they mix a prompt with its output, so replaying them
-  would run the wrong thing. Question prompts, sub-agent output, the file viewer and the update dialog
+  would run the wrong thing. Question prompts, sub-agent output, the Preview panel and the update dialog
   render `MarkdownText` without `onRunCommand`, so they keep plain code blocks.
 - **Prompt placement.** The permission/question prompt is the **last row of the feed**
   (`.chat-prompt` inside `.chat-feed-content`, before the `chat-latest-boundary` anchor) — the
@@ -624,11 +633,11 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
 - `applyTheme(theme?)` sets `data-theme` **and** calls `window.api.setTitleBarTheme(resolved)` so the
   Windows `titleBarOverlay` min/max/close buttons follow the app theme (without this they stay dark
   in light mode). The bar itself paints `var(--bg-chat)` — the same surface as that overlay strip (see [11.5](11-conventions-and-pitfalls.md) for the subpixel seam behind this).
-- `watchTheme()` listens for `storage` events, which fire across same-origin windows — this is how
-  the File viewer popup re-themes when the main window toggles.
+- `watchTheme()` listens for `storage` events, which fire across same-origin windows, so a theme
+  change made elsewhere is applied without a reload.
 - App-wide font size persists in `localStorage` under `meow.fontSize` (default 13, range 8–40px,
   integer). `applyFontSize()` in `font.ts` sets `font-size` on `<html>`/`<body>`; `watchFontSize()`
-  re-applies on `storage` events across same-origin popups. The control lives in the
+  re-applies on `storage` events across same-origin windows. The control lives in the
   Settings → Personalize tab.
 
 ## 9.7 Performance rules

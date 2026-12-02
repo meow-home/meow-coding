@@ -344,24 +344,6 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .title-bar-btn:hover { background: var(--bg-hover); color: var(--text-strong); }
 .title-bar-btn-close:hover { background: #e81123; color: #fff; }
 
-/* Popup Title Bar (FileViewer, GitViewer) - Flat single background without sidebar split */
-.title-bar-popup {
-  height: 2.5rem;
-  flex: 0 0 2.5rem;
-  background: var(--bg);
-  border-bottom: 0.083333rem solid var(--hairline);
-}
-.title-bar-popup .title-bar-brand {
-  width: auto;
-  flex: 1;
-  background: transparent;
-  border-right: none;
-  padding-left: 1rem;
-}
-.title-bar-popup.title-bar-darwin .title-bar-brand {
-  padding-left: 5rem;
-}
-
 /* Sidebar Popover */
 .sidebar-popover,
 .sidebar-popover *,
@@ -3764,8 +3746,7 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .pane-menu { position: relative; flex: 0 0 auto; }
 .pane-menu-dropdown { min-width: 15rem; }
 
-/* File viewer popup window */
-.viewer { display: flex; flex-direction: column; height: 100vh; background: var(--bg-chat); color: var(--text); }
+/* File content surface, shared by the Files panel and the Preview panel. */
 .viewer-toolbar {
   display: flex; align-items: center; gap: 0.666667rem; padding: 0.666667rem 1rem;
   background: var(--bg-panel); border-bottom: 0.083333rem solid var(--accent-border); flex-wrap: wrap;
@@ -3869,7 +3850,7 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   background: var(--yellow);
   margin-right: 0.25rem;
 }
-.viewer-error { color: var(--red); padding: 0.666667rem 0; }
+.viewer-error { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; color: var(--red); padding: 0.666667rem 0; }
 .viewer-loading { opacity: 0.6; }
 /* Image tab: the picture is fitted to the body (no scrolling), centered, over a
    checkerboard so transparent PNGs read clearly in both themes. */
@@ -4294,6 +4275,7 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 /* The Files panel's host moves between slots: neither box takes part in layout. */
 .files-panel-slot, .files-panel-host { display: contents; }
 .right-panel-cell .files-overlay.docked,
+.right-panel-cell > .preview-panel.docked,
 .right-panel-cell > .processes-overlay.docked,
 .right-panel-cell > .terminal-overlay.docked,
 .right-panel-cell > .browser-overlay.docked,
@@ -4301,6 +4283,37 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .right-panel-cell > .git-panel.docked {
   width: 100% !important; height: 100% !important; min-width: 0; min-height: 0; margin: 0 !important;
 }
+
+/* File preview panel — read-only look at files opened from the conversation.
+   Square and flush like every other right-side panel; the Files panel owns edits. */
+.preview-panel {
+  flex: 0 0 auto; position: relative; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg-chat);
+}
+.preview-panel.docked { margin: 0; }
+.preview-panel.full {
+  position: absolute; z-index: 40;
+  top: 0; left: 0; right: 0; bottom: 0;
+}
+.preview-body { flex: 1; min-height: 0; display: flex; }
+.preview-tab-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.preview-tab-pane[hidden] { display: none; }
+/* A docked column is narrower than the 900px window the shared toolbar was
+   designed for, so the bar keeps the Files panel's compact one-line metrics. */
+.preview-panel .viewer-toolbar {
+  flex: 0 0 auto; flex-wrap: nowrap; gap: 0.5rem; padding: 0.333333rem 0.5rem 0.333333rem 0.75rem;
+  background: var(--bg-chat); border-bottom: 0.083333rem solid var(--hairline);
+}
+.preview-panel .viewer-path { font-family: inherit; font-size: var(--fs-base); color: var(--text-dim); }
+.preview-panel .viewer-actions { flex: 0 0 auto; align-items: center; gap: 0.166667rem; }
+.preview-panel .viewer-body { padding: 0.833333rem 1rem; }
+.preview-panel .viewer-body:has(.cm-editor) { padding: 0; }
+.preview-empty {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0.5rem; padding: 1.5rem; color: var(--text-faint); text-align: center;
+}
+.preview-empty-title { color: var(--text); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.preview-empty-hint { max-width: 18rem; font-size: var(--fs-sm); line-height: 1.5; }
 
 /* A `.full` panel is never a grid child — App renders it as a direct child of `.main`
    so its `position: absolute` resolves against the pane area and it can cover the chat
@@ -4655,7 +4668,9 @@ body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-sel
 /* One Dark paints its own editor and gutter backgrounds; inside the panel they
    take the chat surface so the editor reads as part of the card. */
 :root:not([data-theme="light"]) .files-tab-pane .cm-editor,
-:root:not([data-theme="light"]) .files-tab-pane .cm-gutters { background: var(--bg-chat); }
+:root:not([data-theme="light"]) .files-tab-pane .cm-gutters,
+:root:not([data-theme="light"]) .preview-tab-pane .cm-editor,
+:root:not([data-theme="light"]) .preview-tab-pane .cm-gutters { background: var(--bg-chat); }
 /* Send-line gutter (Files panel only): a small accent circle with a plus on the
    hovered line's cell. It sits before the line numbers and reserves its width,
    so neither the numbers nor the fold gutter shift when it appears. */

@@ -64,9 +64,12 @@ interface Props {
   onDirtyChange?: (dirty: boolean) => void
   /** The panel's project's active session; null means no composer can receive a line. */
   agentId?: string | null
+  /** A file handed over from the Preview panel, opened as a permanent tab. */
+  openRequest?: { path: string; seq: number } | null
+  onOpenRequestConsumed?: () => void
 }
 
-export default function FilesOverlay({ projectPath, full, onToggleFull, onClose, onDirtyChange, agentId = null }: Props) {
+export default function FilesOverlay({ projectPath, full, onToggleFull, onClose, onDirtyChange, agentId = null, openRequest = null, onOpenRequestConsumed }: Props) {
   const [query, setQuery] = useState('')
   const [tabState, setTabState] = useState<OpenTabsState>(EMPTY_OPEN_TABS)
   const { tabs, activeTab } = tabState
@@ -165,6 +168,12 @@ export default function FilesOverlay({ projectPath, full, onToggleFull, onClose,
   const openFile = useCallback((absPath: string, permanent = false) => {
     setTabState(prev => openTab(prev, { path: absPath, name: baseName(absPath), permanent }))
   }, [])
+
+  useEffect(() => {
+    if (!openRequest) return
+    openFile(openRequest.path, true)
+    onOpenRequestConsumed?.()
+  }, [openRequest, openFile, onOpenRequestConsumed])
 
   const selectTab = useCallback((path: string) => {
     setTabState(prev => activateTab(prev, path))
@@ -366,6 +375,7 @@ export default function FilesOverlay({ projectPath, full, onToggleFull, onClose,
                   toolbarActions={tab.path === activeTab ? barActions : undefined}
                   toolbarHost={toolbarHost}
                   extraExtensions={sendExtensionsFor(tab.path)}
+                  agentId={agentId}
                   onDirtyChange={dirty => handleDirtyChange(tab.path, dirty)}
                 />
               </div>

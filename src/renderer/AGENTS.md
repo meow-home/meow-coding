@@ -38,13 +38,11 @@ React renderer (no direct Node/Electron access).
   one per column that really splits there) and `evenRowFractions`. Unit-tested in
   `tests/unit/right-panels-layout.test.ts`; `App` consumes it for the grid template and the row drag.
 - `src/theme.ts` — shared theme helpers: `applyTheme` (set `data-theme` on `<html>` from
-  localStorage) and `watchTheme` (re-apply on `storage` events). `main.tsx` calls both for EVERY
-  renderer — including the FileViewer popup window (a separate BrowserWindow) — so it inherits the
-  theme from the main window automatically.
+  localStorage) and `watchTheme` (re-apply on `storage` events). `main.tsx` calls both before first
+  paint.
 - `src/font.ts` — shared font-size helpers: `applyFontSize` (set `font-size` on `<html>`/`<body>`,
-  default 13, range 8-40px) and `watchFontSize` (re-apply
-  on `storage` events). `main.tsx` calls both for EVERY renderer (main window + FileViewer popup)
-  so they inherit the persisted font size.
+  default 13, range 8-40px) and `watchFontSize` (re-apply on `storage` events). `main.tsx` calls both
+  before first paint.
 - `src/session-guard.ts` — pure `isLastSession(projectPath, sessionId, runtimes, workspaces)`: whether
   removing a session would leave its project with none (the mounted runtime is the truth for an open
   project, the sidebar summary for a project that was never opened). `App.tsx`'s `removeSessionGuarded`

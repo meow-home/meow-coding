@@ -83,7 +83,7 @@ straight to the code.
 | Directory tree | Lazy-loaded on expand, ignores `node_modules`/`.git`/`out`/`dist`/…, expansion state survives tab switches | `RightPanelTree.tsx`, `dir-lister.ts` |
 | Artifacts | Lists `.md` files agents created/edited; the file watcher filters spurious events by comparing `(mtime, size)` | `artifact-store.ts`, `file-watcher.ts` |
 | Git panel | Docked right-hand panel (read-only): working tree with inline diffs, commit log with inline commit detail and file diffs | `components/git/` |
-| File viewer | Separate window with syntax highlighting and image preview (png, jpg, gif, webp, bmp, ico, avif); non-previewable binaries open with the system app | `file-viewer.ts`, `FileViewer.tsx` |
+| File preview | Read-only right-hand panel (session-scoped tabs) with syntax highlighting and image preview (png, jpg, gif, webp, bmp, ico, avif); non-previewable binaries open with the system app, and `Edit` hands the file to the Files panel | `file-viewer.ts`, `components/preview/PreviewPanel.tsx` |
 | Session terminals | Right-hand terminal panel per session (Files-style chrome, joins the right-panels grid) hosting interactive shells via xterm.js and dedicated node-pty instances; survives session switching | `terminal-manager.ts`, `components/terminal/TerminalOverlay.tsx` |
 
 ### Platform & desktop
@@ -91,7 +91,7 @@ straight to the code.
 | Capability | Behavior | Implementation |
 |---|---|---|
 | Frameless window | Custom title bar with min/max/close, re-themed live on dark/light toggle | `window-chrome.ts`, `TitleBar.tsx` |
-| Themes | VSCode Light+ / Studio Dark palettes, CSS-variable driven, persisted in `localStorage` (`meow.theme`), inherited by popup windows | `styles.css`, `theme.ts` |
+| Themes | VSCode Light+ / Studio Dark palettes, CSS-variable driven, persisted in `localStorage` (`meow.theme`) | `styles.css`, `theme.ts` |
 | Tray | Closing the window hides to tray so agents keep running; real quit via tray Exit / Cmd+Q | `tray-manager.ts` |
 | Single instance | A second launch focuses the existing window instead of starting a duplicate bridge/agents | `app.requestSingleInstanceLock()` in `index.ts` |
 | Auto-update | electron-updater; manual, startup and every-4-hours checks; background download and a silent install on quit; a toast + status-bar pill announce a ready update and offer an immediate restart ("restart when ready" defers the restart until the download finishes) | `updater.ts`, `UpdateDialog.tsx`, `UpdateToast.tsx` |

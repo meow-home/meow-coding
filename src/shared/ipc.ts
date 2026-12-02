@@ -1,6 +1,6 @@
 import type {
   AgentConfig, AgentState, ArtifactEntry, CatalogProviderSummary, ChatEvent, ChatMessage, Command,
-  BackgroundProcInfo, ConnectionAccount, ContextChangedEvent, ContextInfo, DirEntry, FileContentResult, FileSuggestion, FileViewerPayload, ImageContentResult, MonitorInfo,
+  BackgroundProcInfo, ConnectionAccount, ContextChangedEvent, ContextInfo, DirEntry, FileContentResult, FileOpenResult, FileSuggestion, FileViewerPayload, ImageContentResult, MonitorInfo,
   GitActionResult, GitBlameLine, GitBranch, GitCommit, GitDiffResult, GitStatus, GitStatusDetail,
   ImageAttachment, LogLevel, McpServerStatus, MeowSettings, ModelRef, NewAgentInput, PendingPromptInfo, ProjectSearchHit, PromptResponse,
   StatsSummary, TerminalCreateOptions, TerminalInfo, TodoItem, TranscriptWindow, TranscriptWindowOpts,
@@ -258,7 +258,7 @@ export interface AgentApi {
   activateWorkspace(projectPath: string): Promise<WorkspaceRuntime>
   openInEditor(projectPath: string): Promise<void>
   openFolder(projectPath: string): Promise<void>
-  openFile(payload: FileViewerPayload): Promise<void>
+  openFile(payload: FileViewerPayload): Promise<FileOpenResult>
   getFileContent(path: string): Promise<FileContentResult>
   saveFileContent(path: string, content: string): Promise<{ ok: boolean; error?: string }>
   openFileInEditor(path: string): Promise<void>

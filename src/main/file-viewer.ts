@@ -1,10 +1,8 @@
-import { BrowserWindow, shell } from 'electron'
-import { getWindowChromeOptions } from './window-chrome'
-import { Channels } from '../shared/ipc'
+import { shell } from 'electron'
 import { readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { imageMimeType } from '../shared/image'
-import type { FileContentResult, FileViewerPayload, ImageContentResult } from '../shared/types'
+import type { FileContentResult, ImageContentResult } from '../shared/types'
 
 export const TEXT_EXTENSIONS = [
   // Docs & markup
@@ -64,47 +62,6 @@ export function isImagePath(filePath: string): boolean {
 
 export function looksLikeBinaryContent(content: string): boolean {
   return content.includes('\u0000')
-}
-
-const viewerWindows = new Map<string, BrowserWindow>()
-
-// One popup per absolute path; re-click focuses the existing window.
-export function openFileViewer(payload: FileViewerPayload, getMainWindow: () => BrowserWindow | null): void {
-  const abs = path.resolve(payload.root, payload.path)
-  const existing = viewerWindows.get(abs)
-  if (existing && !existing.isDestroyed()) {
-    existing.focus()
-    return
-  }
-  const mainWin = getMainWindow()
-  if (!mainWin) return
-  const base = mainWin.webContents.getURL().split('?')[0]
-  // No `parent`: a child window minimizes into the parent's corner on Windows
-  // and has no taskbar entry. An independent window minimizes to the taskbar
-  // with a native title bar (min/max/close) and hover preview.
-  const win = new BrowserWindow({
-    width: 900,
-    height: 700,
-    title: path.basename(abs),
-    backgroundColor: '#1e2227',
-    // Match the main app: custom title bar + overlay so min/max/close blend
-    // with the theme instead of drawing a native frame.
-    ...getWindowChromeOptions(process.platform),
-    // Hide the default File/Edit/View/Window menu bar; Alt still reveals it so
-    // shortcuts (copy/paste) keep working.
-    autoHideMenuBar: true,
-    webPreferences: {
-      preload: path.join(__dirname, '../preload/index.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: false
-    }
-  })
-  win.loadURL(`${base}?file=${encodeURIComponent(abs)}&root=${encodeURIComponent(payload.root)}`)
-  win.on('maximize', () => win?.webContents.send(Channels.EventWindowMaximizedChange, { maximized: true }))
-  win.on('unmaximize', () => win?.webContents.send(Channels.EventWindowMaximizedChange, { maximized: false }))
-  win.on('closed', () => viewerWindows.delete(abs))
-  viewerWindows.set(abs, win)
 }
 
 export async function readFileContent(absPath: string): Promise<FileContentResult> {

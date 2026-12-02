@@ -602,7 +602,15 @@ export interface FileViewerPayload {
   path: string
   /** agent cwd used to resolve relative paths */
   root: string
+  /** session that asked; the preview panel keeps its tabs per session */
+  agentId?: string
 }
+
+/** What `file:open` decided: preview in the panel, OS app, or the file is gone. */
+export type FileOpenResult =
+  | { kind: 'viewer'; path: string; root: string }
+  | { kind: 'system' }
+  | { kind: 'missing' }
 
 export interface FileContentResult {
   path: string

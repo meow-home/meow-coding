@@ -425,9 +425,8 @@ Everything else: $ARGUMENTS
 | `meow.sidebar.expanded` | JSON map of project path → expanded (bool) |
 | `meow.activeSessionByPath` | JSON map of project path → active session id |
 
-`src/renderer/src/theme.ts` exposes `applyTheme()` and `watchTheme()`; `main.tsx` calls both for
-*every* renderer entry point — including the File viewer popup window — so popups inherit the main
-window's theme automatically.
+`src/renderer/src/theme.ts` exposes `applyTheme()` and `watchTheme()`; `main.tsx` calls both before
+first paint.
 
 ## 6.7 Environment variables
 

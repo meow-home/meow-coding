@@ -15,6 +15,10 @@ import TitleBar from './components/TitleBar'
 import SessionTitle from './components/SessionTitle'
 import PanelToolbar from './components/PanelToolbar'
 import FilesOverlay from './components/files/FilesOverlay'
+import PreviewPanel from './components/preview/PreviewPanel'
+import { onPreviewOpen } from './components/preview/open-preview'
+import { EMPTY_OPEN_TABS, activateTab, closeTabs, openTab, type OpenTabsState } from './components/files/open-tabs'
+import { baseName } from './components/files/file-path'
 import TasksPanel, { type TasksPanelSession } from './components/processes/TasksPanel'
 import SubagentOverlay, { type SubagentOverlayItem } from './components/chat/SubagentOverlay'
 import TerminalOverlay from './components/terminal/TerminalOverlay'
@@ -182,6 +186,15 @@ export default function App() {
     }
   })
   const activeSessionId = activePath ? (activeSessionByPath[activePath] ?? DRAFT_SESSION_ID) : DRAFT_SESSION_ID
+  // Files opened from a conversation: one tab set per session, like the terminal
+  // and browser panels. A draft is keyed by its cwd so two projects' drafts never
+  // share tabs (DRAFT_SESSION_ID is a single constant).
+  const activePreviewKey = activePath
+    ? (activeSessionId === DRAFT_SESSION_ID ? `draft:${activePath}` : activeSessionId)
+    : null
+  const [previewTabsBySession, setPreviewTabsBySession] = useState<Record<string, OpenTabsState>>({})
+  const [previewOpenBySession, setPreviewOpenBySession] = useState<Record<string, boolean>>({})
+  const [previewFull, setPreviewFull] = useState(false)
   // Most recently used at the head; bounds keep-alive memory (LRU eviction).
   const [keepAliveOrder, setKeepAliveOrderState] = useState<string[]>([])
   // Refs mirror the state so stable mount-once subscriptions and callbacks never
@@ -331,6 +344,80 @@ export default function App() {
     if (filesDirty) setConfirmCloseFiles(true)
     else closeFilesPanel()
   }, [filesDirty, closeFilesPanel])
+  // A file handed over from the Preview panel: the Files overlay opens it as a
+  // permanent tab. `seq` re-triggers the same path.
+  const filesOpenSeq = useRef(0)
+  const [filesOpenRequest, setFilesOpenRequest] = useState<{ path: string; seq: number } | null>(null)
+  const handleFilesOpenConsumed = useCallback(() => setFilesOpenRequest(null), [])
+
+  const previewTabs = activePreviewKey ? (previewTabsBySession[activePreviewKey] ?? EMPTY_OPEN_TABS) : EMPTY_OPEN_TABS
+  const previewOpen = !!activePreviewKey && !!previewOpenBySession[activePreviewKey]
+  const handlePreviewActivate = useCallback((path: string) => {
+    if (!activePreviewKey) return
+    setPreviewTabsBySession(prev => ({
+      ...prev,
+      [activePreviewKey]: activateTab(prev[activePreviewKey] ?? EMPTY_OPEN_TABS, path)
+    }))
+  }, [activePreviewKey])
+  const handlePreviewCloseTab = useCallback((path: string) => {
+    if (!activePreviewKey) return
+    const next = closeTabs(previewTabsBySession[activePreviewKey] ?? EMPTY_OPEN_TABS, [path])
+    setPreviewTabsBySession(prev => ({ ...prev, [activePreviewKey]: next }))
+    if (next.tabs.length === 0) {
+      setPreviewOpenBySession(prev => ({ ...prev, [activePreviewKey]: false }))
+      setPreviewFull(false)
+    }
+  }, [activePreviewKey, previewTabsBySession])
+  const handlePreviewToggle = useCallback(() => {
+    if (!activePreviewKey || previewTabs.tabs.length === 0) return
+    setPreviewFull(false)
+    setPreviewOpenBySession(prev => ({ ...prev, [activePreviewKey]: !prev[activePreviewKey] }))
+  }, [activePreviewKey, previewTabs.tabs.length])
+  const handlePreviewClose = useCallback(() => {
+    if (!activePreviewKey) return
+    setPreviewOpenBySession(prev => ({ ...prev, [activePreviewKey]: false }))
+    setPreviewFull(false)
+  }, [activePreviewKey])
+  const handlePreviewToFiles = useCallback((path: string) => {
+    const project = activePathRef.current
+    if (!project) return
+    setFilesFull(false)
+    updatePanels(project, { files: true })
+    filesOpenSeq.current += 1
+    setFilesOpenRequest({ path, seq: filesOpenSeq.current })
+    // The editor owns the file now: drop its preview tab, and the panel with it
+    // when that was the last one.
+    if (activePreviewKey) {
+      const next = closeTabs(previewTabsBySession[activePreviewKey] ?? EMPTY_OPEN_TABS, [path])
+      setPreviewTabsBySession(prev => ({ ...prev, [activePreviewKey]: next }))
+      if (next.tabs.length === 0) {
+        setPreviewOpenBySession(prev => ({ ...prev, [activePreviewKey]: false }))
+        setPreviewFull(false)
+      }
+    }
+  }, [activePreviewKey, previewTabsBySession, updatePanels])
+  // A viewable file lands in the preview panel of the session that asked. The
+  // subscription is mount-once; the active key is read from a ref.
+  const previewKeyRef = useRef<string | null>(null)
+  previewKeyRef.current = activePreviewKey
+  useEffect(() => onPreviewOpen(request => {
+    const key = request.agentId && request.agentId !== DRAFT_SESSION_ID
+      ? request.agentId
+      : request.agentId === DRAFT_SESSION_ID
+        ? `draft:${request.root}`
+        : previewKeyRef.current
+    if (!key) return
+    setPreviewTabsBySession(prev => ({
+      ...prev,
+      [key]: openTab(prev[key] ?? EMPTY_OPEN_TABS, {
+        path: request.path,
+        name: baseName(request.path),
+        permanent: true
+      })
+    }))
+    setPreviewOpenBySession(prev => ({ ...prev, [key]: true }))
+    setPreviewFull(false)
+  }), [])
   const [gitFull, setGitFull] = useState(false)
   const gitOpenFor = activePath && activePanels.git ? activePath : null
   const handleToggleGit = useCallback(() => {
@@ -637,6 +724,7 @@ export default function App() {
     prevActivePathRef.current = activePath
     if (prev === activePath) return
     setFilesFull(false)
+    setPreviewFull(false)
     setGitFull(false)
     setTasksFull(false)
     setTerminalFull(false)
@@ -903,6 +991,16 @@ export default function App() {
       for (const id of agentIds) delete next[id]
       return next
     })
+    const dropPreview = <T,>(prev: Record<string, T>): Record<string, T> => {
+      const rt = runtimesRef.current[path]
+      if (!rt) return prev
+      const next = { ...prev }
+      for (const agent of rt.workspace.agents) delete next[agent.id]
+      delete next[`draft:${path}`]
+      return next
+    }
+    setPreviewTabsBySession(dropPreview)
+    setPreviewOpenBySession(dropPreview)
     if (activePathRef.current === path) {
       // Main already reset activeProject (WorkspaceRemove). Repoint at the next
       // most recently used remaining project, or clear.
@@ -914,6 +1012,18 @@ export default function App() {
   }, [refreshWorkspaces])
 
   const removeAgent = useCallback(async (path: string, agentId: string) => {
+    setPreviewTabsBySession(prev => {
+      if (!(agentId in prev)) return prev
+      const next = { ...prev }
+      delete next[agentId]
+      return next
+    })
+    setPreviewOpenBySession(prev => {
+      if (!(agentId in prev)) return prev
+      const next = { ...prev }
+      delete next[agentId]
+      return next
+    })
     setSessionPanelsMap(prev => {
       if (!(agentId in prev)) return prev
       const next = { ...prev }
@@ -1108,10 +1218,34 @@ export default function App() {
       onClose={requestCloseFiles}
       onDirtyChange={setFilesDirty}
       agentId={activeSessionByPath[filesOpenFor] ?? null}
+      openRequest={filesOpenRequest}
+      onOpenRequestConsumed={handleFilesOpenConsumed}
+    />
+  ) : null
+  // Relative labels and markdown links resolve against the owning session's cwd.
+  const previewRoot = useMemo(() => {
+    if (!activePath) return ''
+    const rt = runtimes[activePath]
+    if (!rt) return activePath
+    if (activeSessionId === DRAFT_SESSION_ID) return rt.workspace.projectPath
+    return rt.workspace.agents.find(a => a.id === activeSessionId)?.cwd ?? rt.workspace.projectPath
+  }, [activePath, activeSessionId, runtimes])
+  const previewPanel = previewOpen && previewTabs.tabs.length > 0 ? (
+    <PreviewPanel
+      key={`preview:${activePreviewKey}`}
+      tabs={previewTabs}
+      root={previewRoot}
+      agentId={activeSessionId === DRAFT_SESSION_ID ? null : activeSessionId}
+      full={previewFull}
+      onToggleFull={() => setPreviewFull(v => !v)}
+      onClose={handlePreviewClose}
+      onActivate={handlePreviewActivate}
+      onCloseTab={handlePreviewCloseTab}
+      onOpenInFiles={handlePreviewToFiles}
     />
   ) : null
   // Occlusion reasons owned by the app shell: another panel expanded over the browser.
-  const otherPanelExpanded = filesFull || tasksFull || terminalFull
+  const otherPanelExpanded = filesFull || previewFull || tasksFull || terminalFull
   useBrowserOcclusion(otherPanelExpanded, 'cover')
   // The hover sidebar popover is not a BaseDropdown; it only matters when it
   // reaches the panel (narrow windows).
@@ -1131,6 +1265,7 @@ export default function App() {
   // on the left, the third spanning the right column — never an empty cell).
   const dockedPanels: { key: string; node: ReactNode }[] = []
   if (filesPanel && !filesFull) dockedPanels.push({ key: 'files', node: <div className="files-panel-host" ref={attachFilesHost} /> })
+  if (previewPanel && !previewFull) dockedPanels.push({ key: 'preview', node: previewPanel })
   if (tasksPanel && !tasksFull) dockedPanels.push({ key: 'tasks', node: tasksPanel })
   if (browserPanel && !browserFull) dockedPanels.push({ key: 'browser', node: browserPanel })
   if (terminalPanel && !terminalFull) dockedPanels.push({ key: 'terminal', node: terminalPanel })
@@ -1209,6 +1344,8 @@ export default function App() {
             browserOpen={!!activeSessionId && browserOpenFor === activeSessionId}
             browserAgentActive={!!activeSessionId && browserAgentActiveIds.has(activeSessionId)}
             filesOpen={!!activePath && filesOpenFor === activePath}
+            previewOpen={previewOpen}
+            previewAvailable={previewTabs.tabs.length > 0}
             gitOpen={!!activePath && gitOpenFor === activePath}
             onToggleSubagents={() => {
               if (activeSessionId && activeSessionId !== DRAFT_SESSION_ID) {
@@ -1233,6 +1370,7 @@ export default function App() {
               setFilesFull(false)
               updatePanels(activePath, { files: true })
             }}
+            onTogglePreview={handlePreviewToggle}
             onToggleGit={handleToggleGit}
           />
         )}
@@ -1296,7 +1434,7 @@ export default function App() {
             onReorder={handleReorderWorkspaces}
           />
         )}
-        <main className={((filesOpenFor ? 1 : 0) + (tasksOpenFor ? 1 : 0) + (terminalOpenFor ? 1 : 0) + (browserOpenFor ? 1 : 0) + (subagentsShown ? 1 : 0) + (gitOpenFor ? 1 : 0)) > 0 ? 'main files-open' : 'main'}>
+        <main className={((filesOpenFor ? 1 : 0) + (previewOpen ? 1 : 0) + (tasksOpenFor ? 1 : 0) + (terminalOpenFor ? 1 : 0) + (browserOpenFor ? 1 : 0) + (subagentsShown ? 1 : 0) + (gitOpenFor ? 1 : 0)) > 0 ? 'main files-open' : 'main'}>
           {/* Each panel renders in one of two places: expanded (`full`) panels are
               direct children of `.main` so they overlay the whole pane area, the
               docked ones share the right-hand grid below. Defined once here and
@@ -1349,6 +1487,7 @@ export default function App() {
               ))}
           </div>
           {filesPanel && filesFull && <div className="files-panel-slot" ref={attachFilesHost} />}
+          {previewPanel && previewFull && previewPanel}
           {tasksPanel && tasksFull && tasksPanel}
           {terminalPanel && terminalFull && terminalPanel}
           {browserPanel && browserFull && browserPanel}

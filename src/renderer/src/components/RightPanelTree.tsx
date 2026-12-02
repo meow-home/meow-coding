@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronRight, File, Folder } from 'lucide-react'
 import type { DirEntry } from '@shared/types'
 import FileContextMenu, { type FileMenuState } from './FileContextMenu'
+import { openFilePreview } from './preview/open-preview'
 
 interface Props {
   root: string | null
@@ -149,7 +150,7 @@ export default function RightPanelTree({ root }: Props) {
         key={entry.path}
         className="tree-row"
         style={{ paddingLeft: 8 + depth * 14 }}
-        onClick={() => void window.api.openFile({ path: entry.path, root })}
+        onClick={() => void openFilePreview({ path: entry.path, root })}
         onContextMenu={e => {
           e.preventDefault()
           setMenu({ x: e.clientX, y: e.clientY, absPath: entry.path })

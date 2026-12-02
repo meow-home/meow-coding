@@ -44,7 +44,7 @@ export function setFontSize(size: number): number {
   return applyFontSize(resolved)
 }
 
-/** Re-apply on `storage` events (other renderers/popups). */
+/** Re-apply on `storage` events (another window changed the setting). */
 export function watchFontSize(onChange?: (size: number) => void): () => void {
   const onStorage = (e: StorageEvent) => {
     if (e.key !== FONT_SIZE_STORAGE_KEY) return
