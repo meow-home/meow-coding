@@ -49,7 +49,7 @@ in-window navigation to them is prevented.
 |---|---|---|---|
 | Main | `src/main` | Process spawning/killing, all disk I/O, all network to providers, all stores, IPC handlers, app lifecycle | — |
 | Preload | `src/preload` | `contextBridge.exposeInMainWorld('api', …)`; one method per `AgentApi` entry; `subscribe` helper returning an unsubscribe fn | Import Node libs other than `electron`; expose `ipcRenderer` |
-| Renderer | `src/renderer` | React UI, local UI state, mounted session panes (one per session, active one shown) | Import `electron` or `node:*`; touch the filesystem |
+| Renderer | `src/renderer` | React UI, local UI state, mounted session panes (one per session, active one shown), the classic layout and the optional shell layout (`src/renderer/src/shell`: rooms, shelf, movable windows, palette, widgets) | Import `electron` or `node:*`; touch the filesystem |
 | Shared | `src/shared` | Pure JSON-serializable types, `Channels`, `AgentApi`, pure helpers | Import Node/Electron; pull in external dependencies (it is compiled into all three builds *and* the tests) |
 
 The alias `@shared` → `src/shared` is configured in `electron.vite.config.ts`, `vitest.config.ts`
@@ -113,7 +113,7 @@ and the tsconfigs.
 
 | File | Role |
 |---|---|
-| `window-chrome.ts` | `getWindowChromeOptions(platform)` (frameless/hidden title bar on Windows & Linux) and `applyTitleBarTheme` to recolor the Windows overlay live. |
+| `window-chrome.ts` | `getWindowChromeOptions(platform)` (frameless/hidden title bar on Windows & Linux) and `applyTitleBarTheme(win, theme, height?)` to recolor the Windows overlay live; the height follows the layout's bar (32 px classic, 42 px shell). |
 | `updater.ts` | electron-updater wrapper emitting `UpdaterStatusEvent`; background download + silent install on quit; a deferred install (`install()` while downloading restarts the moment the download finishes, `cancelInstall()` drops it); keeps the last status for `getUpdaterStatus`; refuses to run for portable/AppImage/unpackaged builds. |
 
 ## 2.4 The native agent package (`src/main/agent`)

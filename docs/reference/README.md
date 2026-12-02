@@ -16,7 +16,8 @@ Meow Coding is a cross-platform **Electron desktop application** built around it
 permissions, subagents, context compaction, cost accounting, MCP/LSP integration, a Chrome browser
 bridge, and a skill system. Several **sessions** (one chat each) run in parallel inside one window,
 listed per project in the sidebar, with only the selected one shown while the others keep running.
-Version at the time of writing: **0.26.8**.
+The classic layout is the default; an optional **shell layout** (`meow.layout`) turns the window into
+rooms, a shelf, movable windows and a command palette. Version at the time of writing: **0.26.8**.
 
 ## Document map
 

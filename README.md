@@ -223,6 +223,9 @@ wherever a column really splits, and `⤢` expands a panel over the whole pane a
 - Frameless custom title bar (min / max / close) that also carries the session title and the panel
   toggles; collapsing the sidebar shrinks the brand strip so the title moves next to the expand
   button.
+- An optional **Shell layout** (Settings → Personalize → Layout, or the command palette's
+  `Switch to Shell layout`) adds rooms, a glass shelf, movable/snappable windows, a command palette
+  (`Ctrl/Cmd+K`) and desktop widgets; Classic stays the default.
 - Light & dark themes (neutral graphite / light) with five accent colors, a Sun/Moon toggle in the sidebar;
   popups re-theme live, and the choice persists across restarts.
 - Settings dialog with ten tabs: Sub-agents, Antigravity CLI, Providers, MCP, Permissions, Commands,
