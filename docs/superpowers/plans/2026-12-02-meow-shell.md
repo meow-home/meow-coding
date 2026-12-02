@@ -1,6 +1,6 @@
 # Meow Shell Implementation Plan
 
-Status: Tasks 1–5 done
+Status: Tasks 1–6 done
 
 **Goal:** Implement [Meow Shell — Design](../specs/2026-12-02-meow-shell-design.md). Read the spec first; it
 holds the exact behavior and is not repeated here. The mockup

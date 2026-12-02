@@ -5,6 +5,7 @@ import TopBar from './TopBar'
 import Shelf from './Shelf'
 import Wallpaper from './Wallpaper'
 import WindowLayer, { type ShellRoomView } from './WindowLayer'
+import type { ShelfAvatar, TickerItem } from './session-activity'
 import {
   emptyRoom,
   parseRoom,
@@ -40,6 +41,15 @@ export interface ShellProps {
   rooms: ShellRoom[]
   /** One entry per mounted project: the room's window contents. */
   roomViews: ShellRoomView[]
+  /** Live sessions for the top-bar ticker and the shelf avatars. */
+  ticker: TickerItem[]
+  avatars: ShelfAvatar[]
+  avatarOverflow: number
+  avatarOverflowFirst: ShelfAvatar | null
+  /** Context usage of the shown session, when it is known. */
+  contextPercent: number | null
+  /** Switch room + select the session (the shell then focuses its chat window). */
+  onJumpToSession: (projectPath: string, agentId: string) => void
   activePath: string | null
   git: GitStatus | null
   browser: BrowserStatusInfo | null
@@ -167,6 +177,16 @@ export default function ShellRoot({ shell }: { shell: ShellProps }) {
     })
   }, [area])
 
+  // Ticker/avatar click: the App switch happens first, then the room's chat
+  // window is restored/focused (never un-maximized, unlike `restore` on a maxed
+  // window, which returns to `prev`).
+  const jumpToSession = useCallback((item: { projectPath: string; agentId: string }) => {
+    shell.onJumpToSession(item.projectPath, item.agentId)
+    const chat = roomStates[item.projectPath]?.windows.chat
+    if (!chat) return
+    dispatchRoom(item.projectPath, { type: chat.minimized ? 'restore' : 'focus', kind: 'chat' })
+  }, [shell, roomStates, dispatchRoom])
+
   const launchApp = useCallback((id: ShellAppId) => {
     const path = shell.activePath
     const room = shell.roomViews.find(view => view.path === path)
@@ -196,9 +216,9 @@ export default function ShellRoot({ shell }: { shell: ShellProps }) {
   return (
     <div className="shell">
       <Wallpaper color={activeRoom?.color ?? null} index={Math.max(activeIndex, 0)} />
-      <TopBar shell={shell} />
+      <TopBar shell={shell} onJump={jumpToSession} />
       <div className="shell-body">
-        <Shelf shell={shell} apps={launcherApps} onLaunch={launchApp} />
+        <Shelf shell={shell} apps={launcherApps} onLaunch={launchApp} onJump={jumpToSession} />
         <main className="shell-main" ref={mainRef}>
           {shell.roomViews.map(view => (
             <WindowLayer

@@ -4,6 +4,7 @@ import type { PaneModel } from '../App'
 import ChatPanel from './chat/ChatPanel'
 import ChatErrorBoundary from './chat/ChatErrorBoundary'
 import type { SubagentOverlayItem } from './chat/SubagentOverlay'
+import type { SessionActivityUpdate } from '../shell/session-activity'
 
 interface Props {
   pane: PaneModel
@@ -21,9 +22,10 @@ interface Props {
   projects: { path: string; name: string }[]
   onSelectProject: (path: string) => void
   onChooseFolder: () => void
+  onActivity?: (agentId: string, update: SessionActivityUpdate) => void
 }
 
-export default function Pane({ pane, background, active, gitBranch, onFocus, onSendDraftMessage, onToggleTerminal, onToggleBrowser, onRunCommand, onOpenSubagent, onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder }: Props) {
+export default function Pane({ pane, background, active, gitBranch, onFocus, onSendDraftMessage, onToggleTerminal, onToggleBrowser, onRunCommand, onOpenSubagent, onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder, onActivity }: Props) {
   const id = pane.agent.id
   const isDraft = id === DRAFT_SESSION_ID
 
@@ -110,6 +112,7 @@ export default function Pane({ pane, background, active, gitBranch, onFocus, onS
             projects={projects}
             onSelectProject={onSelectProject}
             onChooseFolder={onChooseFolder}
+            onActivity={onActivity}
           />
         </ChatErrorBoundary>
       </div>

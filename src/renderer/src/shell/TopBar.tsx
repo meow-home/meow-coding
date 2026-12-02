@@ -5,6 +5,7 @@ import {
 import BaseDropdown from '../components/common/BaseDropdown'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { browserPillLabel } from '../components/browserPillLabel'
+import Ticker from './Ticker'
 import { applyTheme, getTheme, THEME_STORAGE_KEY, type Theme } from '../theme'
 import type { ShellProps } from './ShellRoot'
 
@@ -13,7 +14,10 @@ function clockLabel(): string {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
 }
 
-export default function TopBar({ shell }: { shell: ShellProps }) {
+export default function TopBar({ shell, onJump }: {
+  shell: ShellProps
+  onJump: (item: { projectPath: string; agentId: string }) => void
+}) {
   const platform = window.api.platform
   const showCustomControls = platform === 'linux'
   const [clock, setClock] = useState(() => clockLabel())
@@ -123,10 +127,20 @@ export default function TopBar({ shell }: { shell: ShellProps }) {
         </button>
       </div>
 
-      {/* Activity ticker lands here in a later task. */}
-      <div className="shell-ticker" aria-hidden="true" />
+      <Ticker items={shell.ticker} onJump={onJump} />
 
       <div className="shell-topbar-right">
+        {shell.contextPercent !== null && (
+          <span
+            className="shell-context-meter"
+            title={`Context ${shell.contextPercent}% used`}
+          >
+            <span>{shell.contextPercent}%</span>
+            <span className="shell-context-bar" aria-hidden="true">
+              <i style={{ width: `${Math.min(100, Math.max(0, shell.contextPercent))}%` }} />
+            </span>
+          </span>
+        )}
         <button type="button" className="shell-search" title="Search or run… (Ctrl K)" aria-label="Search or run">
           <Search size={13} aria-hidden="true" />
           <span>Search</span>

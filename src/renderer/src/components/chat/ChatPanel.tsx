@@ -21,6 +21,8 @@ import ContextFooter from './ContextFooter'
 import BaseDropdown from '../common/BaseDropdown'
 import type { SubagentOverlayItem } from './SubagentOverlay'
 import { countWords } from './reasoning'
+import { toolTarget } from './toolSummary'
+import type { SessionActivityUpdate } from '../../shell/session-activity'
 
 type FeedItem =
   | { kind: 'message'; id: string; role: ChatMessage['role']; text: string; reasoning?: string; images?: ImageAttachment[]; delegation?: ChatDelegationMeta }
@@ -276,6 +278,8 @@ interface Props {
   projects?: { path: string; name: string }[]
   onSelectProject?: (path: string) => void
   onChooseFolder?: () => void
+  /** Live status for the shell (current tool/target, waiting kind, context progress). */
+  onActivity?: (agentId: string, update: SessionActivityUpdate) => void
 }
 
 function RetryCountdown({ id, attempt, maxAttempts, delayMs, unbounded }: { id: string; attempt: number; maxAttempts: number; delayMs: number; unbounded?: boolean }) {
@@ -292,9 +296,23 @@ function RetryCountdown({ id, attempt, maxAttempts, delayMs, unbounded }: { id: 
   )
 }
 
-function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeChange, onVariantChange, onSendDraftMessage, onOpenSubagent, onOpenTasks, onRunCommand, onOpenGit, projects, onSelectProject, onChooseFolder }: Props) {
+function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeChange, onVariantChange, onSendDraftMessage, onOpenSubagent, onOpenTasks, onRunCommand, onOpenGit, projects, onSelectProject, onChooseFolder, onActivity }: Props) {
   const [items, setItems] = useState<FeedItem[]>([])
   const [running, setRunning] = useState(false)
+  // The shell's activity map: one callback, skipped when nothing changed so a
+  // streaming turn never re-renders App for the same tool/target.
+  const activityRef = useRef<SessionActivityUpdate>({})
+  const onActivityRef = useRef(onActivity)
+  useEffect(() => { onActivityRef.current = onActivity }, [onActivity])
+  const reportActivity = useCallback((patch: SessionActivityUpdate) => {
+    if (agentId === DRAFT_SESSION_ID) return
+    const current = activityRef.current
+    const next = { ...current, ...patch }
+    if (next.tool === current.tool && next.target === current.target &&
+        next.progress === current.progress && next.waiting === current.waiting) return
+    activityRef.current = next
+    onActivityRef.current?.(agentId, next)
+  }, [agentId])
   // One-shot reaction for the composer mascot: a finished turn bounces, a failed one shakes.
   // The counter (not a timestamp) is what makes two reactions in the same millisecond replay.
   const [petEvent, setPetEvent] = useState<MeowPetEvent | null>(null)
@@ -389,6 +407,12 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
   }, [agentId])
 
   useEffect(() => { refreshVariants(); loadContextInfo() }, [refreshVariants, loadContextInfo])
+
+  // The avatar ring shows how much of the context window the session has used.
+  useEffect(() => {
+    if (contextUsed === null || !contextLimit || contextLimit <= 0) return
+    reportActivity({ progress: Math.min(100, Math.round((contextUsed / contextLimit) * 100)) })
+  }, [contextUsed, contextLimit, reportActivity])
 
   useEffect(() => {
     const onModelChanged = (e: Event) => {
@@ -806,6 +830,7 @@ if (e.type === 'usage') {
       return
     }
     if (e.type === 'done' || e.type === 'error') {
+      reportActivity({ waiting: undefined })
       clearRetry()
       clearNotice()
       flushDeltas()
@@ -854,6 +879,7 @@ if (e.type === 'usage') {
       return
     }
     if (e.type === 'turn-started') {
+      reportActivity({ waiting: undefined })
       clearRetry()
       turnOutputRef.current = false
       setTurnOutput(false)
@@ -861,6 +887,7 @@ if (e.type === 'usage') {
       return
     }
     if (e.type === 'prompt-request') {
+      reportActivity({ waiting: e.kind === 'permission' ? 'approval' : 'input' })
       // The agent is blocked until this is answered, so the pet hops to get your attention.
       setPetEvent({ kind: 'notify', nonce: ++petSeqRef.current })
       setPendingPrompt({
@@ -884,6 +911,7 @@ if (e.type === 'usage') {
       return
     }
     if (e.type === 'step-start') {
+      reportActivity({ waiting: undefined })
       flushDeltas()
       newBubbleRef.current = true
       stepBubbleIdsRef.current = []
@@ -932,6 +960,9 @@ if (e.type === 'usage') {
     // second one cut. Flushing first keeps the thought whole and above its tool.
     flushDeltas()
     markTurnOutput()
+    if (e.type === 'tool-start') {
+      reportActivity({ tool: e.call.tool, target: toolTarget(e.call), waiting: undefined })
+    }
     setItems(prev => {
       const next = [...prev]
       if (e.type === 'tool-start') {
@@ -947,7 +978,7 @@ if (e.type === 'usage') {
       }
       return next
     })
-  }, [agentId, flushDeltas, markTurnOutput, resetView, scroll.replaceActiveAnchorId, scroll.startTurnAnchor])
+  }, [agentId, flushDeltas, markTurnOutput, resetView, scroll.replaceActiveAnchorId, scroll.startTurnAnchor, reportActivity])
 
   const send = useCallback((text: string, images?: ImageAttachment[]) => {
     const trimmed = text.trim()

@@ -18,7 +18,10 @@ React renderer (no direct Node/Electron access).
   workspace and activating the waiting agent's session. When `meow.layout` is `shell` it renders
   `<ShellRoot>` instead of the title bar + sidebar + `.app-body` + status bar tree, handing the shell one
   memoized props object plus a `ShellRoomView` per mounted project (its `WorkspaceView` panes and the panel
-  nodes for that room's open flags); every dialog renders in both layouts.
+  nodes for that room's open flags); every dialog renders in both layouts. It also keeps the shell's live
+  status: `sessionActivityMap` (the current tool/target/context progress each `ChatPanel` reports through
+  one stable callback) and `unreadFinished` (a turn that ended while its session was not the shown one),
+  feeding the top-bar ticker and the shelf avatars.
 - `src/components/` — `Sidebar` (project list; expand a project to see its session rows with a
   status dot and a per-row rename/stop/delete menu, plus a `+` that creates and activates a
   session; a delegated sub-session is indented under its parent with a branch glyph), `SessionPanes`, `Pane`, `SessionTitle`, `EmptyState`,

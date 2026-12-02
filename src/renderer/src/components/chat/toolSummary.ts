@@ -104,6 +104,23 @@ export function summarizeCalls(calls: ToolCallData[]): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+/** Short target of one call for a one-line status: a file name, command, pattern or host. */
+export function toolTarget(call: ToolCallData): string {
+  if (call.tool === 'apply-patch') {
+    const paths = patchPaths(str(call.input, ['patch']))
+    return paths.length > 0 ? baseName(paths[0]) : ''
+  }
+  const file = str(call.input, ['file_path', 'path'])
+  if (file) return baseName(file)
+  const command = str(call.input, ['command', 'cmd'])
+  if (command) return stripCdPrefix(command).split('\n')[0]
+  const pattern = str(call.input, ['pattern', 'query'])
+  if (pattern) return pattern
+  const url = str(call.input, ['url'])
+  if (url) return url.replace(/^https?:\/\//, '').split('/')[0]
+  return str(call.input, ['description', 'prompt', 'task', 'title'])
+}
+
 /** Present-progressive label for the step that is running right now, e.g. "Reading ChatPanel.tsx". */
 export function describeRunning(call: ToolCallData): string {
   const path = filePaths(call)[0]

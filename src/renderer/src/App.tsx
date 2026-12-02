@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import type { BrowserInstallGuideEvent } from '@shared/ipc'
 import type { BrowserStatusInfo } from '@shared/browser-types'
 import type {
-  AgentConfig, AgentState, ArtifactEntry, ImageAttachment, UpdaterStatusEvent, WorkspaceRuntime, WorkspaceSummary
+  AgentConfig, AgentState, AgentStatus, ArtifactEntry, ImageAttachment, UpdaterStatusEvent, WorkspaceRuntime, WorkspaceSummary
 } from '@shared/types'
 import { DRAFT_SESSION_ID } from '@shared/types'
 import Sidebar from './components/Sidebar'
@@ -40,6 +40,7 @@ import { projectColor } from './shell/project-color'
 import ShellRoot, { type ShellApp, type ShellAppId, type ShellProps } from './shell/ShellRoot'
 import type { ShellRoomView } from './shell/WindowLayer'
 import type { WindowKind } from './shell/window-manager'
+import { sessionActivity, type SessionActivityMap, type SessionActivityUpdate } from './shell/session-activity'
 
 export interface PaneModel {
   agent: AgentConfig
@@ -147,7 +148,7 @@ function chatMinWidthPx(): number {
 // `workspace-active` wrapper, so hidden ChatPanels keep streaming events.
 function WorkspaceView({
   runtime, backgrounds, activeSessionByPath, onActiveChange, onSendDraftMessage, onToggleTerminal, onToggleBrowser, onRunCommand, onOpenSubagent,
-  onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder
+  onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder, onActivity
 }: {
   runtime: WorkspaceRuntime
   backgrounds: Record<string, boolean>
@@ -163,6 +164,7 @@ function WorkspaceView({
   projects: { path: string; name: string }[]
   onSelectProject: (path: string) => void
   onChooseFolder: () => void
+  onActivity?: (agentId: string, update: SessionActivityUpdate) => void
 }) {
   const draftPane: PaneModel = useMemo(
     () => draftPaneModel(runtime.workspace.projectPath),
@@ -204,6 +206,7 @@ function WorkspaceView({
         projects={projects}
         onSelectProject={onSelectProject}
         onChooseFolder={onChooseFolder}
+        onActivity={onActivity}
       />
     </>
   )
@@ -217,6 +220,19 @@ export default function App() {
   // A layout switch requested while the Files panel has unsaved edits waits for
   // the discard confirmation below.
   const [pendingLayout, setPendingLayout] = useState<Layout | null>(null)
+  // Live per-session status reported by ChatPanel (one callback, no IPC) and the
+  // sessions that finished while they were not the shown one.
+  const [sessionActivityMap, setSessionActivityMap] = useState<SessionActivityMap>({})
+  const [unreadFinished, setUnreadFinished] = useState<ReadonlySet<string>>(() => new Set())
+  const prevAgentStatus = useRef<Record<string, AgentStatus>>({})
+  const handleSessionActivity = useCallback((agentId: string, update: SessionActivityUpdate) => {
+    setSessionActivityMap(prev => {
+      const current = prev[agentId]
+      if (current && current.tool === update.tool && current.target === update.target &&
+          current.progress === update.progress && current.waiting === update.waiting) return prev
+      return { ...prev, [agentId]: update }
+    })
+  }, [])
   // Every loaded project's workspace stays mounted (hidden via CSS display:none)
   // so switching back is instant and hidden agents keep streaming into their feed.
   const [runtimes, setRuntimesState] = useState<Record<string, WorkspaceRuntime>>({})
@@ -1149,6 +1165,50 @@ export default function App() {
     setActiveSessionByPath(prev => (prev[path] === id ? prev : { ...prev, [path]: id }))
   }, [])
 
+  // The session the current room is showing: its finished badge clears at once,
+  // and a turn that ends anywhere else becomes unread.
+  const shownAgentId = activePath && runtimes[activePath]
+    ? activeSessionOf(runtimes[activePath], activeSessionByPath)
+    : null
+  useEffect(() => {
+    const previous = prevAgentStatus.current
+    const next: Record<string, AgentStatus> = {}
+    const finished: string[] = []
+    const restarted: string[] = []
+    for (const runtime of Object.values(runtimes)) {
+      for (const state of runtime.agents) {
+        next[state.agentId] = state.status
+        const before = previous[state.agentId]
+        const wasRunning = before === 'running' || before === 'spawning'
+        const isRunning = state.status === 'running' || state.status === 'spawning'
+        if (wasRunning && !isRunning) finished.push(state.agentId)
+        else if (!wasRunning && isRunning) restarted.push(state.agentId)
+      }
+    }
+    prevAgentStatus.current = next
+    if (finished.length === 0 && restarted.length === 0) return
+    setUnreadFinished(prev => {
+      let changed = false
+      const set = new Set(prev)
+      for (const id of restarted) if (set.delete(id)) changed = true
+      for (const id of finished) {
+        if (id === shownAgentId || set.has(id)) continue
+        set.add(id)
+        changed = true
+      }
+      return changed ? set : prev
+    })
+  }, [runtimes, shownAgentId])
+  useEffect(() => {
+    if (!shownAgentId) return
+    setUnreadFinished(prev => {
+      if (!prev.has(shownAgentId)) return prev
+      const next = new Set(prev)
+      next.delete(shownAgentId)
+      return next
+    })
+  }, [shownAgentId])
+
   // Sidebar "+": switches the workspace to draft session state without creating an agent yet.
   const onNewSession = useCallback(async (path: string): Promise<boolean> => {
     if (activePathRef.current !== path) activate(path)
@@ -1187,7 +1247,13 @@ export default function App() {
   const onSelectSession = useCallback((path: string, id: string) => {
     if (activePathRef.current !== path) activate(path)
     handleWorkspaceActiveChange(path, id)
-  }, [activate, handleWorkspaceActiveChange])
+  }, [])
+  // Ticker/avatar jump: switch room, select the session, and let the shell focus
+  // its chat window.
+  const jumpToSession = useCallback((path: string, id: string) => {
+    if (activePathRef.current !== path) void openWorkspace(path)
+    handleWorkspaceActiveChange(path, id)
+  }, [openWorkspace, handleWorkspaceActiveChange])
 
   const onRenameSession = useCallback(async (path: string, id: string, name: string) => {
     try {
@@ -1406,11 +1472,12 @@ export default function App() {
       projects={projectOptions}
       onSelectProject={onNewSession}
       onChooseFolder={handleChooseFolder}
+      onActivity={handleSessionActivity}
     />
   ), [
     runtimes, backgrounds, activeSessionByPath, handleWorkspaceActiveChange, onSendDraftMessage,
     handleToggleTerminal, handleToggleBrowser, handleRunCommand, handleOpenSubagent, handleOpenTasks,
-    handleOpenGit, projectOptions, onNewSession, handleChooseFolder
+    handleOpenGit, projectOptions, onNewSession, handleChooseFolder, handleSessionActivity
   ])
 
   // One window-content bundle per mounted project: the shell's `WindowLayer`
@@ -1597,8 +1664,22 @@ export default function App() {
     </>
   )
 
+  const shellActivity = useMemo(
+    () => sessionActivity({ workspaces, runtimes, needsInput, activity: sessionActivityMap, unread: unreadFinished }),
+    [workspaces, runtimes, needsInput, sessionActivityMap, unreadFinished]
+  )
+  const contextPercent = shownAgentId && shownAgentId !== DRAFT_SESSION_ID
+    ? sessionActivityMap[shownAgentId]?.progress ?? null
+    : null
+
   const shellProps: ShellProps = useMemo(() => ({
     roomViews: shellRoomViews,
+    ticker: shellActivity.ticker,
+    avatars: shellActivity.avatars,
+    avatarOverflow: shellActivity.overflow,
+    avatarOverflowFirst: shellActivity.overflowFirst,
+    contextPercent,
+    onJumpToSession: jumpToSession,
     rooms: workspaces.map(ws => ({
       path: ws.projectPath,
       name: ws.name,
@@ -1631,9 +1712,9 @@ export default function App() {
     onSwitchToClassic: () => switchLayout('classic')
   }), [
     workspaces, runtimes, needsInput, activePath, activeRuntime, browser, browserBackend, updateStatus,
-    updateChecking, shellRoomViews, openWorkspace, onNewSession, handleOpenGit, refreshWorkspaces,
-    removeWorkspace, handleReorderWorkspaces, handleChooseFolder, handleToggleGit, openShellApp,
-    handleCheckUpdate, switchLayout
+    updateChecking, shellRoomViews, shellActivity, contextPercent, jumpToSession, openWorkspace,
+    onNewSession, handleOpenGit, refreshWorkspaces, removeWorkspace, handleReorderWorkspaces,
+    handleChooseFolder, handleToggleGit, openShellApp, handleCheckUpdate, switchLayout
   ])
 
   return (

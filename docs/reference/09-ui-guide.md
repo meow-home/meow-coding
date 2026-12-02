@@ -42,10 +42,21 @@ props object instead of the title bar/sidebar/status-bar tree; every dialog rend
   Refresh / Remove project, drag reorders, `+` picks a folder. Then a Search placeholder, the Git branch
   chip, the browser status dot, the update badge, the theme toggle and an HH:MM clock; Linux draws the
   min/max/close controls in the bar. Windows reserves 138 px on the right, macOS 78 px on the left.
+  The middle is the **activity ticker**: one entry per running, waiting or finished-unread session across
+  every mounted project (dot, session title, and the current step — `Tool target`, `waiting for
+  approval`/`waiting for input`, or `finished`), in project then session order. It scrolls only when the
+  entries overflow and pauses on hover; clicking one switches room, selects the session and focuses its
+  chat window. Right of the rooms, the shown session's **context meter** shows the percentage of its
+  context window in use (from the chat's usage events and `getContextInfo`).
 - **Shelf** — 62 px glass column: the accent logo, launchers (Sessions, Terminal, Browser, Files, Git,
   Tasks — `--app-*` tints, a running dot when the window exists, an accent bar when it is focused; a click
-  opens / restores / focuses, or minimizes the focused window) and the user menu (Settings, Providers,
-  Check for updates, Layout → Classic).
+  opens / restores / focuses, or minimizes the focused window), the **SESSIONS** avatars and the user menu
+  (Settings, Providers, Check for updates, Layout → Classic). One avatar per running, waiting or
+  finished-unread session across mounted projects (cap 8, then `+N`): two-letter code tinted with the
+  project color, an accent conic ring from the context progress (full when unknown), a pulsing dot while
+  running, `!` when waiting and `✓` when finished-unread; the tooltip carries the title, project and
+  status. A click jumps to the session and clears its finished badge (the badge appears when a turn ends
+  while the session is not the one the current room shows).
 - **Wallpaper** — base color, a centered 48 px hairline grid, 5 % noise and two blurred glows: the active
   room's `projectColor` and the accent.
 - **Body** — one `WindowLayer` per mounted project, each rendering that room's windows. Kept-alive

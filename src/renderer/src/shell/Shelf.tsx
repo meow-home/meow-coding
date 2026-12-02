@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import {
   Activity, Folder, GitBranch, Globe, LayoutDashboard, MessagesSquare, RefreshCw, Server, Settings, SquareTerminal
 } from 'lucide-react'
@@ -20,10 +20,11 @@ export interface ShelfLauncher extends ShellApp {
   active: boolean
 }
 
-export default function Shelf({ shell, apps, onLaunch }: {
+export default function Shelf({ shell, apps, onLaunch, onJump }: {
   shell: ShellProps
   apps: ShelfLauncher[]
   onLaunch: (id: ShellAppId) => void
+  onJump: (item: { projectPath: string; agentId: string }) => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -55,8 +56,38 @@ export default function Shelf({ shell, apps, onLaunch }: {
       </div>
 
       <div className="shell-shelf-cap">Sessions</div>
-      {/* Running-session avatars land here in a later task. */}
-      <div className="shell-shelf-sessions" aria-hidden="true" />
+      <div className="shell-shelf-sessions">
+        {shell.avatars.map(avatar => (
+          <button
+            key={avatar.agentId}
+            type="button"
+            className={`shell-avatar ${avatar.status}`}
+            style={{
+              '--p': avatar.progress ?? 100,
+              '--c': avatar.color
+            } as CSSProperties}
+            title={`${avatar.title}
+${avatar.projectName} · ${avatar.status === 'done' ? 'finished' : avatar.status === 'waiting' ? 'needs your reply' : 'running'}`}
+            aria-label={`${avatar.title} — ${avatar.status}`}
+            onClick={() => onJump(avatar)}
+          >
+            <span className="shell-avatar-code">{avatar.code}</span>
+            {avatar.status === 'waiting' && <em className="shell-avatar-badge ask">!</em>}
+            {avatar.status === 'done' && <em className="shell-avatar-badge ok">✓</em>}
+          </button>
+        ))}
+        {shell.avatarOverflow > 0 && shell.avatarOverflowFirst && (
+          <button
+            type="button"
+            className="shell-avatar-more"
+            title={`${shell.avatarOverflow} more session${shell.avatarOverflow === 1 ? '' : 's'}`}
+            aria-label={`${shell.avatarOverflow} more sessions`}
+            onClick={() => onJump(shell.avatarOverflowFirst!)}
+          >
+            +{shell.avatarOverflow}
+          </button>
+        )}
+      </div>
 
       <div className="shell-shelf-grow" />
 
