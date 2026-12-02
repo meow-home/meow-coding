@@ -79,14 +79,68 @@ function fakeRouter(backend: BrowserBackend): {
 const toolsFor = (backend: BrowserBackend = fakeBackend().backend) => createBrowserTools(fakeRouter(backend))
 
 describe('browser tools', () => {
-  it('registers all 14 tools with names', () => {
+  it('registers all 16 tools with names', () => {
     const tools = toolsFor()
     expect(tools.map(t => t.name)).toEqual([
       'browser_start', 'browser_navigate', 'browser_open_tab', 'browser_click', 'browser_type',
       'browser_select', 'browser_scroll', 'browser_read', 'browser_list_tabs',
       'browser_switch_tab', 'browser_close_tab', 'browser_console', 'browser_network',
-      'browser_handoff', 'browser_wait_for'
+      'browser_handoff', 'browser_wait_for', 'browser_evaluate'
     ])
+  })
+
+  it('browser_evaluate forwards the script, tab id and timeout', async () => {
+    const execute = vi.fn(async () => ({ ok: true as const, data: { type: 'number', value: 2 } }))
+    const { backend } = fakeBackend({ execute })
+    const tools = toolsFor(backend)
+    const evaluate = tools.find(t => t.name === 'browser_evaluate')!
+    const r = await evaluate.run({ expression: '1 + 1', tabId: 7, timeoutMs: 60_000 }, ctx)
+    expect(JSON.parse(r.output!)).toEqual({ type: 'number', value: 2 })
+    expect(execute).toHaveBeenCalledWith('evaluate', { expression: '1 + 1', tabId: 7 }, expect.objectContaining({ ownerId: 'agent-1' }), 60_000)
+  })
+
+  it('browser_evaluate defaults the timeout to 30 s', async () => {
+    const execute = vi.fn(async () => ({ ok: true as const, data: {} }))
+    const tools = toolsFor(fakeBackend({ execute }).backend)
+    await tools.find(t => t.name === 'browser_evaluate')!.run({ expression: 'document.title' }, ctx)
+    expect(execute).toHaveBeenCalledWith('evaluate', { expression: 'document.title' }, expect.anything(), 30_000)
+  })
+
+  it('browser_evaluate rejects an empty or oversized script before the backend', async () => {
+    const { backend, calls } = fakeBackend()
+    const evaluate = toolsFor(backend).find(t => t.name === 'browser_evaluate')!
+    expect((await evaluate.run({ expression: '   ' }, ctx)).error).toContain('expression is required')
+    expect((await evaluate.run({ expression: 'x'.repeat(20_001) }, ctx)).error).toContain('longer than 20000')
+    expect(calls).toEqual([])
+  })
+
+  it('the Chrome backend asks with the tab url and the script before running it', async () => {
+    const bridge = fakeBridge({
+      execute: vi.fn(async (name: BrowserCommandName) => name === 'listTabs'
+        ? { ok: true as const, data: [{ id: 5, url: 'https://jira.example.com/' }] }
+        : { ok: true as const, data: { type: 'string', value: 'ok' } })
+    })
+    const chrome = new ChromeBackend({ bridge, launcher: fakeLauncher() })
+    const ask = vi.fn(async () => 'Run once')
+    const r = await chrome.execute('evaluate', { expression: 'document.title', tabId: 5 }, { ownerId: 'agent-1', ask })
+    expect(r).toEqual({ ok: true, data: { type: 'string', value: 'ok' } })
+    const prompt = (ask.mock.calls[0] as unknown as [{ question: string; options: Array<{ label: string }> }])[0]
+    expect(prompt.question).toContain('browser_evaluate on Chrome tab 5 (https://jira.example.com/)')
+    expect(prompt.question).toContain('document.title')
+    expect(prompt.options.map(o => o.label)).toEqual(['Run once', 'Deny'])
+    expect(bridge.execute).toHaveBeenLastCalledWith('evaluate', { expression: 'document.title', tabId: 5 }, undefined)
+  })
+
+  it('the Chrome backend never sends a script the user did not approve', async () => {
+    const bridge = fakeBridge()
+    const chrome = new ChromeBackend({ bridge, launcher: fakeLauncher() })
+    const denied = await chrome.execute('evaluate', { expression: 'x' }, { ownerId: 'agent-1', ask: async () => 'Deny' })
+    expect(denied).toEqual({ ok: false, error: 'script not approved on the working Chrome tab' })
+    const failed = await chrome.execute('evaluate', { expression: 'x' }, {
+      ownerId: 'agent-1', ask: async () => { throw new Error('no prompt channel') }
+    })
+    expect(failed.ok).toBe(false)
+    expect(bridge.calls).toEqual([])
   })
 
   it('browser_navigate validates the url scheme', async () => {

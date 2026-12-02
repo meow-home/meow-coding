@@ -2,6 +2,8 @@ import type { BrowserCall } from './browser-backend'
 import type {
   BrowserCommandName, BrowserCommandResult, BrowserReadMode, BrowserTabControl, BrowserTabInfo
 } from '../../shared/browser-types'
+import type { QuestionPrompt } from '../../shared/types'
+import { EVALUATE_RUN_ONCE, evaluatePrompt } from '../../shared/browser-evaluate'
 import * as commands from './cdp-commands'
 import { staleRefError } from './cdp-commands'
 import type { RefLabel, TargetRect } from './cdp-commands'
@@ -172,7 +174,9 @@ export class BrowserTab {
       this.acquire()
       const sensitive = await this.sensitiveCheck(name, params, call)
       if (sensitive) return this.decorate(sensitive)
-      const denied = await this.approvalGate(name, params, call)
+      const denied = name === 'evaluate'
+        ? await this.scriptGate(params, call)
+        : await this.approvalGate(name, params, call)
       if (denied) return this.decorate(denied)
       return this.executeTimed(name, params, call, timeoutMs)
     })
@@ -561,6 +565,8 @@ export class BrowserTab {
         return commands.scroll(this.host.cdp, this.refs, params)
       case 'waitFor':
         return commands.waitFor(this.host.cdp, this.refs, params)
+      case 'evaluate':
+        return commands.evaluate(this.host.cdp, params)
       default:
         return { ok: false, error: `unsupported command: ${name}` }
     }
@@ -682,7 +688,16 @@ export class BrowserTab {
     this.control = 'approval'
     this.setShieldSafe({ visible: true })
     this.notifyControlChanged()
-    const outcome = await this.askApproval(call, name, site, target.label)
+    const outcome = await this.askApproval(call, name, {
+      header: 'Allow Meow to act on this site?',
+      question: `Allow Meow to act on this site?\nbrowser_${name} on ${site}\nTarget: ${target.label}`,
+      options: [
+        { label: 'Allow once' },
+        { label: 'Allow this site for the session' },
+        { label: 'Deny' }
+      ],
+      custom: false
+    })
     // The prompt can outlive a take-over attempt; the tab stays the agent's while
     // it runs and goes back to `agent` for the answer.
     this.control = 'agent'
@@ -709,12 +724,50 @@ export class BrowserTab {
     return { ok: false, error: `not approved: ${origin}` }
   }
 
+  /**
+   * `evaluate` runs arbitrary script with the page's signed-in session, so every
+   * call asks — on every origin, loopback included, whatever `browser.siteApproval`
+   * says — and nothing is remembered.
+   */
+  private async scriptGate(
+    params: Record<string, unknown>,
+    call: BrowserCall | undefined
+  ): Promise<BrowserCommandResult | null> {
+    const expression = String(params.expression ?? '')
+    if (!expression.trim()) return { ok: false, error: 'evaluate requires expression' }
+    const url = this.host.getUrl()
+    const origin = originOf(url)
+    const site = origin === 'null' ? (url || 'about:blank') : origin
+
+    this.control = 'approval'
+    this.setShieldSafe({ visible: true })
+    this.notifyControlChanged()
+    const outcome = await this.askApproval(call, 'evaluate', evaluatePrompt(site, expression))
+    this.control = 'agent'
+    this.setShieldSafe({ visible: true })
+    this.notifyControlChanged()
+    if ('error' in outcome) {
+      this.armLeaseIfAgent()
+      return outcome.error
+    }
+
+    const now = originOf(this.host.getUrl())
+    if (now !== origin) {
+      this.refs.clear()
+      this.refLabels.clear()
+      this.armLeaseIfAgent()
+      return { ok: false, error: `page changed during approval (now ${now}): re-read it` }
+    }
+    if (outcome.answer === EVALUATE_RUN_ONCE) return null
+    this.armLeaseIfAgent()
+    return { ok: false, error: `script not approved on ${site}` }
+  }
+
   /** Settles on an answer, `call.signal` abort or tab close; `ask` may never resolve. */
   private askApproval(
     call: BrowserCall | undefined,
     name: BrowserCommandName,
-    site: string,
-    target: string
+    prompt: QuestionPrompt
   ): Promise<{ answer: string | null } | { error: BrowserCommandResult }> {
     if (!call) return Promise.resolve({ answer: null })
     const tab = this
@@ -753,16 +806,7 @@ export class BrowserTab {
       }
       signal?.addEventListener('abort', onAbort, { once: true })
       lifetime.addEventListener('abort', onClosed, { once: true })
-      void call.ask({
-        header: 'Allow Meow to act on this site?',
-        question: `Allow Meow to act on this site?\nbrowser_${name} on ${site}\nTarget: ${target}`,
-        options: [
-          { label: 'Allow once' },
-          { label: 'Allow this site for the session' },
-          { label: 'Deny' }
-        ],
-        custom: false
-      }).then(
+      void call.ask(prompt).then(
         answer => finish({ answer }),
         () => finish({ answer: null })
       )

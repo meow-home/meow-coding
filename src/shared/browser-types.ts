@@ -46,7 +46,7 @@ export interface BrowserTabInfo {
 export type BrowserCommandName =
   | 'navigate' | 'openTab' | 'switchTab' | 'closeTab' | 'reload' | 'listTabs'
   | 'click' | 'type' | 'select' | 'scroll' | 'read' | 'screenshot'
-  | 'waitFor' | 'watchStart' | 'watchStop' | 'getConsoleLogs' | 'getNetworkLogs' | 'handoff'
+  | 'waitFor' | 'watchStart' | 'watchStop' | 'getConsoleLogs' | 'getNetworkLogs' | 'handoff' | 'evaluate'
 
 export interface BrowserCommand {
   id: string
