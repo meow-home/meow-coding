@@ -1,10 +1,10 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import '@fontsource-variable/instrument-sans'
-import '@fontsource-variable/bricolage-grotesque'
+import '@fontsource-variable/geist'
+import '@fontsource-variable/geist-mono'
 import './styles.css'
-import { applyTheme, watchTheme } from './theme'
+import { applyAccent, applyTheme, watchTheme } from './theme'
 import { applyFontSize, watchFontSize } from './font'
 import type { LogLevel } from '@shared/types'
 import { formatConsoleArgs } from '@shared/log-helpers'
@@ -12,6 +12,7 @@ import { formatConsoleArgs } from '@shared/log-helpers'
 // The renderer applies the persisted theme before first paint, and re-applies it
 // when the user toggles the theme (localStorage syncs across windows).
 applyTheme()
+applyAccent()
 watchTheme()
 
 // Applied before first paint, and re-applied when the setting changes.

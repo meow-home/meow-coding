@@ -16,14 +16,14 @@ interface TerminalViewProps {
 // so the theme is read once and never follows a data-theme flip.
 function getTerminalTheme() {
   const style = window.getComputedStyle(document.documentElement)
-  const background = style.getPropertyValue('--terminal-bg').trim() || '#23272e'
+  const background = style.getPropertyValue('--terminal-bg').trim() || '#0c0d10'
   const foreground = style.getPropertyValue('--terminal-fg').trim() || '#e5e5e5'
   return {
     background,
     foreground,
     cursor: foreground,
     selectionBackground: 'rgba(57, 149, 188, 0.35)',
-    fontFamily: style.getPropertyValue('--font-mono').trim() || 'monospace'
+    fontFamily: style.getPropertyValue('--font-terminal').trim() || 'monospace'
   }
 }
 

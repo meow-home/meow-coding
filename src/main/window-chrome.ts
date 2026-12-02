@@ -10,9 +10,9 @@ const TITLE_BAR_HEIGHT = 32
 // these when a window is created; they are re-applied live via applyTitleBarTheme.
 export type TitleBarTheme = 'dark' | 'light'
 const TITLE_BAR_COLORS: Record<TitleBarTheme, { color: string; symbolColor: string }> = {
-  // Must equal `--bg-chat`: the bar paints the chat surface.
-  dark: { color: '#23272e', symbolColor: '#abb2bf' },
-  light: { color: '#ffffff', symbolColor: '#1e1e1e' }
+  // Must equal `--bg-chat`: the bar paints the chat surface; symbols use `--text-dim`.
+  dark: { color: '#16171C', symbolColor: '#A3A6B1' },
+  light: { color: '#FFFFFF', symbolColor: '#5B606C' }
 }
 
 export function getTitleBarOverlay(theme: TitleBarTheme): { color: string; symbolColor: string } {

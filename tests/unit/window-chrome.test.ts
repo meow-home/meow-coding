@@ -43,7 +43,7 @@ describe('getWindowChromeOptions', () => {
   it('uses a hidden title bar with a colored overlay on Windows', () => {
     const opts = getWindowChromeOptions('win32')
     expect(opts.titleBarStyle).toBe('hidden')
-    expect(opts.titleBarOverlay).toEqual({ color: '#23272e', symbolColor: '#abb2bf', height: 32 })
+    expect(opts.titleBarOverlay).toEqual({ color: '#16171C', symbolColor: '#A3A6B1', height: 32 })
     expect(opts.frame).toBeUndefined()
   })
 
@@ -71,14 +71,14 @@ describe('applyTitleBarTheme', () => {
     const setTitleBarOverlay = vi.fn()
     vi.stubGlobal('process', { platform: 'win32' })
     applyTitleBarTheme({ setTitleBarOverlay } as never, 'light')
-    expect(setTitleBarOverlay).toHaveBeenCalledWith({ color: '#ffffff', symbolColor: '#1e1e1e', height: 32 })
+    expect(setTitleBarOverlay).toHaveBeenCalledWith({ color: '#FFFFFF', symbolColor: '#5B606C', height: 32 })
   })
 
   it('sets the overlay to the dark palette for dark mode', () => {
     const setTitleBarOverlay = vi.fn()
     vi.stubGlobal('process', { platform: 'win32' })
     applyTitleBarTheme({ setTitleBarOverlay } as never, 'dark')
-    expect(setTitleBarOverlay).toHaveBeenCalledWith({ color: '#23272e', symbolColor: '#abb2bf', height: 32 })
+    expect(setTitleBarOverlay).toHaveBeenCalledWith({ color: '#16171C', symbolColor: '#A3A6B1', height: 32 })
   })
 
   it('does nothing on non-Windows platforms', () => {

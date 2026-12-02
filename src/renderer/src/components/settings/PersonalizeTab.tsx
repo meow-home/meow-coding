@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Type, Sparkles, Check, Moon, Sun, Palette } from 'lucide-react'
 import { getFontSize, setFontSize } from '../../font'
-import { applyTheme, getTheme, THEME_STORAGE_KEY, type Theme } from '../../theme'
+import { ACCENTS, applyTheme, getAccent, getTheme, setAccent, THEME_STORAGE_KEY, type Accent, type Theme } from '../../theme'
 
 const PRESETS = [
   { label: 'Compact', size: 10 },
@@ -16,6 +16,7 @@ const PRESETS = [
 export default function PersonalizeTab() {
   const [size, setSize] = useState<number>(() => getFontSize())
   const [theme, setThemeState] = useState<Theme>(() => getTheme())
+  const [accent, setAccentState] = useState<Accent>(() => getAccent())
 
   const applyFont = (newSize: number) => {
     const resolved = setFontSize(newSize)
@@ -26,6 +27,11 @@ export default function PersonalizeTab() {
     setThemeState(t)
     localStorage.setItem(THEME_STORAGE_KEY, t)
     applyTheme(t)
+  }
+
+  const applyAccentColor = (a: Accent) => {
+    setAccentState(a)
+    setAccent(a)
   }
 
   return (
@@ -74,10 +80,29 @@ export default function PersonalizeTab() {
               </div>
               <div className="theme-card-info">
                 <span className="theme-card-title">Light Mode</span>
-                <span className="theme-card-desc">Clean white backgrounds, VSCode Light+ palette</span>
+                <span className="theme-card-desc">Neutral light surfaces, dark text</span>
               </div>
               {theme === 'light' && <Check size={16} className="theme-check" />}
             </button>
+          </div>
+
+          <div className="context-field-item">
+            <label className="context-field-label">Accent Color</label>
+            <div className="accent-swatches" role="radiogroup" aria-label="Accent color">
+              {ACCENTS.map(a => (
+                <button
+                  key={a.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={accent === a.id}
+                  className={`accent-swatch ${accent === a.id ? 'active' : ''}`}
+                  onClick={() => applyAccentColor(a.id)}
+                >
+                  <span className="accent-swatch-dot" style={{ background: a.color }} />
+                  <span>{a.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

@@ -25,10 +25,11 @@ React renderer (no direct Node/Electron access).
   `line-send-gutter`),
   `processes/` (the Tasks panel: `TasksPanel`),
   `file-content/FileContentView`, `chat/`, `settings/`.
-- `src/styles.css` — One Dark Pro Darker palette (default; chrome `#1e2227`, work area `#23272e`, raised cards/menus `#2c313a`, accent `#4d78cc`/`#61afef`) with a Light+ variant activated via
-  `[data-theme="light"]` on `<html>`. All colors use CSS variables so theme switching is a single
-  attribute flip. Spacing on a 4px scale, controls use Tailwind default sizes. Font: UI sans (Segoe UI
-  Variable/system-ui) for all text, mono (JetBrains Mono) for terminal/data/code labels. Mono sharing a
+- `src/styles.css` — neutral graphite palette (default; chrome `#111216`, work area `#16171c`, raised cards/menus `#1c1d23`) with a light variant activated via
+  `[data-theme="light"]` on `<html>`; every accent token derives from `--ac` (the user's accent). All colors use CSS variables so theme switching is a single
+  attribute flip. Spacing on a 4px scale, controls use Tailwind default sizes. Font: Geist (bundled via
+  `@fontsource-variable/geist`) for all text, Geist Mono for data/code labels, the JetBrains Mono Nerd Font stack
+  (`--font-terminal`) for the terminal. Mono sharing a
   row with UI text is scaled by `--fs-mono-scale` (it reads larger at equal px).
   Theme toggle lives in the Sidebar footer dropdown menu (Sun/Moon icon). Theme preference is
   persisted in `localStorage` (`meow.theme`), default is `dark`.
@@ -38,8 +39,9 @@ React renderer (no direct Node/Electron access).
   one per column that really splits there) and `evenRowFractions`. Unit-tested in
   `tests/unit/right-panels-layout.test.ts`; `App` consumes it for the grid template and the row drag.
 - `src/theme.ts` — shared theme helpers: `applyTheme` (set `data-theme` on `<html>` from
-  localStorage) and `watchTheme` (re-apply on `storage` events). `main.tsx` calls both before first
-  paint.
+  localStorage), the accent list (`ACCENTS`, `getAccent`, `parseAccent`, `applyAccent` — inline `--ac` on
+  `<html>` from `meow.accent` —, `setAccent`) and `watchTheme` (re-apply theme or accent on `storage` events).
+  `main.tsx` calls `applyTheme`, `applyAccent` and `watchTheme` before first paint.
 - `src/font.ts` — shared font-size helpers: `applyFontSize` (set `font-size` on `<html>`/`<body>`,
   default 13, range 8-40px) and `watchFontSize` (re-apply on `storage` events). `main.tsx` calls both
   before first paint.

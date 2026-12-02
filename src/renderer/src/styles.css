@@ -8,8 +8,10 @@
      (CSP is 'self' only) so they silently fell back to mono, making uppercase
      labels look like terminal output. Drop them; use the UI stack for display. */
   --font-display: var(--font-ui);
-  --font-ui: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrainsMonoNerdFontMono', 'JetBrains Mono', 'JetBrainsMono Nerd Font Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  /* The terminal keeps the Nerd Font stack: prompts and TUIs rely on its glyphs and cell metrics. */
+  --font-terminal: 'JetBrainsMonoNerdFontMono', 'JetBrains Mono', 'JetBrainsMono Nerd Font Mono', ui-monospace, Consolas, monospace;
+  --font-ui: 'Geist Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono Variable', 'JetBrainsMonoNerdFontMono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
   --fs-xs: 0.8rem;     /* 0.8rem */
   --fs-sm: 0.8667rem;  /* 0.866667rem */
   --fs-base: 0.9333rem;/* 0.933333rem */
@@ -25,38 +27,37 @@
   --fw-semibold: 600;
   --fw-bold: 700;
 
-  /* surfaces — Atom One Dark, matching VS Code's "One Dark Pro Darker":
-     #1e2227 chrome (title bar, sidebar, status bar) around a #23272e work area
-     (the editor surface), with cards, menus and controls a step above it. */
-  --bg: #1e2227;
-  --bg-panel: #1e2227;
-  --bg-raised: #2c313a;
+  /* surfaces — neutral graphite: #111216 chrome (title bar, sidebar, status bar)
+     around a #16171c work area, with cards, menus and controls a step above it. */
+  --bg: #111216;
+  --bg-panel: #111216;
+  --bg-raised: #1C1D23;
   /* Floating menu surface. Menus sit on their shadow plus the faint --menu-border rim, so
      this token must read as a step above --bg / --bg-chat in both themes. */
-  --bg-menu: #2c313a;
-  --bg-hover: #323842;
-  --bg-active: #3a4150;
+  --bg-menu: #1C1D23;
+  --bg-hover: #23242B;
+  --bg-active: #2B2C34;
   /* Surface floating above the feed (jump-to-end button). Brighter than --bg-raised in BOTH themes,
      which --bg-active cannot do: it means "selected", so it darkens in the light theme. */
-  --bg-elevated: #3a4150;
-  --bg-elevated-hover: #464e5e;
+  --bg-elevated: #2B2C34;
+  --bg-elevated-hover: #34353E;
   /* Sidebar surface — its own token so it can differ from panels (near-white in light). */
-  --bg-sidebar: #1e2227;
+  --bg-sidebar: #111216;
   /* Paler hover/active for dropdown & select menu items (subtle overlay over the menu bg). */
-  --menu-hover: rgba(255, 255, 255, 0.06);
-  --menu-active: rgba(255, 255, 255, 0.10);
-  --bg-tab-inactive: #1e2227;
-  --bg-input: #2c313a;
-  --bg-input-hover: #323842;
-  --bg-code: #1d1f23;
-  --code-text: #e5c07b;
-  --bg-chat: #23272e;
+  --menu-hover: rgba(255, 255, 255, 0.05);
+  --menu-active: rgba(255, 255, 255, 0.09);
+  --bg-tab-inactive: #111216;
+  --bg-input: #1C1D23;
+  --bg-input-hover: #23242B;
+  --bg-code: #0F1013;
+  --code-text: #F0B95B;
+  --bg-chat: #16171C;
   /* Session terminals stay dark in every theme; the light block does not override these. */
-  --terminal-bg: #23272e;
-  --terminal-fg: #abb2bf;
-  --bg-bubble: #2c313a;
-  --bg-bubble-user: #2f4a6b;
-  --chat-text: #bec5d2;
+  --terminal-bg: #0C0D10;
+  --terminal-fg: #D4D6DD;
+  --bg-bubble: #1C1D23;
+  --bg-bubble-user: color-mix(in srgb, var(--ac) 20%, #16171C);
+  --chat-text: #DADCE2;
   /* Chat lane — transcript, composer and todo list are centered at this width,
      ChatGPT/Claude style. The scrolling element (.chat-feed) stays full width so
      the scrollbar sits on the panel edge instead of being pulled inside the lane. */
@@ -66,41 +67,54 @@
   --scrollbar-w: 0.666667rem;
 
   /* text — soft greys, white is reserved for emphasis */
-  --text: #bec5d2;
-  --text-strong: #e6e9ef;
-  --text-dim: #b0b8c6;
-  --text-faint: #9198a3;
+  --text: #D6D8DE;
+  --text-strong: #ECEDF0;
+  --text-dim: #A3A6B1;
+  --text-faint: #7A7D88;
 
-  /* accent — One Dark blue: #4d78cc is the theme's badge/fill blue (white text on it
-     reads ~4.4:1), #61afef its link/edge blue. --accent-hover is the hover/pressed fill. */
-  --accent: #4d78cc;
-  --accent-hover: #3f66b0;
-  --accent-strong: #61afef;
-  --accent-dim: rgba(97, 175, 239, 0.15);
-  --accent-dim-hover: rgba(97, 175, 239, 0.24);
-  --accent-border: rgba(97, 175, 239, 0.45);
-  --focus-ring: rgba(97, 175, 239, 0.40);
-  --status-bg: #4d78cc;
+  /* accent — one user-picked color (`meow.accent`, set inline on <html> by applyAccent);
+     every accent token derives from it. Indigo is the fallback before the script runs. */
+  --ac: #6366F1;
+  --ac-soft: color-mix(in srgb, var(--ac) 14%, transparent);
+  --ac-line: color-mix(in srgb, var(--ac) 40%, transparent);
 
-  /* semantic — One Dark syntax hues (blue/green/yellow/orange/red) */
-  --blue: #61afef;
-  --green: #98c379;
-  --green-deep: #98c379;
-  --yellow: #e5c07b;
-  --orange: #d19a66;
-  --red: #e06c75;
+  /* app tints — one hue per tool (icons, chips) */
+  --app-terminal: #34D399;
+  --app-browser: #60A5FA;
+  --app-files: #FBBF24;
+  --app-git: #F472B6;
+  --app-tasks: #A78BFA;
+
+  /* accent (legacy names) — all derived from --ac. --accent is the fill (white text on it),
+     --accent-strong the link/edge tone, --accent-hover the hover/pressed fill. */
+  --accent: var(--ac);
+  --accent-hover: color-mix(in srgb, var(--ac) 82%, #000);
+  --accent-strong: color-mix(in srgb, var(--ac) 65%, #fff);
+  --accent-dim: color-mix(in srgb, var(--ac) 15%, transparent);
+  --accent-dim-hover: color-mix(in srgb, var(--ac) 24%, transparent);
+  --accent-border: color-mix(in srgb, var(--ac) 45%, transparent);
+  --focus-ring: color-mix(in srgb, var(--ac) 40%, transparent);
+  --status-bg: var(--ac);
+
+  /* semantic — status and syntax hues (blue/green/yellow/orange/red) */
+  --blue: #60A5FA;
+  --green: #4ADE80;
+  --green-deep: #22C55E;
+  --yellow: #FBBF24;
+  --orange: #FB923C;
+  --red: #F87171;
 
   /* context breakdown — one hue per bucket in the context panel's bar */
-  --ctx-system: #61afef;
-  --ctx-tools: #98c379;
-  --ctx-mcp: #d19a66;
-  --ctx-messages: #c678dd;
-  --ctx-free: rgba(255, 255, 255, 0.10);
+  --ctx-system: #60A5FA;
+  --ctx-tools: #4ADE80;
+  --ctx-mcp: #FB923C;
+  --ctx-messages: #A78BFA;
+  --ctx-free: rgba(255, 255, 255, 0.08);
 
   /* markdown — theme-aware tokens for content that renders over bg-bubble */
-  --md-mention: #e5c07b;
-  --md-blockquote-border: rgba(229, 192, 123, 0.5);
-  --md-table-border: rgba(171, 178, 191, 0.14);
+  --md-mention: #FBBF24;
+  --md-blockquote-border: rgba(251, 191, 36, 0.45);
+  --md-table-border: rgba(255, 255, 255, 0.10);
 
   /* misc */
   --radius-xs: 0.25rem;
@@ -116,11 +130,11 @@
   --menu-icon: 1.333333rem;
   /* Floating-menu rim: one step *below* --hairline on purpose. A menu keeps a visible
      edge against the surface behind it without the border reading as a drawn outline. */
-  --menu-border: rgba(255, 255, 255, 0.06);
-  --hairline: rgba(255, 255, 255, 0.10);
+  --menu-border: rgba(255, 255, 255, 0.07);
+  --hairline: rgba(255, 255, 255, 0.08);
   /* One step up from --hairline: rules that must read as a deliberate
      edge (the thinking note's gutter rule, count pills, card hovers). */
-  --hairline-strong: rgba(255, 255, 255, 0.16);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
   --shadow-1: 0 0.083333rem 0.166667rem rgba(0, 0, 0, 0.4);
   --shadow-2: 0 0.333333rem 1.333333rem rgba(0, 0, 0, 0.45);
   --shadow-3: 0 1rem 3.333333rem rgba(0, 0, 0, 0.55);
@@ -128,76 +142,82 @@
      shadow is tuned to die out inside that clearance (blur / 2 + the downward
      offset = 0.25rem + 0.083333rem) instead of spilling onto the title/status bars. */
   --shadow-panel: 0 0.083333rem 0.5rem rgba(0, 0, 0, 0.5);
-  --git-diff-add: rgba(152, 195, 121, 0.12);
-  --git-diff-del: rgba(224, 108, 117, 0.12);
+  --git-diff-add: rgba(74, 222, 128, 0.10);
+  --git-diff-del: rgba(248, 113, 113, 0.10);
   --git-diff-meta: rgba(255, 255, 255, 0.03);
 }
 
 /* Light mode — activated via [data-theme="light"] on <html>.
-   VSCode Light+ palette: white surfaces, dark text, same accent blue. */
+   Neutral light palette: white work surface, cool grey chrome, same accent. */
 [data-theme="light"] {
-  --bg: #ffffff;
-  --bg-panel: #ffffff;
-  --bg-raised: #ffffff;
-  --bg-menu: #f1f3f5;
-  --bg-hover: #f5f5f5;
-  --bg-active: #eaeaea;
-  --bg-elevated: #ffffff;
-  --bg-elevated-hover: #f8f8f8;
-  --bg-sidebar: #f8f9fa;
-  --menu-hover: rgba(0, 0, 0, 0.045);
-  --menu-active: rgba(0, 0, 0, 0.08);
-  --menu-border: rgba(0, 0, 0, 0.07);
-  --bg-tab-inactive: #f5f5f5;
-  --bg-input: #f8f9fa;
-  --bg-input-hover: #f0f0f0;
-  --bg-code: #f8f9fa;
-  --code-text: #c4661e;
-  --bg-chat: #ffffff;
-  --bg-bubble: #f5f5f5;
-  --bg-bubble-user: #cce4f7;
-  --chat-text: #1e1e1e;
+  --bg: #F4F5F7;
+  --bg-panel: #F4F5F7;
+  --bg-raised: #FFFFFF;
+  --bg-menu: #F7F8FA;
+  --bg-hover: #EEF0F3;
+  --bg-active: #E6E8EC;
+  --bg-elevated: #FFFFFF;
+  --bg-elevated-hover: #F7F8FA;
+  --bg-sidebar: #F4F5F7;
+  --menu-hover: rgba(15, 18, 30, 0.045);
+  --menu-active: rgba(15, 18, 30, 0.08);
+  --menu-border: rgba(15, 18, 30, 0.08);
+  --bg-tab-inactive: #EEF0F3;
+  --bg-input: #F7F8FA;
+  --bg-input-hover: #EEF0F3;
+  --bg-code: #F6F7F9;
+  --code-text: #B45309;
+  --bg-chat: #FFFFFF;
+  --bg-bubble: #F3F4F6;
+  --bg-bubble-user: color-mix(in srgb, var(--ac) 12%, #FFFFFF);
+  --chat-text: #14161C;
 
-  --text: #1e1e1e;
-  --text-strong: #000000;
-  --text-dim: #6a6a6a;
-  --text-faint: #a0a0a0;
+  --text: #1F2229;
+  --text-strong: #0B0C10;
+  --text-dim: #5B606C;
+  --text-faint: #858A95;
 
-  --accent: #0066b8;
-  --accent-hover: #005a9e;
-  --accent-strong: #007acc;
-  --accent-dim: rgba(0, 102, 184, 0.12);
-  --accent-dim-hover: rgba(0, 102, 184, 0.20);
-  --accent-border: rgba(0, 102, 184, 0.40);
-  --focus-ring: rgba(0, 102, 184, 0.40);
-  --status-bg: #0066b8;
+  --accent: var(--ac);
+  --accent-hover: color-mix(in srgb, var(--ac) 85%, #000);
+  --accent-strong: color-mix(in srgb, var(--ac) 80%, #000);
+  --accent-dim: color-mix(in srgb, var(--ac) 12%, transparent);
+  --accent-dim-hover: color-mix(in srgb, var(--ac) 20%, transparent);
+  --accent-border: color-mix(in srgb, var(--ac) 40%, transparent);
+  --focus-ring: color-mix(in srgb, var(--ac) 40%, transparent);
+  --status-bg: var(--ac);
 
-  --blue: #0451a5;
-  --green: #098658;
-  --green-deep: #098658;
-  --yellow: #b5890e;
-  --orange: #c4661e;
-  --red: #d1242f;
+  --app-terminal: #059669;
+  --app-browser: #2563EB;
+  --app-files: #D97706;
+  --app-git: #DB2777;
+  --app-tasks: #7C3AED;
 
-  --ctx-system: #007acc;
-  --ctx-tools: #098658;
-  --ctx-mcp: #b5890e;
-  --ctx-messages: #7c5cd6;
-  --ctx-free: rgba(0, 0, 0, 0.10);
+  --blue: #2563EB;
+  --green: #16A34A;
+  --green-deep: #15803D;
+  --yellow: #B45309;
+  --orange: #C2410C;
+  --red: #DC2626;
+
+  --ctx-system: #2563EB;
+  --ctx-tools: #16A34A;
+  --ctx-mcp: #C2410C;
+  --ctx-messages: #7C3AED;
+  --ctx-free: rgba(15, 18, 30, 0.08);
 
   --shadow-1: 0 0.083333rem 0.166667rem rgba(0, 0, 0, 0.10);
-  --hairline: rgba(0, 0, 0, 0.12);
-  --hairline-strong: rgba(0, 0, 0, 0.18);
+  --hairline: rgba(15, 18, 30, 0.10);
+  --hairline-strong: rgba(15, 18, 30, 0.16);
 
   /* markdown — theme-aware tokens for content that renders over bg-bubble */
-  --md-mention: #a05a00;
-  --md-blockquote-border: rgba(196, 102, 30, 0.5);
-  --md-table-border: rgba(0, 0, 0, 0.15);
+  --md-mention: #B45309;
+  --md-blockquote-border: rgba(180, 83, 9, 0.45);
+  --md-table-border: rgba(15, 18, 30, 0.12);
   --shadow-2: 0 0.333333rem 1.333333rem rgba(0, 0, 0, 0.12);
   --shadow-3: 0 1rem 3.333333rem rgba(0, 0, 0, 0.15);
   --shadow-panel: 0 0.083333rem 0.5rem rgba(0, 0, 0, 0.14);
-  --git-diff-add: rgba(152, 195, 121, 0.15);
-  --git-diff-del: rgba(224, 108, 117, 0.15);
+  --git-diff-add: rgba(22, 163, 74, 0.12);
+  --git-diff-del: rgba(220, 38, 38, 0.12);
   --git-diff-meta: rgba(0, 0, 0, 0.05);
 }
 
@@ -5143,6 +5163,34 @@ body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-sel
   color: var(--text-dim);
   line-height: 1.3;
 }
+.accent-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.accent-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.333333rem;
+  padding: 0 0.833333rem 0 0.666667rem;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  border: 0.083333rem solid var(--hairline);
+  border-radius: 83.25rem;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.accent-swatch:hover { background: var(--bg-hover); color: var(--text-strong); }
+.accent-swatch.active { color: var(--text-strong); border-color: var(--hairline-strong); background: var(--bg-hover); }
+.accent-swatch-dot {
+  width: 0.833333rem;
+  height: 0.833333rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.accent-swatch.active .accent-swatch-dot { box-shadow: 0 0 0 0.166667rem var(--bg-chat), 0 0 0 0.25rem currentColor; }
 .theme-check {
   color: var(--accent);
   flex-shrink: 0;

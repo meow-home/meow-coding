@@ -474,10 +474,12 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
   `.theme-card-btn:hover`). A border drawn with an
   undefined token silently computes to `0px`, so a rule that "doesn't show up" is usually a missing
   variable rather than a specificity problem.
-- Fonts: `--font-ui` (Segoe UI Variable / system-ui) for all UI text (including tool call headers, chat feed metadata, subagent status badges, prompt option marks, and context popover counts), reserving `--font-mono`
-  (JetBrains Mono / Nerd Font) exclusively for code, scripts, outputs, logs, and diffs. `--font-display` aliases
-  `--font-ui`: the display fonts were never loaded via `@font-face` (CSP is `'self'` only) and
-  silently fell back to mono, which made uppercase labels look like terminal output.
+- Fonts: `--font-ui` (Geist, bundled through `@fontsource-variable/geist` because CSP is `'self'` only; Segoe UI
+  Variable / system-ui as fallbacks) for all UI text (including tool call headers, chat feed metadata, subagent status
+  badges, prompt option marks, and context popover counts), reserving `--font-mono` (Geist Mono, then JetBrains Mono /
+  Nerd Font) exclusively for code, scripts, outputs, logs, and diffs. The terminal uses `--font-terminal` (the JetBrains
+  Mono Nerd Font stack) because prompts and TUIs rely on its glyphs and cell metrics. `--font-display` aliases
+  `--font-ui`.
 - Spacing on a 4px scale; controls use Tailwind default sizes.
 - Radii: `--radius-xs` 3px (`.icon-btn` — the sidebar `+`/`...` and the session title `...` — and the chat context readout), `--radius-sm` 4px, `--radius` 6px (the global
   `*` default), `--radius-lg` 8px.
@@ -618,23 +620,28 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
 
 ## 9.6 Theming
 
-- Dark is the default and mirrors VS Code's **One Dark Pro Darker** (Atom One Dark): `#1e2227`
-  chrome (`--bg`, `--bg-panel`, `--bg-sidebar`, `--bg-tab-inactive`) around a `#23272e` work area
-  (`--bg-chat` — the chat, the panes and the title bar, plus `--terminal-bg`), with cards and floating
-  menus a step above it (`--bg-raised`, `--bg-menu`: `#2c313a`), `--bg-hover` `#323842`, `--bg-active`
-  `#3a4150`, `--bg-code` `#1d1f23`, `#bec5d2` text (`--text`/`--chat-text`; `--text-strong` `#e6e9ef`, `--text-dim` `#b0b8c6`, `--text-faint` `#9198a3` — one step lighter than Atom One Dark so body text does not read as dim). The accent is One Dark's blue: `--accent`
-  (`#4d78cc`) is the fill under white text (user bubble, primary button), `--accent-hover`
-  (`#3f66b0`) its hover/pressed fill and `--accent-strong` (`#61afef`) the link/edge blue. Semantic
-  hues follow One Dark's syntax palette (green `#98c379`, yellow `#e5c07b`, orange `#d19a66`, red
-  `#e06c75`). Light mode is a full token override under `[data-theme="light"]` on `<html>` using the
-  VSCode Light+ palette.
+- Dark is the default: a neutral graphite palette (spec:
+  [Meow Shell — Design](../superpowers/specs/2026-12-02-meow-shell-design.md) §3.1). `#111216` chrome (`--bg`,
+  `--bg-panel`, `--bg-sidebar`, `--bg-tab-inactive`) around a `#16171c` work area (`--bg-chat` — the chat, the panes
+  and the title bar), cards and floating menus a step above it (`--bg-raised`, `--bg-menu`: `#1c1d23`), `--bg-hover`
+  `#23242b`, `--bg-active` `#2b2c34`, `--bg-code` `#0f1013`, text `#d6d8de` (`--text-strong` `#ecedf0`, `--text-dim`
+  `#a3a6b1`, `--text-faint` `#7a7d88`). The terminal stays dark in both themes (`--terminal-bg` `#0c0d10`). Semantic
+  hues: blue `#60a5fa`, green `#4ade80`, yellow `#fbbf24`, orange `#fb923c`, red `#f87171`. Light mode is a full token
+  override under `[data-theme="light"]` on `<html>`: white work surface, `#f4f5f7` chrome, darker shades of the same
+  hues.
+- Accent: one variable `--ac`, set inline on `<html>` by `applyAccent()` from `localStorage` `meow.accent` (Indigo
+  `#6366f1` default, Ember, Teal, Azure, Rose; picked in Settings → Personalize). Every accent token derives from it
+  with `color-mix`: `--accent` (fill under white text), `--accent-hover`, `--accent-strong` (link/edge tone),
+  `--accent-dim*`, `--accent-border`, `--focus-ring`, `--status-bg`, plus `--ac-soft` / `--ac-line`; the user bubble
+  (`--bg-bubble-user`) is the accent mixed into the work surface. `--app-terminal`, `--app-browser`, `--app-files`,
+  `--app-git`, `--app-tasks` are per-tool tints (darker in light mode).
 - The choice persists in `localStorage` under `meow.theme`; the toggle lives in the Sidebar footer
   menu (Sun/Moon).
 - `applyTheme(theme?)` sets `data-theme` **and** calls `window.api.setTitleBarTheme(resolved)` so the
   Windows `titleBarOverlay` min/max/close buttons follow the app theme (without this they stay dark
   in light mode). The bar itself paints `var(--bg-chat)` — the same surface as that overlay strip (see [11.5](11-conventions-and-pitfalls.md) for the subpixel seam behind this).
-- `watchTheme()` listens for `storage` events, which fire across same-origin windows, so a theme
-  change made elsewhere is applied without a reload.
+- `watchTheme()` listens for `storage` events, which fire across same-origin windows, so a theme or
+  accent change made elsewhere is applied without a reload.
 - App-wide font size persists in `localStorage` under `meow.fontSize` (default 13, range 8–40px,
   integer). `applyFontSize()` in `font.ts` sets `font-size` on `<html>`/`<body>`; `watchFontSize()`
   re-applies on `storage` events across same-origin windows. The control lives in the

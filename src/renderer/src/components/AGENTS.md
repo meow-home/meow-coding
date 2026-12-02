@@ -40,7 +40,7 @@ The React UI layer (renderer process). Everything the user sees: the sessions of
 | `browser/BrowserToolbar.tsx` | Back/forward/reload-stop, address field (bare hosts → https, loopback → http via `normalizeUrlInput`; Enter navigates, Escape reverts), Open in default browser (`browserOpenExternal`). Disabled while the agent owns the tab. |
 | `browser/BrowserControlBanner.tsx` | Control banner: Take over (`agent`), Hand back / I'm signed in (`user`), the approval waiting text (`approval`). |
 | `browser/BrowserViewport.tsx` | Attaches/detaches the native panel and sends the placeholder rect (rAF-coalesced, rounded, skipped when unchanged/zero); empty state and crashed-tab Reload. |
-| `terminal/TerminalView.tsx` | xterm.js instance with FitAddon, buffer-before-attach data stream, resize observer, and right-click context menu (send selection/tail to chat). Always dark in every app theme: colors come from `--terminal-bg`/`--terminal-fg` (not overridden by the light theme), which also paint the panel body and the xterm viewport. |
+| `terminal/TerminalView.tsx` | xterm.js instance with FitAddon, buffer-before-attach data stream, resize observer, and right-click context menu (send selection/tail to chat). Always dark in every app theme: colors come from `--terminal-bg`/`--terminal-fg` (not overridden by the light theme), which also paint the panel body and the xterm viewport; the font comes from `--font-terminal`. |
 | `chat/` | The native-agent chat UI — see its own AGENTS.md. |
 | `settings/` | Settings dialog + tabs — see its own AGENTS.md. |
 

@@ -1,6 +1,6 @@
 # Meow Shell Implementation Plan
 
-Status: not started
+Status: Task 1 done
 
 **Goal:** Implement [Meow Shell — Design](../specs/2026-12-02-meow-shell-design.md). Read the spec first; it
 holds the exact behavior and is not repeated here. The mockup
@@ -48,7 +48,20 @@ npm run e2e
 Before Task 1, run the full e2e suite once on a clean build and record the failing tests in this file
 under "Baseline". Later tasks must not add failures beyond that list.
 
-Baseline: _(fill in before Task 1)_
+Baseline (recorded 2026-12-02 on `7269cfc2`, 12 failed / 71 passed):
+
+- `browser-agent.spec.ts:486` › a non-loopback site needs approval: Deny blocks, session allow lets it through
+- `browser-ipc.spec.ts:271` › panel IPC drives bounds, metrics, freeze and logs
+- `menus.spec.ts:69` › every menu shares one metric set
+- `menus.spec.ts:116` › action menus carry icons, a divider and a path header; pickers do not
+- `selectors.spec.ts:66` › selector triggers carry one shared caret that rotates while open
+- `selectors.spec.ts:117` › a selected row is bg-active with a trailing tick in a reserved column
+- `sidebar-sessions.spec.ts:115` › the project row "+" creates a session that appears in the session list
+- `sidebar-sessions.spec.ts:144` › switching sessions does not stop the running one, and only one pane is shown
+- `sidebar-sessions.spec.ts:264` › the session row menu deletes a session
+- `smoke.spec.ts:29` › settings opens below the title bar and returns to the app
+- `smoke.spec.ts:91` › native meow agent renders a chat panel and sends a message
+- `smoke.spec.ts:224` › providers screen connects a provider and returns to the app
 
 ## Task 1: Visual system
 

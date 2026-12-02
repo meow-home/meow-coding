@@ -223,7 +223,7 @@ wherever a column really splits, and `⤢` expands a panel over the whole pane a
 - Frameless custom title bar (min / max / close) that also carries the session title and the panel
   toggles; collapsing the sidebar shrinks the brand strip so the title moves next to the expand
   button.
-- Light & dark themes (VSCode Light+ / charcoal Studio Dark) with a Sun/Moon toggle in the sidebar;
+- Light & dark themes (neutral graphite / light) with five accent colors, a Sun/Moon toggle in the sidebar;
   popups re-theme live, and the choice persists across restarts.
 - Settings dialog with ten tabs: Sub-agents, Antigravity CLI, Providers, MCP, Permissions, Commands,
   Context, External delegation, Personalize, and Updates.
