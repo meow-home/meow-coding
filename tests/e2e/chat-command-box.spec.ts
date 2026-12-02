@@ -2,6 +2,7 @@ import { test, expect, _electron as electron, type ElectronApplication, type Pag
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { useClassicLayout } from './helpers/layout'
 
 // A shell fence in an assistant message renders as a command box: the command
 // with Run in terminal / Copy command. Run opens this session's terminal panel
@@ -59,6 +60,7 @@ async function openSession(userData: string): Promise<{ app: ElectronApplication
     env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
   })
   const window = await app.firstWindow()
+  await useClassicLayout(window)
   await expect(window.locator('.project-row')).toBeVisible()
   await window.locator('.project-toggle').click()
   await window.locator('.session-list .session-row').first().click()

@@ -2,6 +2,7 @@ import { test, expect, _electron as electron, type ElectronApplication, type Pag
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { useClassicLayout } from './helpers/layout'
 
 // The session's identity lives in the window title bar now (status dot, name, `⋮`
 // menu) — the pane has no header row, so the chat starts right at the top. The title
@@ -38,6 +39,7 @@ async function launch(userData: string): Promise<{ app: ElectronApplication; win
     env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
   })
   const window = await app.firstWindow()
+  await useClassicLayout(window)
   // Narrow, not maximized: the title bar has to share its row between the brand,
   // the session name and the panel tools.
   await app.evaluate(({ BrowserWindow }) => {

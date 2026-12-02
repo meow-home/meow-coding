@@ -30,11 +30,15 @@ The renderer calls `applyTheme()` and `watchTheme()` before first paint (see [9.
 Overlays: `SettingsDialog` (centered modal size xl tabbed),
 `BrowserDialog`, `InstallGuideDialog`, `UpdateDialog`, `UpdateToast`, `FileContextMenu`.
 
+The diagram above is the **classic** layout; the shell below is the default (`meow.layout` missing or
+`'shell'`), and an explicit Classic choice keeps the classic tree.
+
 ### Shell layout
 
-`meow.layout` (Settings → Personalize, `localStorage`, default `classic`) picks between the classic tree
-above and the shell. `App` keeps all of its state and handlers and renders `<ShellRoot>` with one memoized
-props object instead of the title bar/sidebar/status-bar tree; every dialog renders in both layouts.
+`meow.layout` (Settings → Personalize, `localStorage`, default `shell`) picks between the shell and the
+classic tree above; an explicit `classic` choice is kept. `App` keeps all of its state and handlers and
+renders `<ShellRoot>` with one memoized props object instead of the title bar/sidebar/status-bar tree;
+every dialog renders in both layouts.
 
 - **Top bar** — 42 px, opaque `--bg-chat` (the Windows caption overlay color, so the OS buttons blend in)
   and the window drag region. Rooms in sidebar order: project-color dot, name, running-session count and a

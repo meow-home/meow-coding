@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { useClassicLayout } from './helpers/layout'
 
 // Electron leaves cache file handles open briefly after app.close() on Windows;
 // retry so a transient EPERM/EBUSY never masks a real assertion failure.
@@ -37,6 +38,7 @@ async function launch(userData: string): Promise<{ app: ElectronApplication; win
     env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
   })
   const window = await app.firstWindow()
+  await useClassicLayout(window)
   await window.waitForSelector('.sidebar')
   return { app, window }
 }
@@ -206,6 +208,7 @@ test('model picker ticks sit at the right edge like the other selectors', async 
       }
     })
     const window = await app.firstWindow()
+    await useClassicLayout(window)
     try {
       await window.evaluate(() => window.api.connectCodex())
       await window.locator('.project-toggle').click()

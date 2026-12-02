@@ -2,6 +2,7 @@ import { test, expect, _electron as electron } from '@playwright/test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { useClassicLayout } from './helpers/layout'
 
 function cleanupDir(dir: string): void {
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
@@ -32,6 +33,7 @@ test('session terminal panel opens, executes commands, persists across session s
 
     try {
       const window = await app.firstWindow()
+      await useClassicLayout(window)
       await expect(window.locator('.project-row')).toBeVisible()
       await window.locator('.project-toggle').click()
       await expect(window.locator('.session-list')).toBeVisible()

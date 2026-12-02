@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 // The shell layout: rooms, the shelf, movable windows, the palette and the quick
-// settings. Each test seeds its own userData and switches `meow.layout` to shell
-// before the renderer first reads it.
+// settings. The shell is the default, so a fresh profile (no stored
+// `meow.layout`) opens it; each test seeds its own userData.
 
 const LAYOUT_KEY = 'meow.layout'
 const ROOM_STORAGE_PREFIX = 'meow.shell.windows.'
@@ -54,15 +54,14 @@ async function launchShell(userData: string): Promise<{ app: ElectronApplication
     env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
   })
   const window = await app.firstWindow()
-  await expect(window.locator('.sidebar')).toBeVisible()
+  // A fresh profile stores no layout choice and must open in the shell.
+  await expect(window.locator('.shell-topbar')).toBeVisible()
+  expect(await window.evaluate(key => localStorage.getItem(key), LAYOUT_KEY)).toBeNull()
   // The shell's window geometry is animated (240 ms left/top/width/height). An
   // occluded/backgrounded e2e window can stop compositing frames, freezing a
   // transition halfway, so the spec runs with reduced motion: the app's own
   // media query drops every transition and geometry lands in one step.
   await window.emulateMedia({ reducedMotion: 'reduce' })
-  await window.evaluate(key => localStorage.setItem(key, 'shell'), LAYOUT_KEY)
-  await window.reload()
-  await expect(window.locator('.shell-topbar')).toBeVisible()
   return { app, window }
 }
 

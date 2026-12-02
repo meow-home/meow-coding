@@ -2,6 +2,7 @@ import { test, expect, _electron as electron, type ElectronApplication, type Pag
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { useClassicLayout } from './helpers/layout'
 
 // The chat lane: the transcript content, the question/permission prompt and the
 // composer card all sit on ONE centered column of `--chat-lane-w` (64rem). The
@@ -67,6 +68,7 @@ async function launchAt(userData: string, size: { width: number; height: number 
     env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
   })
   const window = await app.firstWindow()
+  await useClassicLayout(window)
   await app.evaluate(({ BrowserWindow }, s) => {
     BrowserWindow.getAllWindows()[0].setSize(s.width, s.height)
   }, size)

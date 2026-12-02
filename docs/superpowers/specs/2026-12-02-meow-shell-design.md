@@ -82,7 +82,7 @@ fixes.
 ### 3.2 Layout setting
 
 Settings → Personalize gets **Layout: Classic / Shell**, stored in `localStorage` `meow.layout`
-(default `classic` until section 5 says otherwise). `App` keeps all of its state and renders either the
+(default `shell`; an explicit Classic choice is kept). `App` keeps all of its state and renders either the
 classic tree or `<ShellRoot>`; both consume the same handlers. Switching closes the Files panel through
 the existing unsaved-changes confirmation, then swaps immediately.
 
@@ -235,10 +235,12 @@ grid keep their behavior.
   terminal from the shelf shows a window; drag to the left edge snaps to half width; double-click
   maximizes; `Ctrl+K` opens the palette and Enter on a room switches to it; theme and accent change
   the computed `--ac` and background; the layout survives a reload.
-- Existing e2e runs on the classic default and must not regress (known baseline failures excepted).
+- Existing e2e specs opt into classic explicitly (`tests/e2e/helpers/layout.ts`) and must not regress
+  (known baseline failures excepted).
 
 ## 5. Open questions
 
-- When to make Shell the default: proposed after all plan tasks land and one release ships it opt-in.
+- ~~When to make Shell the default: proposed after all plan tasks land and one release ships it opt-in.~~
+  Resolved (2026-12-02): Shell is the default from Task 10; users who explicitly picked Classic keep it.
 - Whether the shelf should also list idle sessions from the current room (currently: no, the chat
   window rail does that).

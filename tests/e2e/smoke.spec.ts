@@ -2,6 +2,7 @@ import { test, expect, _electron as electron } from '@playwright/test'
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { useClassicLayout } from './helpers/layout'
 
 test('app launches and shows the main window', async () => {
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
@@ -12,6 +13,7 @@ test('app launches and shows the main window', async () => {
     })
     try {
       const window = await app.firstWindow()
+      await useClassicLayout(window)
       await expect(window).toHaveTitle(/Meow Coding/)
       await expect(window.locator('.sidebar')).toBeVisible()
       // Version loads asynchronously via IPC; auto-wait for it to appear.
@@ -34,6 +36,7 @@ test('settings opens below the title bar and returns to the app', async () => {
       env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
     })
     const window = await app.firstWindow()
+    await useClassicLayout(window)
     try {
       await window.getByRole('button', { name: 'Menu' }).click()
       await window.getByRole('button', { name: 'Settings' }).click()
@@ -106,6 +109,7 @@ test('native meow agent renders a chat panel and sends a message', async () => {
       env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
     })
     const window = await app.firstWindow()
+    await useClassicLayout(window)
     try {
       await expect(window.locator('.project-row')).toBeVisible()
       await window.locator('.project-toggle').click()
@@ -166,6 +170,7 @@ test('pasted/attached image previews render in input, feed, and lightbox', async
       env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
     })
     const window = await app.firstWindow()
+    await useClassicLayout(window)
     try {
       await expect(window.locator('.project-row')).toBeVisible()
       await window.locator('.project-toggle').click()
@@ -243,6 +248,7 @@ test('providers screen connects a provider and returns to the app', async () => 
       env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
     })
     const window = await app.firstWindow()
+    await useClassicLayout(window)
     try {
       await window.getByRole('button', { name: 'Menu', exact: true }).click()
       await window.getByRole('button', { name: 'Providers' }).click()
@@ -319,6 +325,7 @@ test('codex account models group under the account label in the model picker', a
       }
     })
     const window = await app.firstWindow()
+    await useClassicLayout(window)
     try {
       // The Codex OAuth section is hidden from the Providers screen; seed the
       // account via IPC so the picker can group its models under the label.

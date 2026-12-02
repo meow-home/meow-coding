@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
+import { useClassicLayout } from './helpers/layout'
 
 // A `.full` (expanded) panel is `position: absolute` and covers the pane area edge to
 // edge, so which ancestor resolves its insets decides how much it covers. It has to resolve against
@@ -34,6 +35,7 @@ async function launch(userData: string) {
     env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
   })
   const window = await app.firstWindow()
+  await useClassicLayout(window)
   await window.locator('.project-toggle').click()
   await window.locator('.session-list .session-row').first().click()
   await window.locator('.session-panes').waitFor()

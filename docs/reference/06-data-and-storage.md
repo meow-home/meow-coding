@@ -418,7 +418,7 @@ Everything else: $ARGUMENTS
 |---|---|
 | `meow.theme` | `'dark'` (default) or `'light'` |
 | `meow.accent` | `'indigo'` (default), `'ember'`, `'teal'`, `'azure'` or `'rose'` |
-| `meow.layout` | `'classic'` (default) or `'shell'` |
+| `meow.layout` | `'shell'` (default) or `'classic'`; an explicit `'classic'` is kept |
 | `meow.shell.dnd` | `'1'` / `'0'` — shell Do not disturb (mutes toasts, pauses the ticker) |
 | `meow.rightpanel.open` | `'1'` / `'0'` |
 | `meow.rightpanel.tab` | `'tree'` / `'artifacts'` |

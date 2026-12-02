@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
+import { useClassicLayout } from './helpers/layout'
 
 // A new session's footer chip is the project picker: the known projects plus
 // "Choose folder…". It only exists while the session is a draft — once the first
@@ -43,6 +44,7 @@ async function launch(userData: string): Promise<{ app: Awaited<ReturnType<typeo
     env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
   })
   const window = await app.firstWindow()
+  await useClassicLayout(window)
   await expect(window.locator('.project-row')).toHaveCount(2)
   return { app, window }
 }

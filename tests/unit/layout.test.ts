@@ -41,11 +41,15 @@ describe('parseLayout', () => {
     expect(parseLayout('shell')).toBe('shell')
   })
 
-  it('defaults to classic for missing or unknown values', () => {
-    expect(parseLayout(null)).toBe('classic')
-    expect(parseLayout(undefined)).toBe('classic')
-    expect(parseLayout('')).toBe('classic')
-    expect(parseLayout('fancy')).toBe('classic')
+  it('defaults to shell for missing or unknown values', () => {
+    expect(parseLayout(null)).toBe('shell')
+    expect(parseLayout(undefined)).toBe('shell')
+    expect(parseLayout('')).toBe('shell')
+    expect(parseLayout('fancy')).toBe('shell')
+  })
+
+  it('keeps an explicit classic choice', () => {
+    expect(parseLayout('classic')).toBe('classic')
   })
 
   it('offers exactly the two layouts with Classic first', () => {
@@ -54,13 +58,13 @@ describe('parseLayout', () => {
 })
 
 describe('getLayout / setLayout', () => {
-  it('reads the stored layout and defaults to classic', () => {
+  it('reads the stored layout and defaults to shell', () => {
     stubStorage()
-    expect(getLayout()).toBe('classic')
+    expect(getLayout()).toBe('shell')
     vi.unstubAllGlobals()
 
-    stubStorage({ [LAYOUT_STORAGE_KEY]: 'shell' })
-    expect(getLayout()).toBe('shell')
+    stubStorage({ [LAYOUT_STORAGE_KEY]: 'classic' })
+    expect(getLayout()).toBe('classic')
   })
 
   it('persists the layout and notifies subscribers', () => {
@@ -68,13 +72,13 @@ describe('getLayout / setLayout', () => {
     const listener = vi.fn()
     const unsubscribe = subscribeLayout(listener)
 
-    setLayout('shell')
-    expect(store[LAYOUT_STORAGE_KEY]).toBe('shell')
+    setLayout('classic')
+    expect(store[LAYOUT_STORAGE_KEY]).toBe('classic')
     expect(listener).toHaveBeenCalledTimes(1)
 
     unsubscribe()
-    setLayout('classic')
-    expect(store[LAYOUT_STORAGE_KEY]).toBe('classic')
+    setLayout('shell')
+    expect(store[LAYOUT_STORAGE_KEY]).toBe('shell')
     expect(listener).toHaveBeenCalledTimes(1)
   })
 

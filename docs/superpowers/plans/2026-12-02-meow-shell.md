@@ -1,6 +1,6 @@
 # Meow Shell Implementation Plan
 
-Status: Tasks 1–9 done
+Status: Tasks 1–10 done
 
 **Goal:** Implement [Meow Shell — Design](../specs/2026-12-02-meow-shell-design.md). Read the spec first; it
 holds the exact behavior and is not repeated here. The mockup
@@ -24,7 +24,8 @@ ones.
   today. Never unmount a session or a project to hide it.
 - The Files panel keeps rendering through its single portal host, so unsaved edits survive moving between
   slots.
-- Classic stays the default layout for the whole plan (Task 10 is a separate decision).
+- Shell becomes the default in Task 10; until then Classic stays the default so the other e2e specs keep
+  testing it.
 - Update `AGENTS.md` (`src/renderer/AGENTS.md`, `src/renderer/src/components/AGENTS.md`, new
   `src/renderer/src/shell/AGENTS.md` + sibling `CLAUDE.md` containing `@AGENTS.md`, `tests/e2e/AGENTS.md`
   when e2e changes) and the matching `docs/reference/` pages (`09-ui-guide.md`, `06-data-and-storage.md`
@@ -218,7 +219,9 @@ Files: new `tests/e2e/shell.spec.ts`, `tests/e2e/AGENTS.md`, `docs/reference/*`,
 
 Commit: `test(shell): cover the shell layout end to end`
 
-## Task 10 (decision, not part of this plan's scope): make Shell the default
+## Task 10: make Shell the default layout
 
-Only after the user confirms, following spec section 5: flip the `meow.layout` default, update docs, and
-mention it in the changelog.
+Done after the user confirmed (spec section 5): `parseLayout` defaults to `shell` (only an explicit
+`'classic'` keeps Classic), the classic e2e specs opt back in through `tests/e2e/helpers/layout.ts`, and
+README/reference/AGENTS docs describe the shell as the default. No changelog file: the release notes are
+generated from the commit log.

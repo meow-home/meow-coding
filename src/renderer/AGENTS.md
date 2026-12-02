@@ -58,7 +58,7 @@ React renderer (no direct Node/Electron access).
   and the palette read it through `useSyncExternalStore`), so every toggle stays in sync. `main.tsx` calls
   `applyTheme`, `applyAccent` and `watchTheme` before first paint.
 - `src/layout.ts` — the layout preference (`Layout = 'classic' | 'shell'`, `localStorage` `meow.layout`,
-  default `classic`): `getLayout`, `setLayout` (persists and notifies), `subscribeLayout` (same-window
+  default `shell`; an explicit `classic` is kept): `getLayout`, `setLayout` (persists and notifies), `subscribeLayout` (same-window
   listeners plus a `storage` listener) and `LAYOUT_TITLE_BAR_HEIGHT` (32 classic / 42 shell) for the
   Windows caption overlay. `App` and `PersonalizeTab` read it through `useSyncExternalStore`.
 - `src/shell/` — the shell layout: `ShellRoot` (top bar, shelf and wallpaper around the project's panes),

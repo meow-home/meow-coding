@@ -2,6 +2,7 @@ import { test, expect, _electron as electron, type ElectronApplication, type Pag
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { useClassicLayout } from './helpers/layout'
 
 // Local fixture helpers: isolated temp userData + project, a long stored
 // transcript, and a built-app launch that opens the project's chat feed.
@@ -60,6 +61,7 @@ async function launchChatProject(userData: string): Promise<{ app: ElectronAppli
     env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
   })
   const window = await app.firstWindow()
+  await useClassicLayout(window)
   await expect(window.locator('.project-row')).toBeVisible()
   await window.locator('.project-toggle').click()
   await window.locator('.session-list .session-row').first().click()

@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import http from 'node:http'
+import { useClassicLayout } from './helpers/layout'
 
 interface MockTurn {
   content?: string
@@ -93,6 +94,7 @@ async function launch(userData: string): Promise<{ app: Awaited<ReturnType<typeo
     env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
   })
   const window = await app.firstWindow()
+  await useClassicLayout(window)
   await expect(window.locator('.project-row')).toBeVisible()
   // A relaunch against the same user data restores the sidebar's expanded
   // state, so the session list is already open - toggling would close it.

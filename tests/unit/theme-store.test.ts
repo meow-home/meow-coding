@@ -44,7 +44,8 @@ describe('theme store', () => {
     setTheme('light')
     expect(store[THEME_STORAGE_KEY]).toBe('light')
     expect(setAttribute).toHaveBeenCalledWith('data-theme', 'light')
-    expect(setTitleBarTheme).toHaveBeenCalled()
+    // No stored layout key: the shell is the default, so the caption strip is 42 px.
+    expect(setTitleBarTheme).toHaveBeenCalledWith('light', 42)
     expect(listener).toHaveBeenCalledTimes(1)
     unsubscribe()
   })

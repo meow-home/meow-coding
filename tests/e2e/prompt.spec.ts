@@ -2,6 +2,7 @@ import { test, expect, _electron as electron } from '@playwright/test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { useClassicLayout } from './helpers/layout'
 
 // Seed a workspace whose session id the test addresses directly, and mark the
 // one-time v0.37 "single native session" migration as already done: without the
@@ -23,6 +24,7 @@ async function launchPrompt() {
   seedWorkspace(userData, project)
   const app = await electron.launch({ args: ['.'], env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData } })
   const window = await app.firstWindow()
+  await useClassicLayout(window)
   await window.locator('.project-toggle').click()
   await window.locator('.session-list .session-row').first().click()
   await expect(window.locator('.chat-panel')).toBeVisible()
@@ -63,6 +65,7 @@ async function launchQuestion(question = 'Please enter your username:', extra: R
   seedWorkspace(userData, project)
   const app = await electron.launch({ args: ['.'], env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData } })
   const window = await app.firstWindow()
+  await useClassicLayout(window)
   await window.locator('.project-toggle').click()
   await window.locator('.session-list .session-row').first().click()
   await expect(window.locator('.chat-panel')).toBeVisible()
@@ -193,6 +196,7 @@ test('prompt does not sit in the composer', async () => {
   seedWorkspace(userData, project)
   const app = await electron.launch({ args: ['.'], env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData } })
   const window = await app.firstWindow()
+  await useClassicLayout(window)
   await window.locator('.project-toggle').click()
   await window.locator('.session-list .session-row').first().click()
   await expect(window.locator('.chat-panel')).toBeVisible()

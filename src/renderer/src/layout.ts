@@ -1,7 +1,7 @@
-// The layout preference (Settings → Personalize): `classic` keeps the sidebar and
-// docked panels, `shell` renders rooms, the shelf and floating windows. Persisted
-// in localStorage so it survives a reload, and broadcast so another window's
-// change re-renders this one.
+// The layout preference (Settings → Personalize): the shell (rooms, shelf and
+// floating windows) is the default; `classic` keeps the sidebar and docked panels
+// for users who explicitly picked it. Persisted in localStorage so it survives a
+// reload, and broadcast so another window's change re-renders this one.
 
 export type Layout = 'classic' | 'shell'
 
@@ -16,7 +16,7 @@ export const LAYOUTS: readonly { id: Layout; label: string; description: string 
 export const LAYOUT_TITLE_BAR_HEIGHT: Record<Layout, number> = { classic: 32, shell: 42 }
 
 export function parseLayout(raw: string | null | undefined): Layout {
-  return raw === 'shell' ? 'shell' : 'classic'
+  return raw === 'classic' ? 'classic' : 'shell'
 }
 
 export function getLayout(): Layout {

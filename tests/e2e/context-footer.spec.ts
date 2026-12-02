@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import http from 'node:http'
+import { useClassicLayout } from './helpers/layout'
 
 interface MockTurn {
   content: string
@@ -109,6 +110,7 @@ test('context footer shows real token usage, persists across reload, resets on n
       env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
     })
     let window = await app.firstWindow()
+    await useClassicLayout(window)
     await expect(window.locator('.project-row')).toBeVisible()
     await window.locator('.project-toggle').click()
     await window.locator('.session-list .session-row').first().click()
@@ -141,6 +143,7 @@ test('context footer shows real token usage, persists across reload, resets on n
       env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
     })
     window = await app.firstWindow()
+    await useClassicLayout(window)
     // Same user data: the sidebar restores its persisted expanded state, so the
     // session list is already open — just reselect the session to open its panes.
     await window.locator('.session-list .session-row').first().click()
@@ -184,6 +187,7 @@ test('context footer turns danger past the auto-compact threshold', async () => 
       env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
     })
     const window = await app.firstWindow()
+    await useClassicLayout(window)
     try {
       await window.locator('.project-toggle').click()
       await window.locator('.session-list .session-row').first().click()
@@ -223,6 +227,7 @@ test('the context readout is an icon button that opens the request breakdown', a
       env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
     })
     const window = await app.firstWindow()
+    await useClassicLayout(window)
     try {
       await expect(window.locator('.project-row')).toBeVisible()
       await window.locator('.project-toggle').click()
