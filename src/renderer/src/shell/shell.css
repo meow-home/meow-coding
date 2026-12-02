@@ -380,6 +380,21 @@
 }
 /* The window frame replaces the panels' own expand button. */
 .shell-window .panel-actions .icon-btn[title="Expand"] { display: none; }
+/* Panels fill the window body the way a right-panel grid cell makes them fill. */
+.shell-window-body .files-overlay.docked,
+.shell-window-body .terminal-overlay.docked,
+.shell-window-body .browser-overlay.docked,
+.shell-window-body .subagent-overlay.docked,
+.shell-window-body .preview-panel.docked,
+.shell-window-body .git-panel.docked,
+.shell-window-body .tasks-panel {
+  flex: 1 1 auto;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 !important;
+}
 
 .shell-window-resize { position: absolute; z-index: 4; }
 .shell-window-resize-right { top: 40px; right: 0; bottom: 16px; width: 6px; cursor: ew-resize; }

@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { Copy, Minus, Square, X } from 'lucide-react'
 import {
   toPixels,
@@ -30,12 +30,14 @@ interface Props {
   onAction: (action: RoomAction) => void
   onClose: () => void
   onSnapPreview: (side: SnapSide | null) => void
+  /** A drag, resize or snap/maximize animation of this window starts or ends. */
+  onInteraction?: (interacting: boolean) => void
   children: ReactNode
 }
 
 export default function ShellWindow({
   kind, title, subtitle, icon, state, focused, area, layerRef, running, canClose = true,
-  onAction, onClose, onSnapPreview, children
+  onAction, onClose, onSnapPreview, onInteraction, children
 }: Props) {
   const rect = toPixels(state.geom, area)
   const [dragging, setDragging] = useState(false)
@@ -51,6 +53,39 @@ export default function ShellWindow({
   } | null>(null)
   const previewRef = useRef<SnapSide | null>(null)
   const resizeRef = useRef<{ axis: 'x' | 'y' | 'both'; lastX: number; lastY: number } | null>(null)
+  const animationTimer = useRef<number | null>(null)
+
+  useEffect(() => () => {
+    if (animationTimer.current) window.clearTimeout(animationTimer.current)
+  }, [])
+
+  const finishAnimation = () => {
+    if (animationTimer.current) {
+      window.clearTimeout(animationTimer.current)
+      animationTimer.current = null
+    }
+    // Release one frame after the transition so the view lands on the final rect.
+    requestAnimationFrame(() => onInteraction?.(false))
+  }
+
+  // Snap/maximize/restore animate left/top/width/height; the browser view must
+  // stay frozen until the frame settles. The timeout is the fallback for when no
+  // transition runs (reduced motion, or a change that lands on the same rect).
+  const beginAnimation = () => {
+    onInteraction?.(true)
+    if (animationTimer.current) window.clearTimeout(animationTimer.current)
+    animationTimer.current = window.setTimeout(finishAnimation, 360)
+  }
+
+  const endAnimationSoon = () => {
+    if (animationTimer.current) window.clearTimeout(animationTimer.current)
+    animationTimer.current = window.setTimeout(finishAnimation, 40)
+  }
+
+  const toggleMax = () => {
+    beginAnimation()
+    onAction({ type: 'toggleMax', kind })
+  }
 
   const setPreview = (side: SnapSide | null) => {
     if (previewRef.current === side) return
@@ -80,6 +115,7 @@ export default function ShellWindow({
       started: false,
       restored: false
     }
+    onInteraction?.(true)
   }
 
   const moveDrag = (e: ReactPointerEvent<HTMLElement>) => {
@@ -113,7 +149,13 @@ export default function ShellWindow({
     setDragging(false)
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
     const side = previewRef.current
-    if (drag.started && side) onAction({ type: 'snap', kind, side })
+    if (drag.started && side) {
+      // The snap animates into place: stay frozen until that transition ends.
+      onAction({ type: 'snap', kind, side })
+      beginAnimation()
+    } else {
+      onInteraction?.(false)
+    }
     setPreview(null)
   }
 
@@ -124,6 +166,7 @@ export default function ShellWindow({
     e.currentTarget.setPointerCapture(e.pointerId)
     resizeRef.current = { axis, lastX: e.clientX, lastY: e.clientY }
     setResizing(true)
+    onInteraction?.(true)
   }
 
   const moveResize = (e: ReactPointerEvent<HTMLSpanElement>) => {
@@ -140,6 +183,7 @@ export default function ShellWindow({
     resizeRef.current = null
     setResizing(false)
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
+    onInteraction?.(false)
   }
 
   const resizeHandlers = (axis: 'x' | 'y' | 'both') => ({
@@ -168,6 +212,11 @@ export default function ShellWindow({
       }}
       data-kind={kind}
       onPointerDownCapture={() => { if (!focused) onAction({ type: 'focus', kind }) }}
+      onTransitionEnd={e => {
+        if (e.target !== e.currentTarget) return
+        if (e.propertyName !== 'left' && e.propertyName !== 'top' && e.propertyName !== 'width' && e.propertyName !== 'height') return
+        endAnimationSoon()
+      }}
     >
       <header
         className="shell-window-bar"
@@ -175,7 +224,7 @@ export default function ShellWindow({
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        onDoubleClick={() => onAction({ type: 'toggleMax', kind })}
+        onDoubleClick={toggleMax}
       >
         <span className={`shell-window-icon app-${kind}`}>{icon}</span>
         <span className="shell-window-title">{title}</span>
@@ -199,7 +248,7 @@ export default function ShellWindow({
             className="shell-window-btn"
             title={state.mode === 'max' ? 'Restore' : 'Maximize'}
             aria-label={state.mode === 'max' ? 'Restore window' : 'Maximize window'}
-            onClick={() => onAction({ type: 'toggleMax', kind })}
+            onClick={toggleMax}
           >
             {state.mode === 'max' ? <Copy size={8} aria-hidden="true" /> : <Square size={8} aria-hidden="true" />}
           </button>

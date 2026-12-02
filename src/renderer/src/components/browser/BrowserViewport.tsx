@@ -107,6 +107,18 @@ export default function BrowserViewport({ agentId, tab, onNewTab, onReloadCrash,
     }
   }, [schedule])
 
+  // The shell moves its windows with inline left/top/width/height styles, and a
+  // ResizeObserver never fires for a position-only change: follow the window
+  // element's own attributes so the native view lands on the new rect.
+  useEffect(() => {
+    const host = hostRef.current
+    const shellWindow = host?.closest('.shell-window')
+    if (!shellWindow) return
+    const observer = new MutationObserver(schedule)
+    observer.observe(shellWindow, { attributes: true, attributeFilter: ['style', 'class'] })
+    return () => observer.disconnect()
+  }, [schedule])
+
   // The banner and the error row move the viewport without changing the panel size.
   useEffect(() => {
     schedule()

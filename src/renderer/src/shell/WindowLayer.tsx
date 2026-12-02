@@ -7,6 +7,7 @@ import { DRAFT_SESSION_ID } from '@shared/types'
 import ContextFooter from '../components/chat/ContextFooter'
 import SessionList, { type SessionListEntry } from '../components/SessionList'
 import { useBrowserOcclusion } from '../components/common/useBrowserOcclusion'
+import { browserCovered } from './browser-occlusion'
 import ShellWindow from './ShellWindow'
 import {
   WINDOW_KINDS,
@@ -77,15 +78,53 @@ const SESSION_WINDOWS: ReadonlySet<WindowKind> = new Set(['chat', 'terminal', 'b
 export default function WindowLayer({ room, state, area, active, dispatch, sync, onLaunch }: Props) {
   const layerRef = useRef<HTMLDivElement>(null)
   const [snapPreview, setSnapPreview] = useState<SnapSide | null>(null)
+  const [interactions, setInteractions] = useState<ReadonlySet<WindowKind>>(new Set())
+  const animationTimers = useRef(new Map<WindowKind, number>())
+
+  const handleInteraction = useCallback((kind: WindowKind, interacting: boolean) => {
+    setInteractions(prev => {
+      if (prev.has(kind) === interacting) return prev
+      const next = new Set(prev)
+      if (interacting) next.add(kind)
+      else next.delete(kind)
+      return next
+    })
+  }, [])
+
+  // Keyboard snaps animate too; no ShellWindow pointer event to carry the signal.
+  const animateWindow = useCallback((kind: WindowKind) => {
+    handleInteraction(kind, true)
+    const existing = animationTimers.current.get(kind)
+    if (existing) window.clearTimeout(existing)
+    animationTimers.current.set(kind, window.setTimeout(() => {
+      animationTimers.current.delete(kind)
+      handleInteraction(kind, false)
+    }, 360))
+  }, [handleInteraction])
+
+  useEffect(() => () => {
+    for (const timer of animationTimers.current.values()) window.clearTimeout(timer)
+  }, [])
 
   const desiredKey = WINDOW_KINDS.filter(kind => kind === 'chat' || room.open[kind]).join(',')
   useEffect(() => {
     sync(room.path, desiredKey ? desiredKey.split(',') as WindowKind[] : [])
   }, [desiredKey, sync, room.path, state])
 
-  // The native browser view paints above the DOM: hide it while its window is
-  // minimized. Z-order occlusion arrives with the browser task.
-  useBrowserOcclusion(active && Boolean(state?.windows.browser?.minimized), 'cover')
+  // The native browser view paints above all HTML. It is hidden outright while
+  // its window is minimized (a non-current room unmounts the view entirely, so it
+  // needs no reason of its own) and frozen to an image while another window above
+  // it overlaps it, or while the browser (or a window above it) is being dragged,
+  // resized, snapped or maximized.
+  const browserWin = state?.windows.browser ?? null
+  const covered = Boolean(state && area.width > 0 && area.height > 0 && browserCovered(state, area))
+  const interacting = Boolean(browserWin && [...interactions].some(kind => {
+    if (kind === 'browser') return true
+    const win = state?.windows[kind]
+    return Boolean(win && win.z > browserWin.z)
+  }))
+  useBrowserOcclusion(active && Boolean(browserWin?.minimized), 'cover')
+  useBrowserOcclusion(active && Boolean(browserWin) && (covered || interacting), 'overlay')
 
   const focusedKind = state?.focused ?? null
   const focusedMode = focusedKind ? state?.windows[focusedKind]?.mode ?? 'normal' : 'normal'
@@ -103,8 +142,9 @@ export default function WindowLayer({ room, state, area, active, dispatch, sync,
           : focusedMode !== 'normal'
             ? { type: 'restore', kind: focusedKind }
             : { type: 'minimize', kind: focusedKind }
+    if (action.type !== 'minimize') animateWindow(focusedKind)
     dispatch(room.path, action)
-  }, [active, focusedKind, focusedMode, dispatch, room.path])
+  }, [active, focusedKind, focusedMode, dispatch, room.path, animateWindow])
 
   useEffect(() => {
     window.addEventListener('keydown', onKeyDown)
@@ -181,6 +221,7 @@ export default function WindowLayer({ room, state, area, active, dispatch, sync,
             onAction={action => dispatch(room.path, action)}
             onClose={() => room.onClose(kind)}
             onSnapPreview={setSnapPreview}
+            onInteraction={interactingNow => handleInteraction(kind, interactingNow)}
           >
             {body}
           </ShellWindow>

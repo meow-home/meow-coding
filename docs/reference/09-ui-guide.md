@@ -53,7 +53,12 @@ props object instead of the title bar/sidebar/status-bar tree; every dialog rend
   running. Switching layouts closes the Files panel through the existing unsaved-changes confirmation.
 - **Windows** — `ShellWindow` frames host the existing panels unchanged: chat (a session rail with the
   project's `SessionList`, its `WorkspaceView` and the selected session's context breakdown), terminal,
-  browser, files, preview, tasks, sub-agents and git. The open flags (`panelsByPath`, `sessionPanelsMap`,
+  browser, files, preview, tasks, sub-agents and git. The native browser view is a `WebContentsView` above
+  all HTML: `browser-occlusion.ts` answers whether a higher window overlaps the browser's content rect,
+  and `WindowLayer` freezes the view to an image (`overlay`) while that is true or while the browser / a
+  window above it is dragged, resized or animating; it is hidden outright (`cover`) while minimized. The
+  viewport re-reports its rect on every window style change, so the view follows a moved, snapped or
+  maximized window. The open flags (`panelsByPath`, `sessionPanelsMap`,
   preview and sub-agent state) remain the source of truth — opening/closing a window writes them, and
   `syncRoomWindows` mirrors them into the per-room geometry (`meow.shell.windows.<projectPath>`,
   debounced). Drag by the title bar, resize from the right/bottom/corner, snap left/right by dragging to
@@ -212,7 +217,7 @@ The built-in browser is a right-hand panel (`BrowserOverlay`) showing one sessio
 - **Drawer**: the head's `Console and network` toggle opens a 12rem drawer under the viewport with Console and Network tabs, polling `browserTabLogs` every 1.5 s only while open (paused when the document is hidden, no overlapping requests, no re-render when nothing changed). Rows are plain text in mono, `error` in red, warnings in yellow, failed/≥400 requests in red; the Console tab carries an error count. **Send to chat** inserts the last 100 entries as a fenced block into the composer and never sends it. The viewport shrinks, so the native view follows through its ResizeObserver.
 - **Terminal links**: loopback http(s) URLs printed in the session terminal are links (`findLoopbackLinks`, `isLoopback` from `src/shared/loopback.ts`); a left click creates a tab for the session and opens the panel with it active. Lookalike hosts and non-http schemes stay plain text.
 - **Keyboard**: with focus in the page, `` Ctrl/Cmd+` `` toggles the terminal, `Ctrl/Cmd+Shift+B` toggles the panel, `Ctrl/Cmd+L` focuses the URL bar, and `Ctrl/Cmd+R` reloads the tab (the app does not reload). While the agent's shield is up only the app-level shortcuts work.
-- **Occlusion**: the native view paints above HTML, so `useBrowserOcclusion` hides it while an overlay is open. Reasons are independent (`overlay` menus/modals need a captured image; `cover` reasons — crashed tab, another panel expanded, project switched away — hide without one). 0→1 captures, paints the image in the placeholder, then hides; 1→0 shows and drops the image on the next frame. `BaseModal` always counts, `BaseDropdown` only when its measured rect intersects the placeholder, and the right-panels/files resizers count during a drag. Nothing is captured while no panel is attached. Main keeps the panel hidden across tab switches and places a new tab hidden, so there is no renderer re-freeze.
+- **Occlusion**: the native view paints above HTML, so `useBrowserOcclusion` hides it while an overlay is open. Reasons are independent (`overlay` menus/modals need a captured image; `cover` reasons — crashed tab, another panel expanded, project switched away, the shell browser window minimized — hide without one). In the shell, `WindowLayer` also adds `overlay` while a higher window overlaps the browser's content rect (`browserCovered`) or while the browser / a higher window is dragged, resized or animating (frozen on pointer down, released one frame after the transition ends), so the view never paints over another window. 0→1 captures, paints the image in the placeholder, then hides; 1→0 shows and drops the image on the next frame. `BaseModal` always counts, `BaseDropdown` only when its measured rect intersects the placeholder, and the right-panels/files resizers count during a drag. Nothing is captured while no panel is attached. Main keeps the panel hidden across tab switches and places a new tab hidden, so there is no renderer re-freeze.
 
 ## 9.3 `App.tsx` — the state hub
 
