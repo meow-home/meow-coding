@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meow OS — desktop shell mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+svg{display:block}
+
+/* ---------- mockup control strip (not part of the design) ---------- */
+#mc{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;gap:18px;padding:0 16px;
+  background:#09090d;color:#cfcfd8;font:12px 'Segoe UI',system-ui,sans-serif;border-bottom:1px solid #1f1f28;z-index:99999}
+#mc b{color:#fff;font-weight:600;letter-spacing:.02em}
+#mc .lbl{color:#7c7c8a;margin-right:6px}
+.seg{display:inline-flex;background:#17171f;border:1px solid #24242e;border-radius:9px;padding:3px}
+.seg button{padding:4px 12px;border-radius:6px;color:#9a9aa8;transition:.15s}
+.seg button.on{background:#f3f3f7;color:#111}
+.sws{display:inline-flex;gap:6px;vertical-align:middle}
+.sw{width:18px;height:18px;border-radius:50%;outline:2px solid transparent;outline-offset:2px;transition:.15s}
+.sw.on{outline-color:#fff}
+#mc .hint{margin-left:auto;color:#6c6c7a}
+#mc kbd{font:11px 'JetBrains Mono',monospace;background:#1c1c25;border:1px solid #2a2a35;border-radius:4px;padding:1px 5px;color:#bbb}
+
+/* ---------- desktop + themes ---------- */
+#desk{position:absolute;top:44px;left:0;right:0;bottom:0;overflow:hidden;font-family:var(--font);color:var(--text);font-size:13px;
+  --ok:#2ec27e;--warn:#f5a524;--err:#e5484d;--info:#3b9eff;
+  --ac-soft:color-mix(in srgb,var(--ac) 16%,transparent);
+  --ac-line:color-mix(in srgb,var(--ac) 45%,transparent);
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
+#desk[data-os=ubuntu]{--font:'Ubuntu','Segoe UI',system-ui,sans-serif;--rad:14px}
+#desk[data-os=windows]{--font:'Segoe UI Variable Text','Segoe UI Variable','Segoe UI',system-ui,sans-serif;--rad:9px}
+
+#desk[data-theme=dark]{
+  --text:#eeeef4;--dim:#a8a8ba;--faint:#71718a;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+  --win:rgba(28,27,38,.86);--win-solid:#1c1b26;--head:rgba(38,37,50,.75);--side:rgba(255,255,255,.03);
+  --hover:rgba(255,255,255,.07);--hover2:rgba(255,255,255,.12);--input:rgba(255,255,255,.06);
+  --bar:rgba(12,10,18,.62);--bar-text:#fff;--flyout:rgba(30,29,42,.9);--card:rgba(255,255,255,.05);
+  --code:#13121b;--term:#0f0e16;--term-fg:#d6d6e4;
+  --shadow:0 18px 50px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06);
+  --shadow-f:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.1);
+  --widget:rgba(20,18,30,.45)}
+#desk[data-theme=light]{
+  --text:#1c1b26;--dim:#5d5d70;--faint:#9a9aad;--line:rgba(0,0,0,.08);--line2:rgba(0,0,0,.14);
+  --win:rgba(255,255,255,.88);--win-solid:#fff;--head:rgba(246,245,250,.85);--side:rgba(0,0,0,.025);
+  --hover:rgba(0,0,0,.05);--hover2:rgba(0,0,0,.09);--input:rgba(0,0,0,.045);
+  --bar:rgba(255,255,255,.6);--bar-text:#1c1b26;--flyout:rgba(250,249,253,.92);--card:rgba(0,0,0,.035);
+  --code:#f6f5fa;--term:#fbfaf7;--term-fg:#2c2b36;
+  --shadow:0 16px 44px rgba(40,20,80,.16),0 0 0 1px rgba(0,0,0,.07);
+  --shadow-f:0 28px 70px rgba(40,20,80,.26),0 0 0 1px rgba(0,0,0,.1);
+  --widget:rgba(255,255,255,.5)}
+
+.wall{position:absolute;inset:0;transition:background .5s}
+#desk[data-os=ubuntu][data-theme=dark] .wall{background:
+  radial-gradient(55% 65% at 8% 100%,rgba(233,84,32,.9),transparent 62%),
+  radial-gradient(50% 55% at 80% 12%,rgba(170,40,160,.75),transparent 62%),
+  radial-gradient(35% 35% at 62% 78%,rgba(255,160,60,.35),transparent 70%),
+  linear-gradient(135deg,#2c001e,#1b0a2e 60%,#10061b)}
+#desk[data-os=ubuntu][data-theme=light] .wall{background:
+  radial-gradient(55% 65% at 8% 100%,rgba(255,140,90,.75),transparent 62%),
+  radial-gradient(50% 55% at 80% 12%,rgba(240,150,220,.65),transparent 62%),
+  radial-gradient(35% 35% at 62% 78%,rgba(255,210,120,.5),transparent 70%),
+  linear-gradient(135deg,#fff1e8,#fbe7f3 60%,#efe5ff)}
+#desk[data-os=windows][data-theme=dark] .wall{background:
+  radial-gradient(60% 60% at 28% 105%,rgba(0,120,255,.95),transparent 62%),
+  radial-gradient(50% 50% at 86% 18%,rgba(150,60,255,.75),transparent 62%),
+  radial-gradient(30% 30% at 55% 55%,rgba(0,220,255,.25),transparent 70%),
+  linear-gradient(160deg,#071034,#0b0626)}
+#desk[data-os=windows][data-theme=light] .wall{background:
+  radial-gradient(60% 60% at 28% 105%,rgba(90,170,255,.75),transparent 62%),
+  radial-gradient(50% 50% at 86% 18%,rgba(205,170,255,.75),transparent 62%),
+  radial-gradient(30% 30% at 55% 55%,rgba(120,240,255,.35),transparent 70%),
+  linear-gradient(160deg,#eef5ff,#f6efff)}
+.wall .mascot{position:absolute;right:6%;bottom:8%;width:34vmin;height:34vmin;opacity:.07;color:var(--text)}
+
+/* ---------- app icons ---------- */
+.ico{display:grid;place-items:center;border-radius:28%;color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 6px rgba(0,0,0,.25);flex:none}
+.ico svg{width:58%;height:58%}
+.ico.sm{width:18px;height:18px;border-radius:5px}
+.ico.md{width:28px;height:28px}
+
+/* ---------- ubuntu top bar + dock ---------- */
+.topbar{position:absolute;top:0;left:0;right:0;height:32px;display:none;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 8px;
+  background:var(--bar);color:var(--bar-text);backdrop-filter:blur(24px) saturate(1.6);z-index:4000;font-weight:500;font-size:13px}
+#desk[data-os=ubuntu] .topbar{display:grid}
+.tb-btn{height:24px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;transition:.15s}
+.tb-btn:hover,.tb-btn.on{background:var(--hover2)}
+.ws-ind{display:inline-flex;gap:5px;align-items:center}
+.ws-ind i{width:7px;height:7px;border-radius:9px;background:currentColor;opacity:.55}
+.ws-ind i.on{width:30px;opacity:1}
+.tb-right{justify-self:end;display:flex;gap:4px;align-items:center}
+.tb-run{display:inline-flex;align-items:center;gap:6px;font-size:12px}
+.tray-ic{display:inline-flex;gap:9px;align-items:center}
+.tray-ic svg{width:15px;height:15px}
+
+.dock{position:absolute;left:8px;top:40px;bottom:8px;width:60px;display:none;flex-direction:column;align-items:center;gap:6px;padding:8px 0;
+  background:var(--bar);backdrop-filter:blur(24px) saturate(1.6);border-radius:20px;z-index:4000;box-shadow:0 0 0 1px var(--line)}
+#desk[data-os=ubuntu] .dock{display:flex}
+.dock .sep{width:30px;height:1px;background:var(--line2);margin:4px 0}
+.dock .spacer{flex:1}
+.lnch{position:relative;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;transition:background .15s}
+.lnch:hover,.lnch.active{background:var(--hover2)}
+.lnch .ico{width:36px;height:36px}
+.lnch .dot{position:absolute;left:-6px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:4px;background:var(--bar-text);opacity:0;transition:.2s}
+.lnch.running .dot{opacity:.9}
+.lnch.active .dot{height:14px;margin-top:-7px;background:var(--ac);opacity:1}
+.lnch .badge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:var(--err);color:#fff;font:700 10px/16px var(--font);text-align:center;display:none}
+.lnch .badge.on{display:block}
+.lnch .tip{position:absolute;left:58px;white-space:nowrap;background:var(--flyout);color:var(--text);padding:5px 10px;border-radius:8px;font-size:12px;
+  box-shadow:var(--shadow);opacity:0;pointer-events:none;transform:translateX(-4px);transition:.15s}
+.lnch:hover .tip{opacity:1;transform:none}
+.grid-btn svg{width:22px;height:22px;color:var(--bar-text)}
+
+/* ---------- windows taskbar ---------- */
+.taskbar{position:absolute;left:0;right:0;bottom:0;height:48px;display:none;align-items:center;justify-content:center;
+  background:var(--bar);backdrop-filter:blur(30px) saturate(1.8);border-top:1px solid var(--line);z-index:4000;color:var(--bar-text)}
+#desk[data-os=windows] .taskbar{display:flex}
+.tk-center{display:flex;align-items:center;gap:4px}
+.taskbar .lnch{width:40px;height:40px;border-radius:6px}
+.taskbar .lnch .ico{width:26px;height:26px}
+.taskbar .lnch .dot{left:50%;top:auto;bottom:2px;margin:0 0 0 -3px;width:6px;height:3px}
+.taskbar .lnch.active .dot{width:16px;height:3px;margin:0 0 0 -8px}
+.taskbar .lnch .tip{left:50%;bottom:48px;transform:translate(-50%,4px)}
+.taskbar .lnch:hover .tip{transform:translate(-50%,0)}
+.tk-search{height:32px;width:210px;border-radius:999px;background:var(--input);border:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--dim);margin:0 6px}
+.tk-search svg{width:14px;height:14px}
+.tk-right{position:absolute;right:8px;display:flex;align-items:center;gap:2px;height:100%}
+.tk-btn{height:40px;padding:0 10px;border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;transition:.15s}
+.tk-btn:hover,.tk-btn.on{background:var(--hover2)}
+.tk-clock{text-align:right;line-height:1.3}
+.tk-left{position:absolute;left:12px;display:flex;align-items:center;gap:10px;font-size:12px}
+.weather{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:6px}
+.weather:hover{background:var(--hover2)}
+.weather .sun{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#ffe066,#ff9f1c)}
+.weather small{display:block;color:var(--dim);font-size:11px}
+
+/* ---------- windows (app windows) ---------- */
+.win{position:absolute;display:flex;flex-direction:column;background:var(--win);border-radius:var(--rad);box-shadow:var(--shadow);overflow:hidden;
+  backdrop-filter:blur(34px) saturate(1.5);min-width:340px;min-height:200px;
+  transition:opacity .2s,transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+.win.focused{box-shadow:var(--shadow-f)}
+.win.anim{transition:left .22s cubic-bezier(.2,.8,.2,1),top .22s cubic-bezier(.2,.8,.2,1),width .22s cubic-bezier(.2,.8,.2,1),height .22s cubic-bezier(.2,.8,.2,1),opacity .2s,transform .22s,border-radius .22s}
+.win.maxed{border-radius:0}
+.win.min{opacity:0;transform:translateY(60px) scale(.82);pointer-events:none}
+.win.closed{opacity:0;transform:scale(.94);pointer-events:none}
+.titlebar{position:relative;height:42px;flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;background:var(--head);
+  border-bottom:1px solid var(--line);user-select:none;cursor:default}
+.win:not(.focused) .titlebar{opacity:.78}
+.t-title{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-sub{color:var(--dim);font-weight:400}
+#desk[data-os=ubuntu] .t-title{position:absolute;left:50%;transform:translateX(-50%);font-weight:700;max-width:50%}
+#desk[data-os=ubuntu] .titlebar>.ico{display:none}
+#desk[data-os=windows] .titlebar{height:38px}
+#desk[data-os=windows] .t-title{font-weight:400;font-size:12px}
+.t-tools{display:flex;gap:4px;align-items:center}
+.t-ctrls{margin-left:auto;display:flex;align-items:center;gap:8px}
+.cb{display:grid;place-items:center;transition:.15s}
+.cb svg{width:10px;height:10px}
+#desk[data-os=ubuntu] .cb{width:24px;height:24px;border-radius:50%;background:var(--hover2)}
+#desk[data-os=ubuntu] .cb:hover{background:var(--line2)}
+#desk[data-os=ubuntu] .cb.x:hover{background:var(--ac);color:#fff}
+#desk[data-os=windows] .t-ctrls{gap:0;margin-right:-8px;align-self:stretch}
+#desk[data-os=windows] .cb{width:46px;height:100%}
+#desk[data-os=windows] .cb:hover{background:var(--hover2)}
+#desk[data-os=windows] .cb.x:hover{background:#c42b1c;color:#fff}
+.body{flex:1;min-height:0;display:flex;position:relative}
+.resizer{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;z-index:3}
+.snap{position:absolute;border-radius:12px;background:var(--ac-soft);border:2px solid var(--ac-line);backdrop-filter:blur(6px);
+  z-index:3500;opacity:0;pointer-events:none;transition:all .18s cubic-bezier(.2,.8,.2,1)}
+.snap.on{opacity:1}
+
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;background:var(--input);border:1px solid var(--line);font-size:11.5px;color:var(--dim);white-space:nowrap}
+.chip.ac{background:var(--ac-soft);border-color:var(--ac-line);color:var(--text)}
+.chip svg{width:12px;height:12px}
+.st{width:8px;height:8px;border-radius:50%;flex:none}
+.st.ok{background:var(--ok)} .st.ask{background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)} .st.idle{background:var(--faint)}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--ac-soft);border-top-color:var(--ac);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.35}}
+
+/* ---------- chat window ---------- */
+.rail{width:220px;flex:none;border-right:1px solid var(--line);background:var(--side);display:flex;flex-direction:column;padding:10px 8px;gap:2px}
+.rail-head{display:flex;align-items:center;gap:8px;padding:6px 8px 10px;font-weight:700}
+.rail-head .pdot{width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--ac),#ffbe0b)}
+.rail-head .chev{margin-left:auto;color:var(--faint);font-weight:400}
+.new-ses{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;border:1px dashed var(--line2);color:var(--dim);margin-bottom:8px}
+.new-ses:hover{border-color:var(--ac);color:var(--text)}
+.rail-cap{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:8px 10px 4px}
+.ses{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;cursor:pointer}
+.ses:hover{background:var(--hover)}
+.ses.on{background:var(--ac-soft);box-shadow:inset 3px 0 0 var(--ac)}
+.ses b{display:block;font-weight:500;font-size:12.5px}
+.ses small{color:var(--faint);font-size:11px}
+.rail-foot{margin-top:auto;padding:10px;border-radius:10px;background:var(--card);font-size:11px;color:var(--dim)}
+.ctx-bar{height:6px;border-radius:6px;background:var(--hover2);overflow:hidden;display:flex;margin:6px 0 4px}
+.ctx-bar i{display:block;height:100%}
+.conv{flex:1;min-width:0;display:flex;flex-direction:column}
+.conv-head{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.conv-head h3{margin:0;font-size:14px;font-weight:700;margin-right:auto}
+.msgs{flex:1;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.msgs::-webkit-scrollbar{width:8px}.msgs::-webkit-scrollbar-thumb{background:var(--hover2);border-radius:8px}
+.m-user{align-self:flex-end;max-width:72%;background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 70%,#ff3d7f));color:#fff;
+  padding:10px 14px;border-radius:16px 16px 4px 16px;line-height:1.5;box-shadow:0 6px 18px color-mix(in srgb,var(--ac) 30%,transparent)}
+.m-agent{display:flex;gap:10px;align-items:flex-start}
+.m-agent .ico{width:26px;height:26px;border-radius:8px}
+.m-agent .txt{flex:1;min-width:0;line-height:1.6;display:flex;flex-direction:column;gap:8px}
+code{font-family:var(--mono);font-size:.88em;background:var(--ac-soft);padding:1px 5px;border-radius:5px}
+.plan{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);font-size:12px;display:grid;gap:4px}
+.plan div{display:flex;gap:8px;align-items:center;color:var(--dim)}
+.plan .done{color:var(--text)} .plan .done::before{content:'✓';color:var(--ok);font-weight:700;width:12px}
+.plan .now{color:var(--text);font-weight:500}
+.plan .todo::before{content:'○';color:var(--faint);width:12px}
+.tool{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.tool-h{display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:12px}
+.tool-h .k{font-weight:700}
+.tool-h .p{font-family:var(--mono);font-size:11.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tool-h .r{margin-left:auto;color:var(--faint);font-size:11px;display:flex;gap:6px;align-items:center}
+.tool-h .r .okc{color:var(--ok)}
+.diff{font:11.5px/1.6 var(--mono);background:var(--code);border-top:1px solid var(--line);padding:6px 0}
+.diff div{padding:0 12px;white-space:pre}
+.diff .del{background:rgba(229,72,77,.14);color:color-mix(in srgb,var(--err) 80%,var(--text))}
+.diff .add{background:rgba(46,194,126,.14);color:color-mix(in srgb,var(--ok) 70%,var(--text))}
+.diff .ln{color:var(--faint);display:inline-block;width:26px}
+.tool.running{border-color:var(--ac-line);box-shadow:0 0 0 3px var(--ac-soft)}
+.composer{margin:0 16px 14px;border:1px solid var(--line2);border-radius:14px;background:var(--input);padding:10px 12px 8px;transition:.15s}
+.composer:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-soft)}
+.composer input{width:100%;border:0;background:none;outline:none;font-size:13px;padding:2px 2px 10px}
+.composer input::placeholder{color:var(--faint)}
+.c-row{display:flex;gap:6px;align-items:center}
+.c-row .grow{flex:1}
+.sq{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--hover);color:var(--dim)}
+.sq svg{width:14px;height:14px}
+.send{background:var(--ac);color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--ac) 40%,transparent)}
+.stop{color:var(--err)}
+
+/* ---------- terminal ---------- */
+.term{flex:1;background:var(--term);color:var(--term-fg);font:12px/1.65 var(--mono);padding:12px 14px;overflow:hidden;white-space:pre}
+.term .g{color:#2ec27e}.term .r{color:#ff5c6c}.term .y{color:#f5a524}.term .b{color:#3b9eff}.term .m{color:#c678dd}.term .d{opacity:.55}
+.term .cur{display:inline-block;width:8px;height:14px;background:var(--ac);vertical-align:-2px;animation:pulse 1s steps(1) infinite}
+.term-tabs{display:flex;gap:2px;padding:0 6px;background:var(--head);border-bottom:1px solid var(--line)}
+.term-tabs span{padding:6px 12px;font-size:11.5px;color:var(--dim);border-bottom:2px solid transparent}
+.term-tabs span.on{color:var(--text);border-bottom-color:var(--ac)}
+
+/* ---------- browser ---------- */
+.bw{flex:1;display:flex;flex-direction:column;min-width:0}
+.b-bar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line)}
+.b-bar .nav{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--dim)}
+.b-bar .nav svg{width:13px;height:13px}
+.url{flex:1;height:28px;border-radius:999px;background:var(--input);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:12px;color:var(--dim)}
+.url b{color:var(--text);font-weight:400}
+.agent-banner{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:11.5px;background:var(--ac-soft);color:var(--text);border-bottom:1px solid var(--ac-line)}
+.agent-banner .take{margin-left:auto;padding:2px 10px;border-radius:999px;border:1px solid var(--ac-line)}
+.page{flex:1;position:relative;display:grid;place-items:center;background:
+  radial-gradient(40% 50% at 20% 20%,rgba(59,158,255,.18),transparent),radial-gradient(40% 50% at 80% 80%,rgba(255,92,140,.16),transparent),var(--win-solid)}
+.login{width:250px;padding:20px;border-radius:14px;background:var(--win-solid);box-shadow:var(--shadow);display:grid;gap:10px}
+.login h4{margin:0 0 4px;font-size:16px}
+.login .f{height:32px;border-radius:8px;border:1px solid var(--line2);padding:0 10px;display:flex;align-items:center;color:var(--faint);font-size:12px}
+.login .go{height:34px;border-radius:8px;background:#3b5bff;color:#fff;font-weight:600;display:grid;place-items:center;position:relative;outline:2px dashed var(--ac);outline-offset:3px}
+.cursor{position:absolute;left:62%;top:66%;display:flex;align-items:flex-start;gap:2px;animation:hover 2.4s ease-in-out infinite}
+.cursor svg{width:18px;height:18px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.cursor span{background:var(--ac);color:#fff;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;margin-top:12px}
+@keyframes hover{50%{transform:translate(-6px,-4px)}}
+
+/* ---------- files ---------- */
+.f-side{width:160px;flex:none;border-right:1px solid var(--line);background:var(--side);padding:10px 6px;display:grid;align-content:start;gap:2px;font-size:12.5px}
+.f-side div{padding:7px 10px;border-radius:8px;display:flex;gap:8px;align-items:center;color:var(--dim)}
+.f-side div.on{background:var(--ac-soft);color:var(--text)}
+.f-side svg{width:14px;height:14px}
+.f-main{flex:1;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;align-content:start;overflow:hidden}
+.fi{display:grid;justify-items:center;gap:6px;padding:10px 4px;border-radius:10px;font-size:11.5px;text-align:center}
+.fi:hover{background:var(--hover)}
+.fi.sel{background:var(--ac-soft)}
+.fi .fico{width:44px;height:38px;border-radius:7px;position:relative}
+.fi .fold{background:linear-gradient(180deg,#ffd166,#f9a825);box-shadow:inset 0 6px 0 rgba(255,255,255,.25)}
+.fi .fold::before{content:'';position:absolute;left:0;top:-5px;width:18px;height:8px;border-radius:4px 4px 0 0;background:#f4b400}
+.fi .doc{width:32px;height:40px;border-radius:5px;background:var(--win-solid);border:1px solid var(--line2);display:grid;place-items:end center;padding-bottom:5px;font:700 8px var(--mono)}
+.fi .doc.ts{color:#3178c6}.fi .doc.md{color:var(--ac)}.fi .doc.js{color:#e5a50a}
+
+/* ---------- git ---------- */
+.git{flex:1;display:flex;flex-direction:column;padding:12px;gap:8px;font-size:12px}
+.git .row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;font-family:var(--mono);font-size:11.5px}
+.git .row:hover{background:var(--hover)}
+.git .tag{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font:700 10px var(--font);color:#fff}
+.git .M{background:var(--warn)}.git .A{background:var(--ok)}
+.git .cm{margin-top:auto;border:1px solid var(--line2);border-radius:10px;padding:10px;color:var(--faint)}
+.git .btn{height:32px;border-radius:9px;background:var(--ac);color:#fff;font-weight:600}
+
+/* ---------- desktop widgets ---------- */
+.widgets{position:absolute;right:18px;width:260px;display:grid;gap:12px;z-index:1}
+#desk[data-os=ubuntu] .widgets{top:52px}
+#desk[data-os=windows] .widgets{top:18px}
+.wg{background:var(--widget);backdrop-filter:blur(24px) saturate(1.5);border-radius:18px;padding:14px 16px;box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.12)}
+.wg h5{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.big-clock{font-size:44px;font-weight:300;letter-spacing:-.02em;line-height:1}
+.big-date{color:var(--dim);margin-top:6px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.kpi b{display:block;font-size:20px}
+.kpi small{color:var(--dim);font-size:11px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:54px}
+.bars i{flex:1;border-radius:4px 4px 2px 2px;background:var(--hover2)}
+.bars i.on{background:linear-gradient(180deg,var(--ac),color-mix(in srgb,var(--ac) 50%,#ff3d7f))}
+.wg-ses{display:grid;gap:6px}
+.wg-ses div{display:flex;align-items:center;gap:8px;font-size:12px}
+.wg-ses small{margin-left:auto;color:var(--faint)}
+
+/* ---------- flyouts: start, quick settings, notifications ---------- */
+.fly{position:absolute;z-index:4500;background:var(--flyout);backdrop-filter:blur(40px) saturate(1.6);border-radius:14px;box-shadow:var(--shadow-f);
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
+.fly.on{opacity:1;pointer-events:auto}
+.start{width:620px;left:50%;bottom:60px;transform:translate(-50%,24px);padding:22px 26px 0;display:none}
+#desk[data-os=windows] .start{display:block}
+.start.on{transform:translate(-50%,0)}
+.s-search{height:36px;border-radius:999px;background:var(--input);border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--faint)}
+.s-search svg{width:14px;height:14px}
+.s-h{display:flex;justify-content:space-between;align-items:center;margin:20px 6px 10px;font-weight:600}
+.s-h span{font-size:11px;font-weight:400;padding:3px 10px;border-radius:6px;background:var(--hover)}
+.s-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.s-app{display:grid;justify-items:center;gap:6px;padding:10px 2px;border-radius:8px;font-size:11.5px;text-align:center}
+.s-app:hover{background:var(--hover)}
+.s-app .ico{width:36px;height:36px}
+.s-rec{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.s-rec div{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px}
+.s-rec div:hover{background:var(--hover)}
+.s-rec b{display:block;font-weight:500;font-size:12px}
+.s-rec small{color:var(--faint);font-size:11px}
+.s-foot{margin:18px -26px 0;padding:12px 26px;border-top:1px solid var(--line);background:var(--card);display:flex;align-items:center;gap:10px;border-radius:0 0 14px 14px}
+.avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--ac),#ffbe0b);display:grid;place-items:center;color:#fff;font-weight:700}
+
+.qs{width:360px;padding:14px;right:8px}
+#desk[data-os=ubuntu] .qs{top:40px;transform:translateY(-10px);border-radius:22px}
+#desk[data-os=windows] .qs{bottom:60px;transform:translateY(16px)}
+.qs.on{transform:none!important}
+.qs-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:999px;background:var(--hover2);text-align:left;transition:.15s}
+#desk[data-os=windows] .tile{border-radius:8px}
+.tile svg{width:16px;height:16px;flex:none}
+.tile b{display:block;font-size:12px;font-weight:600}
+.tile small{display:block;font-size:10.5px;opacity:.75}
+.tile.on{background:var(--ac);color:#fff}
+.qs-sl{margin:14px 4px 6px;display:grid;gap:6px;font-size:12px}
+.qs-sl .track{height:6px;border-radius:6px;background:var(--hover2);position:relative}
+.qs-sl .track i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--ac)}
+.qs-sl .track b{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.qs-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:10px 4px 2px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim)}
+.qs-foot .sws .sw.on{outline-color:var(--text)}
+
+.np{width:380px;padding:14px}
+#desk[data-os=ubuntu] .np{top:40px;left:50%;transform:translate(-50%,-10px);border-radius:22px}
+#desk[data-os=ubuntu] .np.on{transform:translate(-50%,0)}
+#desk[data-os=windows] .np{right:8px;bottom:60px;transform:translateY(16px)}
+#desk[data-os=windows] .np.on{transform:none}
+.np h4{margin:2px 4px 10px;font-size:13px;display:flex;justify-content:space-between}
+.np h4 span{font-weight:400;color:var(--dim);font-size:12px}
+.nt{display:flex;gap:10px;padding:10px;border-radius:12px;background:var(--card);margin-bottom:8px}
+.nt .ico{width:28px;height:28px;border-radius:8px}
+.nt b{display:block;font-size:12.5px}
+.nt p{margin:2px 0 0;color:var(--dim);font-size:12px;line-height:1.45}
+.nt time{margin-left:auto;font-size:11px;color:var(--faint);white-space:nowrap}
+
+/* ---------- toast ---------- */
+.toasts{position:absolute;z-index:6000;display:grid;gap:10px;width:370px}
+#desk[data-os=ubuntu] .toasts{top:42px;left:50%;margin-left:-185px}
+#desk[data-os=windows] .toasts{right:14px;bottom:62px}
+.toast{background:var(--flyout);backdrop-filter:blur(30px);border-radius:14px;box-shadow:var(--shadow-f);padding:12px;display:flex;gap:10px;
+  animation:tin .35s cubic-bezier(.2,.8,.2,1)}
+.toast.out{animation:tout .25s forwards}
+@keyframes tin{from{opacity:0;transform:translateY(-14px) scale(.97)}}
+@keyframes tout{to{opacity:0;transform:translateY(-10px) scale(.97)}}
+#desk[data-os=windows] .toast{animation-name:tinw}
+@keyframes tinw{from{opacity:0;transform:translateX(30px)}}
+.toast .ico{width:32px;height:32px;border-radius:9px}
+.toast .tx{flex:1;min-width:0}
+.toast b{font-size:13px}
+.toast p{margin:3px 0 8px;color:var(--dim);font-size:12px;line-height:1.45}
+.toast .acts{display:flex;gap:6px}
+.toast .acts button{height:28px;padding:0 12px;border-radius:8px;background:var(--hover2);font-size:12px;font-weight:500}
+.toast .acts button.pri{background:var(--ac);color:#fff}
+.toast .tx-x{align-self:flex-start;color:var(--faint);width:20px;height:20px;border-radius:6px}
+
+/* ---------- overview / task view ---------- */
+.overview{position:absolute;left:0;right:0;bottom:0;top:0;z-index:3800;background:rgba(0,0,0,.28);backdrop-filter:blur(22px) saturate(1.3);
+  opacity:0;pointer-events:none;transition:opacity .22s;display:flex;flex-direction:column;align-items:center;padding:24px 24px 24px}
+#desk[data-os=ubuntu] .overview{top:32px;left:76px}
+#desk[data-os=windows] .overview{bottom:48px}
+.overview.on{opacity:1;pointer-events:auto}
+.ov-search{width:420px;height:40px;border-radius:999px;background:var(--flyout);display:flex;align-items:center;gap:10px;padding:0 16px;box-shadow:var(--shadow)}
+.ov-search svg{width:15px;height:15px;color:var(--faint)}
+.ov-search input{flex:1;border:0;background:none;outline:none}
+.ov-ws{display:flex;gap:14px;margin:20px 0 24px}
+.ws{width:150px;border-radius:12px;padding:6px;background:var(--flyout);box-shadow:var(--shadow);cursor:pointer;transition:.15s;border:2px solid transparent}
+.ws.on{border-color:var(--ac)}
+.ws .mini{height:70px;border-radius:8px;position:relative;overflow:hidden;background:linear-gradient(135deg,var(--a),var(--b))}
+.ws .mini i{position:absolute;background:rgba(255,255,255,.75);border-radius:3px}
+.ws span{display:flex;justify-content:space-between;font-size:11.5px;padding:6px 4px 0;font-weight:500}
+.ws span small{color:var(--faint);font-weight:400}
+.ws.add{display:grid;place-items:center;width:70px;color:var(--dim);font-size:22px}
+.ov-grid{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-content:flex-start;overflow:auto;max-width:1200px}
+.ov-card{width:330px;cursor:pointer;transition:transform .18s}
+.ov-card:hover{transform:translateY(-4px)}
+.ov-thumb{height:210px;border-radius:12px;overflow:hidden;position:relative;box-shadow:var(--shadow);background:var(--win-solid);outline:3px solid transparent;transition:outline-color .15s}
+.ov-card:hover .ov-thumb{outline-color:var(--ac)}
+.ov-thumb>.win{position:absolute!important;left:0!important;top:0!important;transform-origin:0 0;pointer-events:none;transition:none;opacity:1}
+.ov-lbl{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;font-size:12.5px;font-weight:500;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.ov-lbl small{opacity:.8;font-weight:400}
+</style>
+</head>
+<body>
+
+<div id="mc">
+  <b>🐱 Meow OS — mockup</b>
+  <span><span class="lbl">Theme</span><span class="seg" id="mc-theme"><button data-v="light">☀ Light</button><button data-v="dark" class="on">☾ Dark</button></span></span>
+  <span><span class="lbl">Shell</span><span class="seg" id="mc-os"><button data-v="ubuntu" class="on">Ubuntu-style</button><button data-v="windows">Windows-style</button></span></span>
+  <span><span class="lbl">Accent</span><span class="sws" id="mc-ac"></span></span>
+  <span class="hint">Drag title bars · drag to an edge to snap · double-click to maximize · <kbd>Ctrl</kbd>+<kbd>K</kbd> overview · <kbd>Esc</kbd></span>
+</div>
+
+<div id="desk" data-os="ubuntu" data-theme="dark">
+  <div class="wall"><svg class="mascot" viewBox="0 0 24 24"><path fill="currentColor" d="M4 3.5l4.2 3.3h7.6L20 3.5V13c0 4.4-3.6 7.5-8 7.5S4 17.4 4 13z"/></svg></div>
+
+  <!-- desktop widgets -->
+  <div class="widgets">
+    <div class="wg"><div class="big-clock" data-clock="big">14:32</div><div class="big-date" data-clock="date">Wednesday, 2 December</div></div>
+    <div class="wg">
+      <h5>Today's usage</h5>
+      <div class="kpis"><div class="kpi"><b>1.24M</b><small>tokens</small></div><div class="kpi"><b>$3.82</b><small>est. cost</small></div></div>
+      <div class="bars"><i style="height:35%"></i><i style="height:60%"></i><i style="height:42%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:30%"></i><i class="on" style="height:92%"></i></div>
+    </div>
+    <div class="wg">
+      <h5>Sessions · all projects</h5>
+      <div class="wg-ses">
+        <div><span class="spin"></span>fix-auth-redirect<small>meow-coding</small></div>
+        <div><span class="st ask"></span>write-e2e-tests<small>meow-coding</small></div>
+        <div><span class="spin"></span>migrate-orm<small>api-server</small></div>
+        <div><span class="st ok"></span>refactor-ipc<small>meow-coding</small></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= windows ================= -->
+  <div class="win" id="w-files" data-app="files" data-title="Files" data-sub="meow-coding">
+    <div class="body">
+      <div class="f-side">
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Recent</div>
+        <div class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>meow-coding</div>
+        <div><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>api-server</div>
+        <div><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>landing-page</div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/></svg>Trash</div>
+      </div>
+      <div class="f-main">
+        <div class="fi"><div class="fico fold"></div>src</div>
+        <div class="fi"><div class="fico fold"></div>docs</div>
+        <div class="fi"><div class="fico fold"></div>e2e</div>
+        <div class="fi"><div class="fico fold"></div>scripts</div>
+        <div class="fi sel"><div class="doc md">MD</div>AGENTS.md</div>
+        <div class="fi"><div class="doc md">MD</div>README.md</div>
+        <div class="fi"><div class="doc js">JSON</div>package.json</div>
+        <div class="fi"><div class="doc ts">TS</div>electron.vite .config.ts</div>
+        <div class="fi"><div class="doc ts">TS</div>vitest.config.ts</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="win" id="w-browser" data-app="browser" data-title="Browser" data-sub="localhost:5173">
+    <div class="bw">
+      <div class="b-bar">
+        <span class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></span>
+        <span class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 5l7 7-7 7"/></svg></span>
+        <span class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></span>
+        <div class="url">🔒 <span><b>localhost:5173</b>/login?returnTo=%2Fdashboard</span></div>
+      </div>
+      <div class="agent-banner"><span class="spin"></span>meow is driving this tab for <b>fix-auth-redirect</b><button class="take">Take over</button></div>
+      <div class="page">
+        <div class="login">
+          <h4>Welcome back</h4>
+          <div class="f">dev@example.test</div>
+          <div class="f">••••••••</div>
+          <div class="go">Continue</div>
+        </div>
+        <div class="cursor"><svg viewBox="0 0 24 24"><path d="M4 2l16 9-7 1.5L10 20z" fill="#fff" stroke="#111" stroke-width="1.4"/></svg><span>meow</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="win" id="w-term" data-app="terminal" data-title="Terminal" data-sub="fix-auth-redirect">
+    <div class="bw">
+      <div class="term-tabs"><span class="on">npm test</span><span>dev server</span><span>+</span></div>
+<div class="term"><span class="g">➜</span> <span class="b">meow-coding</span> <span class="m">git:(fix/auth)</span> npm test -- auth
+
+<span class="d"> RUN  v3.2.4 E:/Git/meow-coding</span>
+
+ <span class="g">✓</span> src/main/auth/callback.test.ts <span class="d">(6 tests) 41ms</span>
+ <span class="g">✓</span> src/main/auth/session.test.ts <span class="d">(9 tests) 63ms</span>
+ <span class="r">✗</span> src/main/auth/redirect.test.ts <span class="d">› keeps returnTo</span>
+   <span class="r">expected "/undefined" to be "/dashboard"</span>
+ <span class="y">↻</span> re-running after edit…
+ <span class="g">✓</span> src/main/auth/redirect.test.ts <span class="d">(4 tests) 22ms</span>
+
+ <span class="g">Test Files  3 passed</span> <span class="d">(3)</span>
+      <span class="g">Tests  19 passed</span> <span class="d">(19)</span>
+
+<span class="g">➜</span> <span class="b">meow-coding</span> <span class="m">git:(fix/auth)</span> <span class="cur"></span></div>
+    </div>
+  </div>
+
+  <div class="win" id="w-chat" data-app="meow" data-title="fix-auth-redirect" data-sub="— Meow">
+    <div class="body">
+      <aside class="rail">
+        <div class="rail-head"><span class="pdot"></span>meow-coding<span class="chev">▾</span></div>
+        <button class="new-ses">＋ New session</button>
+        <div class="rail-cap">Active</div>
+        <div class="ses on"><span class="spin"></span><div><b>fix-auth-redirect</b><small>Running tests · 2m</small></div></div>
+        <div class="ses"><span class="st ask"></span><div><b>write-e2e-tests</b><small>Needs approval</small></div></div>
+        <div class="ses"><span class="st ok"></span><div><b>refactor-ipc</b><small>Done · 4 files</small></div></div>
+        <div class="rail-cap">Earlier</div>
+        <div class="ses"><span class="st idle"></span><div><b>docs-reference-sync</b><small>Yesterday</small></div></div>
+        <div class="ses"><span class="st idle"></span><div><b>browser-cdp-tabs</b><small>Mon</small></div></div>
+        <div class="rail-foot">Context · 38% of 200k
+          <div class="ctx-bar"><i style="width:8%;background:#3b9eff"></i><i style="width:10%;background:#2ec27e"></i><i style="width:4%;background:#f5a524"></i><i style="width:16%;background:#c678dd"></i></div>
+          system · tools · mcp · messages
+        </div>
+      </aside>
+      <section class="conv">
+        <div class="conv-head">
+          <h3>fix-auth-redirect</h3>
+          <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="9" r="2"/><path d="M7 8v8M17 11c0 3-4 3.5-8.5 5.5"/></svg>fix/auth</span>
+          <span class="chip ac">Opus 5.5</span>
+          <span class="chip">Auto</span>
+        </div>
+        <div class="msgs">
+          <div class="m-user">Login redirects to <b>/undefined</b> after the OAuth callback. Fix it and add a regression test.</div>
+          <div class="m-agent"><span class="ico" style="--g1:#ff9f43;--g2:#ee5a8f" data-icon="cat"></span>
+            <div class="txt">
+              <div>Found it — <code>returnTo</code> is read before the query string is parsed, so it is always <code>undefined</code>.</div>
+              <div class="plan">
+                <div class="done">Locate redirect logic</div>
+                <div class="done">Parse query before reading returnTo</div>
+                <div class="now"><span class="spin"></span>Run auth tests</div>
+                <div class="todo">Verify the flow in the browser</div>
+              </div>
+              <div class="tool">
+                <div class="tool-h"><span class="k">Edit</span><span class="p">src/main/auth/callback.ts</span><span class="r"><span class="okc">+2 −1</span>✓</span></div>
+                <div class="diff">
+<div><span class="ln">41</span>  const url = new URL(req.url)</div>
+<div class="del"><span class="ln">42</span>- const to = params.returnTo</div>
+<div class="add"><span class="ln">42</span>+ const params = Object.fromEntries(url.searchParams)</div>
+<div class="add"><span class="ln">43</span>+ const to = safePath(params.returnTo) ?? '/dashboard'</div>
+                </div>
+              </div>
+              <div class="tool running">
+                <div class="tool-h"><span class="spin"></span><span class="k">Bash</span><span class="p">npm test -- auth</span><span class="r">12s · open in Terminal ↗</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="composer">
+          <input placeholder="Ask meow…  ( / commands · @ files · drag a window here to share it )" />
+          <div class="c-row">
+            <span class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg></span>
+            <span class="chip">@ callback.ts</span>
+            <span class="grow"></span>
+            <span class="sq stop"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></span>
+            <span class="sq send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="win min" id="w-git" data-app="git" data-title="Source Control" data-sub="fix/auth">
+    <div class="git">
+      <div style="font-weight:700">Changes · 3</div>
+      <div class="row"><span class="tag M">M</span>src/main/auth/callback.ts</div>
+      <div class="row"><span class="tag A">A</span>src/main/auth/redirect.test.ts</div>
+      <div class="row"><span class="tag M">M</span>src/main/auth/AGENTS.md</div>
+      <div class="cm">fix(auth): parse query before reading returnTo</div>
+      <button class="btn">Commit to fix/auth</button>
+    </div>
+  </div>
+
+  <div class="snap" id="snap"></div>
+
+  <!-- ================= ubuntu shell ================= -->
+  <header class="topbar">
+    <div><button class="tb-btn" data-open="overview"><span class="ws-ind"><i class="on"></i><i></i><i></i></span></button></div>
+    <div><button class="tb-btn" data-open="np"><span data-clock="top">Wed 2 Dec 14:32</span></button></div>
+    <div class="tb-right">
+      <button class="tb-btn tb-run" data-open="overview"><span class="spin" style="border-color:rgba(255,255,255,.25);border-top-color:var(--ac)"></span>3 running</button>
+      <button class="tb-btn" data-open="qs"><span class="tray-ic" data-icon-set="tray"></span></button>
+    </div>
+  </header>
+  <nav class="dock" id="dock"></nav>
+
+  <!-- ================= windows shell ================= -->
+  <footer class="taskbar">
+    <div class="tk-left"><div class="weather"><span class="sun"></span><div>27°C<small>3 sessions running</small></div></div></div>
+    <div class="tk-center" id="tk"></div>
+    <div class="tk-right">
+      <button class="tk-btn" data-open="qs"><span class="tray-ic" data-icon-set="tray"></span></button>
+      <button class="tk-btn" data-open="np"><div class="tk-clock"><div data-clock="tk1">14:32</div><div data-clock="tk2">02/12/2026</div></div></button>
+    </div>
+  </footer>
+
+  <div class="fly start" id="start">
+    <div class="s-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search sessions, files, settings…</div>
+    <div class="s-h">Pinned <span>All apps ›</span></div>
+    <div class="s-grid" id="s-grid"></div>
+    <div class="s-h">Recent sessions <span>More ›</span></div>
+    <div class="s-rec">
+      <div><span class="spin"></span><div><b>fix-auth-redirect</b><small>meow-coding · running</small></div></div>
+      <div><span class="st ask"></span><div><b>write-e2e-tests</b><small>meow-coding · needs approval</small></div></div>
+      <div><span class="spin"></span><div><b>migrate-orm</b><small>api-server · running</small></div></div>
+      <div><span class="st ok"></span><div><b>refactor-ipc</b><small>meow-coding · 12 min ago</small></div></div>
+      <div><span class="st idle"></span><div><b>hero-animation</b><small>landing-page · yesterday</small></div></div>
+      <div><span class="st idle"></span><div><b>docs-reference-sync</b><small>meow-coding · yesterday</small></div></div>
+    </div>
+    <div class="s-foot"><span class="avatar">M</span>Developer<span style="margin-left:auto;color:var(--dim)">⏻</span></div>
+  </div>
+
+  <div class="fly qs" id="qs">
+    <div class="qs-grid">
+      <button class="tile" id="qs-dark"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span><b>Dark Style</b><small>Theme</small></span></button>
+      <button class="tile on" data-tog><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg><span><b>Auto-approve</b><small>Edits only</small></span></button>
+      <button class="tile on" data-tog><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/></svg><span><b>Browser</b><small>Built-in</small></span></button>
+      <button class="tile" data-tog><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg><span><b>Do Not Disturb</b><small>Off</small></span></button>
+      <button class="tile" data-tog><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/></svg><span><b>Keep Awake</b><small>While running</small></span></button>
+      <button class="tile on" data-tog><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg><span><b>Sandbox</b><small>Bash</small></span></button>
+    </div>
+    <div class="qs-sl">Max parallel sessions · 4<div class="track"><i style="width:50%"></i><b style="left:50%"></b></div></div>
+    <div class="qs-sl">Reasoning effort · High<div class="track"><i style="width:75%"></i><b style="left:75%"></b></div></div>
+    <div class="qs-foot"><span>1.24M tokens · $3.82 today</span><span class="sws" id="qs-ac"></span></div>
+  </div>
+
+  <div class="fly np" id="np">
+    <h4>Notifications <span>Clear all</span></h4>
+    <div id="np-list">
+      <div class="nt"><span class="ico" style="--g1:#06d6a0;--g2:#118ab2" data-icon="pulse"></span><div><b>migrate-orm started</b><p>api-server · 14 tool calls so far</p></div><time>5 min</time></div>
+      <div class="nt"><span class="ico" style="--g1:#f05033;--g2:#c2185b" data-icon="git"></span><div><b>Branch pushed</b><p>docs/reference-sync → origin</p></div><time>1 h</time></div>
+    </div>
+  </div>
+
+  <div class="overview" id="overview">
+    <div class="ov-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="ov-q" placeholder="Type to search sessions, files, commands…" /></div>
+    <div class="ov-ws">
+      <div class="ws on" style="--a:#e95420;--b:#a8287f"><div class="mini"><i style="left:10%;top:14%;width:50%;height:60%"></i><i style="left:45%;top:40%;width:42%;height:45%"></i></div><span>meow-coding <small>3</small></span></div>
+      <div class="ws" style="--a:#3b5bff;--b:#00b4d8"><div class="mini"><i style="left:14%;top:18%;width:70%;height:64%"></i></div><span>api-server <small>1</small></span></div>
+      <div class="ws" style="--a:#06d6a0;--b:#ffbe0b"><div class="mini"></div><span>landing-page <small>0</small></span></div>
+      <div class="ws add">＋</div>
+    </div>
+    <div class="ov-grid" id="ov-grid"></div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+</div>
+
+<script>
+const D = document.getElementById('desk');
+const SVG = {
+  cat:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 3.5l4.2 3.3h7.6L20 3.5V13c0 4.4-3.6 7.5-8 7.5S4 17.4 4 13z"/><circle cx="9" cy="12.6" r="1.35" fill="rgba(0,0,0,.45)"/><circle cx="15" cy="12.6" r="1.35" fill="rgba(0,0,0,.45)"/></svg>',
+  term:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8l4 4-4 4M12.5 17H18"/></svg>',
+  globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5s-1.1 5.9-3.6 8.5c-2.5-2.6-3.6-5.4-3.6-8.5S9.5 6.1 12 3.5z"/></svg>',
+  folder:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>',
+  git:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="9" r="2"/><path d="M7 8v8M17 11c0 3-4 3.5-8.5 5.5"/></svg>',
+  pulse:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>',
+  grid:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>',
+  min:'<svg viewBox="0 0 10 10"><path d="M1 5h8" stroke="currentColor" stroke-width="1.3"/></svg>',
+  max:'<svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
+  close:'<svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.3"/></svg>',
+  tray:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M6 12.5a9 9 0 0 1 12 0M9.5 16a4 4 0 0 1 5 0"/><circle cx="12" cy="19" r=".8" fill="currentColor"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="7" width="17" height="10" rx="2.5"/><rect x="5" y="9.5" width="10" height="5" rx="1" fill="currentColor"/><path d="M21.5 10.5v3"/></svg>'
+};
+const APPS = {
+  meow:{name:'Meow Sessions',icon:'cat',g:['#ff9f43','#ee5a8f']},
+  terminal:{name:'Terminal',icon:'term',g:['#3a3d5c','#1d1f33']},
+  browser:{name:'Browser',icon:'globe',g:['#00b4d8','#4361ee']},
+  files:{name:'Files',icon:'folder',g:['#ffbe0b','#fb8500']},
+  git:{name:'Source Control',icon:'git',g:['#f05033','#c2185b']},
+  monitor:{name:'Session Monitor',icon:'pulse',g:['#06d6a0','#118ab2']},
+  settings:{name:'Settings',icon:'gear',g:['#9aa5b8','#5c677d']}
+};
+const ACCENTS = ['#E95420','#2F7CF6','#9141AC','#E0457B','#13A89E','#26A269'];
+const icoHTML = (app, cls='') => `<span class="ico ${cls}" style="--g1:${APPS[app].g[0]};--g2:${APPS[app].g[1]}">${SVG[APPS[app].icon]}</span>`;
+
+document.querySelectorAll('[data-icon]').forEach(e => e.innerHTML = SVG[e.dataset.icon]);
+document.querySelectorAll('[data-icon-set=tray]').forEach(e => e.innerHTML = SVG.tray);
+
+/* ---- window chrome ---- */
+const wins = [...document.querySelectorAll('.win')];
+wins.forEach(w => {
+  const tb = document.createElement('div');
+  tb.className = 'titlebar';
+  tb.innerHTML = `${icoHTML(w.dataset.app,'sm')}<span class="t-title">${w.dataset.title} <span class="t-sub">${w.dataset.sub||''}</span></span>
+    <div class="t-ctrls"><button class="cb" data-a="min">${SVG.min}</button><button class="cb" data-a="max">${SVG.max}</button><button class="cb x" data-a="close">${SVG.close}</button></div>`;
+  w.prepend(tb);
+  const rz = document.createElement('div'); rz.className = 'resizer'; w.append(rz);
+  w.addEventListener('pointerdown', () => focusWin(w));
+  tb.querySelector('[data-a=min]').onclick = e => { e.stopPropagation(); minimize(w); };
+  tb.querySelector('[data-a=max]').onclick = e => { e.stopPropagation(); toggleMax(w); };
+  tb.querySelector('[data-a=close]').onclick = e => { e.stopPropagation(); w.classList.add('closed'); w.classList.remove('focused'); refocus(); };
+  tb.addEventListener('dblclick', e => { if (!e.target.closest('.cb')) toggleMax(w); });
+  dragify(w, tb); resizify(w, rz);
+});
+
+let z = 10;
+function focusWin(w){
+  wins.forEach(x => x.classList.toggle('focused', x === w));
+  w.style.zIndex = ++z; syncLaunchers();
+}
+function refocus(){
+  const vis = wins.filter(w => !w.classList.contains('min') && !w.classList.contains('closed')).sort((a,b) => b.style.zIndex - a.style.zIndex);
+  if (vis[0]) focusWin(vis[0]); else { wins.forEach(x => x.classList.remove('focused')); syncLaunchers(); }
+}
+function minimize(w){ w.classList.add('min'); w.classList.remove('focused'); refocus(); }
+function restore(w){ w.classList.remove('min','closed'); focusWin(w); }
+function area(){
+  const r = D.getBoundingClientRect(), u = D.dataset.os === 'ubuntu';
+  const x = u ? 76 : 0, y = u ? 32 : 0, b = u ? 0 : 48;
+  return {x, y, w: r.width - x, h: r.height - y - b};
+}
+function setGeo(w, g){ Object.assign(w.style, {left:g.x+'px', top:g.y+'px', width:g.w+'px', height:g.h+'px'}); }
+function geo(w){ return {x:w.offsetLeft, y:w.offsetTop, w:w.offsetWidth, h:w.offsetHeight}; }
+function animate(w){ w.classList.add('anim'); setTimeout(() => w.classList.remove('anim'), 260); }
+function toggleMax(w){
+  animate(w);
+  if (w.classList.contains('maxed')) { w.classList.remove('maxed'); setGeo(w, JSON.parse(w.dataset.prev)); }
+  else { if (!w.dataset.snapped) w.dataset.prev = JSON.stringify(geo(w)); w.classList.add('maxed'); setGeo(w, area()); }
+  delete w.dataset.snapped;
+}
+
+const snapEl = document.getElementById('snap');
+function dragify(w, handle){
+  handle.addEventListener('pointerdown', e => {
+    if (e.target.closest('.cb')) return;
+    const a = area(), sx = e.clientX, sy = e.clientY; let g = geo(w), target = null, moved = false;
+    handle.setPointerCapture(e.pointerId);
+    const move = ev => {
+      const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      if (!moved && (w.classList.contains('maxed') || w.dataset.snapped)) {
+        const prev = JSON.parse(w.dataset.prev || JSON.stringify(g));
+        const ratio = (sx - g.x) / g.w;
+        w.classList.remove('maxed'); delete w.dataset.snapped;
+        g = {x: sx - prev.w * ratio, y: g.y, w: prev.w, h: prev.h}; setGeo(w, g);
+      }
+      moved = true;
+      const dr = D.getBoundingClientRect(), px = ev.clientX - dr.left, py = ev.clientY - dr.top;
+      w.style.left = (g.x + dx) + 'px'; w.style.top = Math.max(a.y, g.y + dy) + 'px';
+      target = px < a.x + 10 ? {x:a.x, y:a.y, w:a.w/2, h:a.h} : px > dr.width - 10 ? {x:a.x + a.w/2, y:a.y, w:a.w/2, h:a.h} : py < a.y + 6 ? a : null;
+      snapEl.classList.toggle('on', !!target);
+      if (target) setGeo(snapEl, {x:target.x+6, y:target.y+6, w:target.w-12, h:target.h-12});
+    };
+    const up = () => {
+      handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up);
+      snapEl.classList.remove('on');
+      if (target) {
+        w.dataset.prev = JSON.stringify({...geo(w), w: g.w, h: g.h}); animate(w);
+        if (target === a) { w.classList.add('maxed'); setGeo(w, a); } else { w.dataset.snapped = 1; setGeo(w, target); }
+      }
+    };
+    handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up);
+  });
+}
+function resizify(w, h){
+  h.addEventListener('pointerdown', e => {
+    e.stopPropagation(); h.setPointerCapture(e.pointerId);
+    const sx = e.clientX, sy = e.clientY, g = geo(w);
+    const move = ev => { w.style.width = Math.max(340, g.w + ev.clientX - sx) + 'px'; w.style.height = Math.max(200, g.h + ev.clientY - sy) + 'px'; };
+    const up = () => { h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); };
+    h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+  });
+}
+
+function layout(){
+  const a = area(), W = a.w - 300, H = a.h;
+  const L = {
+    'w-files':  {x:a.x + W*.05, y:a.y + H*.46, w:Math.min(560, W*.5), h:H*.44},
+    'w-browser':{x:a.x + W*.40, y:a.y + 26, w:W*.58, h:H*.6},
+    'w-term':   {x:a.x + W*.56, y:a.y + H*.46, w:W*.46, h:H*.48},
+    'w-chat':   {x:a.x + 28, y:a.y + 22, w:Math.max(620, Math.min(900, W*.66)), h:H - 60},
+    'w-git':    {x:a.x + W*.3, y:a.y + 80, w:420, h:340}
+  };
+  wins.forEach((w, i) => { w.classList.remove('maxed'); delete w.dataset.snapped; setGeo(w, L[w.id]); });
+  ['w-files','w-browser','w-term','w-git','w-chat'].forEach(id => document.getElementById(id).style.zIndex = ++z);
+  refocus();
+}
+
+/* ---- launchers (dock / taskbar / start) ---- */
+const ORDER = ['meow','terminal','browser','files','git','monitor','settings'];
+function launcher(app){
+  const b = document.createElement('button');
+  b.className = 'lnch'; b.dataset.app = app;
+  b.innerHTML = `${icoHTML(app)}<span class="dot"></span><span class="badge"></span><span class="tip">${APPS[app].name}</span>`;
+  b.onclick = e => { e.stopPropagation(); launch(app); };
+  return b;
+}
+const dock = document.getElementById('dock'), tk = document.getElementById('tk');
+ORDER.forEach((app, i) => { if (i === 5) { const s = document.createElement('div'); s.className = 'sep'; dock.append(s); } dock.append(launcher(app)); });
+dock.insertAdjacentHTML('beforeend', '<div class="spacer"></div>');
+const gb = document.createElement('button'); gb.className = 'lnch grid-btn'; gb.innerHTML = SVG.grid + '<span class="tip">Show overview</span>';
+gb.onclick = e => { e.stopPropagation(); toggle('overview'); }; dock.append(gb);
+
+const startBtn = document.createElement('button'); startBtn.className = 'lnch';
+startBtn.innerHTML = `<span class="ico" style="--g1:var(--ac);--g2:color-mix(in srgb,var(--ac) 55%,#ff3d7f)">${SVG.cat}</span><span class="tip">Start</span>`;
+startBtn.onclick = e => { e.stopPropagation(); toggle('start'); };
+tk.append(startBtn);
+tk.insertAdjacentHTML('beforeend', `<div class="tk-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</div>`);
+const tv = document.createElement('button'); tv.className = 'lnch'; tv.innerHTML = `<span class="ico" style="--g1:#5a5f7a;--g2:#2b2e42">${SVG.grid}</span><span class="tip">Task view</span>`;
+tv.onclick = e => { e.stopPropagation(); toggle('overview'); }; tk.append(tv);
+ORDER.forEach(app => tk.append(launcher(app)));
+
+const sg = document.getElementById('s-grid');
+const pins = [...ORDER.map(a => ({app:a})), {proj:'meow-coding', g:['#e95420','#a8287f']}, {proj:'api-server', g:['#3b5bff','#00b4d8']}, {proj:'landing-page', g:['#06d6a0','#ffbe0b']}, {proj:'Open folder…', g:['#9aa5b8','#5c677d']}, {proj:'Clone repo…', g:['#f05033','#c2185b']}];
+pins.forEach(p => {
+  const b = document.createElement('button'); b.className = 's-app';
+  b.innerHTML = p.app ? `${icoHTML(p.app)}${APPS[p.app].name}` : `<span class="ico" style="--g1:${p.g[0]};--g2:${p.g[1]}">${SVG.folder}</span>${p.proj}`;
+  b.onclick = () => { closeAll(); if (p.app) launch(p.app); else toast({app:'files', title:`Open ${p.proj}`, body:'Each project gets its own workspace (virtual desktop).'}); };
+  sg.append(b);
+});
+
+function launch(app){
+  closeAll();
+  if (app === 'settings') return toggle('qs');
+  if (app === 'monitor') return toggle('overview');
+  const w = wins.find(x => x.dataset.app === app);
+  if (!w) return;
+  if (w.classList.contains('closed')) { w.classList.remove('closed'); focusWin(w); }
+  else if (w.classList.contains('min')) restore(w);
+  else if (w.classList.contains('focused')) minimize(w);
+  else focusWin(w);
+  if (app === 'meow') setBadge(0);
+}
+function syncLaunchers(){
+  document.querySelectorAll('.lnch[data-app]').forEach(b => {
+    const ws = wins.filter(w => w.dataset.app === b.dataset.app && !w.classList.contains('closed'));
+    b.classList.toggle('running', ws.length > 0 || b.dataset.app === 'monitor');
+    b.classList.toggle('active', ws.some(w => w.classList.contains('focused')));
+  });
+}
+function setBadge(n){ document.querySelectorAll('.lnch[data-app=meow] .badge').forEach(b => { b.textContent = n; b.classList.toggle('on', n > 0); }); }
+
+/* ---- flyouts ---- */
+const FLY = {start:'start', qs:'qs', np:'np', overview:'overview'};
+function closeAll(except){
+  Object.values(FLY).forEach(id => { if (id !== except) document.getElementById(id).classList.remove('on'); });
+  document.querySelectorAll('[data-open]').forEach(b => b.classList.toggle('on', b.dataset.open === except && document.getElementById(except)?.classList.contains('on')));
+}
+function toggle(id){
+  const el = document.getElementById(id), on = !el.classList.contains('on');
+  closeAll(); el.classList.toggle('on', on);
+  document.querySelectorAll(`[data-open=${id}]`).forEach(b => b.classList.toggle('on', on));
+  if (id === 'overview' && on) { buildOverview(); setTimeout(() => document.getElementById('ov-q').focus(), 50); }
+}
+document.querySelectorAll('[data-open]').forEach(b => b.onclick = e => { e.stopPropagation(); toggle(b.dataset.open); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.fly,[data-open],.lnch,.ov-search,.ws,.ov-card')) closeAll(); });
+document.getElementById('overview').addEventListener('pointerdown', e => { if (e.target.id === 'overview' || e.target.id === 'ov-grid') closeAll(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeAll();
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); toggle('overview'); }
+});
+document.querySelectorAll('[data-tog]').forEach(t => t.onclick = () => t.classList.toggle('on'));
+document.querySelectorAll('.ws:not(.add)').forEach(ws => ws.onclick = () => {
+  document.querySelectorAll('.ws').forEach(x => x.classList.toggle('on', x === ws));
+});
+
+function buildOverview(){
+  const grid = document.getElementById('ov-grid'); grid.innerHTML = '';
+  wins.filter(w => !w.classList.contains('closed')).sort((a, b) => b.style.zIndex - a.style.zIndex).forEach(w => {
+    const card = document.createElement('div'); card.className = 'ov-card';
+    const th = document.createElement('div'); th.className = 'ov-thumb';
+    const c = w.cloneNode(true); c.removeAttribute('id'); c.classList.remove('min','focused','maxed','anim');
+    const s = Math.min(330 / w.offsetWidth, 210 / w.offsetHeight);
+    c.style.cssText = `width:${w.offsetWidth}px;height:${w.offsetHeight}px;transform:scale(${s});`;
+    th.style.width = w.offsetWidth * s + 'px'; th.style.height = w.offsetHeight * s + 'px'; th.style.margin = '0 auto';
+    th.append(c); card.append(th);
+    card.insertAdjacentHTML('beforeend', `<div class="ov-lbl">${icoHTML(w.dataset.app,'sm')}${w.dataset.title}<small>${w.classList.contains('min') ? 'minimized' : ''}</small></div>`);
+    card.onclick = () => { closeAll(); restore(w); };
+    grid.append(card);
+  });
+}
+
+/* ---- toasts + notifications ---- */
+function toast({app, title, body, actions = []}){
+  const t = document.createElement('div'); t.className = 'toast';
+  t.innerHTML = `${icoHTML(app)}<div class="tx"><b>${title}</b><p>${body}</p>${actions.length ? `<div class="acts">${actions.map((a, i) => `<button class="${i ? '' : 'pri'}">${a}</button>`).join('')}</div>` : ''}</div><button class="tx-x">✕</button>`;
+  const kill = () => { t.classList.add('out'); setTimeout(() => t.remove(), 250); };
+  t.querySelectorAll('button').forEach(b => b.onclick = kill);
+  document.getElementById('toasts').append(t);
+  setTimeout(kill, 9000);
+  document.getElementById('np-list').insertAdjacentHTML('afterbegin', `<div class="nt">${icoHTML(app)}<div><b>${title}</b><p>${body}</p></div><time>now</time></div>`);
+}
+setTimeout(() => { toast({app:'meow', title:'refactor-ipc finished', body:'4 files changed · 128 tests passed · ready to review', actions:['Review diff','Open session']}); setBadge(1); }, 2500);
+setTimeout(() => toast({app:'meow', title:'write-e2e-tests needs approval', body:'Allow <code>npx playwright test</code> in meow-coding?', actions:['Allow once','Always allow','Deny']}), 8000);
+
+/* ---- clock ---- */
+function tick(){
+  const d = new Date(), hm = d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+  const set = (k, v) => document.querySelectorAll(`[data-clock=${k}]`).forEach(e => e.textContent = v);
+  set('big', hm); set('tk1', hm);
+  set('date', d.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}));
+  set('top', d.toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'}) + '  ' + hm);
+  set('tk2', d.toLocaleDateString('en-GB'));
+}
+tick(); setInterval(tick, 15000);
+
+/* ---- mockup controls ---- */
+function setTheme(t){
+  D.dataset.theme = t;
+  document.querySelectorAll('#mc-theme button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+  document.getElementById('qs-dark').classList.toggle('on', t === 'dark');
+}
+function setAccent(c){
+  D.style.setProperty('--ac', c);
+  document.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', s.dataset.c === c));
+}
+function setOS(o){
+  D.dataset.os = o; closeAll();
+  document.querySelectorAll('#mc-os button').forEach(b => b.classList.toggle('on', b.dataset.v === o));
+  setAccent(o === 'ubuntu' ? ACCENTS[0] : ACCENTS[1]);
+  layout(); minimize(document.getElementById('w-git')); focusWin(document.getElementById('w-chat'));
+}
+['mc-ac','qs-ac'].forEach(id => ACCENTS.forEach(c => {
+  const s = document.createElement('button'); s.className = 'sw'; s.dataset.c = c; s.style.background = c;
+  s.onclick = () => setAccent(c); document.getElementById(id).append(s);
+}));
+document.querySelectorAll('#mc-theme button').forEach(b => b.onclick = () => setTheme(b.dataset.v));
+document.querySelectorAll('#mc-os button').forEach(b => b.onclick = () => setOS(b.dataset.v));
+document.getElementById('qs-dark').onclick = () => setTheme(D.dataset.theme === 'dark' ? 'light' : 'dark');
+
+setTheme('dark'); setOS('ubuntu');
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { layout(); minimize(document.getElementById('w-git')); focusWin(document.getElementById('w-chat')); }, 150); });
+</script>
+</body>
+</html>
