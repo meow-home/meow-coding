@@ -1,4 +1,4 @@
-import { test, expect, _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
+import { test, expect, _electron as electron, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -55,6 +55,11 @@ async function launchShell(userData: string): Promise<{ app: ElectronApplication
   })
   const window = await app.firstWindow()
   await expect(window.locator('.sidebar')).toBeVisible()
+  // The shell's window geometry is animated (240 ms left/top/width/height). An
+  // occluded/backgrounded e2e window can stop compositing frames, freezing a
+  // transition halfway, so the spec runs with reduced motion: the app's own
+  // media query drops every transition and geometry lands in one step.
+  await window.emulateMedia({ reducedMotion: 'reduce' })
   await window.evaluate(key => localStorage.setItem(key, 'shell'), LAYOUT_KEY)
   await window.reload()
   await expect(window.locator('.shell-topbar')).toBeVisible()
@@ -74,14 +79,47 @@ function boxOf(window: Page, selector: string) {
   return window.locator(selector).first().boundingBox()
 }
 
+/**
+ * Waits until the element's box is identical in two samples 120 ms apart, then
+ * returns it. Playwright's own actionability "stable" check samples animation
+ * frames; while the e2e window is backgrounded/occluded those frames can stall,
+ * leaving a click waiting forever on an element that has long stopped moving.
+ */
+async function stableBox(window: Page, locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  let previous = ''
+  await expect.poll(async () => {
+    const box = await locator.boundingBox()
+    if (!box) return 'missing'
+    const key = [box.x, box.y, box.width, box.height].map(value => Math.round(value)).join(',')
+    const stable = key === previous
+    previous = key
+    return stable ? 'stable' : 'moving'
+  }, { timeout: 20000, intervals: [120] }).toBe('stable')
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('element has no box')
+  return box
+}
+
+/** Clicks an element at its settled center. `locator.click()` waits for a stable
+ *  box across two animation frames; an occluded/backgrounded e2e window can stop
+ *  producing frames, so that wait never ends. This checks visibility/enabled
+ *  state, waits for the box with timers, then sends a real mouse click. */
+async function clickAt(window: Page, locator: Locator): Promise<void> {
+  await expect(locator).toBeVisible()
+  await expect(locator).toBeEnabled()
+  const box = await stableBox(window, locator)
+  await window.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+}
+
 /** Drags a window's title bar by a pixel delta (no edge snap). */
 async function dragTitleBar(window: Page, kind: string, dx: number, dy: number): Promise<void> {
   const bar = window.locator(`.shell-window[data-kind="${kind}"] .shell-window-bar`)
-  const box = await bar.boundingBox()
-  if (!box) throw new Error(`no title bar for ${kind}`)
+  const box = await stableBox(window, bar)
   await window.mouse.move(box.x + 80, box.y + box.height / 2)
   await window.mouse.down()
-  await window.mouse.move(box.x + 80 + dx, box.y + box.height / 2 + dy, { steps: 10 })
+  // One move (not a stepped path): each step is a CDP round-trip, and a loaded
+  // machine turns a 12-step drag into a minute of input dispatch.
+  await window.mouse.move(box.x + 80 + dx, box.y + box.height / 2 + dy)
   await window.mouse.up()
 }
 
@@ -115,7 +153,7 @@ test('rooms render and clicking one switches the room', async () => {
       await waitForChat(window)
       await expect(window.locator('.shell-room-layer:not(.workspace-hidden) .shell-rail .session-row')).toHaveText(['one'])
 
-      await window.locator('.shell-room', { hasText: 'Beta' }).click()
+      await clickAt(window, window.locator('.shell-room', { hasText: 'Beta' }))
       await expect(window.locator('.shell-room.on .shell-room-name')).toHaveText('Beta')
       await expect(window.locator('.shell-room-layer:not(.workspace-hidden) .shell-rail .session-row')).toHaveText(['two'])
       await expect(window.locator('.shell-room-layer:not(.workspace-hidden) .shell-window[data-kind="chat"] .shell-window-sub')).toHaveText('Beta')
@@ -136,19 +174,15 @@ test('the terminal opens from the shelf as a window', async () => {
       await waitForChat(window)
       // A freshly opened project starts on its draft pane: pick the seeded
       // session so the shelf launcher has a real session to open.
-      await window.locator('.shell-room-layer:not(.workspace-hidden) .shell-rail .session-row').first().click()
-      await window.locator('.shell-launcher.app-terminal').click()
+      await clickAt(window, window.locator('.shell-room-layer:not(.workspace-hidden) .shell-rail .session-row').first())
+      await clickAt(window, window.locator('.shell-launcher.app-terminal'))
       await expect(window.locator('.shell-window[data-kind="terminal"]')).toBeVisible()
       await expect(window.locator('.shell-window[data-kind="terminal"] .xterm')).toBeVisible({ timeout: 20000 })
       await expect(window.locator('.shell-launcher.app-terminal.running')).toHaveCount(1)
-      // Let the shell finish starting (its prompt lands in the rows) and close the
-      // window before the app, so the PTY is fully spawned when app.close() kills
-      // the tree and the project dir is released promptly.
-      await expect.poll(async () => {
-        const text = await window.locator('.shell-window[data-kind="terminal"] .xterm-rows').textContent()
-        return (text ?? '').trim().length
-      }).toBeGreaterThan(0)
-      await window.locator('.shell-window[data-kind="terminal"] .shell-window-btn[aria-label="Close window"]').click()
+      // Close the window before the app so app.close() kills the tree from a
+      // settled panel; the project dir cleanup retries (and never fails the test)
+      // while Windows releases the shell's cwd handle.
+      await clickAt(window, window.locator('.shell-window[data-kind="terminal"] .shell-window-btn[aria-label="Close window"]'))
       await expect(window.locator('.shell-window[data-kind="terminal"]')).toHaveCount(0)
     } finally {
       await app.close()
@@ -171,11 +205,10 @@ test('dragging the title bar to the left edge snaps to half the work area', asyn
       const free = main.width - (widgets > 0 ? WIDGET_COLUMN_WIDTH : 0)
 
       const bar = window.locator('.shell-window[data-kind="chat"] .shell-window-bar')
-      const barBox = await bar.boundingBox()
-      if (!barBox) throw new Error('no chat title bar')
+      const barBox = await stableBox(window, bar)
       await window.mouse.move(barBox.x + 80, barBox.y + barBox.height / 2)
       await window.mouse.down()
-      await window.mouse.move(main.x + 2, barBox.y + barBox.height / 2, { steps: 12 })
+      await window.mouse.move(main.x + 2, barBox.y + barBox.height / 2)
       await expect(window.locator('.shell-snap-preview.left')).toHaveCount(1)
       await window.mouse.up()
 
@@ -208,7 +241,8 @@ test('double-clicking the title bar maximizes and restores', async () => {
       if (!main) throw new Error('no work area')
 
       const bar = window.locator('.shell-window[data-kind="chat"] .shell-window-bar')
-      await bar.dblclick()
+      const barBox = await stableBox(window, bar)
+      await window.mouse.dblclick(barBox.x + barBox.width / 2, barBox.y + barBox.height / 2)
       await expect(window.locator('.shell-window[data-kind="chat"].shell-window-max')).toHaveCount(1)
       await expect.poll(async () => {
         const box = await boxOf(window, '.shell-window[data-kind="chat"]')
@@ -219,7 +253,8 @@ test('double-clicking the title bar maximizes and restores', async () => {
         return box ? Math.round(Math.abs(box.height - main.height)) : 999
       }).toBeLessThanOrEqual(2)
 
-      await bar.dblclick()
+      const maximizedBar = await stableBox(window, bar)
+      await window.mouse.dblclick(maximizedBar.x + maximizedBar.width / 2, maximizedBar.y + maximizedBar.height / 2)
       await expect(window.locator('.shell-window[data-kind="chat"].shell-window-normal')).toHaveCount(1)
       await expect.poll(async () => {
         const box = await boxOf(window, '.shell-window[data-kind="chat"]')
@@ -280,12 +315,12 @@ test('quick settings change the theme and the accent', async () => {
       const darkBackground = await background()
       expect(await accent()).toBe('#6366F1')
 
-      await window.locator('.shell-icon-btn[aria-label="Quick settings"]').click()
-      await window.locator('.qs-seg button', { hasText: 'Light' }).click()
+      await clickAt(window, window.locator('.shell-icon-btn[aria-label="Quick settings"]'))
+      await clickAt(window, window.locator('.qs-seg button', { hasText: 'Light' }))
       await expect(window.locator('html')).toHaveAttribute('data-theme', 'light')
       await expect.poll(background).not.toBe(darkBackground)
 
-      await window.locator('.qs-swatch[aria-label="Rose"]').click()
+      await clickAt(window, window.locator('.qs-swatch[aria-label="Rose"]'))
       await expect.poll(accent).toBe('#F43F5E')
       await expect(window.locator('.qs-swatch[aria-label="Rose"]')).toHaveAttribute('aria-pressed', 'true')
       expect(await window.evaluate(() => localStorage.getItem('meow.accent'))).toBe('rose')
@@ -305,31 +340,32 @@ test('the layout and the window geometry survive a reload', async () => {
     try {
       await waitForChat(window)
       const main = await boxOf(window, '.shell-main')
+      const chat = window.locator('.shell-window[data-kind="chat"]')
       const before = await boxOf(window, '.shell-window[data-kind="chat"]')
       if (!before || !main) throw new Error('no chat window')
       await dragTitleBar(window, 'chat', 120, 60)
       await expect.poll(async () => (await boxOf(window, '.shell-window[data-kind="chat"]'))?.x ?? 0)
         .toBeGreaterThan(before.x + 100)
+      await stableBox(window, chat)
       const moved = await boxOf(window, '.shell-window[data-kind="chat"]')
       if (!moved) throw new Error('no moved chat window')
 
       // The room state is persisted with a 250 ms debounce, so a drag can leave
-      // an intermediate write behind: wait for the key to hold the final
-      // fraction instead of sleeping.
+      // an intermediate write behind: wait until the stored fraction converts
+      // back to the final on-screen x (a mid-drag write is at least a step away).
       const key = `${ROOM_STORAGE_PREFIX}${projects[0].path}`
-      // The window is positioned inside the work area: strip its left offset.
-      const expectedX = (moved.x - main.x) / main.width
-      await expect.poll(async () => window.evaluate(({ storageKey, fraction }) => {
+      const expectedX = moved.x - main.x
+      await expect.poll(async () => window.evaluate(({ storageKey, width, px }) => {
         const raw = localStorage.getItem(storageKey)
-        if (!raw) return 1000
+        if (!raw) return 9999
         try {
           const room = JSON.parse(raw) as { windows?: { chat?: { geom?: { x?: number } } } }
           const x = room.windows?.chat?.geom?.x
-          return x === undefined ? 1000 : Math.round(Math.abs(x - fraction) * 1000)
+          return x === undefined ? 9999 : Math.round(Math.abs(x * width - px))
         } catch {
-          return 1000
+          return 9999
         }
-      }, { storageKey: key, fraction: expectedX })).toBeLessThanOrEqual(10)
+      }, { storageKey: key, width: main.width, px: expectedX })).toBeLessThanOrEqual(1)
 
       await window.reload()
       await expect(window.locator('.shell-topbar')).toBeVisible()
