@@ -19,10 +19,12 @@ export function getTitleBarOverlay(theme: TitleBarTheme): { color: string; symbo
   return TITLE_BAR_COLORS[theme]
 }
 
-export function applyTitleBarTheme(win: BrowserWindow | null, theme: TitleBarTheme): void {
+// `height` follows the active layout: 32 px for the classic title bar, 42 px for
+// the shell top bar (the renderer passes LAYOUT_TITLE_BAR_HEIGHT).
+export function applyTitleBarTheme(win: BrowserWindow | null, theme: TitleBarTheme, height: number = TITLE_BAR_HEIGHT): void {
   if (!win || process.platform !== 'win32') return
   const overlay = getTitleBarOverlay(theme)
-  win.setTitleBarOverlay({ ...overlay, height: TITLE_BAR_HEIGHT })
+  win.setTitleBarOverlay({ ...overlay, height })
 }
 
 export function getWindowChromeOptions(platform: NodeJS.Platform): BrowserWindowConstructorOptions {

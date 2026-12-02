@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useSyncExternalStore, useState } from 'react'
 import { Type, Sparkles, Check, Moon, Sun, Palette } from 'lucide-react'
+import BaseSelect from '../common/BaseSelect'
 import { getFontSize, setFontSize } from '../../font'
+import { getLayout, LAYOUTS, setLayout, subscribeLayout, type Layout } from '../../layout'
 import { ACCENTS, applyTheme, getAccent, getTheme, setAccent, THEME_STORAGE_KEY, type Accent, type Theme } from '../../theme'
 
 const PRESETS = [
@@ -13,10 +15,12 @@ const PRESETS = [
   { label: 'Huge', size: 20 }
 ]
 
-export default function PersonalizeTab() {
+export default function PersonalizeTab({ onSwitchLayout }: { onSwitchLayout?: (layout: Layout) => void }) {
   const [size, setSize] = useState<number>(() => getFontSize())
   const [theme, setThemeState] = useState<Theme>(() => getTheme())
   const [accent, setAccentState] = useState<Accent>(() => getAccent())
+  const layout = useSyncExternalStore(subscribeLayout, getLayout)
+  const [layoutOpen, setLayoutOpen] = useState(false)
 
   const applyFont = (newSize: number) => {
     const resolved = setFontSize(newSize)
@@ -32,6 +36,13 @@ export default function PersonalizeTab() {
   const applyAccentColor = (a: Accent) => {
     setAccentState(a)
     setAccent(a)
+  }
+
+  const applyLayout = (id: Layout) => {
+    setLayoutOpen(false)
+    // App routes this through the Files unsaved-changes confirmation.
+    if (onSwitchLayout) onSwitchLayout(id)
+    else setLayout(id)
   }
 
   return (
@@ -84,6 +95,42 @@ export default function PersonalizeTab() {
               </div>
               {theme === 'light' && <Check size={16} className="theme-check" />}
             </button>
+          </div>
+
+          <div className="context-field-item">
+            <label className="context-field-label">Layout</label>
+            <BaseSelect
+              open={layoutOpen}
+              onToggle={() => setLayoutOpen(v => !v)}
+              onClose={() => setLayoutOpen(false)}
+              title="Layout"
+              className="layout-select-container"
+              trigger={<span className="select-value-label">{LAYOUTS.find(option => option.id === layout)?.label}</span>}
+            >
+              <div>
+                {LAYOUTS.map(option => {
+                  const isSelected = option.id === layout
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className={`menu-item ${isSelected ? 'active' : ''}`}
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => applyLayout(option.id)}
+                    >
+                      <span className="menu-item-label">{option.label}</span>
+                      <span className="menu-item-check">
+                        {isSelected && <Check size={14} aria-hidden="true" />}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </BaseSelect>
+            <p className="settings-hint">
+              {LAYOUTS.find(option => option.id === layout)?.description}. Switching layouts closes the Files panel.
+            </p>
           </div>
 
           <div className="context-field-item">

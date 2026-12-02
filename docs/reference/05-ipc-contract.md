@@ -203,7 +203,7 @@ function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
 | `UpdaterCheck` / `UpdaterInstall` / `UpdaterCancelInstall` | `updater:check` / `updater:install` / `updater:cancel-install` | `checkForUpdates()` / `installUpdate()` / `cancelUpdateInstall()` |
 | `UpdaterGetStatus` | `updater:get-status` | `getUpdaterStatus(): Promise<UpdaterStatusEvent \| null>` — replays the last status so a renderer that mounts or reloads after the check ran still shows it |
 | `WindowMinimize` / `WindowToggleMaximize` / `WindowClose` / `WindowIsMaximized` | `window:*` | `minimizeWindow` / `toggleMaximizeWindow` / `closeWindow` / `isWindowMaximized` |
-| `WindowSetTheme` | `window:set-theme` | `setTitleBarTheme('dark' \| 'light')` |
+| `WindowSetTheme` | `window:set-theme` | `setTitleBarTheme('dark' \| 'light', height?)` — the optional overlay height (32 classic, 42 shell) matches the layout's bar |
 
 ### Antigravity CLI
 

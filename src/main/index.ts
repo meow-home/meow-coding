@@ -1220,7 +1220,7 @@ export function registerIpcHandlers(): void {
   })
   ipcMain.handle(Channels.WindowClose, e => BrowserWindow.fromWebContents(e.sender)?.close())
   ipcMain.handle(Channels.WindowIsMaximized, e => BrowserWindow.fromWebContents(e.sender)?.isMaximized() ?? false)
-  ipcMain.handle(Channels.WindowSetTheme, (e, theme: 'dark' | 'light') => applyTitleBarTheme(BrowserWindow.fromWebContents(e.sender), theme))
+  ipcMain.handle(Channels.WindowSetTheme, (e, theme: 'dark' | 'light', height?: number) => applyTitleBarTheme(BrowserWindow.fromWebContents(e.sender), theme, height))
   ipcMain.handle(Channels.BrowserGetStatus, () => mainApp.browserBridge.getStatus())
   ipcMain.handle(Channels.BrowserApproveExtension, (_e, extensionId: string) => mainApp.browserBridge.approveExtension(extensionId))
   ipcMain.handle(Channels.BrowserDenyExtension, (_e, extensionId: string) => mainApp.browserBridge.denyExtension(extensionId))

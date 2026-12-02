@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { BrowserInstallGuideEvent } from '@shared/ipc'
@@ -34,6 +34,10 @@ import { beginOcclusion, endOcclusion, overlapsBrowserViewport, useBrowserOcclus
 import BaseModal from './components/common/BaseModal'
 import { evenRowFractions, placementStyle, rightPanelsLayout, rightPanelsRowSplits } from './right-panels-layout'
 import { isLastSession } from './session-guard'
+import { getLayout, setLayout, subscribeLayout, type Layout } from './layout'
+import { applyTheme } from './theme'
+import { projectColor } from './shell/project-color'
+import ShellRoot, { type ShellApp, type ShellAppId, type ShellProps } from './shell/ShellRoot'
 
 export interface PaneModel {
   agent: AgentConfig
@@ -173,6 +177,10 @@ export default function App() {
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([])
   const [showSettings, setShowSettings] = useState(false)
   const [settingsTab, setSettingsTab] = useState<TabId>('agents')
+  const layout = useSyncExternalStore(subscribeLayout, getLayout)
+  // A layout switch requested while the Files panel has unsaved edits waits for
+  // the discard confirmation below.
+  const [pendingLayout, setPendingLayout] = useState<Layout | null>(null)
   // Every loaded project's workspace stays mounted (hidden via CSS display:none)
   // so switching back is instant and hidden agents keep streaming into their feed.
   const [runtimes, setRuntimesState] = useState<Record<string, WorkspaceRuntime>>({})
@@ -246,6 +254,11 @@ export default function App() {
     updateDialogOpenRef.current = updateDialogOpen
     if (updateDialogOpen) setUpdateToast(null)
   }, [updateDialogOpen])
+
+  // The Windows caption strip height follows the layout's bar (32 classic, 42 shell).
+  useEffect(() => {
+    applyTheme()
+  }, [layout])
 
   const handleMouseEnterBrand = useCallback(() => {
     if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
@@ -344,6 +357,18 @@ export default function App() {
     if (filesDirty) setConfirmCloseFiles(true)
     else closeFilesPanel()
   }, [filesDirty, closeFilesPanel])
+  // Switching layouts remounts the tree, so the Files panel closes first (through
+  // the discard prompt when it holds unsaved edits).
+  const switchLayout = useCallback((next: Layout) => {
+    if (next === layout) return
+    if (filesDirty) {
+      setPendingLayout(next)
+      setConfirmCloseFiles(true)
+      return
+    }
+    closeFilesPanel()
+    setLayout(next)
+  }, [layout, filesDirty, closeFilesPanel])
   // A file handed over from the Preview panel: the Files overlay opens it as a
   // permanent tab. `seq` re-triggers the same path.
   const filesOpenSeq = useRef(0)
@@ -470,6 +495,31 @@ export default function App() {
     const current = sessionPanelsMap[agentId]?.browser ?? false
     updateSessionPanels(agentId, { browser: !current })
   }, [sessionPanelsMap, updateSessionPanels])
+  const handleToggleTasks = useCallback(() => {
+    if (!activeSessionId || activeSessionId === DRAFT_SESSION_ID) return
+    setTasksFull(false)
+    const current = sessionPanelsMap[activeSessionId]?.tasks ?? false
+    updateSessionPanels(activeSessionId, { tasks: !current })
+  }, [activeSessionId, sessionPanelsMap, updateSessionPanels])
+  const handleToggleFilesPanel = useCallback(() => {
+    if (!activePath) return
+    if (filesOpenFor) {
+      requestCloseFiles()
+      return
+    }
+    setFilesFull(false)
+    updatePanels(activePath, { files: true })
+  }, [activePath, filesOpenFor, requestCloseFiles, updatePanels])
+  // Shelf launchers: same toggles as the title-bar toolbar.
+  const handleToggleShellApp = useCallback((id: ShellAppId) => {
+    if (id === 'chat') return
+    if (id === 'git') { handleToggleGit(); return }
+    if (id === 'files') { handleToggleFilesPanel(); return }
+    if (!activeSessionId || activeSessionId === DRAFT_SESSION_ID) return
+    if (id === 'terminal') handleToggleTerminal(activeSessionId)
+    else if (id === 'browser') handleToggleBrowser(activeSessionId)
+    else handleToggleTasks()
+  }, [handleToggleGit, handleToggleFilesPanel, handleToggleTerminal, handleToggleBrowser, handleToggleTasks, activeSessionId])
   useEffect(() => window.api.onBrowserTabsChanged((event) => {
     setBrowserAgentActiveIds(prev => {
       const next = new Set(prev)
@@ -1318,8 +1368,109 @@ export default function App() {
     window.addEventListener('mouseup', onUp)
   }, [currentRowFractions])
 
+  const workspaceViews = (
+    <>
+      {activePath && runtimes[activePath] && (
+        <div className="workspace-active">
+          <WorkspaceView
+            runtime={runtimes[activePath]}
+            backgrounds={backgrounds}
+            activeSessionByPath={activeSessionByPath}
+            onActiveChange={handleWorkspaceActiveChange}
+            onSendDraftMessage={onSendDraftMessage}
+            onToggleTerminal={handleToggleTerminal}
+            onToggleBrowser={handleToggleBrowser}
+            onRunCommand={handleRunCommand}
+            onOpenSubagent={handleOpenSubagent}
+            onOpenTasks={handleOpenTasks}
+            onOpenGit={handleOpenGit}
+            projects={projectOptions}
+            onSelectProject={onNewSession}
+            onChooseFolder={handleChooseFolder}
+          />
+        </div>
+      )}
+      {/* Hidden projects stay mounted (display:none) so their ChatPanels keep
+        consuming ChatEvents and the transcript stays live — every session of
+        a kept-alive project keeps running too. */}
+      {keepAliveOrder
+        .filter(p => p !== activePath && runtimes[p])
+        .map(p => (
+          <div className="workspace-hidden" key={p} aria-hidden="true">
+            <WorkspaceView
+              runtime={runtimes[p]}
+              backgrounds={backgrounds}
+              activeSessionByPath={activeSessionByPath}
+              onActiveChange={handleWorkspaceActiveChange}
+              onSendDraftMessage={onSendDraftMessage}
+              onToggleTerminal={handleToggleTerminal}
+              onToggleBrowser={handleToggleBrowser}
+              onRunCommand={handleRunCommand}
+              onOpenSubagent={handleOpenSubagent}
+              onOpenTasks={handleOpenTasks}
+              onOpenGit={handleOpenGit}
+              projects={projectOptions}
+              onSelectProject={onNewSession}
+              onChooseFolder={handleChooseFolder}
+            />
+          </div>
+        ))}
+    </>
+  )
+
+  const shellApps: ShellApp[] = useMemo(() => [
+    { id: 'chat', label: 'Sessions', open: !!activePath, active: true },
+    { id: 'terminal', label: 'Terminal', open: !!terminalOpenFor, active: false },
+    { id: 'browser', label: 'Browser', open: !!browserOpenFor, active: false },
+    { id: 'files', label: 'Files', open: !!filesOpenFor, active: false },
+    { id: 'git', label: 'Git', open: !!gitOpenFor, active: false },
+    { id: 'tasks', label: 'Tasks', open: !!tasksOpenFor, active: false }
+  ], [activePath, terminalOpenFor, browserOpenFor, filesOpenFor, gitOpenFor, tasksOpenFor])
+
+  const shellProps: ShellProps = useMemo(() => ({
+    rooms: workspaces.map(ws => ({
+      path: ws.projectPath,
+      name: ws.name,
+      color: projectColor(ws.projectPath),
+      runningCount: (runtimes[ws.projectPath]?.agents ?? [])
+        .filter(agent => agent.status === 'running' || agent.status === 'spawning').length,
+      needsInput: (needsInput[ws.projectPath]?.length ?? 0) > 0
+    })),
+    activePath,
+    git: activeRuntime?.git ?? null,
+    browser,
+    browserBackend,
+    update: updateStatus,
+    updateChecking,
+    apps: shellApps,
+    onOpenRoom: path => { void openWorkspace(path) },
+    onNewSession,
+    onOpenGit: handleOpenGit,
+    onRefresh: () => { void refreshWorkspaces() },
+    onRemoveRoom: path => { void removeWorkspace(path) },
+    onReorderRooms: paths => { void handleReorderWorkspaces(paths) },
+    onChooseFolder: () => { void handleChooseFolder() },
+    onToggleGit: handleToggleGit,
+    onToggleApp: handleToggleShellApp,
+    onOpenBrowserDialog: () => setBrowserDialogOpen(true),
+    onOpenUpdate: () => setUpdateDialogOpen(true),
+    onOpenSettings: () => { setSettingsTab('agents'); setShowSettings(true) },
+    onOpenProviders: () => { setSettingsTab('providers'); setShowSettings(true) },
+    onCheckUpdate: handleCheckUpdate,
+    onSwitchToClassic: () => switchLayout('classic')
+  }), [
+    workspaces, runtimes, needsInput, activePath, activeRuntime, browser, browserBackend, updateStatus,
+    updateChecking, shellApps, openWorkspace, onNewSession, handleOpenGit, refreshWorkspaces,
+    removeWorkspace, handleReorderWorkspaces, handleChooseFolder, handleToggleGit, handleToggleShellApp,
+    handleCheckUpdate, switchLayout
+  ])
+
   return (
     <div className="app">
+      {layout === 'shell' ? (
+        <ShellRoot shell={shellProps}>{workspaceViews}</ShellRoot>
+      ) : (
+        <>
       <TitleBar
         sidebarCollapsed={sidebarCollapsed}
         onToggleSidebar={handleToggleSidebar}
@@ -1354,22 +1505,9 @@ export default function App() {
               }
             }}
             onToggleTerminal={() => { if (activeSessionId && activeSessionId !== DRAFT_SESSION_ID) handleToggleTerminal(activeSessionId) }}
-            onToggleTasks={() => {
-              if (!activeSessionId || activeSessionId === DRAFT_SESSION_ID) return
-              setTasksFull(false)
-              const current = sessionPanelsMap[activeSessionId]?.tasks ?? false
-              updateSessionPanels(activeSessionId, { tasks: !current })
-            }}
+            onToggleTasks={handleToggleTasks}
             onToggleBrowser={() => { if (activeSessionId && activeSessionId !== DRAFT_SESSION_ID) handleToggleBrowser(activeSessionId) }}
-            onToggleFiles={() => {
-              if (!activePath) return
-              if (filesOpenFor) {
-                requestCloseFiles()
-                return
-              }
-              setFilesFull(false)
-              updatePanels(activePath, { files: true })
-            }}
+            onToggleFiles={handleToggleFilesPanel}
             onTogglePreview={handlePreviewToggle}
             onToggleGit={handleToggleGit}
           />
@@ -1439,53 +1577,7 @@ export default function App() {
               direct children of `.main` so they overlay the whole pane area, the
               docked ones share the right-hand grid below. Defined once here and
               placed by the `full` flag. */}
-          <div className="main-panes">
-            {activePath && runtimes[activePath] && (
-              <div className="workspace-active">
-                <WorkspaceView
-                  runtime={runtimes[activePath]}
-                  backgrounds={backgrounds}
-                  activeSessionByPath={activeSessionByPath}
-                  onActiveChange={handleWorkspaceActiveChange}
-                  onSendDraftMessage={onSendDraftMessage}
-                  onToggleTerminal={handleToggleTerminal}
-                  onToggleBrowser={handleToggleBrowser}
-                  onRunCommand={handleRunCommand}
-                  onOpenSubagent={handleOpenSubagent}
-                  onOpenTasks={handleOpenTasks}
-                  onOpenGit={handleOpenGit}
-                  projects={projectOptions}
-                  onSelectProject={onNewSession}
-                  onChooseFolder={handleChooseFolder}
-                />
-              </div>
-            )}
-            {/* Hidden projects stay mounted (display:none) so their ChatPanels keep
-              consuming ChatEvents and the transcript stays live — every session of
-              a kept-alive project keeps running too. */}
-            {keepAliveOrder
-              .filter(p => p !== activePath && runtimes[p])
-              .map(p => (
-                <div className="workspace-hidden" key={p} aria-hidden="true">
-                  <WorkspaceView
-                    runtime={runtimes[p]}
-                    backgrounds={backgrounds}
-                    activeSessionByPath={activeSessionByPath}
-                    onActiveChange={handleWorkspaceActiveChange}
-                    onSendDraftMessage={onSendDraftMessage}
-                    onToggleTerminal={handleToggleTerminal}
-                    onToggleBrowser={handleToggleBrowser}
-                    onRunCommand={handleRunCommand}
-                    onOpenSubagent={handleOpenSubagent}
-                    onOpenTasks={handleOpenTasks}
-                    onOpenGit={handleOpenGit}
-                    projects={projectOptions}
-                    onSelectProject={onNewSession}
-                    onChooseFolder={handleChooseFolder}
-                  />
-                </div>
-              ))}
-          </div>
+          <div className="main-panes">{workspaceViews}</div>
           {filesPanel && filesFull && <div className="files-panel-slot" ref={attachFilesHost} />}
           {previewPanel && previewFull && previewPanel}
           {tasksPanel && tasksFull && tasksPanel}
@@ -1552,7 +1644,9 @@ export default function App() {
         onBrowserClick={() => setBrowserDialogOpen(true)}
         onGitClick={activeRuntime ? handleToggleGit : undefined}
       />
-      {filesPanel && createPortal(filesPanel, filesHost)}
+        </>
+      )}
+      {layout === 'classic' && filesPanel && createPortal(filesPanel, filesHost)}
       {confirmCloseFiles && (
         <ConfirmDialog
           title="Discard unsaved changes"
@@ -1561,9 +1655,14 @@ export default function App() {
           onConfirm={() => {
             setConfirmCloseFiles(false)
             closeFilesPanel()
+            if (pendingLayout) {
+              setLayout(pendingLayout)
+              setPendingLayout(null)
+            }
           }}
           onCancel={() => {
             setConfirmCloseFiles(false)
+            setPendingLayout(null)
             // Keeping the edits after a project switch means going back to them.
             if (filesOpenFor && filesOpenFor !== activePath && workspaces.some(w => w.projectPath === filesOpenFor)) {
               activateRef.current(filesOpenFor)
@@ -1605,6 +1704,7 @@ export default function App() {
           projectPath={activePath ?? undefined}
           initialTab={settingsTab}
           agentId={activeRuntime?.workspace.agents[0]?.id}
+          onSwitchLayout={switchLayout}
         />
       )}
     </div>

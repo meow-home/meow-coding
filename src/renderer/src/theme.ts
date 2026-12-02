@@ -1,3 +1,5 @@
+import { LAYOUT_TITLE_BAR_HEIGHT, getLayout } from './layout'
+
 export type Theme = 'dark' | 'light'
 
 export const THEME_STORAGE_KEY = 'meow.theme'
@@ -35,8 +37,9 @@ export function applyTheme(theme?: Theme): void {
   const resolved = theme ?? getTheme()
   document.documentElement.setAttribute('data-theme', resolved)
   // Keep the Windows titleBarOverlay min/max/close buttons in step with the
-  // app theme; without this they stay dark even in light mode.
-  void window.api?.setTitleBarTheme(resolved)
+  // app theme and layout (the shell top bar is taller than the classic title
+  // bar); without this they stay dark even in light mode.
+  void window.api?.setTitleBarTheme(resolved, LAYOUT_TITLE_BAR_HEIGHT[getLayout()])
 }
 
 export function applyAccent(accent?: Accent): void {

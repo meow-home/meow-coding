@@ -81,6 +81,13 @@ describe('applyTitleBarTheme', () => {
     expect(setTitleBarOverlay).toHaveBeenCalledWith({ color: '#16171C', symbolColor: '#A3A6B1', height: 32 })
   })
 
+  it('uses the shell top-bar height when the layout asks for it', () => {
+    const setTitleBarOverlay = vi.fn()
+    vi.stubGlobal('process', { platform: 'win32' })
+    applyTitleBarTheme({ setTitleBarOverlay } as never, 'dark', 42)
+    expect(setTitleBarOverlay).toHaveBeenCalledWith({ color: '#16171C', symbolColor: '#A3A6B1', height: 42 })
+  })
+
   it('does nothing on non-Windows platforms', () => {
     const setTitleBarOverlay = vi.fn()
     vi.stubGlobal('process', { platform: 'linux' })

@@ -15,7 +15,9 @@ React renderer (no direct Node/Electron access).
   Also tracks `needsInput`
   (project path → agent ids waiting on a permission/question prompt, for the sidebar
   badges) and handles `onActivateAgent` (OS notification click) by opening the target
-  workspace and activating the waiting agent's session.
+  workspace and activating the waiting agent's session. When `meow.layout` is `shell` it renders
+  `<ShellRoot>` instead of the title bar + sidebar + `.app-body` + status bar tree, handing the shell one
+  memoized props object and the same `WorkspaceView` panes; every dialog renders in both layouts.
 - `src/components/` — `Sidebar` (project list; expand a project to see its session rows with a
   status dot and a per-row rename/stop/delete menu, plus a `+` that creates and activates a
   session; a delegated sub-session is indented under its parent with a branch glyph), `SessionPanes`, `Pane`, `SessionTitle`, `EmptyState`,
@@ -39,9 +41,17 @@ React renderer (no direct Node/Electron access).
   one per column that really splits there) and `evenRowFractions`. Unit-tested in
   `tests/unit/right-panels-layout.test.ts`; `App` consumes it for the grid template and the row drag.
 - `src/theme.ts` — shared theme helpers: `applyTheme` (set `data-theme` on `<html>` from
-  localStorage), the accent list (`ACCENTS`, `getAccent`, `parseAccent`, `applyAccent` — inline `--ac` on
+  localStorage; also re-applies the Windows caption overlay with the current layout's bar height), the
+  accent list (`ACCENTS`, `getAccent`, `parseAccent`, `applyAccent` — inline `--ac` on
   `<html>` from `meow.accent` —, `setAccent`) and `watchTheme` (re-apply theme or accent on `storage` events).
   `main.tsx` calls `applyTheme`, `applyAccent` and `watchTheme` before first paint.
+- `src/layout.ts` — the layout preference (`Layout = 'classic' | 'shell'`, `localStorage` `meow.layout`,
+  default `classic`): `getLayout`, `setLayout` (persists and notifies), `subscribeLayout` (same-window
+  listeners plus a `storage` listener) and `LAYOUT_TITLE_BAR_HEIGHT` (32 classic / 42 shell) for the
+  Windows caption overlay. `App` and `PersonalizeTab` read it through `useSyncExternalStore`.
+- `src/shell/` — the shell layout: `ShellRoot` (top bar, shelf and wallpaper around the project's panes),
+  `TopBar`, `Shelf`, `Wallpaper`, `shell.css` and the pure `window-manager.ts` / `project-color.ts` —
+  see its own AGENTS.md.
 - `src/font.ts` — shared font-size helpers: `applyFontSize` (set `font-size` on `<html>`/`<body>`,
   default 13, range 8-40px) and `watchFontSize` (re-apply on `storage` events). `main.tsx` calls both
   before first paint.

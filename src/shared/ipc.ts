@@ -362,7 +362,8 @@ export interface AgentApi {
   toggleMaximizeWindow(): Promise<void>
   closeWindow(): Promise<void>
   isWindowMaximized(): Promise<boolean>
-  setTitleBarTheme(theme: 'dark' | 'light'): Promise<void>
+  /** `height` matches the active layout's bar (32 classic, 42 shell); omitted = 32. */
+  setTitleBarTheme(theme: 'dark' | 'light', height?: number): Promise<void>
   onWindowMaximizedChange(cb: (e: WindowMaximizedChangeEvent) => void): () => void
   onUpdaterStatus(cb: (e: UpdaterStatusEvent) => void): () => void
   onAgentState(cb: (e: AgentStateEvent) => void): () => void

@@ -30,6 +30,30 @@ The renderer calls `applyTheme()` and `watchTheme()` before first paint (see [9.
 Overlays: `SettingsDialog` (centered modal size xl tabbed),
 `BrowserDialog`, `InstallGuideDialog`, `UpdateDialog`, `UpdateToast`, `FileContextMenu`.
 
+### Shell layout
+
+`meow.layout` (Settings → Personalize, `localStorage`, default `classic`) picks between the classic tree
+above and the shell. `App` keeps all of its state and handlers and renders `<ShellRoot>` with one memoized
+props object instead of the title bar/sidebar/status-bar tree; every dialog renders in both layouts.
+
+- **Top bar** — 42 px, opaque `--bg-chat` (the Windows caption overlay color, so the OS buttons blend in)
+  and the window drag region. Rooms in sidebar order: project-color dot, name, running-session count and a
+  warn dot when a session needs input; click opens the project, right-click opens New session / Open Git /
+  Refresh / Remove project, drag reorders, `+` picks a folder. Then a Search placeholder, the Git branch
+  chip, the browser status dot, the update badge, the theme toggle and an HH:MM clock; Linux draws the
+  min/max/close controls in the bar. Windows reserves 138 px on the right, macOS 78 px on the left.
+- **Shelf** — 62 px glass column: the accent logo, launchers (Sessions, Terminal, Browser, Files, Git,
+  Tasks — `--app-*` tints, a running dot when open, an accent bar when focused; they run the same toggles
+  as the title-bar toolbar) and the user menu (Settings, Providers, Check for updates, Layout → Classic).
+- **Wallpaper** — base color, a centered 48 px hairline grid, 5 % noise and two blurred glows: the active
+  room's `projectColor` and the accent.
+- **Body** — until the window layer lands, the active project's `WorkspaceView` fills the area right of
+  the shelf; kept-alive projects stay mounted as `.workspace-hidden` exactly as in classic. Switching
+  layouts closes the Files panel through the existing unsaved-changes confirmation.
+
+`shell/shell.css` holds every shell rule and a `prefers-reduced-motion` block that removes all of its
+transitions and animations.
+
 ### Files overlay
 
 The title bar's **Files** button opens an in-app explorer docked on the right of the pane area — the
@@ -636,10 +660,11 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
   (`--bg-bubble-user`) is the accent mixed into the work surface. `--app-terminal`, `--app-browser`, `--app-files`,
   `--app-git`, `--app-tasks` are per-tool tints (darker in light mode).
 - The choice persists in `localStorage` under `meow.theme`; the toggle lives in the Sidebar footer
-  menu (Sun/Moon).
-- `applyTheme(theme?)` sets `data-theme` **and** calls `window.api.setTitleBarTheme(resolved)` so the
+  menu (classic, Sun/Moon) and in the top bar (shell).
+- `applyTheme(theme?)` sets `data-theme` **and** calls `window.api.setTitleBarTheme(resolved, height)` so the
   Windows `titleBarOverlay` min/max/close buttons follow the app theme (without this they stay dark
-  in light mode). The bar itself paints `var(--bg-chat)` — the same surface as that overlay strip (see [11.5](11-conventions-and-pitfalls.md) for the subpixel seam behind this).
+  in light mode); `height` is 32 in the classic layout and 42 in the shell (`LAYOUT_TITLE_BAR_HEIGHT`), and
+  the overlay is re-applied when the layout changes. The bar itself paints `var(--bg-chat)` — the same surface as that overlay strip (see [11.5](11-conventions-and-pitfalls.md) for the subpixel seam behind this).
 - `watchTheme()` listens for `storage` events, which fire across same-origin windows, so a theme or
   accent change made elsewhere is applied without a reload.
 - App-wide font size persists in `localStorage` under `meow.fontSize` (default 13, range 8–40px,

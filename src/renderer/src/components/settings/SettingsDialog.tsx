@@ -12,6 +12,7 @@ import {
   SquareTerminal
 } from 'lucide-react'
 import type { CatalogProviderSummary, McpServerStatus, MeowSettings } from '@shared/types'
+import type { Layout } from '../../layout'
 import BaseModal from '../common/BaseModal'
 import AgentsTab from './AgentsTab'
 import CliAgentsTab from './CliAgentsTab'
@@ -86,9 +87,11 @@ interface Props {
   initialTab?: TabId
   /** First registered agent, used to fetch the context limit for "auto ≈" placeholders. */
   agentId?: string
+  /** Routes a layout switch through App's Files unsaved-changes confirmation. */
+  onSwitchLayout?: (layout: Layout) => void
 }
 
-export default function SettingsDialog({ onClose, projectPath, initialTab = 'agents', agentId }: Props) {
+export default function SettingsDialog({ onClose, projectPath, initialTab = 'agents', agentId, onSwitchLayout }: Props) {
   const [tab, setTab] = useState<TabId>(initialTab)
   const [draft, setDraft] = useState<MeowSettings | null>(null)
   const [mcpStatus, setMcpStatus] = useState<McpServerStatus[]>([])
@@ -304,7 +307,7 @@ export default function SettingsDialog({ onClose, projectPath, initialTab = 'age
             {tab === 'commands' && <CommandsTab projectPath={projectPath} />}
             {tab === 'external' && <ExternalTab />}
             {tab === 'updates' && <UpdatesTab />}
-            {tab === 'personalize' && <PersonalizeTab />}
+            {tab === 'personalize' && <PersonalizeTab onSwitchLayout={onSwitchLayout} />}
           </div>
         </div>
         {saveState !== 'idle' && (
