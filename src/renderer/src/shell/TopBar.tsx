@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import {
   Copy, Download, GitBranch, Minus, Moon, Plus, RefreshCw, Search, Square, Sun, X
 } from 'lucide-react'
@@ -6,7 +6,7 @@ import BaseDropdown from '../components/common/BaseDropdown'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { browserPillLabel } from '../components/browserPillLabel'
 import Ticker from './Ticker'
-import { applyTheme, getTheme, THEME_STORAGE_KEY, type Theme } from '../theme'
+import { getTheme, setTheme, subscribeTheme } from '../theme'
 import type { ShellProps } from './ShellRoot'
 
 function clockLabel(): string {
@@ -21,7 +21,7 @@ export default function TopBar({ shell, onJump }: {
   const platform = window.api.platform
   const showCustomControls = platform === 'linux'
   const [clock, setClock] = useState(() => clockLabel())
-  const [theme, setThemeState] = useState<Theme>(() => getTheme())
+  const theme = useSyncExternalStore(subscribeTheme, getTheme)
   const [maximized, setMaximized] = useState(false)
   const [roomMenu, setRoomMenu] = useState<{ path: string; x: number; y: number } | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
@@ -40,10 +40,7 @@ export default function TopBar({ shell, onJump }: {
   }, [showCustomControls])
 
   const toggleTheme = () => {
-    const next: Theme = getTheme() === 'dark' ? 'light' : 'dark'
-    localStorage.setItem(THEME_STORAGE_KEY, next)
-    applyTheme(next)
-    setThemeState(next)
+    setTheme(getTheme() === 'dark' ? 'light' : 'dark')
   }
 
   const pill = browserPillLabel(shell.browserBackend, shell.browser)

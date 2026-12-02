@@ -52,7 +52,9 @@ React renderer (no direct Node/Electron access).
   localStorage; also re-applies the Windows caption overlay with the current layout's bar height), the
   accent list (`ACCENTS`, `getAccent`, `parseAccent`, `applyAccent` — inline `--ac` on
   `<html>` from `meow.accent` —, `setAccent`) and `watchTheme` (re-apply theme or accent on `storage` events).
-  `main.tsx` calls `applyTheme`, `applyAccent` and `watchTheme` before first paint.
+  `setTheme`/`subscribeTheme` are the one writer and observable for the theme (Sidebar, top bar, Personalize
+  and the palette read it through `useSyncExternalStore`), so every toggle stays in sync. `main.tsx` calls
+  `applyTheme`, `applyAccent` and `watchTheme` before first paint.
 - `src/layout.ts` — the layout preference (`Layout = 'classic' | 'shell'`, `localStorage` `meow.layout`,
   default `classic`): `getLayout`, `setLayout` (persists and notifies), `subscribeLayout` (same-window
   listeners plus a `storage` listener) and `LAYOUT_TITLE_BAR_HEIGHT` (32 classic / 42 shell) for the

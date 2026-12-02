@@ -698,8 +698,10 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
   `--accent-dim*`, `--accent-border`, `--focus-ring`, `--status-bg`, plus `--ac-soft` / `--ac-line`; the user bubble
   (`--bg-bubble-user`) is the accent mixed into the work surface. `--app-terminal`, `--app-browser`, `--app-files`,
   `--app-git`, `--app-tasks` are per-tool tints (darker in light mode).
-- The choice persists in `localStorage` under `meow.theme`; the toggle lives in the Sidebar footer
-  menu (classic, Sun/Moon) and in the top bar (shell).
+- The choice persists in `localStorage` under `meow.theme`. Every toggle — the Sidebar footer menu
+  (classic, Sun/Moon), the top bar (shell), Settings → Personalize and the command palette — writes through
+  `setTheme()`, and `subscribeTheme()` keeps each surface (and other windows, via `storage`) in sync, so the
+  icons always show the theme that is actually applied.
 - `applyTheme(theme?)` sets `data-theme` **and** calls `window.api.setTitleBarTheme(resolved, height)` so the
   Windows `titleBarOverlay` min/max/close buttons follow the app theme (without this they stay dark
   in light mode); `height` is 32 in the classic layout and 42 in the shell (`LAYOUT_TITLE_BAR_HEIGHT`), and

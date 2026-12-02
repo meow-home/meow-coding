@@ -42,6 +42,31 @@ export function applyTheme(theme?: Theme): void {
   void window.api?.setTitleBarTheme(resolved, LAYOUT_TITLE_BAR_HEIGHT[getLayout()])
 }
 
+const themeListeners = new Set<() => void>()
+
+/** Every theme toggle writes through here: persist, apply, and notify the
+ *  surfaces showing the current theme (Sidebar, top bar, Personalize). */
+export function setTheme(theme: Theme): void {
+  if (getTheme() === theme) return
+  localStorage.setItem(THEME_STORAGE_KEY, theme)
+  applyTheme(theme)
+  for (const listener of [...themeListeners]) listener()
+}
+
+export function subscribeTheme(listener: () => void): () => void {
+  themeListeners.add(listener)
+  const onStorage = (event: StorageEvent): void => {
+    if (event.key !== THEME_STORAGE_KEY) return
+    applyTheme()
+    listener()
+  }
+  window.addEventListener('storage', onStorage)
+  return () => {
+    themeListeners.delete(listener)
+    window.removeEventListener('storage', onStorage)
+  }
+}
+
 export function applyAccent(accent?: Accent): void {
   document.documentElement.style.setProperty('--ac', accentColor(accent ?? getAccent()))
 }

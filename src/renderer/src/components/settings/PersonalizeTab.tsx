@@ -3,7 +3,7 @@ import { Type, Sparkles, Check, Moon, Sun, Palette } from 'lucide-react'
 import BaseSelect from '../common/BaseSelect'
 import { getFontSize, setFontSize } from '../../font'
 import { getLayout, LAYOUTS, setLayout, subscribeLayout, type Layout } from '../../layout'
-import { ACCENTS, applyTheme, getAccent, getTheme, setAccent, THEME_STORAGE_KEY, type Accent, type Theme } from '../../theme'
+import { ACCENTS, getAccent, getTheme, setAccent, setTheme, subscribeTheme, type Accent } from '../../theme'
 
 const PRESETS = [
   { label: 'Compact', size: 10 },
@@ -17,7 +17,7 @@ const PRESETS = [
 
 export default function PersonalizeTab({ onSwitchLayout }: { onSwitchLayout?: (layout: Layout) => void }) {
   const [size, setSize] = useState<number>(() => getFontSize())
-  const [theme, setThemeState] = useState<Theme>(() => getTheme())
+  const theme = useSyncExternalStore(subscribeTheme, getTheme)
   const [accent, setAccentState] = useState<Accent>(() => getAccent())
   const layout = useSyncExternalStore(subscribeLayout, getLayout)
   const [layoutOpen, setLayoutOpen] = useState(false)
@@ -25,12 +25,6 @@ export default function PersonalizeTab({ onSwitchLayout }: { onSwitchLayout?: (l
   const applyFont = (newSize: number) => {
     const resolved = setFontSize(newSize)
     setSize(resolved)
-  }
-
-  const applyColorTheme = (t: Theme) => {
-    setThemeState(t)
-    localStorage.setItem(THEME_STORAGE_KEY, t)
-    applyTheme(t)
   }
 
   const applyAccentColor = (a: Accent) => {
@@ -69,7 +63,7 @@ export default function PersonalizeTab({ onSwitchLayout }: { onSwitchLayout?: (l
             <button
               type="button"
               className={`theme-card-btn ${theme === 'dark' ? 'active' : ''}`}
-              onClick={() => applyColorTheme('dark')}
+              onClick={() => setTheme('dark')}
             >
               <div className="theme-card-icon">
                 <Moon size={20} />
@@ -84,7 +78,7 @@ export default function PersonalizeTab({ onSwitchLayout }: { onSwitchLayout?: (l
             <button
               type="button"
               className={`theme-card-btn ${theme === 'light' ? 'active' : ''}`}
-              onClick={() => applyColorTheme('light')}
+              onClick={() => setTheme('light')}
             >
               <div className="theme-card-icon">
                 <Sun size={20} />

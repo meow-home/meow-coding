@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   ChevronDown, ChevronRight, Code, FolderOpen, FolderSymlink, GitBranch, Moon,
   MoreVertical, PanelLeft, Plus, RefreshCw, Server, Settings, Sun, Terminal, X
@@ -7,7 +7,7 @@ import BaseDropdown from './common/BaseDropdown'
 import ConfirmDialog from './ConfirmDialog'
 import SessionList from './SessionList'
 import type { WorkspaceRuntime, WorkspaceSummary } from '@shared/types'
-import { applyTheme, type Theme } from '../theme'
+import { getTheme, setTheme, subscribeTheme } from '../theme'
 
 function MoreIcon() {
   return <MoreVertical size={14} aria-hidden="true" />
@@ -54,17 +54,12 @@ export default function Sidebar({
   const [error, setError] = useState('')
   const [footerMenuOpen, setFooterMenuOpen] = useState(false)
   const [version, setVersion] = useState('')
-  const [theme, setTheme] = useState<Theme>(() => localStorage.getItem('meow.theme') === 'light' ? 'light' : 'dark')
+  const theme = useSyncExternalStore(subscribeTheme, getTheme)
   // Which projects show their session list; persisted so the sidebar reopens the
   // way the user left it.
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
     try { return JSON.parse(localStorage.getItem('meow.sidebar.expanded') ?? '{}') as Record<string, boolean> } catch { return {} }
   })
-
-  useEffect(() => {
-    applyTheme(theme)
-    localStorage.setItem('meow.theme', theme)
-  }, [theme])
 
   useEffect(() => {
     void window.api.getAppVersion().then(setVersion)
@@ -376,7 +371,7 @@ export default function Sidebar({
           </button>
           <button
             className="menu-item"
-            onClick={() => { setTheme(t => t === 'dark' ? 'light' : 'dark') }}
+            onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark') }}
           >
             {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
             {theme === 'dark' ? 'Light mode' : 'Dark mode'}

@@ -35,7 +35,7 @@ import BaseModal from './components/common/BaseModal'
 import { evenRowFractions, placementStyle, rightPanelsLayout, rightPanelsRowSplits } from './right-panels-layout'
 import { isLastSession } from './session-guard'
 import { getLayout, setLayout, subscribeLayout, type Layout } from './layout'
-import { applyTheme, getTheme, THEME_STORAGE_KEY } from './theme'
+import { applyTheme, getTheme, setTheme } from './theme'
 import { projectColor } from './shell/project-color'
 import ShellRoot, { type ShellApp, type ShellAppId, type ShellProps } from './shell/ShellRoot'
 import type { ShellRoomView } from './shell/WindowLayer'
@@ -1331,12 +1331,9 @@ export default function App() {
         setSettingsTab('agents')
         setShowSettings(true)
         return
-      case 'toggle-theme': {
-        const next = getTheme() === 'dark' ? 'light' : 'dark'
-        localStorage.setItem(THEME_STORAGE_KEY, next)
-        applyTheme(next)
+      case 'toggle-theme':
+        setTheme(getTheme() === 'dark' ? 'light' : 'dark')
         return
-      }
       case 'switch-layout':
         switchLayout(layout === 'shell' ? 'classic' : 'shell')
     }
