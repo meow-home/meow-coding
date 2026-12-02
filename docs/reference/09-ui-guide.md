@@ -59,6 +59,16 @@ props object instead of the title bar/sidebar/status-bar tree; every dialog rend
   while the session is not the one the current room shows).
 - **Wallpaper** — base color, a centered 48 px hairline grid, 5 % noise and two blurred glows: the active
   room's `projectColor` and the accent.
+- **Command palette** — `Ctrl/Cmd+K` in **both** layouts (or the top-bar Search button) opens a
+  `BaseModal` palette with three sections: **Sessions** (every non-draft session of every project, live
+  ones first, with project and status), **Actions** (New session here, Open terminal, Open browser,
+  Review changes, Open Files, Settings, Toggle theme, Switch layout — project/session actions only while
+  one is active, terminal/browser show their shortcuts) and **Rooms** (every project, the current one
+  ticked). Typing filters case-insensitively on the title and project name, ↑/↓ wrap through the items,
+  Enter runs the selected one and Esc closes; a section with no match is dropped. The shelf's `+N`
+  avatar overflow opens it filtered to Sessions. A focused terminal keeps `Ctrl+K` (xterm forwards it to
+  the shell as readline kill-line), so the palette opens from anywhere else; the native browser view is
+  frozen while the palette is open (BaseModal's overlay reason).
 - **Body** — one `WindowLayer` per mounted project, each rendering that room's windows. Kept-alive
   projects stay mounted as `.workspace-hidden` exactly as in classic, so their sessions and windows keep
   running. Switching layouts closes the Files panel through the existing unsaved-changes confirmation.

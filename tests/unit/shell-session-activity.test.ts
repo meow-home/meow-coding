@@ -169,7 +169,6 @@ describe('sessionActivity', () => {
     }))
     expect(result.avatars).toHaveLength(SHELF_AVATAR_CAP)
     expect(result.overflow).toBe(2)
-    expect(result.overflowFirst?.agentId).toBe('s8')
     expect(result.ticker).toHaveLength(10)
   })
 

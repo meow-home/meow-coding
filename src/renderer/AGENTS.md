@@ -21,7 +21,11 @@ React renderer (no direct Node/Electron access).
   nodes for that room's open flags); every dialog renders in both layouts. It also keeps the shell's live
   status: `sessionActivityMap` (the current tool/target/context progress each `ChatPanel` reports through
   one stable callback) and `unreadFinished` (a turn that ended while its session was not the shown one),
-  feeding the top-bar ticker and the shelf avatars.
+  feeding the top-bar ticker and the shelf avatars. It also owns the command palette (`paletteOpen` /
+  `paletteSection`): a mount-once window listener opens/closes it on `Ctrl/Cmd+K` in both layouts — except
+  while an xterm has focus, where the key stays with the terminal (readline kill-line) — and the palette
+  runs its items through the same App handlers (session jump, room switch, panel toggles, settings, theme,
+  layout).
 - `src/components/` — `Sidebar` (project list; expand a project to see its session rows with a
   status dot and a per-row rename/stop/delete menu, plus a `+` that creates and activates a
   session; a delegated sub-session is indented under its parent with a branch glyph), `SessionPanes`, `Pane`, `SessionTitle`, `EmptyState`,

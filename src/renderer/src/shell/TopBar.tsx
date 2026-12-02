@@ -141,10 +141,16 @@ export default function TopBar({ shell, onJump }: {
             </span>
           </span>
         )}
-        <button type="button" className="shell-search" title="Search or run… (Ctrl K)" aria-label="Search or run">
+        <button
+          type="button"
+          className="shell-search"
+          title={`Search or run… (${platform === 'darwin' ? 'Cmd' : 'Ctrl'}+K)`}
+          aria-label="Search or run"
+          onClick={() => shell.onOpenPalette()}
+        >
           <Search size={13} aria-hidden="true" />
           <span>Search</span>
-          <kbd>Ctrl K</kbd>
+          <kbd>{platform === 'darwin' ? 'Cmd K' : 'Ctrl K'}</kbd>
         </button>
         {shell.git?.branch && (
           <button

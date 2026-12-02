@@ -76,13 +76,13 @@ ${avatar.projectName} · ${avatar.status === 'done' ? 'finished' : avatar.status
             {avatar.status === 'done' && <em className="shell-avatar-badge ok">✓</em>}
           </button>
         ))}
-        {shell.avatarOverflow > 0 && shell.avatarOverflowFirst && (
+        {shell.avatarOverflow > 0 && (
           <button
             type="button"
             className="shell-avatar-more"
             title={`${shell.avatarOverflow} more session${shell.avatarOverflow === 1 ? '' : 's'}`}
             aria-label={`${shell.avatarOverflow} more sessions`}
-            onClick={() => onJump(shell.avatarOverflowFirst!)}
+            onClick={() => shell.onOpenPalette('sessions')}
           >
             +{shell.avatarOverflow}
           </button>

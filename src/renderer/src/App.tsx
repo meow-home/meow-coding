@@ -35,12 +35,14 @@ import BaseModal from './components/common/BaseModal'
 import { evenRowFractions, placementStyle, rightPanelsLayout, rightPanelsRowSplits } from './right-panels-layout'
 import { isLastSession } from './session-guard'
 import { getLayout, setLayout, subscribeLayout, type Layout } from './layout'
-import { applyTheme } from './theme'
+import { applyTheme, getTheme, THEME_STORAGE_KEY } from './theme'
 import { projectColor } from './shell/project-color'
 import ShellRoot, { type ShellApp, type ShellAppId, type ShellProps } from './shell/ShellRoot'
 import type { ShellRoomView } from './shell/WindowLayer'
 import type { WindowKind } from './shell/window-manager'
 import { sessionActivity, type SessionActivityMap, type SessionActivityUpdate } from './shell/session-activity'
+import CommandPalette from './shell/CommandPalette'
+import type { PaletteItem, PaletteSectionId } from './shell/palette-items'
 
 export interface PaneModel {
   agent: AgentConfig
@@ -216,6 +218,8 @@ export default function App() {
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([])
   const [showSettings, setShowSettings] = useState(false)
   const [settingsTab, setSettingsTab] = useState<TabId>('agents')
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [paletteSection, setPaletteSection] = useState<PaletteSectionId | null>(null)
   const layout = useSyncExternalStore(subscribeLayout, getLayout)
   // A layout switch requested while the Files panel has unsaved edits waits for
   // the discard confirmation below.
@@ -311,6 +315,23 @@ export default function App() {
   useEffect(() => {
     applyTheme()
   }, [layout])
+
+  // Ctrl/Cmd+K opens the palette in both layouts. A focused terminal keeps the
+  // key: xterm forwards it to the shell (readline kill-line), and the palette
+  // must not take it away from the PTY.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+      if (event.key.toLowerCase() !== 'k') return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('.xterm')) return
+      event.preventDefault()
+      setPaletteSection(null)
+      setPaletteOpen(open => !open)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const handleMouseEnterBrand = useCallback(() => {
     if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
@@ -1271,6 +1292,59 @@ export default function App() {
     handleWorkspaceActiveChange(path, id)
   }, [openWorkspace, handleWorkspaceActiveChange])
 
+  const openPalette = useCallback((section: PaletteSectionId | null = null) => {
+    setPaletteSection(section)
+    setPaletteOpen(true)
+  }, [])
+  const closePalette = useCallback(() => setPaletteOpen(false), [])
+  const runPaletteItem = useCallback((item: PaletteItem) => {
+    setPaletteOpen(false)
+    if (item.agentId && item.projectPath) {
+      jumpToSession(item.projectPath, item.agentId)
+      return
+    }
+    if (item.projectPath) {
+      void openWorkspace(item.projectPath)
+      return
+    }
+    const sessionId = shownAgentId && shownAgentId !== DRAFT_SESSION_ID ? shownAgentId : null
+    switch (item.action) {
+      case 'new-session':
+        if (activePath) void onNewSession(activePath)
+        return
+      case 'open-terminal':
+        if (activePath && sessionId) openShellApp('terminal', activePath, sessionId)
+        return
+      case 'open-browser':
+        if (activePath && sessionId) openShellApp('browser', activePath, sessionId)
+        return
+      case 'review-changes':
+        if (activePath) handleOpenGit(activePath)
+        return
+      case 'open-files':
+        if (activePath) {
+          setFilesFull(false)
+          updatePanels(activePath, { files: true })
+        }
+        return
+      case 'settings':
+        setSettingsTab('agents')
+        setShowSettings(true)
+        return
+      case 'toggle-theme': {
+        const next = getTheme() === 'dark' ? 'light' : 'dark'
+        localStorage.setItem(THEME_STORAGE_KEY, next)
+        applyTheme(next)
+        return
+      }
+      case 'switch-layout':
+        switchLayout(layout === 'shell' ? 'classic' : 'shell')
+    }
+  }, [
+    jumpToSession, openWorkspace, activePath, shownAgentId, onNewSession, openShellApp,
+    handleOpenGit, updatePanels, switchLayout, layout
+  ])
+
   const onRenameSession = useCallback(async (path: string, id: string, name: string) => {
     try {
       await window.api.renameAgent(path, id, name)
@@ -1680,6 +1754,17 @@ export default function App() {
     </>
   )
 
+  const paletteData = useMemo(() => ({
+    workspaces,
+    runtimes,
+    needsInput,
+    unread: unreadFinished,
+    activePath,
+    sessionReady: Boolean(shownAgentId && shownAgentId !== DRAFT_SESSION_ID),
+    layout,
+    mod: window.api.platform === 'darwin' ? 'Cmd' : 'Ctrl'
+  }), [workspaces, runtimes, needsInput, unreadFinished, activePath, shownAgentId, layout])
+
   const shellActivity = useMemo(
     () => sessionActivity({ workspaces, runtimes, needsInput, activity: sessionActivityMap, unread: unreadFinished }),
     [workspaces, runtimes, needsInput, sessionActivityMap, unreadFinished]
@@ -1693,8 +1778,8 @@ export default function App() {
     ticker: shellActivity.ticker,
     avatars: shellActivity.avatars,
     avatarOverflow: shellActivity.overflow,
-    avatarOverflowFirst: shellActivity.overflowFirst,
     contextPercent,
+    onOpenPalette: openPalette,
     onJumpToSession: jumpToSession,
     rooms: workspaces.map(ws => ({
       path: ws.projectPath,
@@ -1728,9 +1813,10 @@ export default function App() {
     onSwitchToClassic: () => switchLayout('classic')
   }), [
     workspaces, runtimes, needsInput, activePath, activeRuntime, browser, browserBackend, updateStatus,
-    updateChecking, shellRoomViews, shellActivity, contextPercent, jumpToSession, openWorkspace,
-    onNewSession, handleOpenGit, refreshWorkspaces, removeWorkspace, handleReorderWorkspaces,
-    handleChooseFolder, handleToggleGit, openShellApp, handleCheckUpdate, switchLayout
+    updateChecking, shellRoomViews, shellActivity, contextPercent, openPalette, jumpToSession,
+    openWorkspace, onNewSession, handleOpenGit, refreshWorkspaces, removeWorkspace,
+    handleReorderWorkspaces, handleChooseFolder, handleToggleGit, openShellApp, handleCheckUpdate,
+    switchLayout
   ])
 
   return (
@@ -1973,6 +2059,14 @@ export default function App() {
           initialTab={settingsTab}
           agentId={activeRuntime?.workspace.agents[0]?.id}
           onSwitchLayout={switchLayout}
+        />
+      )}
+      {paletteOpen && (
+        <CommandPalette
+          data={paletteData}
+          initialSection={paletteSection}
+          onClose={closePalette}
+          onRun={runPaletteItem}
         />
       )}
     </div>

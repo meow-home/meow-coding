@@ -6,6 +6,7 @@ import Shelf from './Shelf'
 import Wallpaper from './Wallpaper'
 import WindowLayer, { type ShellRoomView } from './WindowLayer'
 import type { ShelfAvatar, TickerItem } from './session-activity'
+import type { PaletteSectionId } from './palette-items'
 import {
   emptyRoom,
   parseRoom,
@@ -45,9 +46,10 @@ export interface ShellProps {
   ticker: TickerItem[]
   avatars: ShelfAvatar[]
   avatarOverflow: number
-  avatarOverflowFirst: ShelfAvatar | null
   /** Context usage of the shown session, when it is known. */
   contextPercent: number | null
+  /** Opens the command palette (the shelf overflow asks for the Sessions section). */
+  onOpenPalette: (section?: PaletteSectionId | null) => void
   /** Switch room + select the session (the shell then focuses its chat window). */
   onJumpToSession: (projectPath: string, agentId: string) => void
   activePath: string | null

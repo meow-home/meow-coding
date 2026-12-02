@@ -57,8 +57,6 @@ export interface SessionActivityResult {
   /** At most `SHELF_AVATAR_CAP` avatars, in ticker order. */
   avatars: ShelfAvatar[]
   overflow: number
-  /** The first session the cap dropped, for the `+N` button. */
-  overflowFirst: ShelfAvatar | null
 }
 
 export const SHELF_AVATAR_CAP = 8
@@ -177,7 +175,6 @@ export function sessionActivity(input: SessionActivityInput): SessionActivityRes
       status: row.status
     })),
     avatars: avatars.slice(0, SHELF_AVATAR_CAP),
-    overflow: Math.max(0, avatars.length - SHELF_AVATAR_CAP),
-    overflowFirst: avatars.length > SHELF_AVATAR_CAP ? avatars[SHELF_AVATAR_CAP] : null
+    overflow: Math.max(0, avatars.length - SHELF_AVATAR_CAP)
   }
 }
