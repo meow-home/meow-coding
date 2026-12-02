@@ -353,6 +353,7 @@ A call with no session identity (`snapshotAgentId ?? agentId`) returns `browser:
 | `browser_handoff` | `{ reason, tabId? }` | Built-in only. Hands the tab to the user for sign-in, passwords, payment details or CAPTCHAs, blocking with no timeout until hand-back; returns `{ originChanged }`. Not for questions — use `question`. |
 | `browser_network` | `{ limit? ≤200, tabId? }` | Recent network requests (method, url, status), same `tabId` rule. |
 | `browser_wait_for` | `{ selector, timeoutMs? }` | Poll until a CSS selector exists. |
+| `browser_evaluate` | `{ expression, timeoutMs? ≤120000, tabId? }` | Runs JavaScript in the page like the DevTools console (`Runtime.evaluate` with `awaitPromise`, `returnByValue`, `replMode`): top-level `await` works and the last expression comes back as `{ type, value }` (over 50 000 characters: `truncated: true` with the first 50 000). A thrown error returns `script error: …`. Scripts over 20 000 characters are refused. Every call asks the user first (see below). Both backends. |
 
 Built-in commands run through one FIFO queue per tab and time out after 30 s (the handoff has no
 timeout); a `tabId` from another session is rejected with `no such tab`. On the built-in backend,
@@ -361,6 +362,14 @@ timeout); a `tabId` from another session is rejected with `no such tab`. On the 
 prompt — see 8.3b), and `browser_type`/`browser_select` refuse password and payment fields, pointing at
 `browser_handoff`. Chrome commands time out after 30 s at the bridge level; when the Chrome backend is
 not paired, every command returns `browser not connected — run browser_start first`.
+
+`browser_evaluate` acts with the page's signed-in session, so it has its own prompt on **every** call, on
+both backends, on every origin (loopback included) and whatever `browser.siteApproval` says: "Run a script
+in this page?" with the site and the script (the first 4 000 characters), and `Run once` / `Deny`. Nothing is
+remembered, `Allow this site for the session` does not cover it, and any other answer (including no prompt
+channel) refuses with `script not approved on <site>`. The built-in backend shows the tab's origin and refuses
+when it changed during the prompt; the Chrome backend shows `Chrome tab <id> (<url>)` when a `tabId` is given
+and `the working Chrome tab` otherwise. The execution timeout starts after the answer.
 
 ## 4.4 MCP tools
 

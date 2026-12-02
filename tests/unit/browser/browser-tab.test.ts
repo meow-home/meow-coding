@@ -1047,6 +1047,116 @@ describe('BrowserTab site approval', () => {
   })
 })
 
+describe('BrowserTab script approval', () => {
+  function makeScriptTab(
+    cdp: FakeCdp,
+    options: { url?: string; siteApproval?: () => 'ask' | 'off'; approvals?: SiteApprovals } = {}
+  ): { tab: BrowserTab; state: { url: string } } {
+    const { host, state } = fakeHost(cdp)
+    if (options.url) state.url = options.url
+    const tab = new BrowserTab(host, {
+      agentId: 'agent-1',
+      snapshotDir: dir,
+      siteApprovals: options.approvals ?? new SiteApprovals(),
+      siteApproval: options.siteApproval ?? (() => 'ask')
+    })
+    return { tab, state }
+  }
+
+  const evaluateCalls = (cdp: FakeCdp) => cdp.calls.filter(c => c.method === 'Runtime.evaluate')
+
+  it('asks with the site and the script, then runs it once', async () => {
+    const cdp = new FakeCdp()
+    cdp.responses['Runtime.evaluate'] = { result: { type: 'object', value: { name: 'demo' } } }
+    const ask = vi.fn(async (_q: QuestionPrompt) => 'Run once')
+    const { tab } = makeScriptTab(cdp, { url: 'https://jira.example.com/browse/X-1' })
+
+    const result = await tab.run('evaluate', { expression: 'await fetch("/rest/api/2/myself").then(r => r.json())' }, { ownerId: 'agent-1', ask })
+    expect(result).toEqual({ ok: true, data: { type: 'object', value: { name: 'demo' } } })
+    const prompt = ask.mock.calls[0][0]
+    expect(prompt.header).toBe('Run a script in this page?')
+    expect(prompt.question).toContain('browser_evaluate on https://jira.example.com')
+    expect(prompt.question).toContain('fetch("/rest/api/2/myself")')
+    expect(prompt.options?.map(o => o.label)).toEqual(['Run once', 'Deny'])
+    expect(prompt.custom).toBe(false)
+    expect(evaluateCalls(cdp)[0].params).toMatchObject({
+      expression: 'await fetch("/rest/api/2/myself").then(r => r.json())',
+      awaitPromise: true,
+      returnByValue: true,
+      replMode: true
+    })
+    tab.destroy()
+  })
+
+  it('asks on every call, even after a session-wide site approval', async () => {
+    const cdp = new FakeCdp()
+    cdp.responses['Runtime.evaluate'] = { result: { type: 'number', value: 2 } }
+    const approvals = new SiteApprovals()
+    approvals.allow('agent-1', 'https://example.com')
+    const ask = vi.fn(async (_q: QuestionPrompt) => 'Run once')
+    const { tab } = makeScriptTab(cdp, { url: 'https://example.com/', approvals })
+    await tab.run('evaluate', { expression: '1 + 1' }, { ownerId: 'agent-1', ask })
+    await tab.run('evaluate', { expression: '1 + 1' }, { ownerId: 'agent-1', ask })
+    expect(ask).toHaveBeenCalledTimes(2)
+    tab.destroy()
+  })
+
+  it('asks on loopback and when site approval is off', async () => {
+    const cdp = new FakeCdp()
+    const ask = vi.fn(async (_q: QuestionPrompt) => 'Run once')
+    const { tab } = makeScriptTab(cdp, { siteApproval: () => 'off' })
+    await tab.run('evaluate', { expression: 'document.title' }, { ownerId: 'agent-1', ask })
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(ask.mock.calls[0][0].question).toContain('browser_evaluate on http://127.0.0.1:3000')
+    tab.destroy()
+  })
+
+  it('Deny or no answer never runs the script', async () => {
+    const cdp = new FakeCdp()
+    const { tab } = makeScriptTab(cdp, { url: 'https://example.com/' })
+    const denied = await tab.run('evaluate', { expression: 'x' }, { ownerId: 'agent-1', ask: async () => 'Deny' })
+    expect(errorOf(denied)).toBe('script not approved on https://example.com')
+    const unanswered = await tab.run('evaluate', { expression: 'x' }, { ownerId: 'agent-1', ask: async () => null })
+    expect(errorOf(unanswered)).toBe('script not approved on https://example.com')
+    expect(evaluateCalls(cdp)).toEqual([])
+    tab.destroy()
+  })
+
+  it('refuses when the page changed origin during the prompt', async () => {
+    const cdp = new FakeCdp()
+    const { tab, state } = makeScriptTab(cdp, { url: 'https://example.com/' })
+    const ask = vi.fn(async (_q: QuestionPrompt) => {
+      state.url = 'https://evil.example/'
+      return 'Run once'
+    })
+    const result = await tab.run('evaluate', { expression: 'x' }, { ownerId: 'agent-1', ask })
+    expect(errorOf(result)).toContain('page changed during approval')
+    expect(evaluateCalls(cdp)).toEqual([])
+    tab.destroy()
+  })
+
+  it('returns a script exception as an error', async () => {
+    const cdp = new FakeCdp()
+    cdp.responses['Runtime.evaluate'] = {
+      result: { type: 'object', subtype: 'error' },
+      exceptionDetails: { text: 'Uncaught', exception: { description: 'ReferenceError: nope is not defined' } }
+    }
+    const { tab } = makeScriptTab(cdp, { url: 'https://example.com/' })
+    const result = await tab.run('evaluate', { expression: 'nope' }, { ownerId: 'agent-1', ask: async () => 'Run once' })
+    expect(errorOf(result)).toBe('script error: ReferenceError: nope is not defined')
+    tab.destroy()
+  })
+
+  it('an empty script fails without prompting', async () => {
+    const cdp = new FakeCdp()
+    const ask = vi.fn(async (_q: QuestionPrompt) => 'Run once')
+    const { tab } = makeScriptTab(cdp, { url: 'https://example.com/' })
+    expect(errorOf(await tab.run('evaluate', { expression: '  ' }, { ownerId: 'agent-1', ask }))).toBe('evaluate requires expression')
+    expect(ask).not.toHaveBeenCalled()
+    tab.destroy()
+  })
+})
+
 describe('BrowserTab sensitive fields', () => {
   function makeSensitiveTab(cdp: FakeCdp, url = 'https://example.com/'): {
     tab: BrowserTab

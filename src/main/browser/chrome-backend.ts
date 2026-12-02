@@ -1,4 +1,5 @@
 import type { BrowserCommandName, BrowserCommandResult } from '../../shared/browser-types'
+import { EVALUATE_RUN_ONCE, evaluatePrompt } from '../../shared/browser-evaluate'
 import type { ToolRunResult } from '../agent/tools/types'
 import type { BrowserBackend, BrowserBridgeLike, BrowserCall, BrowserLauncherLike } from './browser-backend'
 
@@ -23,11 +24,34 @@ export class ChromeBackend implements BrowserBackend {
     return { output: `browser paired: Chrome (port ${this.deps.bridge.getStatus().port})` }
   }
 
-  execute(name: BrowserCommandName, params: Record<string, unknown>, _call: BrowserCall, timeoutMs?: number): Promise<BrowserCommandResult> {
+  execute(name: BrowserCommandName, params: Record<string, unknown>, call: BrowserCall, timeoutMs?: number): Promise<BrowserCommandResult> {
     if (name === 'handoff') {
       return Promise.resolve({ ok: false, error: 'browser_handoff is only available in the built-in browser' })
     }
+    if (name === 'evaluate') return this.evaluate(params, call, timeoutMs)
     return this.deps.bridge.execute(name, params, timeoutMs)
+  }
+
+  /** Every script asks first: it runs with the user's real Chrome session. */
+  private async evaluate(params: Record<string, unknown>, call: BrowserCall, timeoutMs?: number): Promise<BrowserCommandResult> {
+    const expression = String(params.expression ?? '')
+    if (!expression.trim()) return { ok: false, error: 'evaluate requires expression' }
+    const site = await this.describeTab(params.tabId)
+    if (call.signal?.aborted) return { ok: false, error: 'browser command aborted: evaluate' }
+    const answer = await call.ask(evaluatePrompt(site, expression)).catch(() => null)
+    if (call.signal?.aborted) return { ok: false, error: 'browser command aborted: evaluate' }
+    if (answer !== EVALUATE_RUN_ONCE) return { ok: false, error: `script not approved on ${site}` }
+    return this.deps.bridge.execute('evaluate', params, timeoutMs)
+  }
+
+  /** Best effort: the extension picks the working tab itself when no id is given. */
+  private async describeTab(tabId: unknown): Promise<string> {
+    if (tabId == null) return 'the working Chrome tab'
+    const id = Number(tabId)
+    const listed = await this.deps.bridge.execute('listTabs', {}).catch(() => null)
+    const tabs = listed?.ok && Array.isArray(listed.data) ? listed.data as Array<{ id?: number; url?: string }> : []
+    const url = tabs.find(tab => tab.id === id)?.url
+    return url ? `Chrome tab ${id} (${url})` : `Chrome tab ${id}`
   }
 
   getConsoleLogs(_call: BrowserCall, limit?: number, _tabId?: number): unknown[] {

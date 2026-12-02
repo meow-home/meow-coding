@@ -1,5 +1,6 @@
 import type { BrowserCommandResult, BrowserReadMode, SnapshotNode } from '../../shared/browser-types'
 import { readInteractiveTree } from '../../shared/browser-ax-snapshot'
+import { evaluateParams, formatEvaluateResult } from '../../shared/browser-evaluate'
 import type { CdpClient } from './browser-tab'
 import { writeSnapshotFile } from './snapshot-output'
 
@@ -393,4 +394,12 @@ export async function waitFor(
   })
   if (!res.result?.value) return { ok: false, error: `timeout waiting for selector: ${selector}` }
   return { ok: true, data: { selector } }
+}
+
+/** Runs a script the user approved in the page and returns its JSON value. */
+export async function evaluate(cdp: CdpClient, params: Record<string, unknown>): Promise<BrowserCommandResult> {
+  const expression = String(params.expression ?? '')
+  if (!expression.trim()) return { ok: false, error: 'evaluate requires expression' }
+  const res = await cdp.send('Runtime.evaluate', evaluateParams(expression))
+  return formatEvaluateResult(res)
 }

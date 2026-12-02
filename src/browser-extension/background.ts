@@ -1,6 +1,7 @@
 import type { BridgeToExtension, ExtensionToBridge } from '../../src/shared/browser-types'
 import { createDebugSession } from './debug-session'
 import { readInteractiveTree } from '../shared/browser-ax-snapshot'
+import { evaluateParams, formatEvaluateResult } from '../shared/browser-evaluate'
 
 const DEFAULT_PORT = 3927
 const STORAGE_KEY = 'meowBridge'
@@ -401,6 +402,26 @@ async function handleCommand(msg: Extract<BridgeToExtension, { type: 'cmd' }>): 
           send({ ok: true, data: { url: tab.url, title: tab.title, tree } })
         } catch (err) {
           send({ ok: false, error: `browser_read: ${String(err)}` })
+        }
+        return
+      }
+      case 'evaluate': {
+        const tabId = params.tabId != null ? Number(params.tabId) : (await defaultTabId())
+        if (tabId == null) { send({ ok: false, error: 'no target tab' }); return }
+        const expression = String(params.expression ?? '')
+        if (!expression.trim()) { send({ ok: false, error: 'evaluate requires expression' }); return }
+        try {
+          await debugSession.ensure(tabId)
+        } catch (err) {
+          send({ ok: false, error: `browser_evaluate: page not CDP-accessible (${String(err)})` })
+          return
+        }
+        try {
+          const res = await chrome.debugger.sendCommand({ tabId }, 'Runtime.evaluate', evaluateParams(expression))
+          persistWorkingTab(tabId)
+          send(formatEvaluateResult(res))
+        } catch (err) {
+          send({ ok: false, error: `browser_evaluate: ${String(err)}` })
         }
         return
       }

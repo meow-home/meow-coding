@@ -210,6 +210,12 @@ Every session gets its own tabs inside the app window and the agent drives them 
   `browser.siteApproval: 'off'` in `meow.json` skips the check. `localhost`, `127.0.0.1`, `[::1]` and `*.localhost`
   are exempt, lookalikes are not. The prompt runs in the `approval` state, outside the command clock, and settles
   on abort or tab close.
+- **Script approval** (`browser-tab.ts` `scriptGate`, `chrome-backend.ts`): `evaluate` (`browser_evaluate`) asks
+  "Run a script in this page?" on every call with the site and the script, `Run once` / `Deny`. Unlike site
+  approval it has no session memory, no loopback exemption and ignores `browser.siteApproval: 'off'`: a script runs
+  with the page's signed-in session. The built-in backend uses the same `approval` state and origin re-check; the
+  Chrome backend asks in `ChromeBackend` before the command reaches the bridge, and the extension runs it through
+  `chrome.debugger` `Runtime.evaluate`.
 - **Sensitive fields** (`cdp-commands.ts`): `type`/`select` refuse a password input or an `autocomplete` token
   `current-password`, `new-password`, `one-time-code` or `cc-*` (case-insensitive, on any element, so a
   `<select autocomplete="cc-exp-month">` is refused too) before the approval prompt and again inside the command;

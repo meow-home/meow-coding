@@ -5,6 +5,7 @@ import type { BrowserCall, BrowserRouterLike } from '../../browser/browser-backe
 import { SNAPSHOT_UNTRUSTED_NOTICE } from '../../browser/snapshot-output'
 import { resolveBrowserUrl } from '../../browser/url-utils'
 import { isAllowedNavigation } from '../../browser/navigation-policy'
+import { MAX_EVALUATE_EXPRESSION_CHARS } from '../../../shared/browser-evaluate'
 
 const NO_CONTEXT = 'browser: no session context'
 
@@ -277,6 +278,34 @@ export function createBrowserTools(router: BrowserRouterLike): ToolDefinition[] 
         const params: Record<string, unknown> = { selector, timeoutMs: timeoutMs ?? 10_000 }
         if (tabId != null) params.tabId = tabId
         return fmt(await router.backendFor(call.ownerId).execute('waitFor', params, call, (timeoutMs ?? 10_000) + 5000))
+      }
+    },
+    {
+      name: 'browser_evaluate',
+      description:
+        'Run JavaScript in the target tab (or tabId) with the page\'s own origin and signed-in session, like the ' +
+        'DevTools console: top-level `await` works and the last expression is returned as JSON. Use it to call a ' +
+        'site\'s own API with fetch (e.g. `await fetch(\'/rest/api/2/myself\').then(r => r.json())`) or to read state ' +
+        'the snapshot does not show. The user approves every call after seeing the script, so batch related work ' +
+        'into one script. Never use it to read or type passwords, payment details or one-time codes — use ' +
+        'browser_handoff. ' + SNAPSHOT_UNTRUSTED_NOTICE,
+      schema: z.object({
+        expression: z.string().describe('JavaScript to run; the value of the last expression (awaited) is returned.'),
+        timeoutMs: z.number().int().positive().max(120_000).optional().describe('Execution timeout after approval (default 30000).'),
+        tabId: z.number().int().optional().describe('Optional tab id to run in; defaults to the active/visible tab.')
+      }),
+      async run(input, ctx): Promise<ToolRunResult> {
+        const call = callFor(ctx)
+        if (!call) return { error: NO_CONTEXT }
+        const { expression, timeoutMs, tabId } = input as unknown as { expression: string; timeoutMs?: number; tabId?: number }
+        const script = String(expression ?? '')
+        if (!script.trim()) return { error: 'browser_evaluate: expression is required' }
+        if (script.length > MAX_EVALUATE_EXPRESSION_CHARS) {
+          return { error: `browser_evaluate: expression is longer than ${MAX_EVALUATE_EXPRESSION_CHARS} characters` }
+        }
+        const params: Record<string, unknown> = { expression: script }
+        if (tabId != null) params.tabId = tabId
+        return fmt(await router.backendFor(call.ownerId).execute('evaluate', params, call, timeoutMs ?? 30_000))
       }
     }
   ]
