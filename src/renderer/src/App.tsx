@@ -1208,6 +1208,22 @@ export default function App() {
       return next
     })
   }, [shownAgentId])
+  // A deleted session must not leave a stuck finished badge.
+  useEffect(() => {
+    const known = new Set<string>()
+    for (const workspace of workspaces) {
+      for (const session of workspace.sessions) known.add(session.id)
+    }
+    setUnreadFinished(prev => {
+      let changed = false
+      const next = new Set<string>()
+      for (const id of prev) {
+        if (known.has(id)) next.add(id)
+        else changed = true
+      }
+      return changed ? next : prev
+    })
+  }, [workspaces])
 
   // Sidebar "+": switches the workspace to draft session state without creating an agent yet.
   const onNewSession = useCallback(async (path: string): Promise<boolean> => {
@@ -1247,7 +1263,7 @@ export default function App() {
   const onSelectSession = useCallback((path: string, id: string) => {
     if (activePathRef.current !== path) activate(path)
     handleWorkspaceActiveChange(path, id)
-  }, [])
+  }, [activate, handleWorkspaceActiveChange])
   // Ticker/avatar jump: switch room, select the session, and let the shell focus
   // its chat window.
   const jumpToSession = useCallback((path: string, id: string) => {
