@@ -114,6 +114,7 @@ const api: AgentApi = {
     ipcRenderer.invoke(Channels.ConnectionSetActive, accountId),
   getConnectionModels: () => ipcRenderer.invoke(Channels.ConnectionGetModels),
   pickFolder: () => ipcRenderer.invoke(Channels.PickFolder),
+  getScratchFolder: () => ipcRenderer.invoke(Channels.ScratchFolder),
   startAgent: (agentId: string) => ipcRenderer.invoke(Channels.PtyStart, agentId),
   stopAgent: (agentId: string) => ipcRenderer.invoke(Channels.PtyStop, agentId),
   restartAgent: (agentId: string) => ipcRenderer.invoke(Channels.PtyRestart, agentId),

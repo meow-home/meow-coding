@@ -104,7 +104,7 @@ function chatMinWidthPx(): number {
 // `workspace-active` wrapper, so hidden ChatPanels keep streaming events.
 function WorkspaceView({
   runtime, backgrounds, activeSessionByPath, onActiveChange, onSendDraftMessage, onToggleTerminal, onToggleBrowser, onRunCommand, onOpenSubagent,
-  onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder
+  onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch
 }: {
   runtime: WorkspaceRuntime
   backgrounds: Record<string, boolean>
@@ -117,9 +117,10 @@ function WorkspaceView({
   onOpenSubagent: (item: SubagentOverlayItem) => void
   onOpenTasks: (id: string, monitorId?: string) => void
   onOpenGit: (path: string) => void
-  projects: { path: string; name: string }[]
+  projects: { path: string; name: string; scratch?: boolean }[]
   onSelectProject: (path: string) => void
   onChooseFolder: () => void
+  onStartFromScratch: () => void
 }) {
   const draftPane: PaneModel = useMemo(
     () => draftPaneModel(runtime.workspace.projectPath),
@@ -164,6 +165,7 @@ function WorkspaceView({
         projects={projects}
         onSelectProject={onSelectProject}
         onChooseFolder={onChooseFolder}
+        onStartFromScratch={onStartFromScratch}
       />
     </>
   )
@@ -1140,10 +1142,28 @@ export default function App() {
     await onNewSession(folderPath)
   }, [refreshWorkspaces, onNewSession])
 
+  // "Start from scratch": chat without picking a folder. Every such session runs in
+  // one shared `userData/scratch` directory, registered once as the "Scratch" project.
+  const [scratchPath, setScratchPath] = useState<string | null>(null)
+  useEffect(() => {
+    void window.api.getScratchFolder().then(setScratchPath).catch(() => {})
+  }, [])
+  const handleStartFromScratch = useCallback(async () => {
+    const dir = await window.api.getScratchFolder().catch(() => null)
+    if (!dir) return
+    setScratchPath(dir)
+    const known = await window.api.listWorkspaces().catch(() => [])
+    if (!known.some(w => w.projectPath === dir)) {
+      await window.api.addWorkspace(dir, 'Scratch')
+      await refreshWorkspaces()
+    }
+    await onNewSession(dir)
+  }, [refreshWorkspaces, onNewSession])
+
   // Stable identity: ChatPanel is memoized and this feeds every pane.
   const projectOptions = useMemo(
-    () => workspaces.map(w => ({ path: w.projectPath, name: w.name })),
-    [workspaces]
+    () => workspaces.map(w => ({ path: w.projectPath, name: w.name, scratch: w.projectPath === scratchPath })),
+    [workspaces, scratchPath]
   )
 
   const activeRuntime = activePath ? (runtimes[activePath] ?? null) : null
@@ -1457,6 +1477,7 @@ export default function App() {
                   projects={projectOptions}
                   onSelectProject={onNewSession}
                   onChooseFolder={handleChooseFolder}
+                  onStartFromScratch={handleStartFromScratch}
                 />
               </div>
             )}
@@ -1482,6 +1503,7 @@ export default function App() {
                     projects={projectOptions}
                     onSelectProject={onNewSession}
                     onChooseFolder={handleChooseFolder}
+                    onStartFromScratch={handleStartFromScratch}
                   />
                 </div>
               ))}

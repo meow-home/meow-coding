@@ -42,6 +42,7 @@ function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
 | `ProjectOpenInEditor` | `project:open-in-editor` | `openInEditor(projectPath)` — launches `code <path>` |
 | `ProjectOpenFolder` | `project:open-folder` | `openFolder(projectPath)` — `shell.openPath` |
 | `PickFolder` | `dialog:pick-folder` | `pickFolder(): string \| null` |
+| `ScratchFolder` | `workspace:scratch-folder` | `getScratchFolder(): string` — creates `userData/scratch` if missing and returns it (the "Start from scratch" no-folder chat directory) |
 
 ### Files & directories
 

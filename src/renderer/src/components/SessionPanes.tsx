@@ -17,15 +17,16 @@ interface Props {
   onOpenSubagent?: (item: SubagentOverlayItem) => void
   onOpenTasks?: (id: string, monitorId?: string) => void
   onOpenGit?: (path: string) => void
-  projects: { path: string; name: string }[]
+  projects: { path: string; name: string; scratch?: boolean }[]
   onSelectProject: (path: string) => void
   onChooseFolder: () => void
+  onStartFromScratch: () => void
 }
 
 // All sessions stay mounted (hidden when inactive) so a hidden session keeps
 // streaming/running — switching never stops another. The hiding is CSS only
 // (the `hidden` attribute on the slot), never an unmount or a key change.
-export default function SessionPanes({ panes, activeId, onActiveChange, backgrounds, gitBranch, onSendDraftMessage, onToggleTerminal, onToggleBrowser, onRunCommand, onOpenSubagent, onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder }: Props) {
+export default function SessionPanes({ panes, activeId, onActiveChange, backgrounds, gitBranch, onSendDraftMessage, onToggleTerminal, onToggleBrowser, onRunCommand, onOpenSubagent, onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
   useEffect(() => {
     if (panes.length === 0) return
     if (activeId && panes.some(p => p.agent.id === activeId)) return
@@ -54,6 +55,7 @@ export default function SessionPanes({ panes, activeId, onActiveChange, backgrou
             projects={projects}
             onSelectProject={onSelectProject}
             onChooseFolder={onChooseFolder}
+            onStartFromScratch={onStartFromScratch}
           />
         </div>
       ))}

@@ -18,12 +18,13 @@ interface Props {
   onOpenSubagent?: (item: SubagentOverlayItem) => void
   onOpenTasks?: (monitorId?: string) => void
   onOpenGit?: (path: string) => void
-  projects: { path: string; name: string }[]
+  projects: { path: string; name: string; scratch?: boolean }[]
   onSelectProject: (path: string) => void
   onChooseFolder: () => void
+  onStartFromScratch: () => void
 }
 
-export default function Pane({ pane, background, active, gitBranch, onFocus, onSendDraftMessage, onToggleTerminal, onToggleBrowser, onRunCommand, onOpenSubagent, onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder }: Props) {
+export default function Pane({ pane, background, active, gitBranch, onFocus, onSendDraftMessage, onToggleTerminal, onToggleBrowser, onRunCommand, onOpenSubagent, onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
   const id = pane.agent.id
   const isDraft = id === DRAFT_SESSION_ID
 
@@ -110,6 +111,7 @@ export default function Pane({ pane, background, active, gitBranch, onFocus, onS
             projects={projects}
             onSelectProject={onSelectProject}
             onChooseFolder={onChooseFolder}
+            onStartFromScratch={onStartFromScratch}
           />
         </ChatErrorBoundary>
       </div>

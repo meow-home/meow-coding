@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AlertCircle, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, Copy, Folder, FolderPlus, GitBranch, Pencil, RotateCw, Trash2, X } from 'lucide-react'
+import { AlertCircle, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, Copy, Folder, FolderPlus, GitBranch, MessageSquare, Pencil, RotateCw, Trash2, X } from 'lucide-react'
 import type { AgentMode, ChatDelegationMeta, ChatEvent, ChatMessage, ChatTranscriptItem, Command, ContextSection, ImageAttachment, QuestionOption, QueuedMessage, TodoItem, ToolCallData } from '@shared/types'
 import { DRAFT_SESSION_ID } from '@shared/types'
 import { isExternalPeer } from '@shared/external-api-types'
@@ -273,9 +273,11 @@ interface Props {
   onRunCommand?: (command: string) => void
   onOpenGit?: (path: string) => void
   /** Known project folders — the footer picker's options while this session is new. */
-  projects?: { path: string; name: string }[]
+  projects?: { path: string; name: string; scratch?: boolean }[]
   onSelectProject?: (path: string) => void
   onChooseFolder?: () => void
+  /** Starts the new session in the shared no-folder scratch directory. */
+  onStartFromScratch?: () => void
 }
 
 function RetryCountdown({ id, attempt, maxAttempts, delayMs, unbounded }: { id: string; attempt: number; maxAttempts: number; delayMs: number; unbounded?: boolean }) {
@@ -292,7 +294,7 @@ function RetryCountdown({ id, attempt, maxAttempts, delayMs, unbounded }: { id: 
   )
 }
 
-function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeChange, onVariantChange, onSendDraftMessage, onOpenSubagent, onOpenTasks, onRunCommand, onOpenGit, projects, onSelectProject, onChooseFolder }: Props) {
+function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeChange, onVariantChange, onSendDraftMessage, onOpenSubagent, onOpenTasks, onRunCommand, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
   const [items, setItems] = useState<FeedItem[]>([])
   const [running, setRunning] = useState(false)
   // One-shot reaction for the composer mascot: a finished turn bounces, a failed one shakes.
@@ -1022,7 +1024,9 @@ if (e.type === 'usage') {
 
   // The workspace's display name, so the footer agrees with the sidebar and the
   // picker's own rows (it falls back to the folder basename for an unknown cwd).
-  const projectName = projects?.find(p => p.path === cwd)?.name
+  const currentProject = projects?.find(p => p.path === cwd)
+  const isScratch = Boolean(currentProject?.scratch)
+  const projectName = (isScratch ? 'Start from scratch' : currentProject?.name)
     ?? cwd.split(/[\\/]/).filter(Boolean).pop()
     ?? cwd
   // Only a session that has not started yet can move to another project: once the
@@ -1580,13 +1584,32 @@ if (e.type === 'usage') {
                     aria-label="Choose project for this new session"
                     aria-expanded={projectMenuOpen}
                   >
-                    <Folder size={13} aria-hidden="true" />
+                    {isScratch ? <MessageSquare size={13} aria-hidden="true" /> : <Folder size={13} aria-hidden="true" />}
                     <span className="chat-footer-project-name">{projectName}</span>
                     <ChevronDown size={12} className="dropdown-caret" aria-hidden="true" />
                   </button>
                 )}
               >
-                {projects!.map(p => (
+                {onStartFromScratch && (
+                  <>
+                    <button
+                      className="menu-item"
+                      title="Chat without a project folder"
+                      onClick={() => {
+                        setProjectMenuOpen(false)
+                        if (!isScratch) onStartFromScratch()
+                      }}
+                    >
+                      <MessageSquare size={16} aria-hidden="true" />
+                      <span className="menu-item-label">Start from scratch</span>
+                      <span className="menu-item-check">
+                        {isScratch && <Check size={14} aria-hidden="true" />}
+                      </span>
+                    </button>
+                    <div className="menu-sep" />
+                  </>
+                )}
+                {projects!.filter(p => !p.scratch).map(p => (
                   <button
                     key={p.path}
                     className="menu-item"
@@ -1617,7 +1640,7 @@ if (e.type === 'usage') {
               </BaseDropdown>
             ) : (
               <span className="chat-footer-project" title={cwd}>
-                <Folder size={13} aria-hidden="true" />
+                {isScratch ? <MessageSquare size={13} aria-hidden="true" /> : <Folder size={13} aria-hidden="true" />}
                 <span className="chat-footer-project-name">{projectName}</span>
               </span>
             )}

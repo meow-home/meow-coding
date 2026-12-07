@@ -1,7 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, powerMonitor, screen, session, shell } from 'electron'
 import { spawn } from 'node:child_process'
 import { existsSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { stat, writeFile } from 'node:fs/promises'
+import { mkdir, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { createJsonStore } from './json-store'
@@ -1147,6 +1147,11 @@ export function registerIpcHandlers(): void {
     const result = await dialog.showOpenDialog(win!, { properties: ['openDirectory'] })
     if (result.canceled || result.filePaths.length === 0) return null
     return result.filePaths[0]
+  })
+  ipcMain.handle(Channels.ScratchFolder, async () => {
+    const dir = path.join(app.getPath('userData'), 'scratch')
+    await mkdir(dir, { recursive: true })
+    return dir
   })
 
   ipcMain.handle(Channels.PtyStart, (_e, agentId: string) => mainApp.startAgent(agentId))

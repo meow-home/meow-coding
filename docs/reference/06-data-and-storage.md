@@ -25,6 +25,7 @@ in `src/main/index.ts`).
 | `meow.json` | `agent/config.ts` `writeMeowConfig` | object | The whole agent configuration; see [6.3](#63-meowjson-reference) |
 | `delegations.json` | `session-delegation-store.ts` | `SessionDelegation[]` | Durable record of session-to-session delegation runs; see [6.4](#64-session-format) below |
 | `workspaces.json` | `workspace-store.ts` | `Workspace[]` | Project path, name, agents (id, name, templateId, cwd, kind, mode, variant, model, accountId, background, parentAgentId for delegated sub-sessions) |
+| `scratch/` | `ScratchFolder` handler in `index.ts` | directory | Shared working directory for "Start from scratch" sessions (chat without a project folder). Registered once in `workspaces.json` as the project named `Scratch` |
 | `projects/<encoded>/<sessionId>.jsonl` | `agent/session-file-store.ts` | JSONL records | **Current session storage** — one append-only file per session, one JSON object per line. See [6.4](#64-session-format) |
 | `sessions-index.json` | `agent/session-file-store.ts` | `SessionIndexEntry[]` | Lightweight session summaries (id, agentId, projectPath, title, messageCount, timestamps, usage) so listing does not parse every transcript. Debounced; rebuilt by scanning `projects/` when missing or corrupt (parked as `.corrupt`). See [6.4](#64-session-format) |
 | `sessions.json.migrated-bak` | `agent/session-migrate.ts` | `StoredSession[]` | The legacy single-file store, kept as a backup after the one-time migration. Never deleted |

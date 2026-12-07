@@ -57,6 +57,7 @@ export const Channels = {
   ConnectionSetActive: 'connections:set-active',
   ConnectionGetModels: 'connections:get-models',
   PickFolder: 'dialog:pick-folder',
+  ScratchFolder: 'workspace:scratch-folder',
   PtyStart: 'pty:start',
   PtyStop: 'pty:stop',
   PtyRestart: 'pty:restart',
@@ -305,6 +306,8 @@ export interface AgentApi {
   setActiveConnection(accountId: string): Promise<ConnectionAccount[]>
   getConnectionModels(): Promise<ModelRef[]>
   pickFolder(): Promise<string | null>
+  /** Ensures the shared no-folder chat directory (`userData/scratch`) exists and returns it. */
+  getScratchFolder(): Promise<string>
   startAgent(agentId: string): Promise<void>
   stopAgent(agentId: string): Promise<void>
   restartAgent(agentId: string): Promise<void>

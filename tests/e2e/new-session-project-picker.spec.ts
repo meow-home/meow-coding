@@ -1,5 +1,5 @@
 import { test, expect, _electron as electron } from '@playwright/test'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
@@ -141,6 +141,19 @@ test('the new session footer picks the project, and only before the chat starts'
       await window.locator('.pane-slot:not([hidden]) .add-dropdown .dropdown-trigger').click()
       await expect(window.locator('.dropdown-menu.add-menu')).toBeVisible()
       await expect(window.locator('.dropdown-menu.add-menu')).not.toContainText('Add Folder')
+      await window.keyboard.press('Escape')
+
+      // "Start from scratch" chats without a folder: the draft moves to the shared
+      // userData/scratch project, which the picker lists only as that top row.
+      await picker.click()
+      await expect(menu.locator('.menu-item').first()).toHaveText(/Start from scratch/)
+      await menu.getByText('Start from scratch', { exact: true }).click()
+      await expect(menu).toHaveCount(0)
+      await expect(picker).toHaveText(/Start from scratch/)
+      await expect(window.locator('.project-row', { hasText: 'Scratch' })).toHaveCount(1)
+      expect(existsSync(path.join(userData, 'scratch'))).toBe(true)
+      await picker.click()
+      await expect(menu.getByText('Scratch', { exact: true })).toHaveCount(0)
       await window.keyboard.press('Escape')
     } finally {
       await app.close()
