@@ -1,6 +1,6 @@
 # Unified Pane Tabs Implementation Plan
 
-Status: planned
+Status: implemented
 Spec: [Unified Pane Tabs](../specs/2026-12-08-unified-pane-tabs-design.md)
 
 **Goal:** the right side of a session is one pane with one tab strip. Each terminal, each browser page,

@@ -51,7 +51,7 @@ Alias `@shared` → `src/shared` (configured in electron.vite.config.ts, vitest.
 - IPC: **do not hardcode** channel strings; only use `Channels` from `src/shared/ipc.ts`.
 - Persistent data: `userData/workspaces.json`; per-agent logs in `userData/logs/<agentId>.log`.
 - The native "meow" agent is the only agent kind the UI creates; session terminals are back as a
-  per-session dock backed by a dedicated `PtyManager` (the parked agent PTY channels are still deferred).
+  per-session pane tab backed by a dedicated `PtyManager` (the parked agent PTY channels are still deferred).
 - Only the main process may spawn/kill processes; the renderer accesses everything via `window.api`.
 - Security: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: false`. Do not expose
   `ipcRenderer` to the window.
