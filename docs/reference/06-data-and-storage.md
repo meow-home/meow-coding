@@ -144,11 +144,6 @@ writes it through `settingsToConfig`.
   "terminal": {
     "shell": "/bin/zsh",        // optional override path/binary for session terminals
     "args": ["-l"]              // optional launch arguments (absent/invalid defaults to [])
-  },
-
-  // ── Subagent model overrides ─────────────────────────────────────────────
-  "subagentModels": {
-    "research": { "provider": "anthropic", "model": "claude-haiku-4-5" }
   }
 }
 ```
@@ -163,9 +158,9 @@ writes it through `settingsToConfig`.
 - **`agents.<name>.model`** without a `/` is treated as a *provider* reference (legacy format), not a
   model id.
 - **`mcp.<name>.command`** containing spaces is split into `command` + `args` when `args` is empty.
-- **`subagentModels`** entries are dropped unless the referenced provider+model exists in
-  `provider` — except account-scoped refs (`accountId` present), which resolve through the
-  connection subsystem instead.
+- **`subagentModels`** is no longer part of the format: an existing key is ignored on load and
+  dropped on the next settings save. A subagent runs on the parent session's model unless the `task`
+  call (or a custom agent's frontmatter) names one.
 - **API keys must be printable ASCII.** `connectProvider` rejects anything else with an actionable
   English `[meow]` message, and the LLM stream guards it again for keys stored before that check
   existed.

@@ -74,7 +74,8 @@ only writer of `SessionDelegationStore` records.
   `AgentRunContext` per in-flight turn. `watchDelegation` registers the delegation monitor under the
   delegation id, pinned to the source session; a `delegate_cli` run also stamps the monitor with
   `cliAgentId` (`antigravity`), so the UI can tell a CLI delegation from a sub-session one. `MeowAgentManager.resolveDelegationModel` supplies the sub-session's model: the source's model
-  by default, or a user-requested one resolved through `model-select.ts` against the configured
+  by default, or a user-requested one resolved through `resolveRequestedModel` (the same query
+  resolution the `task` tool uses, see [3.11](#311-subagents-the-task-tool)) against the configured
   providers/accounts (ambiguity is an error listing the candidates).
 
 ## 3.2 Registration (`MeowAgentManager.register`)
@@ -608,20 +609,40 @@ budget only fits this prompt, so it is not learned.
 
 `src/main/agent/tools/task.ts`.
 
-### Roles
+### The built-in `subagent` and custom agents
 
 Discovery order, first-wins by name: `<cwd>/.meow/agents/*.md` → `userData/agents/*.md` →
 `BUILTIN_ROLES`.
 
-Frontmatter keys: `name`, `description`, `tools` (comma-separated, filtered to tools that actually
-exist), `model` (`provider/model`), `deny`, `ask`. **There is no `allow` key** — a role file can only
-*narrow* what the user's own rules already grant. The body is the role's system prompt.
+`BUILTIN_ROLES` holds one entry, `subagent`: a general-purpose agent (`allTools: true`) that may use
+every tool of the map given to `createTaskTool` except the excluded set below, and whose system
+prompt asks for exactly the task, reading before editing, verification (tests, diff), and a report
+whose first line is `DONE` / `DONE_WITH_CONCERNS` / `NEEDS_CONTEXT` / `BLOCKED`. A custom agent file
+named `subagent` overrides it like any other name.
 
-| Built-in role | Tools | Purpose |
-|---|---|---|
-| `research` | `read`, `glob`, `grep`, `webfetch` | Read-only investigation. The **only** role permitted in plan mode. |
-| `general` | `read`, `glob`, `grep`, `webfetch`, `write`, `edit`, `apply-patch`, `bash`, `git`, `skill` | Implements changes; returns a status line `DONE` / `DONE_WITH_CONCERNS` / `NEEDS_CONTEXT` / `BLOCKED` |
-| `reviewer` | `read`, `glob`, `grep`, `git`, `webfetch` | Reviews a diff read-only; returns `APPROVED` / `CHANGES_REQUESTED` plus severity-tagged findings |
+Custom agents come from files: `name`, `description`, `tools` (comma-separated, filtered to tools
+that actually exist), `model` (`provider/model`), `deny`, `ask`. **There is no `allow` key** — an
+agent file can only *narrow* what the user's own rules already grant. The body is the agent's system
+prompt. `task`'s schema description lists them as `name — description`, so the parent can pick one by
+`subagent_type`.
+
+### Model
+
+First match wins:
+
+1. the call's `model` argument;
+2. a custom agent's frontmatter `model`;
+3. the parent session's model **at call time**, so a model switch in the composer reaches the next
+   subagent.
+
+A requested value goes through `MeowAgentManager.resolveRequestedModel(query)` — the query half of
+`resolveDelegationModel`, shared with `delegate_session` — which matches an exact `provider/model`,
+an exact model id, then fuzzy words against the configured providers and connected accounts. An
+ambiguous or unknown value returns the tool error listing the candidates, and **nothing runs**: the
+prompt is not stored, no session is remembered and no `start` event is emitted. A resolved model
+builds its own `LlmClient` and is billed through `onUsage(tokens, used)` at its own price; a resolved
+model with no API key is the error `[meow] Model "<label>" has no API key configured.` When it
+differs from the parent's, `maxOutputTokensWire` is the `DEFAULT_OUTPUT_WIRE_CAP` default.
 
 ### Permission derivation
 
@@ -638,24 +659,28 @@ exist), `model` (`provider/model`), `deny`, `ask`. **There is no `allow` key** �
 
 ### Execution
 
-- The subagent gets its own `SessionRunner` with `agentId = sub-<role>-<taskId>`, its own transcript
+- The subagent gets its own `SessionRunner` with `agentId = sub-<agent>-<taskId>`, its own transcript
   array, `maxSteps` from `subagentMaxSteps` (default 0 = unlimited, like the parent), and the parent's compaction/tool-output
   budget.
-- `todowrite` is always removed (a subagent runner has no `setTodos` sink).
+- Tool set: `role.allTools ? every tool of the parent : role.tools`, minus `EXCLUDED_TOOLS`
+  (`todowrite`, `question`, `monitor` — a subagent runner has no todos sink, does not talk to the
+  user, and has no monitor stores). In plan mode only the names `PLAN_RULES` allows or asks about
+  survive.
 - `task` is **not** in the tool map handed to `createTaskTool`, so subagents cannot nest.
 - Edits snapshot under `snapshotAgentId = parentAgentId`, so parent undo/revert reaches them.
 - Usage is reported with the subagent's *own* model so tokens are priced correctly, and it does
   **not** overwrite `lastUsageByAgent` (that drives the parent's overflow check, and the subagent
   runs in a separate context).
 - Progress is surfaced as `subagent-event` (`start` / `delta` / `tool` / `done`) with
-  `parentTaskId`, so the UI can draw a subagent tree.
+  `parentTaskId`, so the UI can draw a subagent tree; `start` also carries `model` when the
+  subagent runs on a model other than the parent's.
 - Sessions are resumable via `task_id` and bounded at `DEFAULT_MAX_SESSIONS = 20` (LRU).
 - Result rendering: `<task id="..." state="completed|incomplete" reason="max-steps|length">…</task>`,
   where the text is the last non-empty assistant message.
 
 ### Background subagents
 
-`background: true` returns immediately with `Subagent <id> (<role>) running in background.` The
+`background: true` returns immediately with `Subagent <id> (<agent>) running in background.` The
 subagent gets its own `AbortController` (the turn's controller is gone once the turn ends);
 `onBackgroundStart` hands the manager a cancel handle, and `onBackgroundResult` appends the result
 as an assistant message **to the session that spawned it** — not whichever session is active when it
@@ -706,7 +731,7 @@ The UI shows the raw `/cmd args` (as `displayText`) while the LLM receives the r
 | Mode | System prompt addendum | Permissions |
 |---|---|---|
 | `build` (default) | none | Config rules only |
-| `plan` | "You are in PLAN MODE: read-only analysis. Do NOT create, edit, or delete files. write/edit/apply-patch/revert/git/todowrite tools are unavailable, and do NOT use the bash tool to modify the filesystem either. Produce a plan or analysis instead." | `PLAN_RULES` layered on top; write-shaped bash denied; only the `research` subagent may run |
+| `plan` | "You are in PLAN MODE: read-only analysis. Do NOT create, edit, or delete files. write/edit/apply-patch/revert/git/todowrite tools are unavailable, and do NOT use the bash tool to modify the filesystem either. Produce a plan or analysis instead." | `PLAN_RULES` layered on top; write-shaped bash denied; a subagent's tool set is narrowed to the tools `PLAN_RULES` allows or asks about |
 
 `setMode` rebuilds the runner **even while a turn is running** — the in-flight runner keeps its own
 reference, but the next turn must see the new mode.

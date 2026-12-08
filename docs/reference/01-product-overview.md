@@ -25,8 +25,8 @@ windows, six sets of logs, and no shared view of what changed.
 |---|---|
 | Solo developer | Runs the native Meow agent on one project; occasionally keeps a second session running in parallel |
 | Multi-project developer | Keeps several workspaces; switches between them; leaves background agents working |
-| Agent power user | Configures providers, model variants, permissions, MCP servers, custom slash commands, custom subagent roles and custom tools |
-| Team lead / reviewer | Uses plan mode, the `/review` command and the `reviewer` subagent for read-only analysis |
+| Agent power user | Configures providers, model variants, permissions, MCP servers, custom slash commands, custom agents and custom tools |
+| Team lead / reviewer | Uses plan mode, the `/review` command and a read-only `task` subagent for analysis |
 
 ## 1.3 Feature inventory
 
@@ -57,7 +57,7 @@ straight to the code.
 | Message queue & steering | Messages sent while a turn runs are queued (max 5) and injected at the next step boundary, resetting the step budget; send-now promotes one to the head and aborts the turn so it starts immediately | `MeowAgentManager.enqueueMessage` / `sendQueuedNow`, `loop.ts` `takeSteers` |
 | Context compaction | When the context limit is approached, LLM summarization of the older head with a verbatim tail; hard truncation as a last resort; also runs while idle | `agent/compact.ts` |
 | Cost & token accounting | Per-message tokens, per-session cost, per-model aggregate, cache-read/write aware | `agent/usage.ts`, `agent/token.ts`, `Channels.StatsGet` |
-| Subagents | `task` tool spawns an isolated agent with its own context, narrowed permissions, optional dedicated model, resumable sessions, and background execution | `agent/tools/task.ts`, `agent/subagent-roles.ts` |
+| Subagents | `task` tool spawns an isolated agent with its own context, narrowed permissions, a model chosen per call (call `model` → custom agent's `model` → parent session's model), resumable sessions, and background execution | `agent/tools/task.ts`, `agent/subagent-roles.ts` |
 | Slash commands | Built-ins `/init`, `/review`, `/new`, `/compact`, `/frontend-design`, 14 Superpowers commands; user commands in `commands.json`; project commands in `.meow/commands/*.md` | `agent/commands.ts` |
 | Skills | Markdown skill packs discovered from `.meow/skills`, `userData/skills`, and the bundled `resources/skills`; listed in the system prompt, loaded on demand by the `skill` tool | `agent/skill.ts` |
 | Instructions | `AGENTS.md` / `CLAUDE.md` walked up from the agent cwd are inlined into the system prompt; module-level ones attach automatically when a nearby file is read | `agent/instructions.ts` |
@@ -112,7 +112,7 @@ straight to the code.
 | **Variant** | A provider-specific option bundle for a model, typically reasoning effort (`low`/`medium`/`high`/`xhigh`). |
 | **Mode** | `build` (default, full tools) or `plan` (read-only: writes denied, write-shaped bash denied). |
 | **Subagent / task** | An isolated agent run spawned by the `task` tool with its own context and a *narrowed* copy of the parent's permissions. Cannot nest. |
-| **Role** | A subagent's persona: name, description, system prompt, tool allowlist, and permission tightenings. Built-ins: `research`, `general`, `reviewer`. |
+| **Custom agent** | A subagent persona defined by a file in `.meow/agents/*.md` or `userData/agents/*.md`: name, description, system prompt, tool allowlist, and permission tightenings. The built-in `subagent` covers the general case. |
 | **Skill** | A markdown document (`SKILL.md` or `*.md` with frontmatter `name`/`description`) that the agent can load into context via the `skill` tool. |
 | **Command** | A slash command: a prompt template with `$1..$N`, `$ARGUMENTS`, and backtick-shell interpolation. `type: 'system'` commands act on app state instead of prompting the LLM. |
 | **Artifact** | A file an agent created or edited during a session, tracked per project for the right-panel Artifacts list. |

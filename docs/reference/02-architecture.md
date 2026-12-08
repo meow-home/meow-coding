@@ -130,7 +130,7 @@ and the tsconfigs.
 | `token.ts` | `estimateTokens`, `estimateUsage`, `charsForTokens` (inline image data URLs charged a flat cost). |
 | `usage.ts` | `calcCost`, `EMPTY_USAGE`, `ModelPrice`. |
 | `permission.ts` | `decide` / `decidePermission`, `PLAN_RULES`, `isWriteBashCommand`, `matchPattern`, `deriveSubagentContext`. |
-| `subagent-roles.ts` | `BUILTIN_ROLES` + discovery of `.meow/agents/*.md` and `userData/agents/*.md`. |
+| `subagent-roles.ts` | `BUILTIN_ROLES` (one general-purpose `subagent` with `allTools`) + discovery of custom agents in `.meow/agents/*.md` and `userData/agents/*.md`. |
 | `commands.ts` | Built-in commands, `CommandStore`, `projectCommands`, `resolveCommandTemplate`, `resolveShell` (backtick interpolation, 10s timeout). |
 | `references.ts` | `referenceHints` — resolves `@path` mentions against cwd walking up to the git root. |
 | `instructions.ts` | `loadInstructions`, `globalInstructionFiles`, `instructionFilesForFile`, `instructionsText`. |

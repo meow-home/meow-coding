@@ -1,6 +1,6 @@
 # Single Sub-agent Implementation Plan
 
-Status: pending
+Status: implemented
 Spec: [Single Sub-agent](../specs/2026-12-08-single-subagent-design.md)
 
 **Goal:** the `task` tool has one built-in subagent, `subagent`, that runs on the parent session's model

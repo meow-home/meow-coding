@@ -86,6 +86,12 @@ previous ones, and coming back restores what was open. The expanded (`full`) fla
 a project switch. Nothing is persisted, so a restart starts every folder and session closed and never
 restores a shell or a browser view.
 
+The **Sub-agents** panel holds one tab per sub-agent opened from the chat. A tab reads
+`sub-agent <id6>` for the built-in type (`subagent`) and `<name> <id6>` for a custom agent; the profile
+card shows the same name plus ` · <model>` when the call requested one. The chat feed row follows the
+same rule — `sub-agent`, `sub-agent (<name>)`, then ` · <model>` — and the model comes from the
+`subagent-event` `start` event.
+
 The previous `RightPanel` (directory tree + artifacts) is parked in the source — its components, CSS, state and
 the artifact store/IPC remain, but nothing renders it.
 
@@ -403,14 +409,13 @@ Chat conventions:
 
 ### Settings (`components/settings/`)
 
-Full-screen tabbed overlay editing `MeowSettings`. Loads with `getSettings()`, edits a **draft**
-through `patch()`, and writes only on Save via `saveSettings(settings)` (which returns the
-normalized settings).
+Full-screen tabbed overlay editing `MeowSettings`; it opens on **Providers**. Loads with
+`getSettings()`, edits a **draft** through `patch()`, and writes only on Save via
+`saveSettings(settings)` (which returns the normalized settings).
 
 | Tab | Edits |
 |---|---|
 | `ProvidersTab` | Add/connect providers (API key + base URL), fetch models live or from the catalog, hand-enter model ids, "Sync models", default provider, Model Connections (Codex OAuth accounts) |
-| `AgentsTab` | Per-agent name, system prompt, provider/model |
 | `PermissionsTab` | Per-tool allow / ask / deny |
 | `McpTab` | MCP server configs + connection status |
 | `ContextTab` | Basic: max steps (empty = unlimited), auto-compact, MCP output max tokens. Advanced (collapsible): buffer / keepTokens / tailTurns / toolOutputMaxChars / maxBytes / maxLines + Notifications. **Empty optional fields mean auto**, and the placeholder shows the auto value for the active agent |

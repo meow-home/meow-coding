@@ -66,9 +66,9 @@ Alias `@shared` → `src/shared` (configured in electron.vite.config.ts, vitest.
 - Built-in browser: the default backend. Its cookies live in the `persist:meow-browser` Chromium partition under
   `userData/Partitions/` — that is **not** a Chrome profile and must never be pointed at the user's Chrome data. The
   bridge rules above are unchanged for the Chrome backend.
-- Custom subagent roles live in `.meow/agents/*.md` (project) or `userData/agents/*.md` (user);
+- Custom agents live in `.meow/agents/*.md` (project) or `userData/agents/*.md` (user);
   frontmatter takes `name`, `description`, `tools`, `model`, `deny`, `ask`. There is no `allow` key —
-  a role file can only narrow what the user's own permission rules already grant.
+  an agent file can only narrow what the user's own permission rules already grant.
 - Common UI components: UI popups, dropdown menus, and option selectors MUST use common components (`src/renderer/src/components/common/BaseDropdown.tsx`, `BaseSelect.tsx`) rather than recreating custom overlay/positioning logic.
 
 ## Required testing before completion

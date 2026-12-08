@@ -1,6 +1,6 @@
 # Single Sub-agent — Design
 
-Date: 2026-12-08 · Status: approved
+Date: 2026-12-08 · Status: implemented
 Touches: `src/main/agent/subagent-roles.ts`, `src/main/agent/tools/task.ts`, `src/main/agent/config.ts`,
 `src/main/meow-agent-manager.ts`, `src/shared/types.ts`,
 `src/renderer/src/components/settings/{SettingsDialog,AgentsTab}.tsx` (delete `AgentsTab`),

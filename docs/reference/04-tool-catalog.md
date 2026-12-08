@@ -245,7 +245,12 @@ A runner without `getTodos` (a subagent) never nudges, gates, or gets the carry-
 
 ### `task`
 
-`{ description: string, prompt: string, subagent_type?: string (default 'research'), task_id?: string, background?: boolean }`
+`{ description: string, prompt: string, model?: string, subagent_type?: string (default 'subagent'), task_id?: string, background?: boolean }`
+
+`subagent_type` names a custom agent from `.meow/agents`; omitted, the built-in general-purpose
+`subagent` runs. `model` is only set when the user asked for a specific model for this task: it
+resolves like `delegate_session`'s `model` (exact `provider/model`, exact model id, or fuzzy words)
+and an ambiguous or unknown value returns a tool error without running anything.
 
 See [03 — Subagents](03-agent-runtime.md#311-subagents-the-task-tool). Multiple `task` calls in one
 message run in parallel (they are auto-approved, and the loop runs auto-approved calls concurrently).
