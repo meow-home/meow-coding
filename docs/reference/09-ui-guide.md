@@ -265,6 +265,12 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 | `files/tree-filter.ts` | `filterTree` — name filter over already-loaded directories, keeping the ancestor chain of every match |
 | `FileContextMenu.tsx` | Context menu for tree/artifact entries and the Files overlay (Copy path when `showCopyPath`) |
 
+### Pane (`components/pane/`)
+
+| Component | Responsibility |
+|---|---|
+| `pane-tabs.ts` | Pure tab model of the unified right-hand pane: `PaneTabRef` (`terminal` / `browser` / `file` / `tasks` / `git` / `subagent`), `PaneState { tabs, active, open, filesSidebar }`, `tabKey`. Transitions `openTab` (focus when present, else insert after the active tab; a preview file tab is replaced in place, `permanent` promotes it), `closeTabs` (active falls to the right neighbour, else the left; `open` unchanged), `activate`, `move`, `promote`, `togglePinned` (pinned file tabs first among file tabs), `setFileView`, `reconcile(kind, liveIds)` (append ids main reports, drop gone ones, other kinds untouched), `setOpen`, `setFilesSidebar`. `tasks` and `git` are singletons. |
+
 ### Terminal (`components/terminal/`)
 
 | Component | Responsibility |
