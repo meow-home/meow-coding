@@ -4183,47 +4183,12 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 /* A cell only places its panel on the grid (it may span rows); the panel itself
    stays the flush surface. */
 .right-panel-cell { display: flex; min-width: 0; min-height: 0; overflow: hidden; }
-/* The Files panel's host moves between slots: neither box takes part in layout. */
-.files-panel-slot, .files-panel-host { display: contents; }
-.right-panel-cell .files-overlay.docked,
-.right-panel-cell > .preview-panel.docked,
+/* A cell only keeps its panel flush. */
 .right-panel-cell > .processes-overlay.docked,
-.right-panel-cell > .terminal-overlay.docked,
 .right-panel-cell > .subagent-overlay.docked,
 .right-panel-cell > .git-panel.docked {
   width: 100% !important; height: 100% !important; min-width: 0; min-height: 0; margin: 0 !important;
 }
-
-/* File preview panel — read-only look at files opened from the conversation.
-   Square and flush like every other right-side panel; the Files panel owns edits. */
-.preview-panel {
-  flex: 0 0 auto; position: relative; display: flex; flex-direction: column; overflow: hidden;
-  background: var(--bg-chat);
-}
-.preview-panel.docked { margin: 0; }
-.preview-panel.full {
-  position: absolute; z-index: 40;
-  top: 0; left: 0; right: 0; bottom: 0;
-}
-.preview-body { flex: 1; min-height: 0; display: flex; }
-.preview-tab-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.preview-tab-pane[hidden] { display: none; }
-/* A docked column is narrower than the 900px window the shared toolbar was
-   designed for, so the bar keeps the Files panel's compact one-line metrics. */
-.preview-panel .viewer-toolbar {
-  flex: 0 0 auto; flex-wrap: nowrap; gap: 0.5rem; padding: 0.333333rem 0.5rem 0.333333rem 0.75rem;
-  background: var(--bg-chat); border-bottom: 0.083333rem solid var(--hairline);
-}
-.preview-panel .viewer-path { font-family: inherit; font-size: var(--fs-base); color: var(--text-dim); }
-.preview-panel .viewer-actions { flex: 0 0 auto; align-items: center; gap: 0.166667rem; }
-.preview-panel .viewer-body { padding: 0.833333rem 1rem; }
-.preview-panel .viewer-body:has(.cm-editor) { padding: 0; }
-.preview-empty {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 0.5rem; padding: 1.5rem; color: var(--text-faint); text-align: center;
-}
-.preview-empty-title { color: var(--text); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
-.preview-empty-hint { max-width: 18rem; font-size: var(--fs-sm); line-height: 1.5; }
 
 /* A `.full` panel is never a grid child — App renders it as a direct child of `.main`
    so its `position: absolute` resolves against the pane area and it can cover the chat
@@ -4468,8 +4433,6 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   letter-spacing: 0.04em;
   margin-bottom: 0.5rem;
 }
-/* Docked: the panel is resizable, so the tree takes a share instead of a fixed 20rem. */
-.files-overlay.docked .files-side { flex-basis: 42%; }
 /* Expanded: fills the pane area edge to edge — title bar, sidebar and status bar
    stay visible. Panels never animate: a docked one is a grid cell (a rise slides it
    off the shared hairlines) and a native page view cannot follow a CSS transform. */
@@ -4546,41 +4509,20 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none; }
 body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-select: none; }
 .files-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-/* The per-file bar: the popup's `.viewer-toolbar` on one line under the header,
-   spanning the whole panel above both columns. The active file portals it into
-   this host; the empty state renders its own bar into the same place. */
-.files-bar-host { flex: 0 0 auto; }
-.files-bar {
-  flex: 0 0 auto; flex-wrap: nowrap; gap: 0.5rem; padding: 0.333333rem 0.5rem 0.333333rem 0.75rem;
-  background: var(--bg-chat); border-bottom: 0.083333rem solid var(--hairline);
-}
-/* UI face, not the popup's mono: the path is a label here, not code. */
-.files-bar .viewer-path {
+/* A file tab's toolbar content: the project-relative path and the view/save actions. */
+.pane-toolbar-slot .viewer-path {
   flex: 1 1 auto; min-width: 0; font-family: inherit; font-size: var(--fs-base);
   color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.files-bar .viewer-actions { flex: 0 0 auto; align-items: center; gap: 0.166667rem; }
-/* Preview tabs read as italic; a pin button (same square and hover as the
-   tab's close button) shows on hover and on the active tab, and stays filled
-   on a pinned one. */
-.files-tab-preview .panel-tab-label { font-style: italic; }
-.files-tab-pin {
-  flex: 0 0 1.5rem; width: 1.5rem; height: 1.5rem; display: inline-flex; align-items: center; justify-content: center;
-  padding: 0; border: none; background: transparent; color: var(--text-dim); cursor: pointer;
-  border-radius: var(--radius-xs); opacity: 0; pointer-events: none;
-}
-.files-tab-pin:hover { background: var(--bg-hover); color: var(--text-strong); }
-.panel-tab:hover .files-tab-pin,
-.panel-tab:focus-within .files-tab-pin,
-.panel-tab.active .files-tab-pin,
-.files-tab-pin.pinned { opacity: 1; pointer-events: auto; }
-.files-tab-pin.pinned { color: var(--text-strong); }
+.pane-toolbar-slot .viewer-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 0.166667rem; }
+.pane-view-toggle { display: flex; gap: 0.166667rem; }
+.pane-view-toggle .btn.active { background: var(--bg-active); color: var(--text-strong); }
+.pane-tab-pin { flex: 0 0 auto; color: var(--text-dim); }
+.pane-body .viewer-body:not(:has(.cm-editor)) { padding: 0.833333rem 1rem; }
 /* One Dark paints its own editor and gutter backgrounds; inside the panel they
    take the chat surface so the editor reads as part of the card. */
 :root:not([data-theme="light"]) .files-tab-pane .cm-editor,
-:root:not([data-theme="light"]) .files-tab-pane .cm-gutters,
-:root:not([data-theme="light"]) .preview-tab-pane .cm-editor,
-:root:not([data-theme="light"]) .preview-tab-pane .cm-gutters { background: var(--bg-chat); }
+:root:not([data-theme="light"]) .files-tab-pane .cm-gutters { background: var(--bg-chat); }
 /* Send-line gutter (Files panel only): a small accent circle with a plus on the
    hovered line's cell. It sits before the line numbers and reserves its width,
    so neither the numbers nor the fold gutter shift when it appears. */

@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ExternalLink, Globe, Maximize2, Minimize2, RotateCw, SquareTerminal, X } from 'lucide-react'
+import { Copy, ExternalLink, FolderOpen, Globe, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, Pin, RotateCw, SquareTerminal, X, Code } from 'lucide-react'
 import type { TerminalInfo } from '@shared/types'
 import type { BrowserTabInfo } from '@shared/browser-types'
 import { browserTabTitle } from '../browser/BrowserTabBody'
 import { beginOcclusion, endOcclusion } from '../common/useBrowserOcclusion'
+import FileIcon from '../files/file-icon'
+import FilesSidebar from '../files/FilesSidebar'
+import { baseName } from '../files/file-path'
 import PaneTabStrip, { stepTabKey, type PaneContextAction, type PaneNewKind, type PaneStripTab } from './PaneTabStrip'
 import PaneTabBody from './PaneTabBody'
 import { PaneToolbarContext } from './PaneToolbar'
-import { activate, move, tabKey, type PaneState, type PaneTabRef } from './pane-tabs'
+import { activate, move, openTab, promote, setFileView, setFilesSidebar, tabKey, togglePinned, type PaneState, type PaneTabRef } from './pane-tabs'
+import type { FileBuffer } from './file-buffers'
 
 export const PANE_MIN_WIDTH = 320
 export const PANE_BROWSER_MIN_WIDTH = 640
@@ -38,6 +42,9 @@ interface Props {
   onToggleMaximize: () => void
   terminals: TerminalInfo[]
   browserTabs: BrowserTabInfo[]
+  /** Unsaved-edit buffers of this pane's project, by absolute path. */
+  fileBuffers: Record<string, FileBuffer>
+  onBufferChange: (path: string, buffer: FileBuffer) => void
   error: string | null
   onDismissError: () => void
   onError: (message: string) => void
@@ -47,12 +54,13 @@ interface Props {
 }
 
 export default function WorkspacePane({
-  agentId, projectPath, state, onChange, maximized, onToggleMaximize, terminals, browserTabs, error, onDismissError, onError,
+  agentId, projectPath, state, onChange, maximized, onToggleMaximize, terminals, browserTabs, fileBuffers, onBufferChange, error, onDismissError, onError,
   onNew, onCloseTabs, onOpenBrowser
 }: Props) {
   const rootRef = useRef<HTMLElement>(null)
   const [toolbarHost, setToolbarHost] = useState<HTMLElement | null>(null)
   const [width, setWidth] = useState(readWidth)
+  const [filterFocus, setFilterFocus] = useState(0)
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null)
   useEffect(() => { localStorage.setItem(WIDTH_KEY, String(width)) }, [width])
 
@@ -113,6 +121,19 @@ export default function WorkspacePane({
             : <Globe size={14} aria-hidden="true" />
         }
       }
+      case 'file': {
+        const name = baseName(tab.path)
+        return {
+          key,
+          kind: 'file',
+          title: tab.path,
+          label: name,
+          icon: <FileIcon name={name} size={14} />,
+          preview: tab.preview,
+          pinned: tab.pinned,
+          dirty: !!fileBuffers[tab.path] && fileBuffers[tab.path].content !== fileBuffers[tab.path].saved
+        }
+      }
       default:
         return { key, kind: tab.kind, label: key, title: key, icon: null }
     }
@@ -136,6 +157,35 @@ export default function WorkspacePane({
           icon: <ExternalLink size={16} aria-hidden="true" />,
           disabled: !info || !/^https?:/i.test(info.url),
           onSelect: () => { if (info) void window.api.browserOpenExternal(info.url).catch(fail) }
+        }
+      ]
+    }
+    if (tab?.kind === 'file') {
+      const fail = (err: unknown) => onError(err instanceof Error ? err.message : String(err))
+      return [
+        {
+          id: 'pin',
+          label: tab.pinned ? 'Unpin' : 'Pin',
+          icon: <Pin size={16} aria-hidden="true" />,
+          onSelect: () => onChange(s => togglePinned(s, tab.path))
+        },
+        {
+          id: 'copy',
+          label: 'Copy path',
+          icon: <Copy size={16} aria-hidden="true" />,
+          onSelect: () => void navigator.clipboard.writeText(tab.path).catch(fail)
+        },
+        {
+          id: 'reveal',
+          label: 'Reveal in folder',
+          icon: <FolderOpen size={16} aria-hidden="true" />,
+          onSelect: () => void window.api.showFileInFolder(tab.path)
+        },
+        {
+          id: 'editor',
+          label: 'Open in editor',
+          icon: <Code size={16} aria-hidden="true" />,
+          onSelect: () => void window.api.openFileInEditor(tab.path)
         }
       ]
     }
@@ -190,6 +240,16 @@ export default function WorkspacePane({
     }
   }
 
+  const handleBufferChange = useCallback((path: string, buffer: FileBuffer) => {
+    onBufferChange(path, buffer)
+    // An edited file stays: a later preview can never replace it.
+    if (buffer.content !== buffer.saved) onChange(s => promote(s, path))
+  }, [onBufferChange, onChange])
+
+  const openFromSidebar = (path: string, permanent: boolean) => {
+    onChange(s => openTab(s, { kind: 'file', path, view: 'source' }, { permanent }))
+  }
+
   const newDisabled: Partial<Record<PaneNewKind, string>> = agentId
     ? {}
     : { terminal: 'Unavailable in draft sessions', browser: 'Unavailable in draft sessions', tasks: 'Unavailable in draft sessions' }
@@ -203,6 +263,9 @@ export default function WorkspacePane({
         projectPath={projectPath}
         terminals={terminals}
         browserTabs={browserTabs}
+        fileBuffers={fileBuffers}
+        onBufferChange={handleBufferChange}
+        onViewChange={(path, view) => onChange(s => setFileView(s, path, view))}
         onOpenBrowser={onOpenBrowser}
         onError={onError}
       />
@@ -217,6 +280,15 @@ export default function WorkspacePane({
           </button>
           <button className="btn" disabled={!agentId} title={agentId ? undefined : newDisabled.browser} onClick={() => onNew('browser')}>
             New browser tab
+          </button>
+          <button
+            className="btn"
+            onClick={() => {
+              onChange(s => setFilesSidebar(s, true))
+              setFilterFocus(v => v + 1)
+            }}
+          >
+            Open file
           </button>
         </div>
       </div>
@@ -247,6 +319,8 @@ export default function WorkspacePane({
             if (tab?.kind === 'terminal') {
               const info = terminals.find(t => t.id === tab.id)
               setRenaming({ id: tab.id, value: info?.userTitle || info?.title || '' })
+            } else if (tab?.kind === 'file') {
+              onChange(s => promote(s, tab.path))
             }
           }}
         />
@@ -254,6 +328,17 @@ export default function WorkspacePane({
       <div className="pane-toolbar">
         <div className="pane-toolbar-slot" ref={setToolbarHost} />
         <div className="pane-toolbar-actions">
+          <button
+            className={`icon-btn${state.filesSidebar ? ' active' : ''}`}
+            title="Toggle file tree"
+            aria-label="Toggle file tree"
+            aria-pressed={state.filesSidebar}
+            onClick={() => onChange(s => setFilesSidebar(s, !s.filesSidebar))}
+          >
+            {state.filesSidebar
+              ? <PanelRightClose size={14} aria-hidden="true" />
+              : <PanelRightOpen size={14} aria-hidden="true" />}
+          </button>
           <button
             className="icon-btn"
             title={maximized ? 'Restore size' : 'Maximize'}
@@ -276,6 +361,13 @@ export default function WorkspacePane({
         <div className="pane-body">
           <PaneToolbarContext.Provider value={toolbarHost}>{body}</PaneToolbarContext.Provider>
         </div>
+        <FilesSidebar
+          projectPath={projectPath}
+          activePath={activeTab?.kind === 'file' ? activeTab.path : null}
+          hidden={!state.filesSidebar}
+          focusToken={filterFocus}
+          onOpen={openFromSidebar}
+        />
       </div>
     </section>
   )

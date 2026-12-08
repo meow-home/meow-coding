@@ -6,7 +6,7 @@ React 19 + TypeScript, no UI framework, no CSS-in-JS. All data flows through `wi
 ## 9.1 Entry point
 
 `src/renderer/src/main.tsx` mounts `<App>` — there is one window type. A file opened from the
-conversation renders in the docked Preview panel, never in a popup window.
+conversation opens as a file tab in the pane, never in a popup window.
 
 The renderer calls `applyTheme()` and `watchTheme()` before first paint (see [9.6](#96-theming)).
 
@@ -30,54 +30,44 @@ The renderer calls `applyTheme()` and `watchTheme()` before first paint (see [9.
 Overlays: `SettingsDialog` (centered modal size xl tabbed),
 `BrowserDialog`, `InstallGuideDialog`, `UpdateDialog`, `UpdateToast`, `FileContextMenu`.
 
-### Files overlay
+### File tabs and Files sidebar
 
-The title bar's **Files** button opens an in-app explorer docked on the right of the pane area — the
-slot the old right panel used (never an OS window, so the title bar, sidebar and status bar stay visible). It
-reads like a code viewer: open files are header tabs (with maximize/restore and close on the right), the
-editor sits below them on the left, and a filterable, lazily loaded directory tree is the right column —
-dotfiles and `node_modules` are listed. A per-file bar under the header spans the full panel width above
-both columns (the editor and the tree start below it) and shows the open file's path relative to the
-project — in the UI face, not the code face — and, on the right, its Markdown toggle, a single
-**Fold all** / **Unfold all** toggle (code files only), a **Toggle file tree** button and the `⋮` Files menu
-(Focus filter, Refresh, Collapse all, Close all tabs, Copy path, Reveal in Folder, Open in VS Code). With no
-open file the bar still renders with an empty path in the same place, so the toggle and menu stay reachable
-and the bar does not jump when the first file opens. Hiding the tree persists in `localStorage` as
-`meow.files.treeHidden`, and the tree is hidden rather than unmounted, so its expanded folders survive the
-toggle; **Focus filter** shows the tree first when it is hidden, then focuses the input. Tabs follow the
-preview rule: a single click in the tree or on a search hit opens an italic **preview** that the next single
-click replaces, while a double click opens a permanent tab (a double click on a tab promotes it) and a file
-that becomes dirty is promoted, so a replacement can never drop edits. The pin button — visible on hover and
-on the active tab, filled once pinned — makes a tab permanent and sorts it first; **Close all tabs** keeps
-pinned tabs, and the X still closes any tab. Code files also get a `+` in a gutter left of the line numbers
-(hover a line to reveal it): clicking it sends that line — or the selected lines, when the click is inside the
-selection — to the composer of the panel's own project's active session, as a fenced block headed by the
-project-relative `path:line`; the markdown preview and images have no gutter. A
-directory row is its chevron plus the name — no folder icon —
-and a file row puts its typed icon (code, JSON, Markdown, image, styles, config, `.gitignore`, generic
-fallback) in that same slot, so at a given depth both start at the same x; the open-file tabs use the same
-icon. Rows are 2.166667rem tall rounded pills inset from the tree edges (`--menu-hover` on hover,
-`--menu-active` for the active file and for a row whose context menu is open), indented 1rem per level. In a
-git repository a changed file tints its name and shows its letter — `M`, `A`, `D`, `R`, `T` or `U` — at the
-row's right edge, while a directory holding changes shows a dot; `.git` and ignored files stay clean. In the dark theme the editor and its gutter paint `--bg-chat` instead of One
-Dark's own background, so the code area reads as part of the panel. Typing in the filter narrows the tree by
-name; a `?` prefix searches file contents instead and lists `path:line` hits. Docked, the panel
-fills its cell of the shared right-side grid. The grid (`src/renderer/src/right-panels-layout.ts`) fills its
-cells **column by column**, spreading each column's panels over the rows, so a short column's panel spans the
-rows the others left: with three panels the first two stack in the left column and the third spans both rows
-of the right column, and no cell is ever left empty. The column's own splitter (`.right-panels-resizer`,
-320–1600px, persisted in `localStorage` as `meow.rightPanels.width`) resizes every docked panel at once, and
-a row splitter (`.right-panels-row-resizer`) appears wherever a column holds two or more panels — one per
-column that really splits at that row boundary, so a spanning panel has none. Dragging it trades height
-between the two neighbours (each keeps at least 6rem); the row heights are fractions of the grid, reset to
-equal when the number of rows changes. `⤢` expands the
-panel over the whole pane area and restore docks it again — the tree, tabs and open files survive both
-directions. Every right-side panel is a **square, flush surface** (no border, radius or shadow): the grid's
-hairline shows through 1px gaps as the only divider between cells, one 1px rule separates the column from the
-chat, and a maximized panel covers the pane area edge to edge. `Esc` and `✕` close it, and switching to another project hides it (each folder remembers its own panes).
+A file is a pane **file tab** (`files/FileTabBody` over `file-content/FileContentView`); there is no
+separate Files or Preview panel. The pane's toolbar `FolderTree` button toggles the **Files sidebar**
+(`files/FilesSidebar`): a filter field, Refresh and Collapse all, then the lazily loaded `FilesTree`
+(dotfiles and `node_modules` are listed). The sidebar sits on the right of the pane body, its left edge is a
+splitter (min 160px, never squeezing the body below 160px, persisted in `localStorage` as
+`meow.pane.filesWidth`), and it is hidden rather than unmounted so its expanded folders survive the toggle.
+The pane's empty state offers an **Open file** button that opens the sidebar.
+
+Tabs follow the preview rule: a single click in the tree or on a search hit opens an italic **preview** tab
+that the next single click replaces, while a double click opens a permanent tab (a double click on a tab
+promotes it) and editing a file promotes its preview, so a replacement can never drop edits. A path
+clicked in the conversation (`preview/open-preview.ts`, still the `window.api.openFile` classifier — main
+answers `viewer`, `system` or `missing`, and only `viewer` reaches the pane; binary/PDF/Office files open
+with the OS app) opens a permanent tab, and opening the same path again only activates it. The tab context
+menu adds Pin/Unpin (a pinned tab is permanent, shows a pin icon and sorts first), Copy path, Reveal in
+folder and Open in editor.
+
+The file toolbar shows the project-relative path (UI face), a Rendered/Source toggle for Markdown, a single
+**Fold all** / **Unfold all** toggle (code files only) and Save. `?` before a filter searches file contents
+and lists `path:line` hits. Code files get a `+` gutter left of the line numbers: clicking it sends that line
+— or the selected lines — to the composer of the session's own project as a fenced block headed by the
+project-relative `path:line`. A directory row is its chevron plus the name (no folder icon); a file row puts
+its typed icon in that slot, the same icon the tab uses. Rows are 2.166667rem rounded pills (`--menu-hover`
+on hover, `--menu-active` for the active file and for a row whose context menu is open), indented 1rem per
+level. In a git repository a changed file tints its name and shows its letter (`M`, `A`, `D`, `R`, `T`,
+`U`) at the row's right edge, a directory holding changes shows a dot, and `.git` and ignored files stay
+clean. In the dark theme the editor and its gutter paint `--bg-chat`.
+
+**Saving.** Unsaved text lives in `App`'s `fileBuffers` (`pane/file-buffers.ts`, per project, keyed by
+path), not in the tab body, so edits survive switching tabs, hiding the pane and switching sessions. Ctrl/Cmd+S
+saves the active file (bound only while that tab is shown), and an unsaved file shows a dot on its tab. Closing
+a dirty tab — or removing the session or project that owns it — raises the discard `ConfirmDialog`; Escape
+never discards. Quitting the app does not ask.
 
 **Panels are per project folder and per session.** `App` keeps two in-memory maps, neither persisted:
-`panelsByPath` holds the project-wide panes (`files` and `git` as booleans) and `sessionPanelsMap` holds
+`panelsByPath` holds the project-wide panes (`git` as a boolean) and `sessionPanelsMap` holds
 the session-scoped ones, keyed by agent id — `tasks`, `terminal`, `browser` as booleans plus
 `subagentsHidden` for that session's sub-agent tabs. Only the active session of the active project renders
 its session-scoped panes (`activeSessionValid` ignores a remembered session that no longer exists), so
@@ -94,23 +84,6 @@ same rule — `sub-agent`, `sub-agent (<name>)`, then ` · <model>` — and the 
 
 The previous `RightPanel` (directory tree + artifacts) is parked in the source — its components, CSS, state and
 the artifact store/IPC remain, but nothing renders it.
-
-### Files panel: saving
-
-Open files are tabs in the panel header and stay mounted while hidden, so switching tabs keeps unsaved edits. Ctrl/Cmd+S saves the active file, and an unsaved file shows a dot after its name. Closing an unsaved tab or the panel asks to discard the edits, whether from the close button, the title bar button or a project switch; keeping them after a switch returns to that project. Escape does not close the panel while anything is unsaved. Expanding the panel keeps tabs, edits and undo, because its React tree stays in one portal and only the DOM node moves. Quitting the app does not ask.
-
-### Preview panel
-
-Clicking a file path in the conversation opens it in a **Preview** panel: a read-only, session-scoped
-panel in the same right-hand grid as Files, Terminal and Browser. `App` keeps `previewTabsBySession`
-(`files/open-tabs` state per session) and `previewOpenBySession`; a draft session is keyed `draft:<cwd>`.
-`window.api.openFile` is a classifier — main resolves the path and answers `viewer`, `system` or `missing` —
-and only `viewer` reaches the panel (`preview/open-preview.ts`), so binary/PDF/Office files still open with
-the OS app and a missing file only raises the notification. Tabs are permanent: opening the same path again
-focuses its tab, and closing the last tab closes the panel. The panel reuses `FileContentView` with
-`readOnly` (no Save, CodeMirror not editable) and renders markdown, images and highlighted code. `Edit` hands
-the file to the Files panel (its `openRequest` opens it as a permanent tab) and drops the preview tab. The
-title bar's `FileText` button toggles the panel and stays disabled until the session has opened a file.
 
 ### Tasks panel
 
@@ -188,11 +161,10 @@ The built-in browser is a set of pane tabs (`BrowserTabBody`), one tab per page 
 
 Owns: workspaces, the mounted `WorkspaceRuntime`s (one per kept-alive project),
 background flags, browser status, update status, sidebar collapsed state (`sidebarCollapsed`), parked
-right-panel state, artifacts, the Files panel state (`filesOpenFor` — closed by default, closed on project
-switch; `filesFull` — docked by default; `filesWidth` — docked width, persisted in `localStorage`), the
-pane state (`paneBySession`, `terminalsBySession`, `paneMaximized`, `paneError`; see Session terminal tabs), the Preview panel state
-(`previewTabsBySession`, `previewOpenBySession`, `previewFull`, and `filesOpenRequest` — a file handed to the
-Files panel), and the active session per project (`activeSessionByPath`).
+right-panel state, artifacts, the
+pane state (`paneBySession`, `terminalsBySession`, `browserTabsBySession`, `paneMaximized`, `paneError`;
+see Session terminal tabs), the unsaved file text (`fileBuffers`, `pendingDiscard` — see File tabs and Files
+sidebar), and the active session per project (`activeSessionByPath`).
 
 ```ts
 export interface PaneModel { agent: AgentConfig; state: AgentState; git: GitStatus | null }
@@ -205,7 +177,7 @@ stale value.
 Event subscriptions set up in `App`: `onAgentState`, `onGitStatus`,
 `onAgentBackground`, `onAgentConfig`, `onBrowserStatus`, `onBrowserOpenInstallGuide`,
 `onUpdaterStatus`, `onArtifactsChanged`, plus the renderer-only `onPreviewOpen` bus (`preview/open-preview.ts`)
-that carries a file main classified as viewable into the Preview panel. Every one returns an unsubscribe function
+that opens a file main classified as viewable as a pane file tab. Every one returns an unsubscribe function
 that must be called in the effect cleanup. (The Tasks panel subscribes to
 `onBackgroundProcData` itself, per expanded shell row, so the app hub does not.)
 
@@ -252,19 +224,19 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 | `RightPanel.tsx` | Resizable panel with a fixed header; **both tabs stay mounted** for instant switching (**parked** — nothing renders it since the Files panel took its slot) |
 | `RightPanelTree.tsx` | Lazy directory tree; auto-expands the project root; background refresh (**parked**) |
 | `RightPanelArtifacts.tsx` | `.md` files agents created/edited (**parked**) |
-| `file-content/FileContentView.tsx` | Toolbar (Markdown source/preview toggle, Open in VS Code, Copy) + body of a file (CodeMirror editor, rendered markdown, or an image), shared by the Files panel and the Preview panel. With `hideFileActions` the toolbar is the panel's per-file bar: project-relative path, one Fold all / Unfold all toggle (state kept per open file) and the host's `toolbarActions`; `toolbarHost` portals it into the panel's full-width bar, and an inactive tab renders no toolbar. `extraExtensions` carries the Files panel's send-line gutter. `readOnly` hides Save and makes the editor non-editable; `pathLabel` overrides the bar's path; `agentId` routes markdown links into that session's Preview panel |
-| `preview/PreviewPanel.tsx` | The Preview panel: shared `PanelHeader` tabs (file icon, name, close) over one mounted `FileContentView` per tab (read-only, only the active one visible), plus an empty state. The bar's `Edit` hands the active file to the Files panel and Reveal opens it in the OS file manager. Docked it is a cell of the right-panels grid; `full` overlays the pane area |
+| `file-content/FileContentView.tsx` | Body of a file: CodeMirror editor (line numbers, live auto-indent), rendered Markdown, or an image. Controlled by `path`, `root`, `active`, `view` (`rendered` / `source`), `buffer` / `onBufferChange` (reads disk only when there is no buffer) and `extraExtensions`; its toolbar (path, Rendered/Source for Markdown, Fold all, Save) is portaled into the pane toolbar through `PaneToolbar`, and Ctrl/Cmd+S is bound only while `active`. |
 | `preview/open-preview.ts` | `openFilePreview(payload)` calls `window.api.openFile` (main classifies the path) and, for a `viewer` answer only, emits a `PreviewOpenRequest` (`{ path, root, agentId }`) on a small renderer bus that `App` subscribes to with `onPreviewOpen`. Every "open this file" caller uses it; no window is created |
-| `files/FilesOverlay.tsx` | The Files panel: the shared panel header with the open-file tabs and maximize/restore/close, a per-file bar (`.files-bar`) spanning the full panel width between the header and `.files-body` — rendered into a host element by the active tab's `FileContentView`, with the project-relative path and the file actions plus Toggle file tree / the `⋮` Files menu (the empty state renders its own bar into the same host, so it does not jump when the first file opens) — the active tab's `FileContentView` on the left and the tree side on the right (drag the `.files-side-resizer` splitter on its left edge — dragging left widens it — ≥ `FILES_SIDE_MIN_WIDTH` 160px while leaving the editor ≥ `FILES_MAIN_MIN_WIDTH` 160px; the width persists in `localStorage` `meow.files.sideWidth` and applies to both modes, double-click resets to the CSS default of 42% docked / 20rem expanded; hiding it persists in `meow.files.treeHidden` and only sets `hidden`, so expanded folders survive); docked on the right with a drag-to-resize left edge, or expanded over the pane area (same mounted instance, so tabs/tree survive the toggle). Both modes are elevated by `--shadow-panel`, whose blur is tuned to fade out inside the panel's 0.333333rem offset from `.main` (expanded mode layers it on top of the `--bg-chat` backdrop ring that hides the pane chrome) |
+| `files/FileTabBody.tsx` | The body of a `file` tab: `FileContentView` plus the send-line gutter extension (built once, target read through a ref). |
+| `files/FilesSidebar.tsx` | The Files sidebar inside the pane: filter, Refresh, Collapse all and `FilesTree`; splitter persisted as `meow.pane.filesWidth`; stays mounted with `hidden`; `focusToken` focuses the filter. Exports `FILES_SIDE_MIN_WIDTH` / `FILES_MAIN_MIN_WIDTH`. |
+| `pane/file-buffers.ts` | Pure per-project unsaved-text store: `bufferFor`, `setBuffer`, `markSaved`, `dropBuffer`, `dropProject`, `isDirty`, `dirtyPaths`. |
 | `files/FilesTree.tsx` | Lazily loaded tree of the overlay; lists dotfiles and `node_modules`; `?`-prefixed filter searches file contents and lists `path:line` hits; refreshes on context changes. A directory row is its chevron plus the name (no folder icon) and a file row puts the typed `file-icon` in the same slot; rows are tall rounded pills (`--menu-hover`/`--menu-active`, `--radius`, 1rem indent per level); in a git repository a changed file tints its name and shows its status letter at the row's right edge, a changed directory shows a dot, and the status comes from `git-decorations` (one `gitGetStatusDetail` call per debounce, on mount, on `reloadToken` and on context changes). A row click opens a preview; a file row double click opens permanent |
 | `processes/TasksPanel.tsx` | The Tasks panel (`TasksPanel` default export): a right-hand column panel with **one expandable list of cards** instead of tabs — background sessions, background shells, polled commands and delegations, grouped `Active` / `Finished` under a rule-less caption. A card is a wrapping title line (state dot + kind icon + label), a `kind · id` line, the state chip above the elapsed/age on the right, and — while live — a stop icon button that runs the card's stop action without expanding it; clicking the card expands it in place (multi-open) to facts (mono kv), content (last two messages via `listChatMessages`, the live output box via `backgroundProcSubscribe`/`backgroundProcUnsubscribe`, or the resolved watch's result) and the kind's actions (`Open session`/`Stop`/`Delete` with a confirm, `Kill process`, `Stop watching`/`Dismiss` via `monitorsCancel`, `Open session` for a delegation watch; stop/kill are red). Its header is minimal: title, total count, maximize and close. Docked it is a cell of `.right-panels-grid`, maximized (`.full`) it covers the pane area like Files. Polls `backgroundProcsList`/`monitorsList` every ~1.5s; its optional `focus` prop (`{ monitorId?, seq }`, applied once then dropped through `onFocusApplied`) lets the chat's background tasks card expand one watch |
 | `files/line-send-gutter.ts` | `buildSendText` / `languageLabel` / `lineSendGutter`: a gutter before the line numbers with a `+` on the hovered line; sends the line or the selected lines to the composer via `meow:composer-insert`, fenced with a run longer than any backticks in the code |
-| `files/open-tabs.ts` | Pure tab rules over `{ tabs, activeTab }`: `openTab` (single click = preview, double click = permanent, an open file only activates, a preview is replaced in place), `promoteTab`, `togglePinned` (permanent, sorts first), `closeTabs`, `closeAllTabs` (keeps pinned), `activateTab` |
 | `files/file-icon.tsx` | `fileIconKind` / `fileIconFor` / `FileIcon`: a file name → lucide icon + colour class (code, JSON, Markdown, image, styles, config, `.gitignore`, generic); colours are theme tokens in `styles.css` |
 | `files/git-decorations.ts` | Pure git status helpers: `buildGitDecorations` (porcelain path → `{ letter, kind }` plus ancestor directories; `M`/`A`/`D`/`R`/`T`/`U`, untracked-directory prefixes, quote stripping), `decorationFor`, `directoryDecoration`, `projectRelativePath` |
 | `files/file-path.ts` | `baseName` / `joinProjectPath` / `relativePath` — renderer-side path helpers (the renderer must not import `node:path`) |
 | `files/tree-filter.ts` | `filterTree` — name filter over already-loaded directories, keeping the ancestor chain of every match |
-| `FileContextMenu.tsx` | Context menu for tree/artifact entries and the Files overlay (Copy path when `showCopyPath`) |
+| `FileContextMenu.tsx` | Context menu for tree/artifact entries and the Files sidebar (Copy path when `showCopyPath`) |
 
 ### Pane (`components/pane/`)
 
@@ -272,7 +244,7 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 |---|---|
 | `pane-tabs.ts` | Pure tab model of the unified right-hand pane: `PaneTabRef` (`terminal` / `browser` / `file` / `tasks` / `git` / `subagent`), `PaneState { tabs, active, open, filesSidebar }`, `tabKey`. Transitions `openTab` (focus when present, else insert after the active tab; a preview file tab is replaced in place, `permanent` promotes it), `closeTabs` (active falls to the right neighbour, else the left; `open` unchanged), `activate`, `move`, `promote`, `togglePinned` (pinned file tabs first among file tabs), `setFileView`, `reconcile(kind, liveIds)` (append ids main reports, drop gone ones, other kinds untouched), `setOpen`, `setFilesSidebar`. `tasks` and `git` are singletons. |
 | `WorkspacePane.tsx` | The pane of one session (`App` renders it only for the active session while `PaneState.open`): left-edge width splitter (`meow.pane.width`, min 320 px, 640 px while the active tab is a browser tab; the drag counts as an `overlay` occlusion reason), the tab strip row, a toolbar row (a slot the active body fills through `PaneToolbar`, plus Maximize/Restore), a dismissible error row, the active tab's body, and the empty state ("No open tabs", New terminal, New browser tab). Maximized, it is `position: absolute` over `.main` (it is always a direct child of `.main`, so toggling never remounts). Keyboard with focus inside it: `Ctrl/Cmd+W` closes the active tab, `Ctrl/Cmd+Tab` / `Shift+Tab` step tabs. Owns terminal tab renaming and the terminal tab menu (Rename, Restart, Kill). |
-| `PaneTabBody.tsx` | Switches on the active tab's kind and renders one body (`TerminalTabBody` so far); inactive tabs are unmounted. |
+| `PaneTabBody.tsx` | Switches on the active tab's kind and renders one body (`TerminalTabBody`, `BrowserTabBody`, `FileTabBody`); inactive tabs are unmounted. |
 | `PaneToolbar.tsx` | `PaneToolbarContext` + `PaneToolbar`: a body portals its toolbar content into the pane's single toolbar row. |
 | `PaneTabStrip.tsx` | The pane's one tab strip: horizontally scrolling `.pane-tab` row (icon, label, close; a dirty tab shows a dot until hovered, a preview file tab is italic; middle click closes, drag reorders, the active tab scrolls into view), a `+` `BaseDropdown` (New terminal, New browser tab, Tasks, Git; `newDisabled` greys an item with its reason as tooltip), a `⌄` overflow `BaseDropdown` listing every tab (shown only while the strip overflows) and a per-tab context `BaseDropdown` (Close, Close others, Close to the right, then the caller's `contextActions(key)`). Arrow keys and `Ctrl/Cmd+Tab` step tabs; `stepTabKey` is the pure wrap-around helper. Tab styles are `.pane-tab*` (the old `.panel-tab*` stay until the grid is removed). |
 

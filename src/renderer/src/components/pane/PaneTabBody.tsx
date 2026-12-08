@@ -1,6 +1,9 @@
 import type { TerminalInfo } from '@shared/types'
 import type { BrowserTabInfo } from '@shared/browser-types'
 import BrowserTabBody from '../browser/BrowserTabBody'
+import FileTabBody from '../files/FileTabBody'
+import type { FileBuffer } from './file-buffers'
+import type { FileView } from './pane-tabs'
 import TerminalTabBody from '../terminal/TerminalTabBody'
 import { tabKey, type PaneTabRef } from './pane-tabs'
 
@@ -10,12 +13,17 @@ interface Props {
   projectPath: string
   terminals: TerminalInfo[]
   browserTabs: BrowserTabInfo[]
+  fileBuffers: Record<string, FileBuffer>
+  onBufferChange: (path: string, buffer: FileBuffer) => void
+  onViewChange: (path: string, view: FileView) => void
   onOpenBrowser: (agentId: string, tabId: number) => void
   onError: (message: string) => void
 }
 
 /** Renders the body of the one active tab; every other tab is unmounted. */
-export default function PaneTabBody({ tab, agentId, terminals, browserTabs, onOpenBrowser, onError }: Props) {
+export default function PaneTabBody({
+  tab, agentId, projectPath, terminals, browserTabs, fileBuffers, onBufferChange, onViewChange, onOpenBrowser, onError
+}: Props) {
   switch (tab.kind) {
     case 'terminal':
       if (!agentId) return null
@@ -37,6 +45,19 @@ export default function PaneTabBody({ tab, agentId, terminals, browserTabs, onOp
           agentId={agentId}
           tabId={tab.id}
           tab={browserTabs.find(t => t.id === tab.id) ?? null}
+        />
+      )
+    case 'file':
+      return (
+        <FileTabBody
+          key={tabKey(tab)}
+          projectPath={projectPath}
+          path={tab.path}
+          view={tab.view}
+          onViewChange={view => onViewChange(tab.path, view)}
+          buffer={fileBuffers[tab.path]}
+          onBufferChange={buffer => onBufferChange(tab.path, buffer)}
+          agentId={agentId}
         />
       )
     default:

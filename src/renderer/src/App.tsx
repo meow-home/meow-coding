@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import type { BrowserInstallGuideEvent } from '@shared/ipc'
 import type { BrowserStatusInfo, BrowserTabInfo } from '@shared/browser-types'
 import type {
@@ -14,11 +13,8 @@ import StatusBar from './components/StatusBar'
 import TitleBar from './components/TitleBar'
 import SessionTitle from './components/SessionTitle'
 import PanelToolbar from './components/PanelToolbar'
-import FilesOverlay from './components/files/FilesOverlay'
-import PreviewPanel from './components/preview/PreviewPanel'
 import { onPreviewOpen } from './components/preview/open-preview'
-import { EMPTY_OPEN_TABS, activateTab, closeTabs, openTab, type OpenTabsState } from './components/files/open-tabs'
-import { baseName } from './components/files/file-path'
+import { dirtyPaths, dropBuffer, dropProject, markSaved, setBuffer, type FileBuffer, type FileBuffers } from './components/pane/file-buffers'
 import TasksPanel, { type TasksPanelSession } from './components/processes/TasksPanel'
 import SubagentOverlay, { type SubagentOverlayItem } from './components/chat/SubagentOverlay'
 import WorkspacePane from './components/pane/WorkspacePane'
@@ -63,18 +59,18 @@ function draftPaneModel(projectPath: string): PaneModel {
 // Upper bound on how many projects stay mounted as keep-alives.
 export const MAX_KEEP_ALIVE = 5
 
+const NO_BUFFERS: Record<string, FileBuffer> = {}
+
 // Which panels a project folder shows. Panels are per project, not global: the
 // session-scoped ones remember the session they were opened for, so switching
 // to another folder shows that folder's panels instead of the previous ones.
 type SessionPanelKey = 'tasks'
 
 interface ProjectPanels {
-  files: boolean
   git: boolean
 }
 
 const CLOSED_PANELS: ProjectPanels = {
-  files: false,
   git: false
 }
 
@@ -189,17 +185,13 @@ export default function App() {
     }
   })
   const activeSessionId = activePath ? (activeSessionByPath[activePath] ?? DRAFT_SESSION_ID) : DRAFT_SESSION_ID
-  // Files opened from a conversation: one tab set per session, like the terminal
-  // and browser panels. A draft is keyed by its cwd so two projects' drafts never
-  // share tabs (DRAFT_SESSION_ID is a single constant).
-  const activePreviewKey = activePath
+  // One pane per session. A draft is keyed by its cwd so two projects' drafts never share
+  // tabs (DRAFT_SESSION_ID is a single constant).
+  const activePaneKey = activePath
     ? (activeSessionId === DRAFT_SESSION_ID ? `draft:${activePath}` : activeSessionId)
     : null
   const activePaneKeyRef = useRef<string | null>(null)
-  activePaneKeyRef.current = activePreviewKey
-  const [previewTabsBySession, setPreviewTabsBySession] = useState<Record<string, OpenTabsState>>({})
-  const [previewOpenBySession, setPreviewOpenBySession] = useState<Record<string, boolean>>({})
-  const [previewFull, setPreviewFull] = useState(false)
+  activePaneKeyRef.current = activePaneKey
   // Most recently used at the head; bounds keep-alive memory (LRU eviction).
   const [keepAliveOrder, setKeepAliveOrderState] = useState<string[]>([])
   // Refs mirror the state so stable mount-once subscriptions and callbacks never
@@ -314,115 +306,6 @@ export default function App() {
   const activeSessionValid = Boolean(sessionIn(activePath, activeSessionId))
   const activeSessionPanels = activeSessionValid ? (sessionPanelsMap[activeSessionId!] ?? CLOSED_SESSION_PANELS) : CLOSED_SESSION_PANELS
 
-  // Files panel: whether it is expanded over the whole pane area (false = docked
-  // on the right) and its docked width. Which project it belongs to comes from
-  // that project's panel state.
-  const [filesFull, setFilesFull] = useState(false)
-  const [filesDirty, setFilesDirty] = useState(false)
-  const [confirmCloseFiles, setConfirmCloseFiles] = useState(false)
-  const filesTarget = activePath && activePanels.files ? activePath : null
-  // The Files panel holds unsaved edits in its own React tree, so leaving its
-  // project cannot unmount it: it stays pinned to that project until the discard
-  // prompt is answered.
-  const filesOpenPathRef = useRef<string | null>(null)
-  const pinnedFiles = filesDirty ? filesOpenPathRef.current : null
-  const filesOpenFor = pinnedFiles && pinnedFiles !== filesTarget ? pinnedFiles : filesTarget
-  filesOpenPathRef.current = filesOpenFor
-  // The docked and expanded panels live in different parents. The Files panel holds its
-  // open tabs and unsaved edits in React state, so a remount would lose them: its React
-  // tree stays in one portal, and only this DOM node moves between the two slots.
-  const filesHost = useMemo(() => {
-    const el = document.createElement('div')
-    el.className = 'files-panel-host'
-    return el
-  }, [])
-  const attachFilesHost = useCallback((slot: HTMLDivElement | null) => {
-    if (slot) slot.appendChild(filesHost)
-  }, [filesHost])
-  const closeFilesPanel = useCallback((path?: string | null) => {
-    const target = path ?? filesOpenPathRef.current
-    if (target) updatePanels(target, { files: false })
-    setFilesDirty(false)
-    setFilesFull(false)
-  }, [updatePanels])
-  const requestCloseFiles = useCallback(() => {
-    if (filesDirty) setConfirmCloseFiles(true)
-    else closeFilesPanel()
-  }, [filesDirty, closeFilesPanel])
-  // A file handed over from the Preview panel: the Files overlay opens it as a
-  // permanent tab. `seq` re-triggers the same path.
-  const filesOpenSeq = useRef(0)
-  const [filesOpenRequest, setFilesOpenRequest] = useState<{ path: string; seq: number } | null>(null)
-  const handleFilesOpenConsumed = useCallback(() => setFilesOpenRequest(null), [])
-
-  const previewTabs = activePreviewKey ? (previewTabsBySession[activePreviewKey] ?? EMPTY_OPEN_TABS) : EMPTY_OPEN_TABS
-  const previewOpen = !!activePreviewKey && !!previewOpenBySession[activePreviewKey]
-  const handlePreviewActivate = useCallback((path: string) => {
-    if (!activePreviewKey) return
-    setPreviewTabsBySession(prev => ({
-      ...prev,
-      [activePreviewKey]: activateTab(prev[activePreviewKey] ?? EMPTY_OPEN_TABS, path)
-    }))
-  }, [activePreviewKey])
-  const handlePreviewCloseTab = useCallback((path: string) => {
-    if (!activePreviewKey) return
-    const next = closeTabs(previewTabsBySession[activePreviewKey] ?? EMPTY_OPEN_TABS, [path])
-    setPreviewTabsBySession(prev => ({ ...prev, [activePreviewKey]: next }))
-    if (next.tabs.length === 0) {
-      setPreviewOpenBySession(prev => ({ ...prev, [activePreviewKey]: false }))
-      setPreviewFull(false)
-    }
-  }, [activePreviewKey, previewTabsBySession])
-  const handlePreviewToggle = useCallback(() => {
-    if (!activePreviewKey || previewTabs.tabs.length === 0) return
-    setPreviewFull(false)
-    setPreviewOpenBySession(prev => ({ ...prev, [activePreviewKey]: !prev[activePreviewKey] }))
-  }, [activePreviewKey, previewTabs.tabs.length])
-  const handlePreviewClose = useCallback(() => {
-    if (!activePreviewKey) return
-    setPreviewOpenBySession(prev => ({ ...prev, [activePreviewKey]: false }))
-    setPreviewFull(false)
-  }, [activePreviewKey])
-  const handlePreviewToFiles = useCallback((path: string) => {
-    const project = activePathRef.current
-    if (!project) return
-    setFilesFull(false)
-    updatePanels(project, { files: true })
-    filesOpenSeq.current += 1
-    setFilesOpenRequest({ path, seq: filesOpenSeq.current })
-    // The editor owns the file now: drop its preview tab, and the panel with it
-    // when that was the last one.
-    if (activePreviewKey) {
-      const next = closeTabs(previewTabsBySession[activePreviewKey] ?? EMPTY_OPEN_TABS, [path])
-      setPreviewTabsBySession(prev => ({ ...prev, [activePreviewKey]: next }))
-      if (next.tabs.length === 0) {
-        setPreviewOpenBySession(prev => ({ ...prev, [activePreviewKey]: false }))
-        setPreviewFull(false)
-      }
-    }
-  }, [activePreviewKey, previewTabsBySession, updatePanels])
-  // A viewable file lands in the preview panel of the session that asked. The
-  // subscription is mount-once; the active key is read from a ref.
-  const previewKeyRef = useRef<string | null>(null)
-  previewKeyRef.current = activePreviewKey
-  useEffect(() => onPreviewOpen(request => {
-    const key = request.agentId && request.agentId !== DRAFT_SESSION_ID
-      ? request.agentId
-      : request.agentId === DRAFT_SESSION_ID
-        ? `draft:${request.root}`
-        : previewKeyRef.current
-    if (!key) return
-    setPreviewTabsBySession(prev => ({
-      ...prev,
-      [key]: openTab(prev[key] ?? EMPTY_OPEN_TABS, {
-        path: request.path,
-        name: baseName(request.path),
-        permanent: true
-      })
-    }))
-    setPreviewOpenBySession(prev => ({ ...prev, [key]: true }))
-    setPreviewFull(false)
-  }), [])
   const [gitFull, setGitFull] = useState(false)
   const gitOpenFor = activePath && activePanels.git ? activePath : null
   const handleToggleGit = useCallback(() => {
@@ -581,12 +464,42 @@ export default function App() {
     if (last) openPaneTab(agentId, last)
     else void createBrowserTab(agentId)
   }, [createBrowserTab, openPaneTab])
-  const closePaneTabs = useCallback(async (key: string, keys: string[]) => {
+  // Unsaved file text lives here, per project, so no tab switch, hidden pane or session change loses it.
+  const [fileBuffers, setFileBuffers] = useState<FileBuffers>({})
+  const fileBuffersRef = useRef(fileBuffers)
+  fileBuffersRef.current = fileBuffers
+  const handleBufferChange = useCallback((project: string, path: string, buffer: FileBuffer) => {
+    setFileBuffers(prev => setBuffer(prev, project, path, buffer.content, buffer.saved))
+  }, [])
+  const [pendingDiscard, setPendingDiscard] = useState<
+    { kind: 'tabs'; key: string; keys: string[] } | { kind: 'session'; path: string; id: string } | null
+  >(null)
+  const projectOfPaneKey = useCallback((key: string): string | null => (
+    key.startsWith('draft:') ? key.slice('draft:'.length) : projectOfSession(key)
+  ), [projectOfSession])
+  const dirtyFilesOf = useCallback((key: string, keys?: string[]): string[] => {
+    const project = projectOfPaneKey(key)
+    if (!project) return []
+    const dirty = new Set(dirtyPaths(fileBuffersRef.current, project))
+    return (paneRef.current[key]?.tabs ?? []).flatMap(tab => (
+      tab.kind === 'file' && dirty.has(tab.path) && (!keys || keys.includes(tabKey(tab))) ? [tab.path] : []
+    ))
+  }, [projectOfPaneKey])
+  const closePaneTabs = useCallback(async (key: string, keys: string[], discard = false) => {
+    if (!discard && dirtyFilesOf(key, keys).length > 0) {
+      setPendingDiscard({ kind: 'tabs', key, keys })
+      return
+    }
     const state = paneRef.current[key] ?? EMPTY_PANE
     const terminalIds = state.tabs.flatMap(tab => (tab.kind === 'terminal' && keys.includes(tabKey(tab)) ? [tab.id] : []))
     const browserIds = state.tabs.flatMap(tab => (tab.kind === 'browser' && keys.includes(tabKey(tab)) ? [tab.id] : []))
+    const filePaths = state.tabs.flatMap(tab => (tab.kind === 'file' && keys.includes(tabKey(tab)) ? [tab.path] : []))
     // Terminals and pages are owned by main: their tabs leave the strip when main's list says so.
     updatePane(key, current => closePaneTabsState(current, keys.filter(k => !k.startsWith('terminal:') && !k.startsWith('browser:'))))
+    const project = projectOfPaneKey(key)
+    if (project && filePaths.length > 0) {
+      setFileBuffers(prev => filePaths.reduce((acc, path) => dropBuffer(acc, project, path), prev))
+    }
     for (const id of terminalIds) {
       try {
         await window.api.terminalKill(id)
@@ -603,7 +516,18 @@ export default function App() {
     }
     if (terminalIds.length > 0) await refreshTerminals(key).catch(() => {})
     if (browserIds.length > 0) await refreshBrowserTabs(key).catch(() => {})
-  }, [refreshBrowserTabs, refreshTerminals, reportPaneError, updatePane])
+  }, [dirtyFilesOf, projectOfPaneKey, refreshBrowserTabs, refreshTerminals, reportPaneError, updatePane])
+  // A viewable file lands as a tab of the session that asked. The subscription is mount-once; the
+  // active key is read from a ref.
+  useEffect(() => onPreviewOpen(request => {
+    const key = request.agentId && request.agentId !== DRAFT_SESSION_ID
+      ? request.agentId
+      : request.agentId === DRAFT_SESSION_ID
+        ? `draft:${request.root}`
+        : activePaneKeyRef.current
+    if (!key) return
+    openPaneTab(key, { kind: 'file', path: request.path, view: 'rendered' }, { permanent: true })
+  }), [openPaneTab])
   const handleNewPaneTab = useCallback((key: string, kind: PaneNewKind) => {
     const isSession = !key.startsWith('draft:')
     if (kind === 'terminal' && isSession) void createTerminal(key)
@@ -626,7 +550,6 @@ export default function App() {
   })
   useEffect(() => { localStorage.setItem('meow.rightPanels.width', String(rightPanelsWidth)) }, [rightPanelsWidth])
 
-  const activePaneKey = activePreviewKey
   const activePaneAgentId = activeSessionValid ? activeSessionId : null
   const paneState = (activePaneKey ? paneBySession[activePaneKey] : undefined) ?? EMPTY_PANE
   const paneOpen = paneState.open && !!activePath
@@ -850,16 +773,11 @@ export default function App() {
     const prev = prevActivePathRef.current
     prevActivePathRef.current = activePath
     if (prev === activePath) return
-    setFilesFull(false)
-    setPreviewFull(false)
     setGitFull(false)
     setTasksFull(false)
     setSubagentsFull(false)
     setPaneMaximized(false)
-    // The Files panel stays pinned to the project it belongs to while its unsaved
-    // edits wait on the discard prompt.
-    if (filesDirty && filesOpenFor && filesOpenFor !== activePath) setConfirmCloseFiles(true)
-  }, [activePath, filesDirty, filesOpenFor])
+  }, [activePath])
   useEffect(() => {
     localStorage.setItem('meow.activeSessionByPath', JSON.stringify(activeSessionByPath))
   }, [activeSessionByPath])
@@ -1104,6 +1022,7 @@ export default function App() {
       delete next[path]
       return next
     })
+    setFileBuffers(prev => dropProject(prev, path))
     setPanelsByPath(prev => {
       if (!(path in prev)) return prev
       const next = { ...prev }
@@ -1126,8 +1045,6 @@ export default function App() {
       delete next[`draft:${path}`]
       return next
     }
-    setPreviewTabsBySession(dropPreview)
-    setPreviewOpenBySession(dropPreview)
     setPaneBySession(dropPreview)
     setTerminalsBySession(dropPreview)
     setBrowserTabsBySession(dropPreview)
@@ -1142,18 +1059,10 @@ export default function App() {
   }, [refreshWorkspaces])
 
   const removeAgent = useCallback(async (path: string, agentId: string) => {
-    setPreviewTabsBySession(prev => {
-      if (!(agentId in prev)) return prev
-      const next = { ...prev }
-      delete next[agentId]
-      return next
-    })
-    setPreviewOpenBySession(prev => {
-      if (!(agentId in prev)) return prev
-      const next = { ...prev }
-      delete next[agentId]
-      return next
-    })
+    const closingFiles = (paneRef.current[agentId]?.tabs ?? []).flatMap(tab => (tab.kind === 'file' ? [tab.path] : []))
+    if (closingFiles.length > 0) {
+      setFileBuffers(prev => closingFiles.reduce((acc, file) => dropBuffer(acc, path, file), prev))
+    }
     setSessionPanelsMap(prev => {
       if (!(agentId in prev)) return prev
       const next = { ...prev }
@@ -1266,9 +1175,13 @@ export default function App() {
     await refreshWorkspaces()
   }, [refreshWorkspaces])
 
-  const removeSessionGuarded = useCallback(async (path: string, id: string) => {
+  const removeSessionGuarded = useCallback(async (path: string, id: string, discard = false) => {
+    if (!discard && dirtyFilesOf(id).length > 0) {
+      setPendingDiscard({ kind: 'session', path, id })
+      return
+    }
     await removeAgent(path, id)
-  }, [removeAgent])
+  }, [dirtyFilesOf, removeAgent])
 
   // Sidebar session-row `Delete`.
   const onDeleteSession = useCallback((path: string, id: string) => {
@@ -1382,45 +1295,8 @@ export default function App() {
     />
   ) : null
 
-  // The editor gutter targets the panel's OWN project's session, never the active
-  // project's session when the panel is open over another project.
-  const filesPanel = filesOpenFor ? (
-    <FilesOverlay
-      key={`files:${filesOpenFor}`}
-      projectPath={filesOpenFor}
-      full={filesFull}
-      onToggleFull={() => setFilesFull(v => !v)}
-      onClose={requestCloseFiles}
-      onDirtyChange={setFilesDirty}
-      agentId={activeSessionByPath[filesOpenFor] ?? null}
-      openRequest={filesOpenRequest}
-      onOpenRequestConsumed={handleFilesOpenConsumed}
-    />
-  ) : null
-  // Relative labels and markdown links resolve against the owning session's cwd.
-  const previewRoot = useMemo(() => {
-    if (!activePath) return ''
-    const rt = runtimes[activePath]
-    if (!rt) return activePath
-    if (activeSessionId === DRAFT_SESSION_ID) return rt.workspace.projectPath
-    return rt.workspace.agents.find(a => a.id === activeSessionId)?.cwd ?? rt.workspace.projectPath
-  }, [activePath, activeSessionId, runtimes])
-  const previewPanel = previewOpen && previewTabs.tabs.length > 0 ? (
-    <PreviewPanel
-      key={`preview:${activePreviewKey}`}
-      tabs={previewTabs}
-      root={previewRoot}
-      agentId={activeSessionId === DRAFT_SESSION_ID ? null : activeSessionId}
-      full={previewFull}
-      onToggleFull={() => setPreviewFull(v => !v)}
-      onClose={handlePreviewClose}
-      onActivate={handlePreviewActivate}
-      onCloseTab={handlePreviewCloseTab}
-      onOpenInFiles={handlePreviewToFiles}
-    />
-  ) : null
   // Occlusion reasons owned by the app shell: another panel expanded over the browser.
-  const otherPanelExpanded = filesFull || previewFull || tasksFull || gitFull || subagentsFull
+  const otherPanelExpanded = tasksFull || gitFull || subagentsFull
   useBrowserOcclusion(otherPanelExpanded, 'cover')
   // The hover sidebar popover is not a BaseDropdown; it only matters when it
   // reaches the panel (narrow windows).
@@ -1439,8 +1315,6 @@ export default function App() {
   // column's panels stretch over the rows the others left (three panels = two stacked
   // on the left, the third spanning the right column — never an empty cell).
   const dockedPanels: { key: string; node: ReactNode }[] = []
-  if (filesPanel && !filesFull) dockedPanels.push({ key: 'files', node: <div className="files-panel-host" ref={attachFilesHost} /> })
-  if (previewPanel && !previewFull) dockedPanels.push({ key: 'preview', node: previewPanel })
   if (tasksPanel && !tasksFull) dockedPanels.push({ key: 'tasks', node: tasksPanel })
   if (subagentPanel && !subagentsFull) dockedPanels.push({ key: 'subagents', node: subagentPanel })
   if (gitPanel && !gitFull) dockedPanels.push({ key: 'git', node: gitPanel })
@@ -1516,9 +1390,6 @@ export default function App() {
             paneAvailable={!!activePath && !!activeRuntime}
             tasksOpen={!!activeSessionId && tasksOpenFor === activeSessionId}
             browserAgentActive={!!activeSessionId && browserAgentActiveIds.has(activeSessionId)}
-            filesOpen={!!activePath && filesOpenFor === activePath}
-            previewOpen={previewOpen}
-            previewAvailable={previewTabs.tabs.length > 0}
             gitOpen={!!activePath && gitOpenFor === activePath}
             onToggleSubagents={() => {
               if (activeSessionId && activeSessionId !== DRAFT_SESSION_ID) {
@@ -1533,16 +1404,6 @@ export default function App() {
               const current = sessionPanelsMap[activeSessionId]?.tasks ?? false
               updateSessionPanels(activeSessionId, { tasks: !current })
             }}
-            onToggleFiles={() => {
-              if (!activePath) return
-              if (filesOpenFor) {
-                requestCloseFiles()
-                return
-              }
-              setFilesFull(false)
-              updatePanels(activePath, { files: true })
-            }}
-            onTogglePreview={handlePreviewToggle}
             onToggleGit={handleToggleGit}
           />
         )}
@@ -1606,7 +1467,7 @@ export default function App() {
             onReorder={handleReorderWorkspaces}
           />
         )}
-        <main className={((filesOpenFor ? 1 : 0) + (previewOpen ? 1 : 0) + (tasksOpenFor ? 1 : 0) + (paneOpen ? 1 : 0) + (subagentsShown ? 1 : 0) + (gitOpenFor ? 1 : 0)) > 0 ? 'main files-open' : 'main'}>
+        <main className={((tasksOpenFor ? 1 : 0) + (paneOpen ? 1 : 0) + (subagentsShown ? 1 : 0) + (gitOpenFor ? 1 : 0)) > 0 ? 'main files-open' : 'main'}>
           {/* Each panel renders in one of two places: expanded (`full`) panels are
               direct children of `.main` so they overlay the whole pane area, the
               docked ones share the right-hand grid below. Defined once here and
@@ -1678,11 +1539,11 @@ export default function App() {
               onError={message => setPaneError(message)}
               onNew={kind => handleNewPaneTab(activePaneKey, kind)}
               onCloseTabs={keys => void closePaneTabs(activePaneKey, keys)}
+              fileBuffers={fileBuffers[activePath] ?? NO_BUFFERS}
+              onBufferChange={(path, buffer) => handleBufferChange(activePath, path, buffer)}
               onOpenBrowser={(agentId, tabId) => void openBrowserTab(agentId, tabId)}
             />
           )}
-          {filesPanel && filesFull && <div className="files-panel-slot" ref={attachFilesHost} />}
-          {previewPanel && previewFull && previewPanel}
           {tasksPanel && tasksFull && tasksPanel}
           {subagentPanel && subagentsFull && subagentPanel}
           {gitPanel && gitFull && gitPanel}
@@ -1743,23 +1604,20 @@ export default function App() {
         onBrowserClick={() => setBrowserDialogOpen(true)}
         onGitClick={activeRuntime ? handleToggleGit : undefined}
       />
-      {filesPanel && createPortal(filesPanel, filesHost)}
-      {confirmCloseFiles && (
+      {pendingDiscard && (
         <ConfirmDialog
           title="Discard unsaved changes"
-          message="Some open files have unsaved changes. Close the Files panel and discard them?"
+          message={pendingDiscard.kind === 'session'
+            ? 'This session has files with unsaved changes. Delete it and discard them?'
+            : 'Some open files have unsaved changes. Close them and discard the changes?'}
           confirmLabel="Discard"
           onConfirm={() => {
-            setConfirmCloseFiles(false)
-            closeFilesPanel()
+            const pending = pendingDiscard
+            setPendingDiscard(null)
+            if (pending.kind === 'session') void removeSessionGuarded(pending.path, pending.id, true)
+            else void closePaneTabs(pending.key, pending.keys, true)
           }}
-          onCancel={() => {
-            setConfirmCloseFiles(false)
-            // Keeping the edits after a project switch means going back to them.
-            if (filesOpenFor && filesOpenFor !== activePath && workspaces.some(w => w.projectPath === filesOpenFor)) {
-              activateRef.current(filesOpenFor)
-            }
-          }}
+          onCancel={() => setPendingDiscard(null)}
         />
       )}
       {browserDialogOpen && (

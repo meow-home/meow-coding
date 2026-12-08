@@ -417,7 +417,7 @@ Everything else: $ARGUMENTS
 | `meow.rightpanel.tab` | `'tree'` / `'artifacts'` |
 | `meow.rightpanel.width` | number, clamped to 240–600 |
 | `meow.rightPanels.width` | number, docked right-side panel column width (320–1600px, default 420px) |
-| `meow.files.sideWidth` | number, Files panel tree/editor splitter position (≥ 160px); absent = CSS default |
+| `meow.pane.filesWidth` | number, Files sidebar width inside the pane (≥ 160px); absent = CSS default |
 | `meow.sidebar.expanded` | JSON map of project path → expanded (bool) |
 | `meow.activeSessionByPath` | JSON map of project path → active session id |
 

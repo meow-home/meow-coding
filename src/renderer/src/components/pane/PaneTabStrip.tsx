@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
-import { ChevronDown, Plus, X } from 'lucide-react'
+import { ChevronDown, Pin, Plus, X } from 'lucide-react'
 import BaseDropdown from '../common/BaseDropdown'
 import type { PaneTabRef } from './pane-tabs'
 
@@ -160,6 +160,7 @@ export default function PaneTabStrip({
               onDragEnd={() => { dragKey.current = null }}
             >
               <span className="pane-tab-icon">{tab.icon}</span>
+              {tab.pinned && <Pin size={11} className="pane-tab-pin" aria-label="Pinned" />}
               <span className="pane-tab-label">{tab.label}</span>
               <button
                 className="pane-tab-close"

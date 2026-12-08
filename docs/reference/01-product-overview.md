@@ -83,7 +83,7 @@ straight to the code.
 | Directory tree | Lazy-loaded on expand, ignores `node_modules`/`.git`/`out`/`dist`/…, expansion state survives tab switches | `RightPanelTree.tsx`, `dir-lister.ts` |
 | Artifacts | Lists `.md` files agents created/edited; the file watcher filters spurious events by comparing `(mtime, size)` | `artifact-store.ts`, `file-watcher.ts` |
 | Git panel | Docked right-hand panel (read-only): working tree with inline diffs, commit log with inline commit detail and file diffs | `components/git/` |
-| File preview | Read-only right-hand panel (session-scoped tabs) with syntax highlighting and image preview (png, jpg, gif, webp, bmp, ico, avif); non-previewable binaries open with the system app, and `Edit` hands the file to the Files panel | `file-viewer.ts`, `components/preview/PreviewPanel.tsx` |
+| File tabs | Editable pane file tabs (preview/permanent/pinned) with syntax highlighting, rendered Markdown and image preview (png, jpg, gif, webp, bmp, ico, avif) plus a Files sidebar; non-previewable binaries open with the system app | `file-viewer.ts`, `components/files/FileTabBody.tsx`, `components/files/FilesSidebar.tsx` |
 | Session terminals | One pane tab per terminal (the session's right-hand pane) hosting interactive shells via xterm.js and dedicated node-pty instances; survives session switching | `terminal-manager.ts`, `components/terminal/TerminalTabBody.tsx` |
 
 ### Platform & desktop

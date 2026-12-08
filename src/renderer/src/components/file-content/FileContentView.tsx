@@ -1,6 +1,4 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import type { ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { Save, Check, FoldVertical, UnfoldVertical } from 'lucide-react'
 import CodeMirror, { Extension } from '@uiw/react-codemirror'
 import { oneDark } from '@codemirror/theme-one-dark'
@@ -17,26 +15,24 @@ import { imageMimeType } from '@shared/image'
 import MarkdownText from '../chat/MarkdownText'
 import { baseName, relativePath } from '../files/file-path'
 import { openFilePreview } from '../preview/open-preview'
+import PaneToolbar from '../pane/PaneToolbar'
+import type { FileBuffer } from '../pane/file-buffers'
+import type { FileView } from '../pane/pane-tabs'
 
 interface Props {
   path: string
   root: string
   /** False while the host keeps this file mounted behind another tab: Ctrl+S must not save it. */
   active?: boolean
-  /** The host shows the unsaved state and file actions itself (the Files panel's tab and menu). */
-  hideFileActions?: boolean
-  /** Panel-specific buttons appended after the file actions (the Files panel's tree toggle and menu). */
-  toolbarActions?: ReactNode
-  /** When set, the toolbar renders there instead of inline: the Files panel's full-width bar. */
-  toolbarHost?: HTMLElement | null
-  /** Extra editor extensions (the Files panel's send-line gutter); the preview passes none. */
+  /** Markdown only: the rendered document, or the editable source. Code and images have one view. */
+  view: FileView
+  onViewChange?: (view: FileView) => void
+  /** The working and saved text kept above the pane; absent until the file has been read from disk. */
+  buffer?: FileBuffer
+  onBufferChange: (buffer: FileBuffer) => void
+  /** Extra editor extensions (the send-line gutter). */
   extraExtensions?: Extension[]
-  onDirtyChange?: (dirty: boolean) => void
-  /** Preview surface: no Save, no edits, no dirty state. */
-  readOnly?: boolean
-  /** Toolbar path override (the preview shows the project-relative path). */
-  pathLabel?: string
-  /** Session that opened this file; markdown links open in its Preview panel. */
+  /** Session that opened this file; markdown links open as file tabs of that session. */
   agentId?: string | null
 }
 
@@ -68,32 +64,35 @@ function getLanguageExtension(ext: string): Extension[] {
   }
 }
 
-// Toolbar + body of a file, shared by the Files panel (editable) and the Preview
-// panel (read-only). The host supplies the flex container.
-export default function FileContentView({ path: filePath, root, active = true, hideFileActions = false, toolbarActions, toolbarHost, extraExtensions, onDirtyChange, readOnly = false, pathLabel, agentId = null }: Props) {
-  const [content, setContent] = useState<string | null>(null)
-  const [editedContent, setEditedContent] = useState<string | null>(null)
+// Toolbar + body of a file tab. The text is owned by the buffer map (`onBufferChange`), so unmounting the
+// editor on a tab switch never drops an edit.
+export default function FileContentView({
+  path: filePath, root, active = true, view, onViewChange, buffer, onBufferChange, extraExtensions, agentId = null
+}: Props) {
   const [error, setError] = useState<string | null>(null)
-  const [showRawMd, setShowRawMd] = useState(false)
   const [image, setImage] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
   const [folded, setFolded] = useState(false)
   const editorRef = useRef<EditorView | null>(null)
+  const hasBuffer = buffer !== undefined
+  const onBufferChangeRef = useRef(onBufferChange)
+  onBufferChangeRef.current = onBufferChange
 
   const ext = filePath.toLowerCase().split('.').pop() ?? ''
   const isImage = imageMimeType(ext) !== null
   const isMarkdown = !isImage && (ext === 'md' || ext === 'markdown')
-  const showsEditor = !isImage && !error && content !== null && !(isMarkdown && !showRawMd)
+  const content = buffer?.content ?? null
+  const showsEditor = !isImage && !error && content !== null && !(isMarkdown && view === 'rendered')
 
-  const extensions = useMemo(() => {
-    const base = extraExtensions ? [...getLanguageExtension(ext), ...extraExtensions] : getLanguageExtension(ext)
-    return readOnly ? [...base, EditorView.editable.of(false)] : base
-  }, [ext, extraExtensions, readOnly])
+  const extensions = useMemo(
+    () => (extraExtensions ? [...getLanguageExtension(ext), ...extraExtensions] : getLanguageExtension(ext)),
+    [ext, extraExtensions]
+  )
 
   useEffect(() => {
+    let alive = true
     if (isImage) {
-      let alive = true
       window.api.getFileImage(filePath)
         .then(r => { if (alive) setImage(r.dataUrl) })
         .catch((e: unknown) => {
@@ -101,36 +100,30 @@ export default function FileContentView({ path: filePath, root, active = true, h
         })
       return () => { alive = false }
     }
-    let alive = true
+    if (hasBuffer) return
     window.api.getFileContent(filePath)
       .then(r => {
-        if (!alive) return
-        setContent(r.content)
-        setEditedContent(r.content)
-        setShowRawMd(false)
+        if (alive) onBufferChangeRef.current({ content: r.content, saved: r.content })
       })
       .catch((e: unknown) => {
         if (alive) setError(e instanceof Error ? e.message : String(e))
       })
     return () => { alive = false }
-  }, [filePath, isImage])
+  }, [filePath, isImage, hasBuffer])
 
-  const isDirty = editedContent !== null && content !== null && editedContent !== content
-
-  useEffect(() => {
-    onDirtyChange?.(isDirty)
-  }, [isDirty, onDirtyChange])
+  const isDirty = buffer !== undefined && buffer.content !== buffer.saved
 
   const save = useCallback(async () => {
-    if (editedContent === null || !isDirty || isSaving) return
+    if (!buffer || buffer.content === buffer.saved || isSaving) return
+    const text = buffer.content
     setIsSaving(true)
     setError(null)
     try {
-      const res = await window.api.saveFileContent(filePath, editedContent)
+      const res = await window.api.saveFileContent(filePath, text)
       if (!res.ok) {
         setError(res.error || 'Failed to save file')
       } else {
-        setContent(editedContent)
+        onBufferChangeRef.current({ content: text, saved: text })
         setJustSaved(true)
         setTimeout(() => setJustSaved(false), 2000)
       }
@@ -139,10 +132,10 @@ export default function FileContentView({ path: filePath, root, active = true, h
     } finally {
       setIsSaving(false)
     }
-  }, [editedContent, isDirty, isSaving, filePath])
+  }, [buffer, isSaving, filePath])
 
   useEffect(() => {
-    if (!active) return
+    if (!active || !showsEditor) return
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault()
@@ -151,85 +144,76 @@ export default function FileContentView({ path: filePath, root, active = true, h
     }
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [save, active])
-
-  const copy = useCallback(async () => {
-    const textToCopy = editedContent ?? content
-    if (textToCopy) await navigator.clipboard.writeText(textToCopy)
-  }, [editedContent, content])
+  }, [save, active, showsEditor])
 
   const openLinkedFile = useCallback((p: string) => {
     void openFilePreview({ path: p, root, agentId: agentId ?? undefined })
   }, [root, agentId])
 
-  const toolbar = (
-    <div className={hideFileActions ? 'viewer-toolbar files-bar' : 'viewer-toolbar'}>
-      <span className="viewer-path" title={filePath}>
-        {pathLabel ?? (hideFileActions ? relativePath(root, filePath) : filePath)}
-      </span>
-      <div className="viewer-actions">
-        {isMarkdown && (
-          <button className="btn small" onClick={() => setShowRawMd(v => !v)}>
-            {showRawMd ? 'Markdown Preview' : 'Edit Source'}
-          </button>
-        )}
-        {(hideFileActions || readOnly) && showsEditor && (
-          <button
-            className="icon-btn"
-            title={folded ? 'Unfold all' : 'Fold all'}
-            aria-label={folded ? 'Unfold all' : 'Fold all'}
-            onClick={() => {
-              const view = editorRef.current
-              if (!view) return
-              if (folded) unfoldAll(view)
-              else foldAll(view)
-              setFolded(v => !v)
-            }}
-          >
-            {folded
-              ? <UnfoldVertical size={14} aria-hidden="true" />
-              : <FoldVertical size={14} aria-hidden="true" />}
-          </button>
-        )}
-        {!hideFileActions && !readOnly && !isImage && (
-          <button
-            className={`btn small ${isDirty ? 'primary' : ''}`}
-            onClick={() => void save()}
-            disabled={!isDirty || isSaving}
-            title="Save changes (Ctrl+S)"
-          >
-            {justSaved ? (
-              <>
-                <Check size={12} className="text-green" />
-                <span>Saved</span>
-              </>
-            ) : (
-              <>
-                {isDirty && <span className="viewer-dirty-dot" />}
-                <Save size={12} />
-                <span>{isSaving ? 'Saving...' : 'Save'}</span>
-              </>
-            )}
-          </button>
-        )}
-        {!hideFileActions && (
-          <button className="btn small" onClick={() => void window.api.openFileInEditor(filePath)}>Open in VS Code</button>
-        )}
-        {!hideFileActions && !isImage && (
-          <button className="btn small" onClick={() => void copy()} disabled={editedContent === null}>Copy</button>
-        )}
-        {toolbarActions}
-      </div>
-    </div>
-  )
-
   return (
     <>
-      {/* The Files panel renders the bar once, above both columns; an inactive
-          tab keeps its editor mounted but contributes no bar. */}
-      {hideFileActions
-        ? (active && toolbarHost ? createPortal(toolbar, toolbarHost) : null)
-        : toolbar}
+      <PaneToolbar>
+        <span className="viewer-path" title={filePath}>{relativePath(root, filePath)}</span>
+        <div className="viewer-actions">
+          {isMarkdown && (
+            <div className="pane-view-toggle" role="group" aria-label="File view">
+              <button
+                className={`btn small${view === 'rendered' ? ' active' : ''}`}
+                aria-pressed={view === 'rendered'}
+                onClick={() => onViewChange?.('rendered')}
+              >
+                Rendered
+              </button>
+              <button
+                className={`btn small${view === 'source' ? ' active' : ''}`}
+                aria-pressed={view === 'source'}
+                onClick={() => onViewChange?.('source')}
+              >
+                Source
+              </button>
+            </div>
+          )}
+          {showsEditor && (
+            <button
+              className="icon-btn"
+              title={folded ? 'Unfold all' : 'Fold all'}
+              aria-label={folded ? 'Unfold all' : 'Fold all'}
+              onClick={() => {
+                const editor = editorRef.current
+                if (!editor) return
+                if (folded) unfoldAll(editor)
+                else foldAll(editor)
+                setFolded(v => !v)
+              }}
+            >
+              {folded
+                ? <UnfoldVertical size={14} aria-hidden="true" />
+                : <FoldVertical size={14} aria-hidden="true" />}
+            </button>
+          )}
+          {showsEditor && (
+            <button
+              className={`btn small ${isDirty ? 'primary' : ''}`}
+              onClick={() => void save()}
+              disabled={!isDirty || isSaving}
+              title="Save changes (Ctrl+S)"
+            >
+              {justSaved ? (
+                <>
+                  <Check size={12} className="text-green" />
+                  <span>Saved</span>
+                </>
+              ) : (
+                <>
+                  {isDirty && <span className="viewer-dirty-dot" />}
+                  <Save size={12} />
+                  <span>{isSaving ? 'Saving...' : 'Save'}</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      </PaneToolbar>
 
       <div className={`viewer-body${isImage ? ' viewer-body--image' : ''}`}>
         {isImage ? (
@@ -245,7 +229,7 @@ export default function FileContentView({ path: filePath, root, active = true, h
           ) : (
             <img className="viewer-image" src={image} alt={baseName(filePath)} />
           )
-        ) : error ? (
+        ) : error && content === null ? (
           <div className="viewer-error">
             <span>{error}</span>
             <button className="btn small" onClick={() => void window.api.openFileWithSystem(filePath)}>
@@ -254,30 +238,37 @@ export default function FileContentView({ path: filePath, root, active = true, h
           </div>
         ) : content === null ? (
           <div className="viewer-loading">Loading…</div>
-        ) : isMarkdown && !showRawMd ? (
-          <div className="viewer-md"><MarkdownText text={editedContent ?? content} onOpenFile={openLinkedFile} /></div>
+        ) : isMarkdown && view === 'rendered' ? (
+          <div className="viewer-md"><MarkdownText text={content} onOpenFile={openLinkedFile} /></div>
         ) : (
-          <CodeMirror
-            value={editedContent ?? ''}
-            height="100%"
-            theme={oneDark}
-            extensions={extensions}
-            onCreateEditor={view => { editorRef.current = view }}
-            onChange={(val) => setEditedContent(val)}
-            basicSetup={{
-              lineNumbers: true,
-              foldGutter: true,
-              dropCursor: true,
-              allowMultipleSelections: true,
-              indentOnInput: true,
-              bracketMatching: true,
-              closeBrackets: true,
-              autocompletion: true,
-              highlightActiveLine: true,
-              highlightSelectionMatches: true,
-              tabSize: 2,
-            }}
-          />
+          <>
+            {error && (
+              <div className="terminal-error-bar" role="alert">
+                <span className="terminal-error-text">{error}</span>
+              </div>
+            )}
+            <CodeMirror
+              value={content}
+              height="100%"
+              theme={oneDark}
+              extensions={extensions}
+              onCreateEditor={editor => { editorRef.current = editor }}
+              onChange={(val) => onBufferChangeRef.current({ content: val, saved: buffer?.saved ?? val })}
+              basicSetup={{
+                lineNumbers: true,
+                foldGutter: true,
+                dropCursor: true,
+                allowMultipleSelections: true,
+                indentOnInput: true,
+                bracketMatching: true,
+                closeBrackets: true,
+                autocompletion: true,
+                highlightActiveLine: true,
+                highlightSelectionMatches: true,
+                tabSize: 2,
+              }}
+            />
+          </>
         )}
       </div>
     </>

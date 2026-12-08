@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity, Code, FileText, Folder, FolderSymlink, GitBranch, ListTree, MoreHorizontal, PanelRight } from 'lucide-react'
+import { Activity, Code, FolderSymlink, GitBranch, ListTree, MoreHorizontal, PanelRight } from 'lucide-react'
 import BaseDropdown from './common/BaseDropdown'
 
 interface Props {
@@ -15,23 +15,17 @@ interface Props {
   tasksOpen: boolean
   /** The agent is using a browser tab; the dot shows on the pane toggle while the pane is hidden. */
   browserAgentActive: boolean
-  filesOpen: boolean
-  previewOpen: boolean
-  /** The session has at least one preview tab; the toggle is inert before that. */
-  previewAvailable: boolean
   gitOpen: boolean
   onToggleSubagents: () => void
   onTogglePane: () => void
   onToggleTasks: () => void
-  onToggleFiles: () => void
-  onTogglePreview: () => void
   onToggleGit: () => void
 }
 
 /** Opens and closes the right-side panels from the title bar. */
 export default function PanelToolbar({
   projectPath, sessionReady, subagentsAvailable, subagentsOpen, paneOpen, paneAvailable, tasksOpen,
-  browserAgentActive, filesOpen, previewOpen, previewAvailable, gitOpen, onToggleSubagents, onTogglePane, onToggleTasks, onToggleFiles, onTogglePreview, onToggleGit
+  browserAgentActive, gitOpen, onToggleSubagents, onTogglePane, onToggleTasks, onToggleGit
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const isMac = window.api.platform === 'darwin'
@@ -69,24 +63,6 @@ export default function PanelToolbar({
         onClick={onToggleTasks}
       >
         <Activity size={15} aria-hidden="true" />
-      </button>
-      <button
-        className={`icon-btn ${filesOpen ? 'active' : ''}`}
-        title="Toggle files"
-        aria-label="Toggle files"
-        disabled={!projectPath}
-        onClick={onToggleFiles}
-      >
-        <Folder size={15} aria-hidden="true" />
-      </button>
-      <button
-        className={`icon-btn ${previewOpen ? 'active' : ''}`}
-        title={previewAvailable ? 'Toggle file preview' : 'Open a file from the conversation'}
-        aria-label="Toggle file preview"
-        disabled={!previewAvailable && !previewOpen}
-        onClick={onTogglePreview}
-      >
-        <FileText size={15} aria-hidden="true" />
       </button>
       <button
         className={`icon-btn ${gitOpen ? 'active' : ''}`}

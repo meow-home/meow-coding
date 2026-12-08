@@ -9,9 +9,25 @@ import WorkspacePane from '../../src/renderer/src/components/pane/WorkspacePane'
 import {
   EMPTY_PANE, closeTabs, openTab, reconcile, setOpen, type PaneState
 } from '../../src/renderer/src/components/pane/pane-tabs'
+import { setBuffer, type FileBuffers } from '../../src/renderer/src/components/pane/file-buffers'
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
+vi.mock('@uiw/react-codemirror', () => ({
+  default: ({ value, onChange }: { value: string; onChange?: (v: string) => void }) =>
+    createElement('textarea', {
+      className: 'cm-stub',
+      value,
+      onChange: (e: { target: { value: string } }) => onChange?.(e.target.value)
+    })
+}))
+vi.mock('../../src/renderer/src/components/files/FilesTree', () => ({
+  default: ({ onOpenFile, onOpenFilePermanent }: { onOpenFile: (p: string) => void; onOpenFilePermanent: (p: string) => void }) =>
+    createElement('div', { className: 'tree-stub' },
+      createElement('button', { className: 'tree-a', onClick: () => onOpenFile('/p/a.ts') }),
+      createElement('button', { className: 'tree-b', onClick: () => onOpenFile('/p/b.ts') }),
+      createElement('button', { className: 'tree-b-double', onClick: () => onOpenFilePermanent('/p/b.ts') }))
+}))
 vi.mock('../../src/renderer/src/components/terminal/TerminalView', () => ({
   default: ({ terminalId }: { terminalId: string }) => createElement('div', { className: 'terminal-view-stub' }, terminalId)
 }))
@@ -43,6 +59,11 @@ beforeEach(() => {
   Object.defineProperty(window, 'api', {
     configurable: true,
     value: {
+      getFileContent: vi.fn().mockResolvedValue({ content: 'disk' }),
+      saveFileContent: vi.fn().mockResolvedValue({ ok: true }),
+      showFileInFolder: vi.fn(),
+      openFileInEditor: vi.fn(),
+      gitGetStatusDetail: vi.fn().mockResolvedValue(null),
       browserPanelAttach: vi.fn().mockResolvedValue(undefined),
       browserPanelDetach: vi.fn().mockResolvedValue(undefined),
       browserPanelSetBounds: vi.fn().mockResolvedValue(undefined),
@@ -71,6 +92,7 @@ function Harness({ initial, terminals, onCloseTabs, browserTabs = [] }: {
   onCloseTabs?: (keys: string[]) => void
 }) {
   const [panes, setPanes] = useState(initial)
+  const [buffers, setBuffers] = useState<FileBuffers>({})
   const [session, setSession] = useState('a1')
   const state = panes[session] ?? EMPTY_PANE
   return createElement('div', null,
@@ -86,6 +108,9 @@ function Harness({ initial, terminals, onCloseTabs, browserTabs = [] }: {
       onToggleMaximize: vi.fn(),
       terminals: terminals[session] ?? [],
       browserTabs,
+      fileBuffers: buffers['/p'] ?? {},
+      onBufferChange: (path: string, buffer: { content: string; saved: string }) =>
+        setBuffers(prev => setBuffer(prev, '/p', path, buffer.content, buffer.saved)),
       error: null,
       onDismissError: vi.fn(),
       onError: vi.fn(),
@@ -206,6 +231,50 @@ describe('WorkspacePane', () => {
     act(() => root.render(createElement(Harness, { initial: { a1: state }, terminals: {}, browserTabs: [owned] })))
     expect(labels()).toEqual(['Page 1'])
     expect(container.querySelector('.pane-tab .browser-tab-dot.agent')).not.toBeNull()
+  })
+
+  it('opens files from the sidebar: a single click previews, the next replaces, a double click keeps', async () => {
+    act(() => root.render(createElement(Harness, { initial: { a1: { ...EMPTY_PANE, open: true } }, terminals: {} })))
+    await act(async () => { container.querySelector<HTMLElement>('.tree-a')!.click() })
+    expect(labels()).toEqual(['a.ts'])
+    expect(container.querySelector('.pane-tab.preview')).not.toBeNull()
+    await act(async () => { container.querySelector<HTMLElement>('.tree-b')!.click() })
+    expect(labels()).toEqual(['b.ts'])
+    await act(async () => { container.querySelector<HTMLElement>('.tree-b-double')!.click() })
+    expect(container.querySelector('.pane-tab.preview')).toBeNull()
+    await act(async () => { container.querySelector<HTMLElement>('.tree-a')!.click() })
+    expect(labels()).toEqual(['b.ts', 'a.ts'])
+  })
+
+  it('keeps an unsaved edit across hiding the pane and a session switch', async () => {
+    const file = openTab(EMPTY_PANE, { kind: 'file', path: '/p/a.ts' }, { permanent: true })
+    act(() => root.render(createElement(Harness, { initial: { a1: file, a2: file }, terminals: {} })))
+    await act(async () => {})
+    const area = () => container.querySelector<HTMLTextAreaElement>('.cm-stub')!
+    expect(area().value).toBe('disk')
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(area(), 'edited')
+      area().dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(container.querySelector('.pane-tab.dirty')).not.toBeNull()
+
+    click('#toggle')
+    click('#toggle')
+    await act(async () => {})
+    expect(area().value).toBe('edited')
+
+    click('#switch')
+    await act(async () => {})
+    expect(area().value).toBe('edited')
+    expect(window.api.getFileContent).toHaveBeenCalledTimes(1)
+  })
+
+  it('has a Files sidebar that the toolbar button hides without unmounting', () => {
+    act(() => root.render(createElement(Harness, { initial: { a1: paneWith(['t1']) }, terminals: { a1: [term('t1')] } })))
+    const sidebar = () => container.querySelector<HTMLElement>('.files-side')!
+    expect(sidebar().hidden).toBe(false)
+    click('[aria-label="Toggle file tree"]')
+    expect(sidebar().hidden).toBe(true)
   })
 
   it('offers Restart on an exited terminal', () => {
