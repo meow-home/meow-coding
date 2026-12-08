@@ -3,13 +3,13 @@ import { z } from 'zod'
 import type { LlmClient } from '../llm'
 import { SessionRunner } from '../loop'
 import type { TranscriptItem } from '../message'
-import type { ChatEvent, ChatMessage, MessageTokens, PromptResponse, SubagentType, ToolCallData } from '../../../shared/types'
+import type { AgentMode, ChatEvent, ChatMessage, MessageTokens, PromptResponse, ToolCallData } from '../../../shared/types'
 import type { CompactionSettings } from '../compact'
 import type { TruncationStore } from '../truncation'
 import type { SnapshotStore } from '../snapshot'
 import type { ToolContext, ToolDefinition, ToolRunResult } from './types'
 import { collectSubagentRoles } from '../subagent-roles'
-import { decide, deriveSubagentContext } from '../permission'
+import { decide, deriveSubagentContext, PLAN_RULES } from '../permission'
 import type { SubagentRole, ToolPermissionContext } from '../permission'
 import type { HooksRunner } from '../hooks'
 import { DEFAULT_OUTPUT_WIRE_CAP } from '../config'
@@ -17,6 +17,13 @@ import { DEFAULT_OUTPUT_WIRE_CAP } from '../config'
 export type { SubagentType } from '../../../shared/types'
 
 const DEFAULT_MAX_SESSIONS = 20
+
+export const DEFAULT_SUBAGENT = 'subagent'
+
+// A subagent runner has no todos sink, cannot reach the user, and has no
+// monitor stores, so handing these tools over would only fail silently or park
+// a prompt on the parent.
+const EXCLUDED_TOOLS = new Set(['todowrite', 'question', 'monitor'])
 
 // Nothing is permitted until a parent context says otherwise: a caller that
 // forgets to wire permission gets a subagent that can do nothing, not one that
@@ -32,6 +39,13 @@ export interface ResolvedSubagentModel {
   provider: string
   model: string
   llm: LlmClient
+}
+
+interface SubagentModel {
+  llm: LlmClient
+  model: string
+  // Set only when the subagent runs on a resolved model instead of the parent's.
+  used?: { provider: string; model: string }
 }
 
 function renderOutput(input: { id: string; description: string; text: string; incomplete?: string }): string {
@@ -51,8 +65,9 @@ export function createTaskTool(opts: {
   llm: LlmClient
   model: string
   tools: Map<string, ToolDefinition>
-  // Optional per-role override: a dedicated model + LLM client for subagents.
-  resolveSubagent?: (type: SubagentType) => ResolvedSubagentModel | undefined
+  // Resolves a model the user asked for (or a custom agent's `model`) against
+  // the configured models. Throws a `[meow]` message when nothing matches.
+  resolveModel?: (query: string) => Promise<ResolvedSubagentModel>
   // Called when a background subagent finishes so the manager can append the
   // result into the main transcript.
   onBackgroundResult?: (id: string, text: string, error?: string) => void
@@ -61,7 +76,7 @@ export function createTaskTool(opts: {
   // past the model limit and the provider rejects the whole task.
   maxContextTokens?: number
   maxOutputTokens?: number
-  // Sent as max_tokens for the parent's model. A subagent on a different model
+  // Sent as max_tokens for the parent's model. A subagent on a resolved model
   // gets the default cap instead; a lower real limit is learned on rejection.
   maxOutputTokensWire?: number
   compaction?: CompactionSettings
@@ -76,8 +91,8 @@ export function createTaskTool(opts: {
   // the subagent falls back to NO_PERMISSION and can do nothing.
   permission?: () => ToolPermissionContext
   userAgentsDir?: string
-  // Role names shown in the schema description at registration time.
-  roleNames?: string[]
+  // Custom agents shown in the schema description so the parent can pick one.
+  customAgents?: Array<{ name: string; description: string }>
   // Bubbles a subagent's permission prompt up to the parent's UI.
   ask?: (promptId: string, tool?: string) => Promise<PromptResponse | null>
   onPromptRequest?: (e: Extract<ChatEvent, { type: 'prompt-request' }>, meta: { taskId: string; subagentType: string }) => void
@@ -96,17 +111,45 @@ export function createTaskTool(opts: {
   // Bounded so a long-lived agent does not accumulate transcripts forever.
   const maxSessions = opts.maxSessions ?? DEFAULT_MAX_SESSIONS
   const knownTools = new Set(opts.tools.keys())
+  const customAgentsText = opts.customAgents?.length
+    ? opts.customAgents.map(a => `${a.name} — ${a.description}`).join('; ')
+    : 'none'
   const resolveRole = (cwd: string, name: string): SubagentRole | { error: string } => {
     const roles = collectSubagentRoles(cwd, knownTools, opts.userAgentsDir)
     const role = roles.find(r => r.name === name)
     if (!role) {
       return { error: `task: unknown subagent_type "${name}". Available: ${roles.map(r => r.name).join(', ')}` }
     }
-    const mode = (opts.permission?.() ?? NO_PERMISSION).mode
-    if (mode === 'plan' && role.name !== 'research') {
-      return { error: `task: only the read-only "research" subagent may run in plan mode (got "${name}")` }
-    }
     return role
+  }
+  const toolNamesFor = (role: SubagentRole, mode: AgentMode): string[] => {
+    const names = role.allTools ? [...opts.tools.keys()] : role.tools
+    return names.filter(name => {
+      if (EXCLUDED_TOOLS.has(name)) return false
+      if (mode !== 'plan') return true
+      const rule = PLAN_RULES[name]
+      return rule === 'allow' || rule === 'ask'
+    })
+  }
+  // Resolved before the prompt is stored, so a model that does not resolve
+  // fails the call with nothing run or remembered.
+  const resolveSubagentModel = async (
+    role: SubagentRole,
+    requested: string | undefined
+  ): Promise<SubagentModel | { error: string }> => {
+    const query = requested?.trim() || (role.model ? `${role.model.provider}/${role.model.model}` : '')
+    if (!query) return { llm: opts.llm, model: opts.model }
+    if (!opts.resolveModel) return { error: `task: no model resolver is configured for "${query}"` }
+    try {
+      const resolved = await opts.resolveModel(query)
+      return {
+        llm: resolved.llm,
+        model: resolved.model,
+        used: { provider: resolved.provider, model: resolved.model }
+      }
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : String(err) }
+    }
   }
   const sessions = new Map<string, TranscriptItem[]>()
   const remember = (id: string, items: TranscriptItem[]) => {
@@ -120,7 +163,7 @@ export function createTaskTool(opts: {
   }
 
   const runSubagent = async (
-    input: { description?: string; prompt: string; role: SubagentRole },
+    input: { description?: string; prompt: string; role: SubagentRole; model: SubagentModel },
     ctx: ToolContext,
     id: string,
     items: TranscriptItem[],
@@ -128,13 +171,10 @@ export function createTaskTool(opts: {
     signal?: AbortSignal
   ): Promise<SubagentResult> => {
     const role = input.role
-    const sub = opts.resolveSubagent?.(role.name)
-    const model = role.model?.model ?? sub?.model ?? opts.model
+    const sub = input.model
+    const mode = (opts.permission?.() ?? NO_PERMISSION).mode
     const safeTools = new Map<string, ToolDefinition>()
-    for (const name of role.tools) {
-      // A subagent runner has no setTodos sink, so todowrite would silently
-      // swallow whatever it is given.
-      if (name === 'todowrite') continue
+    for (const name of toolNamesFor(role, mode)) {
       const def = opts.tools.get(name)
       if (def) safeTools.set(name, def)
     }
@@ -146,10 +186,10 @@ export function createTaskTool(opts: {
     const runner = new SessionRunner({
       agentId: `sub-${role.name}-${id}`,
       taskId: id,
-      model,
+      model: sub.model,
       system: role.system,
       cwd: ctx.cwd,
-      llm: sub?.llm ?? opts.llm,
+      llm: sub.llm,
       tools: safeTools,
       turn: ctx.turn,
       // Derived fresh on every call so a mode switch or a newly saved
@@ -167,7 +207,7 @@ export function createTaskTool(opts: {
       maxSteps: opts.maxSteps ?? 0,
       maxContextTokens: opts.maxContextTokens,
       maxOutputTokens: opts.maxOutputTokens,
-      maxOutputTokensWire: role.model || sub ? DEFAULT_OUTPUT_WIRE_CAP : opts.maxOutputTokensWire,
+      maxOutputTokensWire: sub.used && sub.model !== opts.model ? DEFAULT_OUTPUT_WIRE_CAP : opts.maxOutputTokensWire,
       compaction: opts.compaction,
       toolOutput: opts.toolOutput,
       truncation: opts.truncation,
@@ -176,12 +216,7 @@ export function createTaskTool(opts: {
       snapshotAgentId: opts.parentAgentId,
       // Report the subagent's own model so the parent bills it at the right
       // price instead of charging the parent's model rate for subagent tokens.
-      onUsage: (tokens) => opts.onUsage?.(
-        tokens,
-        role.model
-          ? { provider: role.model.provider, model }
-          : sub ? { provider: sub.provider, model } : undefined
-      ),
+      onUsage: (tokens) => opts.onUsage?.(tokens, sub.used),
       onEvent: (e) => {
         if (e.type === 'text-delta') {
           ctx.emitSubagent?.(id, { sub: 'delta', text: e.delta, parentTaskId: ctx.taskId })
@@ -263,21 +298,28 @@ export function createTaskTool(opts: {
     schema: z.object({
       description: z.string().describe('A short (3-5 words) description of the task'),
       prompt: z.string().describe('The task for the subagent to perform'),
-      subagent_type: z.string().default('research')
-        .describe(`The subagent role to use. Available: ${(opts.roleNames ?? ['research', 'general', 'reviewer']).join(', ')}`),
+      model: z.string().optional()
+        .describe(
+          'Only set this when the user explicitly asked for a specific model for this task. ' +
+          'Omit it otherwise: the subagent runs on this session\'s model.'
+        ),
+      subagent_type: z.string().default(DEFAULT_SUBAGENT)
+        .describe(`Omit for the general subagent. Custom agents: ${customAgentsText}`),
       task_id: z.string().optional()
         .describe('Resume a previous subagent session (pass the task id from a prior result)'),
       background: z.boolean().optional()
         .describe('Run the subagent in the background and return immediately; result appears in the feed when done')
     }),
     async run(input, ctx: ToolContext): Promise<ToolRunResult> {
-      const { description, prompt, subagent_type = 'research', task_id, background } =
+      const { description, prompt, model, subagent_type = DEFAULT_SUBAGENT, task_id, background } =
         input as unknown as {
-          description?: string; prompt: string; subagent_type?: string; task_id?: string; background?: boolean
+          description?: string; prompt: string; model?: string; subagent_type?: string; task_id?: string; background?: boolean
         }
       const resolved = resolveRole(ctx.cwd, subagent_type)
       if ('error' in resolved) return { error: resolved.error }
       const role = resolved
+      const sub = await resolveSubagentModel(role, model)
+      if ('error' in sub) return { error: sub.error }
       const id = task_id ?? randomUUID()
       const items = sessions.get(id) ?? []
       items.push({
@@ -285,6 +327,7 @@ export function createTaskTool(opts: {
         message: { id: randomUUID(), role: 'user', text: prompt, createdAt: Date.now() }
       })
       remember(id, items)
+      const modelEvent = sub.used && sub.model !== opts.model ? { model: sub.model } : {}
 
       if (background) {
         // The turn's controller is dropped when the turn ends, so a background
@@ -293,8 +336,10 @@ export function createTaskTool(opts: {
         const onParentAbort = () => controller.abort()
         ctx.signal?.addEventListener('abort', onParentAbort, { once: true })
         opts.onBackgroundStart?.(id, () => controller.abort())
-        ctx.emitSubagent?.(id, { sub: 'start', subagentType: role.name, background: true, parentTaskId: ctx.taskId })
-        void runSubagent({ description, prompt, role }, ctx, id, items, true, controller.signal)
+        ctx.emitSubagent?.(id, {
+          sub: 'start', subagentType: role.name, ...modelEvent, background: true, parentTaskId: ctx.taskId
+        })
+        void runSubagent({ description, prompt, role, model: sub }, ctx, id, items, true, controller.signal)
           .then(
             (result) => {
               if (result.text) {
@@ -314,8 +359,8 @@ export function createTaskTool(opts: {
         return { output: `Subagent ${id} (${role.name}) running in background.`, background: true }
       }
 
-      ctx.emitSubagent?.(id, { sub: 'start', subagentType: role.name })
-      const result = await runSubagent({ description, prompt, role }, ctx, id, items, false, ctx.signal)
+      ctx.emitSubagent?.(id, { sub: 'start', subagentType: role.name, ...modelEvent })
+      const result = await runSubagent({ description, prompt, role, model: sub }, ctx, id, items, false, ctx.signal)
       if (!result.text) return { error: result.error ?? 'task: subagent produced no answer' }
       return { output: renderOutput({ id, description: description ?? role.name, text: result.text, incomplete: result.incomplete }) }
     }

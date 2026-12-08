@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import type { BackgroundProcInfo, ChatDelegationMeta, ChatErrorItem, ChatEvent, ChatMessage, ChatTranscriptItem, ContextInfo, ContextSection, FileSuggestion, ImageAttachment, McpServerStatus, MeowSettings, MessageTokens, ModelUsage, MonitorInfo, NotificationsSettings, PendingPromptInfo, PromptResponse, QueuedMessage, StatsSummary, TodoItem, TranscriptWindow, TranscriptWindowOpts, UsageSummary } from '../shared/types'
-import { DRAFT_SESSION_ID, type AgentConfig, type AgentMode, type ArtifactEntry, type CatalogProviderSummary, type Command, type ModelRef, type SubagentType } from '../shared/types'
+import { DRAFT_SESSION_ID, type AgentConfig, type AgentMode, type ArtifactEntry, type CatalogProviderSummary, type Command, type ModelRef } from '../shared/types'
 import {
   configToSettings, loadMeowConfig, resolveAgentConfig, resolveApiKey, settingsToConfig, writeMeowConfig,
   resolveOutputTokens, resolveWireOutputTokens,
@@ -52,7 +52,7 @@ import { ModelsCatalog } from './models-catalog'
 import { formatModelCandidates, modelLabel, resolveModelQuery } from './model-select'
 import type { VariantBody, VariantDescriptor } from './model-variants'
 import { revertTool } from './agent/tools/revert'
-import { createTaskTool } from './agent/tools/task'
+import { createTaskTool, DEFAULT_SUBAGENT } from './agent/tools/task'
 import { createDelegateSessionTool } from './agent/tools/delegate-session'
 import { createDelegateCliTool } from './agent/tools/delegate-cli'
 import { createDelegateResultTool } from './agent/tools/delegate-result'
@@ -1747,11 +1747,19 @@ ${content}` : content
       resolved.providerType,
       cfg.sampling
     )
-    const resolveSubagent = (type: SubagentType): ResolvedSubagentModel | undefined => {
-      const ref = cfg.subagentModels?.[type]
-      if (!ref) return undefined
+    const resolveSubagentModel = async (query: string): Promise<ResolvedSubagentModel> => {
+      const ref = await this.resolveRequestedModel(query)
+      if (
+        ref.provider === resolved.provider &&
+        ref.model === resolved.model &&
+        (ref.accountId ?? undefined) === (agent.accountId ?? undefined)
+      ) {
+        return { provider: ref.provider, model: resolved.model, llm: llmClient }
+      }
       const subResolved = this.resolveAgentConfig(cfg, agent.name, `${ref.provider}/${ref.model}`, ref.accountId)
-      if (!subResolved.provider || !subResolved.model || !subResolved.apiKey) return undefined // fallback main
+      if (!subResolved.apiKey) {
+        throw new Error(`[meow] Model "${modelLabel(ref)}" has no API key configured.`)
+      }
       const subLlm = (this.deps.createLlm ?? createLlm)(subResolved.provider, subResolved.apiKey, subResolved.baseUrl, undefined, subResolved.providerType, cfg.sampling)
       return { provider: subResolved.provider, model: subResolved.model, llm: subLlm }
     }
@@ -1805,7 +1813,7 @@ ${content}` : content
       llm: llmClient,
       model: resolved.model,
       tools: this.tools,
-      resolveSubagent,
+      resolveModel: resolveSubagentModel,
       hooks,
       maxContextTokens: contextTokens,
       maxOutputTokens: outputReserve,
@@ -1832,7 +1840,9 @@ ${content}` : content
       snapshots: this.deps.snapshots,
       parentAgentId: agent.id,
       userAgentsDir: this.deps.userAgentsDir,
-      roleNames: collectSubagentRoles(agent.cwd, new Set(this.tools.keys()), this.deps.userAgentsDir).map(r => r.name),
+      customAgents: collectSubagentRoles(agent.cwd, new Set(this.tools.keys()), this.deps.userAgentsDir)
+        .filter(r => r.name !== DEFAULT_SUBAGENT)
+        .map(r => ({ name: r.name, description: r.description })),
       maxSteps: cfg.subagentMaxSteps,
       onUsage: (tokens, used) => reportUsage(tokens, false, used),
       onBackgroundStart: (taskId, cancel) => {

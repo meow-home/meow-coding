@@ -62,6 +62,7 @@ export interface SubagentToolEvent {
   sub: 'start' | 'delta' | 'tool' | 'done'
   parentTaskId?: string
   subagentType?: string
+  model?: string
   text?: string
   tool?: string
   reasoning?: string

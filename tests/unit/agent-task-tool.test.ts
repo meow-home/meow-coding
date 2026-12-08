@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -25,12 +25,12 @@ function allowAll(mode: 'build' | 'plan' = 'build'): () => ToolPermissionContext
   return () => ({ mode, rules: { '*': 'allow' }, isSavedAllow: () => false, canPrompt: true })
 }
 
-function agentProject(name: string, tools: string): string {
+function agentProject(name: string, tools: string, extra: string[] = []): string {
   const cwd = mkdtempSync(path.join(tmpdir(), 'meow-task-'))
   mkdirSync(path.join(cwd, '.meow', 'agents'), { recursive: true })
   writeFileSync(
     path.join(cwd, '.meow', 'agents', `${name}.md`),
-    ['---', `name: ${name}`, `tools: ${tools}`, '---', `You are ${name}.`].join('\n')
+    ['---', `name: ${name}`, `tools: ${tools}`, ...extra, '---', `You are ${name}.`].join('\n')
   )
   return cwd
 }
@@ -72,7 +72,7 @@ describe('task tool (subagent)', () => {
     ])
     const task = createTaskTool({ llm, model: 'm', tools })
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null }
-    const r = await task.run({ prompt: 'find the bug', subagent_type: 'subagent' }, ctx)
+    const r = await task.run({ prompt: 'find the bug' }, ctx)
     expect(r.output).toContain('sub result')
     expect(r.output).toMatch(/<task id=/)
   })
@@ -95,36 +95,100 @@ describe('task tool (subagent)', () => {
     expect(names).toEqual(['glob', 'grep', 'read'])
   })
 
-  it('uses a dedicated model/llm when resolveSubagent returns one', async () => {
+  it('uses the resolved model and llm when the call names one', async () => {
     const mainLlm = new StubLlm()
     const subLlm = new StubLlm()
+    const resolveModel = vi.fn(async () => ({ provider: 'p2', model: 'x-model', llm: subLlm }))
     const task = createTaskTool({
       llm: mainLlm,
       model: 'main-model',
       tools: new Map([['read', stubTool('read')]]),
-      resolveSubagent: (type) => type === 'subagent'
-        ? { provider: 'p2', model: 'x-model', llm: subLlm }
-        : undefined
+      resolveModel
     })
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null }
-    await task.run({ prompt: 'x', subagent_type: 'subagent' }, ctx)
+    await task.run({ prompt: 'x', model: 'cheap' }, ctx)
+    expect(resolveModel).toHaveBeenCalledWith('cheap')
     expect(mainLlm.calls).toHaveLength(0)
     expect(subLlm.calls).toHaveLength(1)
     expect(subLlm.calls[0].model).toBe('x-model')
   })
 
-  it('falls back to the main model/llm when resolveSubagent is undefined', async () => {
+  it('runs on the parent model and llm when the call names no model', async () => {
     const llm = new StubLlm()
+    const resolveModel = vi.fn(async () => ({ provider: 'p2', model: 'x-model', llm: new StubLlm() }))
     const task = createTaskTool({
       llm,
       model: 'main-model',
       tools: new Map([['read', stubTool('read')]]),
-      resolveSubagent: () => undefined
+      resolveModel
     })
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null }
-    await task.run({ prompt: 'x', subagent_type: 'subagent' }, ctx)
+    await task.run({ prompt: 'x' }, ctx)
+    expect(resolveModel).not.toHaveBeenCalled()
     expect(llm.calls).toHaveLength(1)
     expect(llm.calls[0].model).toBe('main-model')
+  })
+
+  it('reports a requested model that does not resolve, before anything runs', async () => {
+    const llm = new StubLlm()
+    const events: Array<{ sub: string }> = []
+    const task = createTaskTool({
+      llm,
+      model: 'main-model',
+      tools: new Map([['read', stubTool('read')]]),
+      resolveModel: async (query) => {
+        if (query === 'nope') throw new Error('[meow] Model "nope" is not configured. Available: p2/x-model.')
+        return { provider: 'p2', model: 'x-model', llm: new StubLlm() }
+      }
+    })
+    const ctx: ToolContext = { cwd: '/proj', ask: async () => null, emitSubagent: (_id, e) => events.push(e) }
+    const r = await task.run({ prompt: 'bad run', model: 'nope', task_id: 't1' }, ctx)
+    expect(r.error).toContain('not configured')
+    expect(llm.calls).toHaveLength(0)
+    expect(events).toHaveLength(0)
+    // Nothing was remembered: resuming t1 starts from an empty transcript.
+    await task.run({ prompt: 'good run', task_id: 't1' }, ctx)
+    expect(JSON.stringify(llm.calls[0].messages)).not.toContain('bad run')
+    expect(JSON.stringify(llm.calls[0].messages)).toContain('good run')
+  })
+
+  it('bills a resolved model through onUsage and announces it on start', async () => {
+    const usage: Array<{ used?: { provider: string; model: string } }> = []
+    const events: Array<{ sub: string; model?: string }> = []
+    const tokenLlm: LlmClient = {
+      async *stream(): AsyncGenerator<LlmStreamPart> {
+        yield { kind: 'text', text: 'sub result' }
+        yield { kind: 'finish', tokens: { input: 10, output: 5, total: 15 } }
+      }
+    }
+    const task = createTaskTool({
+      llm: new StubLlm(),
+      model: 'main-model',
+      tools: new Map([['read', stubTool('read')]]),
+      resolveModel: async () => ({ provider: 'p2', model: 'x-model', llm: tokenLlm }),
+      onUsage: (_tokens, used) => usage.push({ used })
+    })
+    await task.run(
+      { prompt: 'x', model: 'x-model' },
+      { cwd: '/proj', ask: async () => null, emitSubagent: (_id, e) => events.push(e) }
+    )
+    expect(usage[0]?.used).toEqual({ provider: 'p2', model: 'x-model' })
+    expect(events.find(e => e.sub === 'start')?.model).toBe('x-model')
+  })
+
+  it('resolves a custom agent model through the same resolver', async () => {
+    const subLlm = new StubLlm()
+    const resolveModel = vi.fn(async () => ({ provider: 'p2', model: 'x-model', llm: subLlm }))
+    const cwd = agentProject('cheap', 'read', ['model: p2/x-model'])
+    const task = createTaskTool({
+      llm: new StubLlm(),
+      model: 'main-model',
+      tools: new Map([['read', stubTool('read')]]),
+      resolveModel
+    })
+    await task.run({ prompt: 'x', subagent_type: 'cheap' }, { cwd, ask: async () => null })
+    expect(resolveModel).toHaveBeenCalledWith('p2/x-model')
+    expect(subLlm.calls[0].model).toBe('x-model')
   })
 
   it('background=true returns immediately and reports the result via callback', async () => {
@@ -141,7 +205,7 @@ describe('task tool (subagent)', () => {
       ask: async () => null,
       emitSubagent: (_id, e) => events.push(e)
     }
-    const r = await task.run({ prompt: 'bg task', subagent_type: 'subagent', background: true }, ctx)
+    const r = await task.run({ prompt: 'bg task', background: true }, ctx)
     // Returns immediately with a "running in background" marker.
     expect(r.background).toBe(true)
     expect(r.output).toContain('running in background')
@@ -188,7 +252,7 @@ describe('task tool context and lifecycle', () => {
       permission: allowAll()
     })
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null }
-    await task.run({ prompt: 'x', subagent_type: 'subagent' }, ctx)
+    await task.run({ prompt: 'x' }, ctx)
 
     const secondCall = llm.calls[1]
     expect(secondCall).toBeDefined()
@@ -206,7 +270,7 @@ describe('task tool context and lifecycle', () => {
       permission: allowAll()
     })
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null }
-    await task.run({ prompt: 'x', subagent_type: 'subagent' }, ctx)
+    await task.run({ prompt: 'x' }, ctx)
 
     expect(usage).toEqual([{ input: 120, output: 30 }, { input: 40, output: 10 }])
   })
@@ -228,7 +292,7 @@ describe('task tool context and lifecycle', () => {
     }
     const task = createTaskTool({ llm, model: 'm', tools: new Map([['read', stubTool('read')]]) })
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null, signal: controller.signal }
-    await task.run({ prompt: 'x', subagent_type: 'subagent', background: true }, ctx)
+    await task.run({ prompt: 'x', background: true }, ctx)
     await new Promise(r => setTimeout(r, 10))
     // The background subagent gets its own controller, linked to the parent's
     // so the turn ending still stops it.
@@ -250,16 +314,16 @@ describe('task tool context and lifecycle', () => {
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null }
     const ids: string[] = []
     for (let i = 0; i < 3; i++) {
-      const r = await task.run({ prompt: `question-${i}`, subagent_type: 'subagent' }, ctx)
+      const r = await task.run({ prompt: `question-${i}` }, ctx)
       ids.push(/<task id="([^"]+)"/.exec(r.output ?? '')?.[1] ?? '')
     }
 
     llm.calls.length = 0
-    await task.run({ prompt: 'again', subagent_type: 'subagent', task_id: ids[0] }, ctx)
+    await task.run({ prompt: 'again', task_id: ids[0] }, ctx)
     expect(JSON.stringify(llm.calls[0].messages)).not.toContain('question-0')
 
     llm.calls.length = 0
-    await task.run({ prompt: 'again', subagent_type: 'subagent', task_id: ids[2] }, ctx)
+    await task.run({ prompt: 'again', task_id: ids[2] }, ctx)
     expect(JSON.stringify(llm.calls[0].messages)).toContain('question-2')
   })
 })
@@ -427,7 +491,7 @@ describe('background subagent lifecycle', () => {
       onBackgroundStart: (_id, c) => { cancel = c },
       onBackgroundResult: (_id, text, error) => { result = { text, error } }
     })
-    await task.run({ prompt: 'x', subagent_type: 'subagent', background: true }, { cwd: '/p', ask: async () => null })
+    await task.run({ prompt: 'x', background: true }, { cwd: '/p', ask: async () => null })
     expect(typeof cancel).toBe('function')
     cancel!()
     await new Promise(r => setTimeout(r, 20))
@@ -444,7 +508,7 @@ describe('background subagent lifecycle', () => {
       onBackgroundResult: () => {}
     })
     await task.run(
-      { prompt: 'x', subagent_type: 'subagent', background: true },
+      { prompt: 'x', background: true },
       { cwd: '/p', ask: async () => null, taskId: 'parent-task', emitSubagent: (_id, e) => events.push(e) }
     )
     await new Promise(r => setTimeout(r, 20))
@@ -473,7 +537,7 @@ describe('subagent error surfacing', () => {
       tools: new Map([['read', stubTool('read')]]),
       permission: allowAll()
     })
-    const r = await task.run({ prompt: 'x', subagent_type: 'subagent' }, { cwd: '/p', ask: async () => null })
+    const r = await task.run({ prompt: 'x' }, { cwd: '/p', ask: async () => null })
     expect(r.error).toBeDefined()
     expect(r.error).toContain('only available hosted in China')
     expect(r.error).not.toBe('task: subagent produced no answer')
@@ -488,7 +552,7 @@ describe('subagent error surfacing', () => {
       permission: allowAll()
     })
     await task.run(
-      { prompt: 'x', subagent_type: 'subagent' },
+      { prompt: 'x' },
       { cwd: '/p', ask: async () => null, emitSubagent: (_id, e) => events.push(e) }
     )
     const done = events.find(e => e.sub === 'done')
@@ -507,7 +571,7 @@ describe('subagent error surfacing', () => {
       onBackgroundResult: (id, text, error) => { delivered = { text, error } }
     })
     await task.run(
-      { prompt: 'x', subagent_type: 'subagent', background: true },
+      { prompt: 'x', background: true },
       { cwd: '/p', ask: async () => null, emitSubagent: (_id, e) => events.push(e) }
     )
     await new Promise(r => setTimeout(r, 20))

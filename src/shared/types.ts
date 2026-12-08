@@ -329,7 +329,7 @@ export type ChatEvent =
   | { type: 'subagent-event'; agentId: string; taskId: string
       parentTaskId?: string
       sub: 'start' | 'delta' | 'tool' | 'done'
-      subagentType?: string; text?: string; tool?: string
+      subagentType?: string; model?: string; text?: string; tool?: string
       reasoning?: string; background?: boolean; result?: string
       state?: 'running' | 'completed' | 'cancelled' | 'error' }
   | { type: 'user-message'; agentId: string; message: ChatMessage }

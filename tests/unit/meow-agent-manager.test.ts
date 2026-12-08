@@ -1691,7 +1691,7 @@ describe('MeowAgentManager', () => {
     expect(stats.perSession).toHaveLength(2)
   })
 
-  it('task tool resolves a configured subagent model to a dedicated llm', async () => {
+  it('task tool resolves a requested subagent model to a dedicated llm', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'meow-subagent-'))
     try {
       const configPath = path.join(dir, 'meow.json')
@@ -1700,14 +1700,13 @@ describe('MeowAgentManager', () => {
           test: { apiKey: 'sk-test', models: ['test-model'] },
           p1: { apiKey: 'sk-p1', models: ['m1', 'm2'] }
         },
-        model: 'test',
-        subagentModels: { subagent: { provider: 'p1', model: 'm2' } }
+        model: 'test'
       }))
       const { manager, llmModels, createLlm } = await makeManager({
         configPath,
         partsQueue: [
           [
-            { kind: 'tool-call', toolCallId: 'tc1', toolName: 'task', toolInput: { prompt: 'research x', subagent_type: 'subagent' } },
+            { kind: 'tool-call', toolCallId: 'tc1', toolName: 'task', toolInput: { prompt: 'sub x', model: 'p1/m2' } },
             { kind: 'finish' }
           ],
           [{ kind: 'text', text: 'sub result' }, { kind: 'finish' }],
@@ -1715,8 +1714,8 @@ describe('MeowAgentManager', () => {
         ]
       })
       manager.newSession('a1')
-      await manager.send('a1', 'research x')
-      // The subagent ran on a dedicated p1 client using the configured m2 model.
+      await manager.send('a1', 'sub x')
+      // The subagent ran on a dedicated p1 client using the requested m2 model.
       expect(createLlm.mock.calls.some(c => c[0] === 'p1' && c[1] === 'sk-p1')).toBe(true)
       expect(llmModels).toContain('m2')
     } finally {
@@ -1891,7 +1890,7 @@ describe('MeowAgentManager', () => {
     }
   })
 
-  it('task tool falls back to the main model when the subagent provider has no api key', async () => {
+  it('task tool reports a requested subagent model with no api key', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'meow-subagent-'))
     try {
       const configPath = path.join(dir, 'meow.json')
@@ -1900,14 +1899,13 @@ describe('MeowAgentManager', () => {
           test: { apiKey: 'sk-test', models: ['test-model'] },
           p1: { apiKeyEnv: 'MEOW_UNSET_KEY', models: ['m1', 'm2'] }
         },
-        model: 'test',
-        subagentModels: { subagent: { provider: 'p1', model: 'm2' } }
+        model: 'test'
       }))
-      const { manager, llmModels, createLlm } = await makeManager({
+      const { manager, llmModels, createLlm, llmMessages } = await makeManager({
         configPath,
         partsQueue: [
           [
-            { kind: 'tool-call', toolCallId: 'tc1', toolName: 'task', toolInput: { prompt: 'research x', subagent_type: 'subagent' } },
+            { kind: 'tool-call', toolCallId: 'tc1', toolName: 'task', toolInput: { prompt: 'sub x', model: 'p1/m2' } },
             { kind: 'finish' }
           ],
           [{ kind: 'text', text: 'sub result' }, { kind: 'finish' }],
@@ -1915,10 +1913,12 @@ describe('MeowAgentManager', () => {
         ]
       })
       manager.newSession('a1')
-      await manager.send('a1', 'research x')
-      // No dedicated subagent client: the task tool inherits the main model/llm.
+      await manager.send('a1', 'sub x')
+      // No client is built for the keyless provider; the tool returns the error
+      // to the parent, which continues on its own model.
       expect(createLlm.mock.calls.some(c => c[0] === 'p1')).toBe(false)
       expect(llmModels.every(m => m === 'test-model')).toBe(true)
+      expect(JSON.stringify(llmMessages.at(-1))).toContain('has no API key configured')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -1992,8 +1992,7 @@ describe('MeowAgentManager subagents', () => {
         cheap: { apiKey: 'sk-cheap', models: ['cheap-model'] }
       },
       model: 'test',
-      permission: { task: 'allow', read: 'allow' },
-      subagentModels: { subagent: { provider: 'cheap', model: 'cheap-model' } }
+      permission: { task: 'allow', read: 'allow' }
     }))
     return cfgPath
   }
@@ -2003,7 +2002,7 @@ describe('MeowAgentManager subagents', () => {
       kind: 'tool-call',
       toolCallId: 't1',
       toolName: 'task',
-      toolInput: { prompt: 'research x', subagent_type: 'subagent', background }
+      toolInput: { prompt: 'cheap task', model: 'cheap/cheap-model', background }
     }, { kind: 'finish' }]
   }
 
