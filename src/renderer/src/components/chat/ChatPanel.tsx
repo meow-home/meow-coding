@@ -19,7 +19,7 @@ import { openFilePreview } from '../preview/open-preview'
 import ModePicker from './ModePicker'
 import ContextFooter from './ContextFooter'
 import BaseDropdown from '../common/BaseDropdown'
-import type { SubagentOverlayItem } from './SubagentOverlay'
+import { subagentChatLabel, type SubagentOverlayItem } from './SubagentOverlay'
 import { countWords } from './reasoning'
 
 type FeedItem =
@@ -30,7 +30,7 @@ type FeedItem =
   | { kind: 'compaction'; id: string; running?: boolean; failed?: boolean }
   | { kind: 'retry'; id: string; attempt: number; maxAttempts: number; delayMs: number; unbounded?: boolean }
   | { kind: 'notice'; id: string; text: string }
-  | { kind: 'subagent'; taskId: string; subagentType?: string; text: string; reasoning?: string; result?: string; background?: boolean; tools: string[]; state: 'running' | 'completed' | 'cancelled' | 'error' }
+  | { kind: 'subagent'; taskId: string; subagentType?: string; model?: string; text: string; reasoning?: string; result?: string; background?: boolean; tools: string[]; state: 'running' | 'completed' | 'cancelled' | 'error' }
 
 // Transcript items (message/tool from the windowed IPC read) share a common
 // shape with the row-level FeedItem so paging and live events merge cleanly.
@@ -694,6 +694,7 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
         if (e.sub === 'delta' && e.reasoning) next.reasoning = (next.reasoning ?? '') + e.reasoning
         if (e.sub === 'tool' && e.tool && !next.tools.includes(e.tool)) next.tools = [...next.tools, e.tool]
         if (e.sub === 'start' && e.subagentType) next.subagentType = e.subagentType
+        if (e.sub === 'start' && e.model) next.model = e.model
         if (e.sub === 'start' && e.background) next.background = true
         if (e.sub === 'done') {
           next.state = e.state ?? 'completed'
@@ -1308,7 +1309,7 @@ if (e.type === 'usage') {
                 title="Open sub-agent details"
               >
                 <div className="subagent-head">
-                  <span className="subagent-name">sub-agent{item.subagentType ? ` (${item.subagentType})` : ''}</span>
+                  <span className="subagent-name">{subagentChatLabel(item)}</span>
                   {item.background && <span className="subagent-bg">bg</span>}
                   <span className={`subagent-state state-${item.state}`}>{item.state}</span>
                 </div>

@@ -84,13 +84,13 @@ describe('PanelHeader', () => {
 
 describe('SubagentOverlay tabs', () => {
   const items: SubagentOverlayItem[] = [
-    { taskId: 'aaaaaa-1', subagentType: 'research', state: 'running', tools: ['grep'], text: 'first output' },
+    { taskId: 'aaaaaa-1', subagentType: 'subagent', state: 'running', tools: ['grep'], text: 'first output' },
     { taskId: 'bbbbbb-2', state: 'completed', tools: [], text: 'second output', result: 'done' }
   ]
 
-  function render(activeId: string | null) {
+  function render(activeId: string | null, list: SubagentOverlayItem[] = items) {
     const props = {
-      items, activeId, onSelect: vi.fn(), onCloseTab: vi.fn(), full: false, onToggleFull: vi.fn(), onClose: vi.fn()
+      items: list, activeId, onSelect: vi.fn(), onCloseTab: vi.fn(), full: false, onToggleFull: vi.fn(), onClose: vi.fn()
     }
     act(() => root.render(createElement(SubagentOverlay, props)))
     return props
@@ -99,9 +99,18 @@ describe('SubagentOverlay tabs', () => {
   it('merges sub-agents into tabs in one panel and shows the active one', () => {
     render('bbbbbb-2')
     expect(container.querySelectorAll('section').length).toBe(1)
-    expect(tabIds()).toEqual(['research aaaaaa', 'sub-agent bbbbbb'])
+    expect(tabIds()).toEqual(['sub-agent aaaaaa', 'sub-agent bbbbbb'])
+    expect(container.querySelector('.subagent-hero-role')?.textContent).toBe('sub-agent')
     expect(container.textContent).toContain('second output')
     expect(container.textContent).not.toContain('first output')
+  })
+
+  it('labels a custom agent by name and shows a requested model', () => {
+    render('cccccc-3', [
+      { taskId: 'cccccc-3', subagentType: 'auditor', model: 'claude-sonnet-5-5', state: 'completed', tools: [], text: 'out' }
+    ])
+    expect(tabIds()).toEqual(['auditor cccccc'])
+    expect(container.querySelector('.subagent-hero-role')?.textContent).toBe('auditor · claude-sonnet-5-5')
   })
 
   it('falls back to the newest when the active id is gone', () => {

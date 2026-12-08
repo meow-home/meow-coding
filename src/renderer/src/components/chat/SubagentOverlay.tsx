@@ -13,6 +13,8 @@ export interface SubagentOverlayItem {
   agentId?: string
   projectPath?: string
   subagentType?: string
+  // Model the sub-agent was asked to run on; absent when it follows the session.
+  model?: string
   background?: boolean
   state: 'running' | 'completed' | 'cancelled' | 'error'
   tools: string[]
@@ -55,8 +57,21 @@ function ToolIcon({ name }: { name: string }) {
   return <Wrench size={12} className="tool-icon" />
 }
 
+const DEFAULT_SUBAGENT = 'subagent'
+
+export function subagentRoleLabel(subagentType?: string): string {
+  return !subagentType || subagentType === DEFAULT_SUBAGENT ? 'sub-agent' : subagentType
+}
+
+export function subagentChatLabel(item: { subagentType?: string; model?: string }): string {
+  const base = !item.subagentType || item.subagentType === DEFAULT_SUBAGENT
+    ? 'sub-agent'
+    : `sub-agent (${item.subagentType})`
+  return item.model ? `${base} · ${item.model}` : base
+}
+
 function tabLabel(item: SubagentOverlayItem): string {
-  return `${item.subagentType || 'sub-agent'} ${item.taskId.slice(0, 6)}`
+  return `${subagentRoleLabel(item.subagentType)} ${item.taskId.slice(0, 6)}`
 }
 
 /** One tab per sub-agent the user opened from the chat. */
@@ -125,7 +140,10 @@ function SubagentDetails({ item }: { item: SubagentOverlayItem }) {
               <Bot size={18} aria-hidden="true" />
             </div>
             <div className="subagent-hero-info">
-              <div className="subagent-hero-role">{item.subagentType || 'subagent'}</div>
+              <div className="subagent-hero-role">
+                {subagentRoleLabel(item.subagentType)}
+                {item.model ? ` · ${item.model}` : ''}
+              </div>
               <div className="subagent-hero-badge-row">
                 <span className={`subagent-state-badge state-${item.state}`}>
                   <StatusIcon state={item.state} />

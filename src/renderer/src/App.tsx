@@ -946,6 +946,7 @@ export default function App() {
           if (e.sub === 'delta' && e.reasoning) next.reasoning = (next.reasoning ?? '') + e.reasoning
           if (e.sub === 'tool' && e.tool && !next.tools.includes(e.tool)) next.tools = [...next.tools, e.tool]
           if (e.sub === 'start' && e.subagentType) next.subagentType = e.subagentType
+          if (e.sub === 'start' && e.model) next.model = e.model
           if (e.sub === 'start' && e.background) next.background = true
           if (e.sub === 'done') {
             next.state = e.state ?? 'completed'
