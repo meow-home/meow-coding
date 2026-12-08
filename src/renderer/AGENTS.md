@@ -32,12 +32,6 @@ React renderer (no direct Node/Electron access).
   row with UI text is scaled by `--fs-mono-scale` (it reads larger at equal px).
   Theme toggle lives in the Sidebar footer dropdown menu (Sun/Moon icon). Theme preference is
   persisted in `localStorage` (`meow.theme`), default is `dark`.
-- `src/right-panels-layout.ts` — pure placement math for the docked right-side grid: `rightPanelsLayout(count)`
-  (`cols`/`rows` + one `{ col, row, rowSpan }` per panel, filled column by column so a column's panels spread
-  over every row), `placementStyle`, `rightPanelsRowSplits` (the internal row boundaries that get a splitter,
-  one per column that really splits there) and `evenRowFractions`. Unit-tested in
-  `tests/unit/right-panels-layout.test.ts`; `App` consumes it for the grid template and the row drag.
-- `src/theme.ts` — shared theme helpers: `applyTheme` (set `data-theme` on `<html>` from
   localStorage) and `watchTheme` (re-apply on `storage` events). `main.tsx` calls both before first
   paint.
 - `src/font.ts` — shared font-size helpers: `applyFontSize` (set `font-size` on `<html>`/`<body>`,
@@ -100,10 +94,8 @@ Lessons learned from the Git panel screen (don't repeat them):
   (`scrollbar-gutter: stable both-edges`) while taking `calc(var(--chat-inset) - var(--scrollbar-w))` as its padding — drop
   that compensation and the transcript rows end a scrollbar width short of the input card. `--scrollbar-w` is the single
   source for that width; the global `*::-webkit-scrollbar` rule consumes it. Guarded by `tests/e2e/chat-lane.spec.ts`.
-- **Right-side panels are flush, square surfaces** — no border, radius or shadow. `.right-panels-grid`
-  has no padding/gap: its own `--hairline` background shows through the 1px gaps (and 1px left padding),
-  which is the only divider between cells and against the chat. A maximized panel is inset `0` on every
-  edge. `tests/unit/right-panels-layout.test.ts` guards this.
+- **The pane is one flush, square surface** — no radius or shadow; one 1px `--hairline` rule against the chat
+  and one under the tab strip and toolbar. A maximized pane is inset `0` on every edge.
 - **Selector rows use `.menu-item-label` + `.menu-item-check`**, and triggers use `.dropdown-caret`.
   A selector trigger must set `aria-expanded={open}` (the caret's rotation is CSS off that attribute;
   `Dropdown.tsx` does it for `ModePicker`/`VariantPicker`, the other two set it themselves). The check

@@ -470,8 +470,6 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .sidebar.collapsed .sidebar-footer { justify-content: center; padding: 0.833333rem 0; margin: 0 -0.666667rem -0.666667rem; }
 
 
-
-.panel-head { display: flex; align-items: center; gap: 0.333333rem; }
 .sidebar-head {
   background: var(--bg-sidebar);
   margin: -0.833333rem -0.833333rem 0.333333rem;
@@ -4034,51 +4032,6 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .git-error-text { margin: 0; color: var(--red); font-family: var(--font-mono); font-size: var(--fs-xs); white-space: pre-wrap; user-select: text; }
 .git-error-actions { flex: 0 0 auto; }
 
-/* Every right-side panel (Files, Processes, Terminal, Browser, Sub-agents) is a
-   square, flush surface: no border, no radius, no shadow. The grid draws a single
-   hairline between neighbours and one against the chat; a maximized panel covers
-   the pane area edge to edge. A native page view cannot be clipped by a CSS radius
-   anyway, so a rounded card never matched the Browser panel. */
-.files-overlay {
-  flex: 0 0 auto; position: relative; display: flex; flex-direction: column; overflow: hidden;
-  background: var(--bg-chat);
-}
-.files-overlay.docked { margin: 0; }
-
-/* The header of every right-side panel: its tabs replace the title. */
-.panel-head {
-  flex: 0 0 3.25rem; height: 3.25rem; display: flex; align-items: center; gap: 0.666667rem;
-  padding: 0 0.5rem 0 0.666667rem; border-bottom: 0.083333rem solid var(--hairline);
-  border-radius: 0; background: var(--bg-chat); user-select: none;
-}
-.panel-tabs-wrap { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.25rem; container-type: inline-size; }
-.panel-tabs {
-  flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.166667rem;
-  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
-}
-.panel-tabs::-webkit-scrollbar { display: none; }
-.panel-tab {
-  flex: 0 1 auto; min-width: 5.5rem; max-width: 15rem; height: 2.333333rem; display: flex; align-items: center;
-  gap: 0.583333rem; padding: 0 0.416667rem 0 0.75rem; border-radius: var(--radius);
-  color: var(--text-dim); cursor: pointer; white-space: nowrap;
-}
-.panel-tab:hover { background: var(--menu-hover); }
-.panel-tab.active { background: var(--bg-active); color: var(--text-strong); }
-.panel-tab:focus-visible { outline: 0.083333rem solid var(--focus-ring); outline-offset: -0.083333rem; }
-.panel-tab-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-base); }
-.panel-tab-close {
-  flex: 0 0 1.5rem; width: 1.5rem; height: 1.5rem; display: inline-flex; align-items: center; justify-content: center;
-  padding: 0; border: none; background: transparent; color: var(--text-dim); cursor: pointer; border-radius: var(--radius-xs);
-}
-.panel-tab-close:hover { background: var(--bg-hover); color: var(--text-strong); }
-/* A narrow panel keeps the close button for the active and hovered tab only. */
-@container (max-width: 26rem) {
-  .panel-tab:not(.active):not(:hover) .panel-tab-close { display: none; }
-}
-.panel-tab-dirty { flex: 0 0 auto; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--text-strong); }
-.panel-add { flex: 0 0 auto; color: var(--text); }
-.panel-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 0.166667rem; }
-
 /* The right-hand pane: one tab strip, one toolbar row, one body. */
 .workspace-pane {
   flex: 0 0 auto; position: relative; display: flex; flex-direction: column; min-height: 0; box-sizing: border-box;
@@ -4149,45 +4102,6 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .title-bar-tools .icon-btn:hover { background: var(--menu-hover); color: var(--text-strong); }
 .title-bar-tools .icon-btn.active { background: var(--bg-active); color: var(--text-strong); }
 .title-bar-tools .icon-btn:disabled { opacity: 0.4; }
-
-/* Multi-panel Right Container & Grid Layout */
-.right-panels-container {
-  flex: 0 0 auto; position: relative; display: flex; height: 100%; box-sizing: border-box;
-  /* The hairline between two cells; the row splitter's offset is computed from it. */
-  --panels-gap: 0.083333rem;
-}
-.right-panels-resizer {
-  position: absolute; left: -0.25rem; top: 0; bottom: 0; width: 0.583333rem;
-  cursor: col-resize; z-index: 10;
-}
-.right-panels-resizer:hover { background: var(--accent-dim); }
-/* Splits two panels stacked in the same column; one per column that splits at that
-   row boundary (a spanning panel has no boundary to drag there). */
-.right-panels-row-resizer {
-  position: absolute; z-index: 10; height: 0.583333rem; transform: translateY(-50%);
-  cursor: row-resize;
-}
-.right-panels-row-resizer:hover { background: var(--accent-dim); }
-.right-panels-grid {
-  display: grid; width: 100%; height: 100%; box-sizing: border-box;
-  /* Flush cells: no padding and no visible gutter. The grid's own surface shows
-     through the 1px gaps and the 1px left padding, which reads as a single hairline
-     between neighbours and one against the chat. */
-  gap: var(--panels-gap); padding: 0 0 0 0.083333rem;
-  background: var(--hairline);
-}
-/* A cell only places its panel on the grid (it may span rows); the panel itself
-   stays the flush surface. */
-.right-panel-cell { display: flex; min-width: 0; min-height: 0; overflow: hidden; }
-/* A cell only keeps its panel flush. */
-.right-panel-cell > .processes-overlay.docked,
-.right-panel-cell > .git-panel {
-  width: 100% !important; height: 100% !important; min-width: 0; min-height: 0; margin: 0 !important;
-}
-
-/* A `.full` panel is never a grid child — App renders it as a direct child of `.main`
-   so its `position: absolute` resolves against the pane area and it can cover the chat
-   pane. The insets therefore live on the per-panel `.full` rules below. */
 
 /* A sub-agent tab body: the profile column stacks above the output in the narrow pane. */
 .subagent-details { flex-direction: column; overflow-y: auto; }
@@ -4422,13 +4336,7 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   letter-spacing: 0.04em;
   margin-bottom: 0.5rem;
 }
-/* Expanded: fills the pane area edge to edge — title bar, sidebar and status bar
-   stay visible. Panels never animate: a docked one is a grid cell (a rise slides it
-   off the shared hairlines) and a native page view cannot follow a CSS transform. */
-.files-overlay.full {
-  position: absolute; z-index: 40;
-  top: 0; left: 0; right: 0; bottom: 0;
-}
+
 .files-body { flex: 1; min-height: 0; display: flex; }
 .files-side {
   flex: 0 0 20rem; min-width: 0; display: flex; flex-direction: column; position: relative;
@@ -4496,7 +4404,6 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 }
 .files-side-resizer:hover { background: var(--accent-dim); }
 body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none; }
-body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-select: none; }
 .files-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 /* A file tab's toolbar content: the project-relative path and the view/save actions. */
 .pane-toolbar-slot .viewer-path {
@@ -5291,9 +5198,6 @@ body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-sel
   flex: 1 1 auto; position: relative; display: flex; flex-direction: column;
   min-width: 0; min-height: 0; overflow: hidden; background: var(--bg-chat);
   container-type: inline-size;
-}
-.right-panel-cell > .tasks-panel {
-  width: 100% !important; height: 100% !important; min-width: 0; min-height: 0; margin: 0 !important;
 }
 
 .tasks-title {

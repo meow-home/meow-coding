@@ -13,19 +13,23 @@ The renderer calls `applyTheme()` and `watchTheme()` before first paint (see [9.
 ## 9.2 Layout
 
 ```
-┌──────────────────────────────────────────────────────────────────────┐
-│ TitleBar (frameless: drag region + min/max/close)                    │
-├────────┬─────────────────────────────────────────────────────────────┤
-│Sidebar │ SessionPanes                                                │
-│        │  ┌────────────────────────────────────────────────────────┐ │
-│ work-  │  │ ChatPanel (active session)                             │ │
-│ spaces │  │   (session dot/name/⋮ live in the title bar)           │ │
-│        │  │                                                        │ │
-│ theme  │  └────────────────────────────────────────────────────────┘ │
-├────────┴─────────────────────────────────────────────────────────────┤
-│ StatusBar (workspace · git branch · running count · app version)     │
-└──────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ TitleBar (drag region, pane toggle, min/max/close)                          │
+├────────┬───────────────────────────┬────────────────────────────────────────┤
+│Sidebar │ SessionPanes              │ WorkspacePane (Ctrl/Cmd+\)             │
+│        │ ChatPanel (active)        │ tab strip + new-tab menu               │
+│ work-  │ (session name in          │ toolbar row (per-tab actions)          │
+│ spaces │ the title bar)            │ body of the active tab                 │
+│        │                           │ Files sidebar (file tabs)              │
+│ theme  │                           │                                        │
+├────────┴───────────────────────────┴────────────────────────────────────────┤
+│ StatusBar (workspace · git branch · running · app version)                  │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
+
+The pane exists only while the active session's `PaneState.open` is set; the title bar toggle shows or
+hides it and its tabs are kept (see File tabs and Files sidebar, Session terminal tabs, Built-in browser
+tabs).
 
 Overlays: `SettingsDialog` (centered modal size xl tabbed),
 `BrowserDialog`, `InstallGuideDialog`, `UpdateDialog`, `UpdateToast`, `FileContextMenu`.
@@ -111,8 +115,7 @@ Stop watching / Dismiss (`monitorsCancel`), and Open session for a delegation wa
 in the project. Stop/kill actions are red (`.tasks-act.stop`). Cards never use a left accent rule: state
 is the dot, the chip and the surface tint.
 
-Docked it is a cell of the shared `.right-panels-grid` (the column splitter sets the width), `⤢` expands it
-over the whole pane area like Files, `Esc` closes the open rows first and then the panel, and the lists
+`Esc` collapses the open rows, the pane's maximize button covers the pane area, and the lists
 poll `backgroundProcsList`/`monitorsList` every ~1.5s while open. A `focus` prop (`{ monitorId?, seq }`)
 from the chat's background tasks card expands that watch once and reports back through `onFocusApplied`.
 
@@ -499,7 +502,7 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
   (`.command-item.selected`) and the settings nav (`.settings-nav-item`) are not selectors and still use
   the left-bar idiom.
 - **Action menus get icons and dividers; pickers get metrics only.** The action menus (project,
-  session row, sidebar footer, session title, right-panel file context, Files overlay) lead every item with a 16px
+  session row, sidebar footer, session title, right-panel file context, Files sidebar) lead every item with a 16px
   lucide icon and separate groups with `.menu-sep`. The pickers (mode, variant, model, git branch)
   take the shared metrics but deliberately have no icons or dividers: the model picker is a
   searchable, sectioned list where an icon column is noise. `.command-item` is excluded from the
