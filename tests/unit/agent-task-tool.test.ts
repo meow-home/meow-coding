@@ -25,6 +25,16 @@ function allowAll(mode: 'build' | 'plan' = 'build'): () => ToolPermissionContext
   return () => ({ mode, rules: { '*': 'allow' }, isSavedAllow: () => false, canPrompt: true })
 }
 
+function agentProject(name: string, tools: string): string {
+  const cwd = mkdtempSync(path.join(tmpdir(), 'meow-task-'))
+  mkdirSync(path.join(cwd, '.meow', 'agents'), { recursive: true })
+  writeFileSync(
+    path.join(cwd, '.meow', 'agents', `${name}.md`),
+    ['---', `name: ${name}`, `tools: ${tools}`, '---', `You are ${name}.`].join('\n')
+  )
+  return cwd
+}
+
 // LlmStreamPart carries a tool call as toolName/toolCallId/toolInput (see llm.ts:11).
 class ToolCallingLlm implements LlmClient {
   private called = false
@@ -62,12 +72,12 @@ describe('task tool (subagent)', () => {
     ])
     const task = createTaskTool({ llm, model: 'm', tools })
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null }
-    const r = await task.run({ prompt: 'find the bug' }, ctx)
+    const r = await task.run({ prompt: 'find the bug', subagent_type: 'subagent' }, ctx)
     expect(r.output).toContain('sub result')
     expect(r.output).toMatch(/<task id=/)
   })
 
-  it('only exposes read-only tools to the subagent', async () => {
+  it('only exposes the tools a role declares', async () => {
     const llm = new StubLlm()
     const tools = new Map<string, ToolDefinition>([
       ['read', stubTool('read')],
@@ -76,9 +86,10 @@ describe('task tool (subagent)', () => {
       ['bash', stubTool('bash')],
       ['write', stubTool('write')]
     ])
+    const cwd = agentProject('reader', 'read, glob, grep')
     const task = createTaskTool({ llm, model: 'm', tools, permission: allowAll() })
-    const ctx: ToolContext = { cwd: '/proj', ask: async () => null }
-    await task.run({ prompt: 'x' }, ctx)
+    const ctx: ToolContext = { cwd, ask: async () => null }
+    await task.run({ prompt: 'x', subagent_type: 'reader' }, ctx)
     const subTools = llm.calls[0]?.tools ?? []
     const names = subTools.map(t => t.name).sort()
     expect(names).toEqual(['glob', 'grep', 'read'])
@@ -91,12 +102,12 @@ describe('task tool (subagent)', () => {
       llm: mainLlm,
       model: 'main-model',
       tools: new Map([['read', stubTool('read')]]),
-      resolveSubagent: (type) => type === 'research'
+      resolveSubagent: (type) => type === 'subagent'
         ? { provider: 'p2', model: 'x-model', llm: subLlm }
         : undefined
     })
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null }
-    await task.run({ prompt: 'x' }, ctx)
+    await task.run({ prompt: 'x', subagent_type: 'subagent' }, ctx)
     expect(mainLlm.calls).toHaveLength(0)
     expect(subLlm.calls).toHaveLength(1)
     expect(subLlm.calls[0].model).toBe('x-model')
@@ -111,7 +122,7 @@ describe('task tool (subagent)', () => {
       resolveSubagent: () => undefined
     })
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null }
-    await task.run({ prompt: 'x' }, ctx)
+    await task.run({ prompt: 'x', subagent_type: 'subagent' }, ctx)
     expect(llm.calls).toHaveLength(1)
     expect(llm.calls[0].model).toBe('main-model')
   })
@@ -130,7 +141,7 @@ describe('task tool (subagent)', () => {
       ask: async () => null,
       emitSubagent: (_id, e) => events.push(e)
     }
-    const r = await task.run({ prompt: 'bg task', background: true }, ctx)
+    const r = await task.run({ prompt: 'bg task', subagent_type: 'subagent', background: true }, ctx)
     // Returns immediately with a "running in background" marker.
     expect(r.background).toBe(true)
     expect(r.output).toContain('running in background')
@@ -177,7 +188,7 @@ describe('task tool context and lifecycle', () => {
       permission: allowAll()
     })
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null }
-    await task.run({ prompt: 'x', subagent_type: 'research' }, ctx)
+    await task.run({ prompt: 'x', subagent_type: 'subagent' }, ctx)
 
     const secondCall = llm.calls[1]
     expect(secondCall).toBeDefined()
@@ -195,7 +206,7 @@ describe('task tool context and lifecycle', () => {
       permission: allowAll()
     })
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null }
-    await task.run({ prompt: 'x', subagent_type: 'research' }, ctx)
+    await task.run({ prompt: 'x', subagent_type: 'subagent' }, ctx)
 
     expect(usage).toEqual([{ input: 120, output: 30 }, { input: 40, output: 10 }])
   })
@@ -217,7 +228,7 @@ describe('task tool context and lifecycle', () => {
     }
     const task = createTaskTool({ llm, model: 'm', tools: new Map([['read', stubTool('read')]]) })
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null, signal: controller.signal }
-    await task.run({ prompt: 'x', background: true }, ctx)
+    await task.run({ prompt: 'x', subagent_type: 'subagent', background: true }, ctx)
     await new Promise(r => setTimeout(r, 10))
     // The background subagent gets its own controller, linked to the parent's
     // so the turn ending still stops it.
@@ -239,16 +250,16 @@ describe('task tool context and lifecycle', () => {
     const ctx: ToolContext = { cwd: '/proj', ask: async () => null }
     const ids: string[] = []
     for (let i = 0; i < 3; i++) {
-      const r = await task.run({ prompt: `question-${i}` }, ctx)
+      const r = await task.run({ prompt: `question-${i}`, subagent_type: 'subagent' }, ctx)
       ids.push(/<task id="([^"]+)"/.exec(r.output ?? '')?.[1] ?? '')
     }
 
     llm.calls.length = 0
-    await task.run({ prompt: 'again', task_id: ids[0] }, ctx)
+    await task.run({ prompt: 'again', subagent_type: 'subagent', task_id: ids[0] }, ctx)
     expect(JSON.stringify(llm.calls[0].messages)).not.toContain('question-0')
 
     llm.calls.length = 0
-    await task.run({ prompt: 'again', task_id: ids[2] }, ctx)
+    await task.run({ prompt: 'again', subagent_type: 'subagent', task_id: ids[2] }, ctx)
     expect(JSON.stringify(llm.calls[0].messages)).toContain('question-2')
   })
 })
@@ -266,7 +277,8 @@ describe('subagent permission', () => {
       tools: new Map([['git', git], ['read', stubTool('read')]]),
       permission: () => ({ mode: 'build', rules: { git: 'deny' }, isSavedAllow: () => false, canPrompt: true })
     })
-    await task.run({ prompt: 'x', subagent_type: 'reviewer' }, { cwd: '/p', ask: async () => null })
+    const cwd = agentProject('reviewer', 'git, read')
+    await task.run({ prompt: 'x', subagent_type: 'reviewer' }, { cwd, ask: async () => null })
     expect(ran).toEqual([])
   })
 
@@ -285,7 +297,8 @@ describe('subagent permission', () => {
       ask: async () => ({ allow: true }),
       onPromptRequest: (_e, meta) => prompts.push(meta)
     })
-    await task.run({ prompt: 'x', subagent_type: 'general' }, { cwd: '/p', ask: async () => null })
+    const cwd = agentProject('general', 'bash')
+    await task.run({ prompt: 'x', subagent_type: 'general' }, { cwd, ask: async () => null })
     expect(ran).toEqual(['bash'])
     expect(prompts[0]?.subagentType).toBe('general')
     expect(prompts[0]?.taskId).toBeTruthy()
@@ -306,7 +319,8 @@ describe('subagent permission', () => {
       ask: async () => ({ allow: true }),
       onBackgroundResult: () => { finished = true }
     })
-    await task.run({ prompt: 'x', subagent_type: 'general', background: true }, { cwd: '/p', ask: async () => null })
+    const cwd = agentProject('general', 'bash')
+    await task.run({ prompt: 'x', subagent_type: 'general', background: true }, { cwd, ask: async () => null })
     await new Promise(r => setTimeout(r, 20))
     expect(ran).toEqual([])
     expect(finished).toBe(true)
@@ -349,7 +363,8 @@ describe('subagent snapshots and todo filtering', () => {
       snapshots: { snapshot: () => {} } as never,
       parentAgentId: 'agent-parent'
     })
-    await task.run({ prompt: 'x', subagent_type: 'general' }, { cwd: '/p', ask: async () => null })
+    const cwd = agentProject('writer', 'write')
+    await task.run({ prompt: 'x', subagent_type: 'writer' }, { cwd, ask: async () => null })
     expect(seen[0]).toEqual({ snapshotAgentId: 'agent-parent', hasStore: true })
   })
 })
@@ -379,7 +394,8 @@ describe('subagent step budget', () => {
       tools: new Map([['read', stubTool('read')]]),
       permission: allowAll()
     })
-    const r = await task.run({ prompt: 'x', subagent_type: 'research' }, { cwd: '/p', ask: async () => null })
+    const cwd = agentProject('reader', 'read')
+    const r = await task.run({ prompt: 'x', subagent_type: 'reader' }, { cwd, ask: async () => null })
     expect(r.output).toContain('long task done')
     expect(r.output).not.toContain('state="incomplete"')
   })
@@ -391,7 +407,8 @@ describe('subagent step budget', () => {
       permission: allowAll(),
       maxSteps: 2
     })
-    const r = await task.run({ prompt: 'x', subagent_type: 'research' }, { cwd: '/p', ask: async () => null })
+    const cwd = agentProject('reader', 'read')
+    const r = await task.run({ prompt: 'x', subagent_type: 'reader' }, { cwd, ask: async () => null })
     expect(r.output).toContain('state="incomplete"')
     expect(r.output).toContain('reason="max-steps"')
     expect(r.output).toContain('partial progress')
@@ -410,7 +427,7 @@ describe('background subagent lifecycle', () => {
       onBackgroundStart: (_id, c) => { cancel = c },
       onBackgroundResult: (_id, text, error) => { result = { text, error } }
     })
-    await task.run({ prompt: 'x', subagent_type: 'research', background: true }, { cwd: '/p', ask: async () => null })
+    await task.run({ prompt: 'x', subagent_type: 'subagent', background: true }, { cwd: '/p', ask: async () => null })
     expect(typeof cancel).toBe('function')
     cancel!()
     await new Promise(r => setTimeout(r, 20))
@@ -427,7 +444,7 @@ describe('background subagent lifecycle', () => {
       onBackgroundResult: () => {}
     })
     await task.run(
-      { prompt: 'x', subagent_type: 'research', background: true },
+      { prompt: 'x', subagent_type: 'subagent', background: true },
       { cwd: '/p', ask: async () => null, taskId: 'parent-task', emitSubagent: (_id, e) => events.push(e) }
     )
     await new Promise(r => setTimeout(r, 20))
@@ -456,7 +473,7 @@ describe('subagent error surfacing', () => {
       tools: new Map([['read', stubTool('read')]]),
       permission: allowAll()
     })
-    const r = await task.run({ prompt: 'x', subagent_type: 'research' }, { cwd: '/p', ask: async () => null })
+    const r = await task.run({ prompt: 'x', subagent_type: 'subagent' }, { cwd: '/p', ask: async () => null })
     expect(r.error).toBeDefined()
     expect(r.error).toContain('only available hosted in China')
     expect(r.error).not.toBe('task: subagent produced no answer')
@@ -471,7 +488,7 @@ describe('subagent error surfacing', () => {
       permission: allowAll()
     })
     await task.run(
-      { prompt: 'x', subagent_type: 'research' },
+      { prompt: 'x', subagent_type: 'subagent' },
       { cwd: '/p', ask: async () => null, emitSubagent: (_id, e) => events.push(e) }
     )
     const done = events.find(e => e.sub === 'done')
@@ -490,7 +507,7 @@ describe('subagent error surfacing', () => {
       onBackgroundResult: (id, text, error) => { delivered = { text, error } }
     })
     await task.run(
-      { prompt: 'x', subagent_type: 'research', background: true },
+      { prompt: 'x', subagent_type: 'subagent', background: true },
       { cwd: '/p', ask: async () => null, emitSubagent: (_id, e) => events.push(e) }
     )
     await new Promise(r => setTimeout(r, 20))

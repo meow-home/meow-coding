@@ -1701,13 +1701,13 @@ describe('MeowAgentManager', () => {
           p1: { apiKey: 'sk-p1', models: ['m1', 'm2'] }
         },
         model: 'test',
-        subagentModels: { research: { provider: 'p1', model: 'm2' } }
+        subagentModels: { subagent: { provider: 'p1', model: 'm2' } }
       }))
       const { manager, llmModels, createLlm } = await makeManager({
         configPath,
         partsQueue: [
           [
-            { kind: 'tool-call', toolCallId: 'tc1', toolName: 'task', toolInput: { prompt: 'research x', subagent_type: 'research' } },
+            { kind: 'tool-call', toolCallId: 'tc1', toolName: 'task', toolInput: { prompt: 'research x', subagent_type: 'subagent' } },
             { kind: 'finish' }
           ],
           [{ kind: 'text', text: 'sub result' }, { kind: 'finish' }],
@@ -1901,13 +1901,13 @@ describe('MeowAgentManager', () => {
           p1: { apiKeyEnv: 'MEOW_UNSET_KEY', models: ['m1', 'm2'] }
         },
         model: 'test',
-        subagentModels: { research: { provider: 'p1', model: 'm2' } }
+        subagentModels: { subagent: { provider: 'p1', model: 'm2' } }
       }))
       const { manager, llmModels, createLlm } = await makeManager({
         configPath,
         partsQueue: [
           [
-            { kind: 'tool-call', toolCallId: 'tc1', toolName: 'task', toolInput: { prompt: 'research x', subagent_type: 'research' } },
+            { kind: 'tool-call', toolCallId: 'tc1', toolName: 'task', toolInput: { prompt: 'research x', subagent_type: 'subagent' } },
             { kind: 'finish' }
           ],
           [{ kind: 'text', text: 'sub result' }, { kind: 'finish' }],
@@ -1993,7 +1993,7 @@ describe('MeowAgentManager subagents', () => {
       },
       model: 'test',
       permission: { task: 'allow', read: 'allow' },
-      subagentModels: { research: { provider: 'cheap', model: 'cheap-model' } }
+      subagentModels: { subagent: { provider: 'cheap', model: 'cheap-model' } }
     }))
     return cfgPath
   }
@@ -2003,7 +2003,7 @@ describe('MeowAgentManager subagents', () => {
       kind: 'tool-call',
       toolCallId: 't1',
       toolName: 'task',
-      toolInput: { prompt: 'research x', subagent_type: 'research', background }
+      toolInput: { prompt: 'research x', subagent_type: 'subagent', background }
     }, { kind: 'finish' }]
   }
 

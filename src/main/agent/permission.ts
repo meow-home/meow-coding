@@ -93,6 +93,9 @@ export interface SubagentRole {
   name: string
   description: string
   system: string
+  // Built-in roles only: the role may use every tool the parent session has,
+  // so `tools` stays empty. A role file's `tools` list is always a whitelist.
+  allTools?: boolean
   tools: string[]
   rules: Record<string, PermissionRule>
   model?: { provider: string; model: string }

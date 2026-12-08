@@ -15,11 +15,10 @@ function projectWith(files: Record<string, string>): string {
 }
 
 describe('subagent roles', () => {
-  it('ships three built-in roles and general cannot write todos', () => {
-    expect(BUILTIN_ROLES.map(r => r.name).sort()).toEqual(['general', 'research', 'reviewer'])
-    const general = BUILTIN_ROLES.find(r => r.name === 'general')!
-    expect(general.tools).not.toContain('todowrite')
-    expect(general.tools).toContain('bash')
+  it('ships one built-in subagent that may use every tool', () => {
+    expect(BUILTIN_ROLES.map(r => r.name)).toEqual(['subagent'])
+    expect(BUILTIN_ROLES[0].allTools).toBe(true)
+    expect(BUILTIN_ROLES[0].tools).toEqual([])
   })
 
   it('reads a role from a project file', () => {
@@ -70,18 +69,18 @@ describe('subagent roles', () => {
     expect(roles.find(r => r.name === 'bad-model')!.model).toBeUndefined()
   })
 
-  it('lets a project role override a built-in of the same name', () => {
+  it('lets a project role override the built-in subagent', () => {
     const cwd = projectWith({
-      'research.md': ['---', 'name: research', 'tools: read', '---', 'Custom research.'].join('\n')
+      'subagent.md': ['---', 'name: subagent', 'tools: read', '---', 'Custom subagent.'].join('\n')
     })
     const roles = collectSubagentRoles(cwd, TOOLS)
-    expect(roles.filter(r => r.name === 'research')).toHaveLength(1)
-    expect(roles.find(r => r.name === 'research')!.system).toBe('Custom research.')
+    expect(roles.filter(r => r.name === 'subagent')).toHaveLength(1)
+    expect(roles.find(r => r.name === 'subagent')!.system).toBe('Custom subagent.')
+    expect(roles.find(r => r.name === 'subagent')!.allTools).toBeUndefined()
   })
 
   it('always includes the built-ins when no files exist', () => {
     const cwd = mkdtempSync(path.join(tmpdir(), 'meow-roles-empty-'))
-    expect(collectSubagentRoles(cwd, TOOLS).map(r => r.name).sort())
-      .toEqual(['general', 'research', 'reviewer'])
+    expect(collectSubagentRoles(cwd, TOOLS).map(r => r.name).sort()).toEqual(['subagent'])
   })
 })

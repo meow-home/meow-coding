@@ -6,34 +6,17 @@ import { parseFrontmatter } from './skill'
 
 export const BUILTIN_ROLES: SubagentRole[] = [
   {
-    name: 'research',
-    description: 'Read-only investigation',
+    name: 'subagent',
+    description: 'General-purpose agent: researches, implements and reviews',
     system:
-      'You are a research subagent. Investigate and answer concisely. ' +
-      'You cannot modify files.',
-    tools: ['read', 'glob', 'grep', 'webfetch'],
-    rules: {}
-  },
-  {
-    name: 'general',
-    description: 'Implements changes',
-    system:
-      'You are a general-purpose implementation subagent. Implement exactly what is asked: ' +
-      'read relevant files first, make changes with write/edit/apply-patch, run tests with bash, ' +
-      'commit with git when the task expects it. ' +
-      'Return a concise report starting with one status line: DONE, DONE_WITH_CONCERNS, ' +
-      'NEEDS_CONTEXT, or BLOCKED, then a summary of changes, test results, and any concerns.',
-    tools: ['read', 'glob', 'grep', 'webfetch', 'write', 'edit', 'apply-patch', 'bash', 'git', 'skill'],
-    rules: {}
-  },
-  {
-    name: 'reviewer',
-    description: 'Reviews a diff read-only',
-    system:
-      'You are a code review subagent. Inspect the requested changes (use git diff and read) for ' +
-      'spec compliance and code quality. Return a verdict line APPROVED or CHANGES_REQUESTED, ' +
-      'then a numbered list of findings with severity (Critical / Important / Minor).',
-    tools: ['read', 'glob', 'grep', 'git', 'webfetch'],
+      'You are a general-purpose subagent. Do exactly the task you are given — research it, implement ' +
+      'it, or review the changes it names — and nothing beyond it. ' +
+      'Read the relevant files before editing, make changes with write/edit/apply-patch, and verify the ' +
+      'result yourself: run the tests with bash and inspect the diff with git. ' +
+      'Return a concise report starting with one status line: DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT, ' +
+      'or BLOCKED, then a summary of changes, test results, and any concerns.',
+    allTools: true,
+    tools: [],
     rules: {}
   }
 ]

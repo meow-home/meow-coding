@@ -34,6 +34,16 @@ function tempDir(): string {
   return d
 }
 
+function agentProject(name: string, tools: string): string {
+  const cwd = tempDir()
+  mkdirSync(path.join(cwd, '.meow', 'agents'), { recursive: true })
+  writeFileSync(
+    path.join(cwd, '.meow', 'agents', `${name}.md`),
+    ['---', `name: ${name}`, `tools: ${tools}`, '---', `You are ${name}.`].join('\n')
+  )
+  return cwd
+}
+
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true })
   subagentRunners.length = 0
@@ -70,12 +80,12 @@ function allowAll(mode: 'build' | 'plan' = 'build'): () => ToolPermissionContext
 const ctx: ToolContext = { cwd: '', ask: async () => null }
 
 describe('task subagent roles', () => {
-  it('defines three built-in roles with expected tool sets', () => {
-    expect(BUILTIN_ROLES.map(r => r.name).sort()).toEqual(['general', 'research', 'reviewer'])
+  it('defines the single built-in subagent role', () => {
+    expect(BUILTIN_ROLES.map(r => r.name)).toEqual(['subagent'])
   })
 
-  it('research subagent cannot write (no write tool)', async () => {
-    const dir = tempDir()
+  it('a role without the write tool cannot write', async () => {
+    const dir = agentProject('reader', 'read')
     ctx.cwd = dir
     const tool = createTaskTool({
       llm: stubLlm([[{ kind: 'tool-call', toolCallId: 'c1', toolName: 'write', toolInput: { file_path: 'x', content: 'y' } }, { kind: 'finish' }]]),
@@ -83,13 +93,13 @@ describe('task subagent roles', () => {
       tools: createDefaultTools(),
       permission: allowAll()
     })
-    const r = await tool.run({ description: 'try write', prompt: 'write x', subagent_type: 'research' }, ctx)
+    const r = await tool.run({ description: 'try write', prompt: 'write x', subagent_type: 'reader' }, ctx)
     expect(existsSync(path.join(dir, 'x'))).toBe(false)
     expect(r.output).toBeTruthy()
   })
 
-  it('general subagent can write files', async () => {
-    const dir = tempDir()
+  it('a role with the write tool can write files', async () => {
+    const dir = agentProject('writer', 'write')
     ctx.cwd = dir
     const tool = createTaskTool({
       llm: stubLlm([
@@ -100,7 +110,7 @@ describe('task subagent roles', () => {
       tools: createDefaultTools(),
       permission: allowAll()
     })
-    const r = await tool.run({ description: 'write file', prompt: 'write a.txt', subagent_type: 'general' }, ctx)
+    const r = await tool.run({ description: 'write file', prompt: 'write a.txt', subagent_type: 'writer' }, ctx)
     expect(readFileSync(path.join(dir, 'a.txt'), 'utf-8')).toBe('hi')
     expect(r.output).toContain('DONE - wrote a.txt')
     expect(r.output).toMatch(/<task id=/)
@@ -115,10 +125,10 @@ describe('task subagent roles', () => {
       [{ kind: 'text', text: 'step two result' }, { kind: 'finish' }]
     ], req => requests.push(req.messages.map(m => JSON.stringify(m.content))))
     const tool = createTaskTool({ llm, model: 'm', tools: createDefaultTools(), permission: allowAll() })
-    const r1 = await tool.run({ description: 'one', prompt: 'do one', subagent_type: 'research' }, ctx)
+    const r1 = await tool.run({ description: 'one', prompt: 'do one', subagent_type: 'subagent' }, ctx)
     const id = /<task id="([^"]+)"/.exec(r1.output ?? '')?.[1]
     expect(id).toBeTruthy()
-    const r2 = await tool.run({ description: 'two', prompt: 'do two', subagent_type: 'research', task_id: id }, ctx)
+    const r2 = await tool.run({ description: 'two', prompt: 'do two', subagent_type: 'subagent', task_id: id }, ctx)
     expect(r2.output).toContain('step two result')
     const resumed = requests[1] ?? []
     expect(resumed.some(c => c.includes('step one result'))).toBe(true)
@@ -133,11 +143,11 @@ describe('task subagent roles', () => {
       permission: allowAll()
     })
     await tool.run(
-      { description: 'explore', prompt: 'find it', subagent_type: 'research' },
+      { description: 'explore', prompt: 'find it', subagent_type: 'subagent' },
       { ...ctx, turn: 7 }
     )
     expect(subagentRunners).toHaveLength(1)
-    expect(subagentRunners[0].agentId).toMatch(/^sub-(research|general|reviewer)-/)
+    expect(subagentRunners[0].agentId).toMatch(/^sub-subagent-/)
     expect(subagentRunners[0].agentId).not.toBe('sub')
     expect(subagentRunners[0].turn).toBe(7)
   })
@@ -161,7 +171,7 @@ describe('task subagent roles', () => {
       permission: allowAll(),
       hooks
     })
-    await tool.run({ description: 'explore', prompt: 'find it', subagent_type: 'research' }, ctx)
+    await tool.run({ description: 'explore', prompt: 'find it', subagent_type: 'subagent' }, ctx)
     expect(subagentRunners[0].hasHooks).toBe(true)
   })
 
@@ -172,7 +182,7 @@ describe('task subagent roles', () => {
       tools: createDefaultTools(),
       permission: allowAll()
     })
-    await tool.run({ description: 'explore', prompt: 'find it', subagent_type: 'research' }, ctx)
+    await tool.run({ description: 'explore', prompt: 'find it', subagent_type: 'subagent' }, ctx)
     expect(subagentRunners[0].hasHooks).toBe(false)
   })
 
@@ -185,7 +195,7 @@ describe('task subagent roles', () => {
       permission: allowAll()
     })
     await tool.run(
-      { description: 'explore', prompt: 'go', subagent_type: 'general' },
+      { description: 'explore', prompt: 'go', subagent_type: 'subagent' },
       { ...ctx, taskId: 'parent-1', emitSubagent: (taskId, e) => events.push({ taskId, ...e }) }
     )
     expect(events.length).toBeGreaterThan(0)
@@ -225,7 +235,7 @@ describe('task subagent roles', () => {
     })
     const r = await task.run({ prompt: 'x', subagent_type: 'nope' }, { cwd: '/proj', ask: async () => null })
     expect(r.error).toContain('nope')
-    expect(r.error).toContain('research')
+    expect(r.error).toContain('subagent')
   })
 
   it('lets plan mode reach the task tool at all', async () => {
@@ -234,13 +244,23 @@ describe('task subagent roles', () => {
   })
 
   it('allows only the read-only research role in plan mode', async () => {
+    const cwd = tempDir()
+    mkdirSync(path.join(cwd, '.meow', 'agents'), { recursive: true })
+    writeFileSync(
+      path.join(cwd, '.meow', 'agents', 'research.md'),
+      ['---', 'name: research', 'tools: read', '---', 'You research.'].join('\n')
+    )
+    writeFileSync(
+      path.join(cwd, '.meow', 'agents', 'general.md'),
+      ['---', 'name: general', 'tools: read', '---', 'You implement.'].join('\n')
+    )
     const tools = new Map([['read', stubTool('read')]])
     const research = createTaskTool({ llm: new StubLlm(), model: 'm', tools, permission: allowAll('plan') })
-    const ok = await research.run({ prompt: 'x', subagent_type: 'research' }, { cwd: '/p', ask: async () => null })
+    const ok = await research.run({ prompt: 'x', subagent_type: 'research' }, { cwd, ask: async () => null })
     expect(ok.error).toBeUndefined()
 
     const general = createTaskTool({ llm: new StubLlm(), model: 'm', tools, permission: allowAll('plan') })
-    const blocked = await general.run({ prompt: 'x', subagent_type: 'general' }, { cwd: '/p', ask: async () => null })
+    const blocked = await general.run({ prompt: 'x', subagent_type: 'general' }, { cwd, ask: async () => null })
     expect(blocked.error).toMatch(/plan mode/i)
   })
 })
