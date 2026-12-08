@@ -71,12 +71,14 @@ async function openProject(window: Page): Promise<void> {
   await expect(window.locator('.session-panes')).toBeVisible()
 }
 
+// Shows the pane; a fresh session has no tabs, so its empty state sits beside the Files sidebar.
 async function openFilesPanel(window: Page): Promise<void> {
-  await window.getByRole('button', { name: 'Toggle files', exact: true }).click()
-  await expect(window.locator('.files-overlay')).toBeVisible()
+  await window.getByRole('button', { name: 'Toggle pane', exact: true }).click()
+  await expect(window.locator('.workspace-pane')).toBeVisible()
+  await expect(window.locator('.files-side')).toBeVisible()
 }
 
-test('the file tree sits right of the editor and the bar names the open file', async () => {
+test('the Files sidebar sits right of the file body and the toolbar names the open file', async () => {
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
   try {
@@ -92,7 +94,7 @@ test('the file tree sits right of the editor and the bar names the open file', a
 
       // The tree is the right-hand column: its left edge starts where the editor
       // column ends. A pixel of tolerance absorbs sub-pixel layout rounding.
-      const editor = (await window.locator('.files-main').boundingBox())!
+      const editor = (await window.locator('.workspace-pane .pane-body').boundingBox())!
       const tree = (await window.locator('.files-side').boundingBox())!
       expect(tree.x).toBeGreaterThanOrEqual(editor.x + editor.width - 1)
 
@@ -100,20 +102,20 @@ test('the file tree sits right of the editor and the bar names the open file', a
       // the absolute one.
       await window.locator('.files-tree-row', { hasText: 'src' }).click()
       await window.locator('.files-tree-row', { hasText: 'index.ts' }).click()
-      await expect(window.locator('.files-bar .viewer-path')).toHaveText('src/index.ts')
+      await expect(window.locator('.pane-toolbar-slot .viewer-path')).toHaveText('src/index.ts')
 
-      // The bar spans the whole panel: its right edge is the panel's inner right
-      // edge (inside the 1px border), and both columns start below it.
+      // The pane toolbar spans the whole pane: its right edge is the pane's inner
+      // right edge, and the body and the sidebar both start below it.
       const barGap = await window.evaluate(() => {
-        const panel = document.querySelector('.files-overlay') as HTMLElement
-        const bar = document.querySelector('.files-bar') as HTMLElement
-        const border = parseFloat(getComputedStyle(panel).borderRightWidth)
-        return panel.getBoundingClientRect().right - border - bar.getBoundingClientRect().right
+        const pane = document.querySelector('.workspace-pane') as HTMLElement
+        const bar = document.querySelector('.pane-toolbar') as HTMLElement
+        return pane.getBoundingClientRect().right - bar.getBoundingClientRect().right
       })
       expect(Math.abs(barGap)).toBeLessThanOrEqual(1)
 
-      const bar = (await window.locator('.files-bar').boundingBox())!
+      const bar = (await window.locator('.pane-toolbar').boundingBox())!
       expect(tree.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
+      expect(editor.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
     } finally {
       await app.close()
     }
@@ -123,7 +125,7 @@ test('the file tree sits right of the editor and the bar names the open file', a
   }
 })
 
-test('the tree toggle hides the tree and the choice survives closing the panel', async () => {
+test('the sidebar toggle hides the tree and the choice survives hiding the pane', async () => {
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
   try {
@@ -133,7 +135,6 @@ test('the tree toggle hides the tree and the choice survives closing the panel',
     try {
       await openProject(window)
       await openFilesPanel(window)
-      await expect(window.locator('.files-side')).toBeVisible()
 
       // The tree is hidden, not unmounted, so an expanded folder survives.
       await window.locator('.files-tree-row', { hasText: 'src' }).click()
@@ -142,23 +143,22 @@ test('the tree toggle hides the tree and the choice survives closing the panel',
       const toggle = window.getByRole('button', { name: 'Toggle file tree', exact: true })
       await toggle.click()
       await expect(window.locator('.files-side')).toBeHidden()
-      await expect.poll(() => window.evaluate(() => localStorage.getItem('meow.files.treeHidden')))
-        .toBe('1')
 
       await toggle.click()
       await expect(window.locator('.files-side')).toBeVisible()
       await expect(window.locator('.files-tree-row', { hasText: 'index.ts' })).toBeVisible()
 
-      // Closing the panel unmounts it; reopening mounts a fresh instance that
-      // must read the stored choice. With no open file the empty bar keeps the
-      // toggle reachable.
+      // Hiding and showing the pane keeps the sidebar state: the pane state is
+      // per session and lives in App, not in the pane's DOM.
       await toggle.click()
       await expect(window.locator('.files-side')).toBeHidden()
-      await window.getByRole('button', { name: 'Close Files', exact: true }).click()
-      await expect(window.locator('.files-overlay')).toHaveCount(0)
-      await openFilesPanel(window)
+      const paneToggle = window.getByRole('button', { name: 'Toggle pane', exact: true })
+      await paneToggle.click()
+      await expect(window.locator('.workspace-pane')).toHaveCount(0)
+      await paneToggle.click()
+      await expect(window.locator('.workspace-pane')).toBeVisible()
       await expect(window.locator('.files-side')).toBeHidden()
-      await expect(window.getByRole('button', { name: 'Toggle file tree', exact: true })).toBeVisible()
+      await expect(toggle).toBeVisible()
     } finally {
       await app.close()
     }
@@ -215,8 +215,8 @@ test('the tree shows file type icons and git state', async () => {
       const codeRow = window.locator('.files-tree-row', { hasText: 'index.ts' })
       await expect(codeRow.locator('.file-icon-code')).toHaveCount(1)
       await codeRow.click()
-      await expect(window.locator('.files-bar .viewer-path')).toHaveText('src/index.ts')
-      await expect(window.locator('.files-open-tab .file-icon-code')).toHaveCount(1)
+      await expect(window.locator('.pane-toolbar-slot .viewer-path')).toHaveText('src/index.ts')
+      await expect(window.locator('.pane-tab .file-icon-code')).toHaveCount(1)
 
       // The active row is a rounded pill, inset from the tree edges.
       const activeRow = window.locator('.files-tree-row.active')
@@ -252,14 +252,14 @@ test('preview tabs are replaced, promoted and pinned', async () => {
       await openProject(window)
       await openFilesPanel(window)
 
-      const labels = window.locator('.files-open-tab .panel-tab-label')
-      const tab = (index: number) => window.locator('.files-open-tab').nth(index)
+      const labels = window.locator('.pane-tab .pane-tab-label')
+      const tab = (index: number) => window.locator('.pane-tab').nth(index)
       const row = (name: string) => window.locator('.files-tree-row', { hasText: name })
 
       // A single click opens a preview: one tab, italic name.
       await row('a.txt').click()
       await expect(labels).toHaveText(['a.txt'])
-      await expect(tab(0)).toHaveClass(/files-tab-preview/)
+      await expect(tab(0)).toHaveClass(/preview/)
       await expect(labels.first()).toHaveCSS('font-style', 'italic')
 
       // The next single click replaces the preview instead of adding a tab.
@@ -269,34 +269,42 @@ test('preview tabs are replaced, promoted and pinned', async () => {
       // A double click opens permanent, so a later preview keeps it.
       await row('a.txt').dblclick()
       await expect(labels).toHaveText(['a.txt'])
-      await expect(tab(0)).not.toHaveClass(/files-tab-preview/)
+      await expect(tab(0)).not.toHaveClass(/preview/)
       await row('b.txt').click()
       await expect(labels).toHaveText(['a.txt', 'b.txt'])
       await row('c.txt').click()
       await expect(labels).toHaveText(['a.txt', 'c.txt'])
-      await expect(tab(1)).toHaveClass(/files-tab-preview/)
+      await expect(tab(1)).toHaveClass(/preview/)
 
-      // Pinning moves the tab first and makes it permanent.
-      await tab(1).hover()
-      await window.getByRole('button', { name: 'Pin c.txt', exact: true }).click()
+      // Pinning (tab context menu) moves the tab first and makes it permanent.
+      await tab(1).click({ button: 'right' })
+      await window.getByRole('button', { name: 'Pin', exact: true }).click()
       await expect(labels).toHaveText(['c.txt', 'a.txt'])
-      await expect(tab(0)).not.toHaveClass(/files-tab-preview/)
-      await expect(tab(0).locator('.files-tab-pin')).toHaveClass(/pinned/)
-
-      // Close all tabs keeps the pinned one.
-      await window.getByRole('button', { name: 'Files menu', exact: true }).click()
-      await window.getByRole('button', { name: 'Close all tabs', exact: true }).click()
-      await expect(labels).toHaveText(['c.txt'])
+      await expect(tab(0)).not.toHaveClass(/preview/)
+      await expect(tab(0).locator('.pane-tab-pin')).toHaveCount(1)
 
       // Typing in a preview promotes it, so a later preview cannot drop the edit.
       await row('b.txt').click()
-      await expect(labels).toHaveText(['c.txt', 'b.txt'])
-      await expect(tab(1)).toHaveClass(/files-tab-preview/)
-      await window.locator('.files-tab-pane:not([hidden]) .cm-content').click()
+      await expect(labels).toHaveText(['c.txt', 'b.txt', 'a.txt'])
+      await expect(tab(1)).toHaveClass(/preview/)
+      await window.locator('.workspace-pane .pane-body .cm-content').click()
       await window.keyboard.type('edited')
-      await expect(tab(1)).not.toHaveClass(/files-tab-preview/)
+      await expect(tab(1)).not.toHaveClass(/preview/)
       await expect(labels.nth(1)).toHaveCSS('font-style', 'normal')
-      await expect(tab(1).locator('.panel-tab-dirty')).toBeVisible()
+      await expect(tab(1).locator('.pane-tab-dirty')).toBeVisible()
+
+      // The unsaved text survives hiding and showing the pane, and closing the
+      // dirty tab asks before it discards the edit.
+      const paneToggle = window.getByRole('button', { name: 'Toggle pane', exact: true })
+      await paneToggle.click()
+      await paneToggle.click()
+      await expect(tab(1).locator('.pane-tab-dirty')).toBeVisible()
+      await window.locator('.workspace-pane .pane-body .cm-content').click()
+      await expect(window.locator('.workspace-pane .pane-body .cm-content')).toContainText('edited')
+      await tab(1).locator('.pane-tab-close').click()
+      await expect(window.getByRole('alertdialog')).toContainText('unsaved')
+      await window.getByRole('button', { name: 'Cancel', exact: true }).click()
+      await expect(labels).toHaveText(['c.txt', 'b.txt', 'a.txt'])
     } finally {
       await app.close()
     }

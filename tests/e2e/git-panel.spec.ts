@@ -67,7 +67,7 @@ async function openProject(window: Page): Promise<void> {
   await expect(window.locator('.session-panes')).toBeVisible()
 }
 
-test('the Git panel expands a changed file and a commit in place', async () => {
+test('the Git tab expands a changed file and a commit in place', async () => {
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-proj-'))
   seedWorkspaces(userData, project)
@@ -80,16 +80,19 @@ test('the Git panel expands a changed file and a commit in place', async () => {
     // The status bar already reads the unpushed commit before the panel opens.
     await expect(window.locator('.sb-git .sb-sync.ahead')).toHaveText('↑1')
 
-    await window.getByRole('button', { name: 'Toggle Git panel', exact: true }).click()
-    const panel = window.locator('.git-panel')
-    await expect(panel).toBeVisible()
+    await window.getByRole('button', { name: 'Toggle pane', exact: true }).click()
+    await window.getByRole('button', { name: 'New tab', exact: true }).click()
+    await window.getByRole('button', { name: 'Git', exact: true }).click()
+    await expect(window.locator('.pane-tab[data-tab-key="git"]')).toBeVisible()
+    const panel = window.locator('.workspace-pane')
+    await expect(panel.locator('.git-panel')).toBeVisible()
     await expect(panel.locator('.git-branch-chip')).toBeVisible()
     await expect(panel.locator('.git-sync-ahead')).toHaveText('↑1')
     await expect(panel.locator('.git-branch-chip')).toHaveAttribute('title', /1 commit not pushed to origin\/main/)
 
-    // The header fits the docked column: tabs, branch chip and the three icon buttons.
-    const fits = await panel.locator('.panel-head').evaluate(el => el.scrollWidth <= el.clientWidth + 1)
-    expect(fits, 'the Git panel header overflows its column').toBe(true)
+    // The toolbar fits the pane: view toggle, branch chip and the icon buttons.
+    const fits = await panel.locator('.pane-toolbar').evaluate(el => el.scrollWidth <= el.clientWidth + 1)
+    expect(fits, 'the Git toolbar overflows the pane').toBe(true)
     const panelWidth = await panel.evaluate(el => el.getBoundingClientRect().width)
     expect(panelWidth).toBeGreaterThan(300)
 

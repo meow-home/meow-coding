@@ -7,7 +7,7 @@ function cleanupDir(dir: string): void {
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
 }
 
-test('session terminal panel opens, executes commands, persists across session switch, and closes', async () => {
+test('session terminal tab opens, executes commands, persists across session switch, and closes', async () => {
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
 
@@ -41,12 +41,12 @@ test('session terminal panel opens, executes commands, persists across session s
       await window.locator('.session-row').first().click()
       await expect(window.locator('.pane.active')).toBeVisible()
 
-      // Toggle dock via keyboard shortcut
+      // Open the pane's terminal tab via keyboard shortcut
       const toggleShortcut = process.platform === 'darwin' ? 'Meta+Backquote' : 'Control+Backquote'
       await window.keyboard.press(toggleShortcut)
 
       // Wait for terminal tab and xterm screen to mount
-      await expect(window.locator('.terminal-tab')).toHaveCount(1, { timeout: 20_000 })
+      await expect(window.locator('.pane-tab[data-tab-key^="terminal:"]')).toHaveCount(1, { timeout: 20_000 })
       await expect(window.locator('.terminal-view-container .xterm-screen')).toBeVisible({ timeout: 20_000 })
 
       // Wait until initial shell prompt or output appears in the xterm rows
@@ -99,8 +99,8 @@ test('session terminal panel opens, executes commands, persists across session s
         .toEqual(expect.arrayContaining(['E2E_TERM']))
 
       // Close the tab via its close button
-      await window.locator('.terminal-tab-close').first().click()
-      await expect(window.locator('.terminal-tab')).toHaveCount(0, { timeout: 10_000 })
+      await window.locator('.pane-tab[data-tab-key^="terminal:"] .pane-tab-close').first().click()
+      await expect(window.locator('.pane-tab[data-tab-key^="terminal:"]')).toHaveCount(0, { timeout: 10_000 })
     } finally {
       await app.close()
     }

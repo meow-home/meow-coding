@@ -306,10 +306,9 @@ test('panel IPC drives bounds, metrics, freeze and logs', async () => {
       // The agent's panel request may have opened the UI panel; close it so this test
       // drives the panel through IPC only (the renderer would otherwise keep sending
       // its own placeholder rect).
-      const closeButton = window.locator('.icon-btn[aria-label="Close Browser"]')
-      if (await closeButton.count()) {
-        await closeButton.click()
-        await expect(window.locator('.browser-overlay')).toHaveCount(0)
+      if (await window.locator('.browser-tab-body').count()) {
+        await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]').click()
+        await expect(window.locator('.browser-tab-body')).toHaveCount(0)
       }
 
       // A second, user-created tab must stay off screen with the background placement.

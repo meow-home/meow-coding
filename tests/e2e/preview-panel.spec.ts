@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-// A file path in the conversation opens the docked Preview panel: no second
-// window, one tab per file, and Edit hands the file to the Files panel.
+// A file path in the conversation opens a permanent file tab in the pane: no second
+// window, one tab per file, and closing the last tab leaves the pane's empty state.
 
 function cleanupDir(dir: string): void {
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
@@ -70,25 +70,25 @@ async function windowCount(app: ElectronApplication): Promise<number> {
   return app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
 }
 
-test('a chat path opens the docked Preview panel with one tab per file', async () => {
+test('a chat path opens the pane with one file tab per file', async () => {
   const { userData } = createFixture()
   const { app, window } = await openSession(userData)
   try {
     await window.locator('.chat-file-link', { hasText: 'src/index.ts' }).click()
-    await expect(window.locator('.preview-panel')).toBeVisible()
-    await expect(window.locator('.preview-panel .panel-tab-label')).toHaveText(['index.ts'])
-    await expect(window.locator('.preview-panel .cm-content')).toContainText('export const answer = 42')
-    // The old viewer opened a second BrowserWindow; the panel must not.
+    await expect(window.locator('.workspace-pane')).toBeVisible()
+    await expect(window.locator('.workspace-pane .pane-tab-label')).toHaveText(['index.ts'])
+    await expect(window.locator('.workspace-pane .cm-content')).toContainText('export const answer = 42')
+    // The old viewer opened a second BrowserWindow; the pane must not.
     expect(await windowCount(app)).toBe(1)
 
     await window.locator('.chat-file-link', { hasText: 'README.md' }).click()
-    await expect(window.locator('.preview-panel .panel-tab-label')).toHaveText(['index.ts', 'README.md'])
-    await expect(window.locator('.preview-panel .panel-tab.active .panel-tab-label')).toHaveText('README.md')
-    await expect(window.locator('.preview-panel .viewer-md')).toContainText('Preview project')
+    await expect(window.locator('.workspace-pane .pane-tab-label')).toHaveText(['index.ts', 'README.md'])
+    await expect(window.locator('.workspace-pane .pane-tab.active .pane-tab-label')).toHaveText('README.md')
+    await expect(window.locator('.workspace-pane .viewer-md')).toContainText('Preview project')
 
     await window.locator('.chat-file-link', { hasText: 'logo.png' }).click()
-    await expect(window.locator('.preview-panel .panel-tab.active .panel-tab-label')).toHaveText('logo.png')
-    await expect(window.locator('.preview-panel .viewer-image')).toBeVisible()
+    await expect(window.locator('.workspace-pane .pane-tab.active .pane-tab-label')).toHaveText('logo.png')
+    await expect(window.locator('.workspace-pane .viewer-image')).toBeVisible()
     expect(await windowCount(app)).toBe(1)
   } finally {
     await app.close()
@@ -96,23 +96,23 @@ test('a chat path opens the docked Preview panel with one tab per file', async (
   }
 })
 
-test('closing the last preview tab closes the panel and Edit hands the file to Files', async () => {
+test('opening the same path again only activates its tab, and the last close leaves the empty pane', async () => {
   const { userData } = createFixture()
   const { app, window } = await openSession(userData)
   try {
     await window.locator('.chat-file-link', { hasText: 'src/index.ts' }).click()
-    await expect(window.locator('.preview-panel .panel-tab')).toHaveCount(1)
-
-    await window.locator('.preview-panel .panel-tab .panel-tab-close').click()
-    await expect(window.locator('.preview-panel')).toHaveCount(0)
-
     await window.locator('.chat-file-link', { hasText: 'README.md' }).click()
-    await expect(window.locator('.preview-panel .panel-tab-label')).toHaveText(['README.md'])
-    await window.locator('.preview-panel button[title="Open in the Files panel"]').click()
+    await expect(window.locator('.workspace-pane .pane-tab')).toHaveCount(2)
+    await window.locator('.chat-file-link', { hasText: 'src/index.ts' }).click()
+    await expect(window.locator('.workspace-pane .pane-tab')).toHaveCount(2)
+    await expect(window.locator('.workspace-pane .pane-tab.active .pane-tab-label')).toHaveText('index.ts')
 
-    await expect(window.locator('.files-overlay')).toBeVisible()
-    await expect(window.locator('.files-overlay .panel-tab-label', { hasText: 'README.md' })).toHaveCount(1)
-    await expect(window.locator('.preview-panel')).toHaveCount(0)
+    for (let i = 0; i < 2; i++) {
+      await window.locator('.workspace-pane .pane-tab').first().hover()
+      await window.locator('.workspace-pane .pane-tab .pane-tab-close').first().click({ timeout: 5000 })
+    }
+    await expect(window.locator('.workspace-pane .pane-tab')).toHaveCount(0)
+    await expect(window.locator('.workspace-pane .pane-empty')).toBeVisible()
   } finally {
     await app.close()
     cleanupDir(userData)

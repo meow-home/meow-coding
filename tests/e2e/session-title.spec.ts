@@ -94,9 +94,9 @@ test('the session title seats the name and menu in the title bar without coverin
     expect(geometry.name.right).toBeLessThanOrEqual(geometry.menu.left + 0.5)
     expect(geometry.tools.right).toBeLessThanOrEqual(geometry.bar.right + 0.5)
 
-    // The panel tools are all still on the bar (the browser toggle is the last one).
-    await expect(window.locator('.title-bar-tools .icon-btn[aria-label="Toggle browser"]')).toBeVisible()
-    await expect(window.locator('.title-bar-tools .icon-btn[aria-label="Toggle files"]')).toBeVisible()
+    // The pane toggle and the More menu are still on the bar.
+    await expect(window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]')).toBeVisible()
+    await expect(window.locator('.title-bar-tools .icon-btn[aria-label="More"]')).toBeVisible()
 
     // And the session menu actually receives the click instead of being covered.
     await window.getByRole('button', { name: `menu ${LONG_NAME}`, exact: true }).click()

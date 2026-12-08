@@ -85,8 +85,8 @@ test('a shell fence in the chat runs in the session terminal and copies to the c
 
     await box.locator('button[aria-label="Run in terminal"]').click()
 
-    await expect(window.locator('.terminal-overlay')).toBeVisible({ timeout: 20_000 })
-    await expect(window.locator('.terminal-tab')).toHaveCount(1, { timeout: 20_000 })
+    await expect(window.locator('.workspace-pane')).toBeVisible({ timeout: 20_000 })
+    await expect(window.locator('.pane-tab[data-tab-key^="terminal:"]')).toHaveCount(1, { timeout: 20_000 })
     await expect(window.locator('.terminal-view-container .xterm-screen')).toBeVisible({ timeout: 20_000 })
     await expect
       .poll(async () => (await window.locator('.terminal-view-container .xterm-rows').textContent()) ?? '', { timeout: 30_000 })

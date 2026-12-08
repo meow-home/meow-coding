@@ -263,7 +263,7 @@ test('the panel toggles, drives a tab, switches tabs, reloads and matches the vi
       await window.locator('.chat-input-field').press('Enter')
 
       // The agent-driven panel request opens the panel for the active session.
-      const overlay = window.locator('.browser-overlay')
+      const overlay = window.locator('.browser-tab-body')
       await expect(overlay).toBeVisible({ timeout: 30000 })
       await expect(window.locator('.browser-banner')).toContainText('Meow is using this tab')
       await expect(window.locator('.browser-url-input')).toBeDisabled()
@@ -275,10 +275,10 @@ test('the panel toggles, drives a tab, switches tabs, reloads and matches the vi
 
       // Docked beside the chat, the native view matches the placeholder rect.
       await expectBounds(app, url, window)
-      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle browser"]').click()
+      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]').click()
       await window.waitForTimeout(300)
-      await expect(window.locator('.browser-overlay')).toHaveCount(0)
-      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle browser"]').click()
+      await expect(window.locator('.browser-tab-body')).toHaveCount(0)
+      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]').click()
       await window.waitForTimeout(300)
       const agentShot = await compositeShot(app, url, path.join(shots, 'browser-agent-banner.png'))
 
@@ -307,8 +307,9 @@ test('the panel toggles, drives a tab, switches tabs, reloads and matches the vi
 
       // A second tab and a reload.
       await window.locator('.icon-btn[aria-label="New tab"]').click()
-      await expect(window.locator('.browser-tab')).toHaveCount(2, { timeout: 10000 })
-      await window.locator('.browser-tab').first().click()
+      await window.getByRole('button', { name: 'New browser tab', exact: true }).click()
+      await expect(window.locator('.pane-tab[data-tab-key^="browser:"]')).toHaveCount(2, { timeout: 10000 })
+      await window.locator('.pane-tab[data-tab-key^="browser:"]').first().click()
       await window.locator('.icon-btn[aria-label="Reload"]').click()
 
       const chatShot = await compositeShot(app, url, path.join(shots, 'browser-docked-chat.png'))
@@ -335,26 +336,33 @@ test('the panel toggles, drives a tab, switches tabs, reloads and matches the vi
       await window.waitForTimeout(300)
       await expectBounds(app, url, window)
 
-      // Expanded: the view follows the new placeholder rect.
-      await window.locator('.icon-btn[aria-label="Expand"]').click()
-      await expect(overlay).toHaveClass(/full/)
+      // Maximized: the view follows the new placeholder rect.
+      await window.locator('.icon-btn[aria-label="Maximize pane"]').click()
+      await expect(window.locator('.workspace-pane.maximized')).toBeVisible()
       await expectBounds(app, url, window)
       await window.locator('.icon-btn[aria-label="Restore size"]').click()
       await expectBounds(app, url, window)
 
-      // Docked beside the terminal: both visible, no overlap.
+      // A terminal tab becomes the active tab: the native page view is detached, not just covered.
       await window.keyboard.press('Control+`')
-      await expect(window.locator('.terminal-overlay')).toBeVisible({ timeout: 10000 })
-      const browserBox = await overlay.boundingBox()
-      const terminalBox = await window.locator('.terminal-overlay').boundingBox()
-      expect(browserBox && terminalBox).toBeTruthy()
-      // The grid stacks them: the browser sits above the terminal in the column.
-      expect(browserBox!.x).toBeCloseTo(terminalBox!.x, 0)
-      expect(browserBox!.y + browserBox!.height).toBeLessThanOrEqual(terminalBox!.y + 1)
+      await expect(window.locator('.pane-tab.active[data-tab-key^="terminal:"]')).toBeVisible({ timeout: 10000 })
+      await expect(overlay).toHaveCount(0)
+      await expect.poll(async () => (await viewBounds(app, url))?.x, { timeout: 10000 }).toBe(10_000)
       const terminalShot = await compositeShot(app, url, path.join(shots, 'browser-docked-terminal.png'))
 
-      // Closing with the terminal docked: the header Close button must close the panel.
-      await window.locator('.icon-btn[aria-label="Close Browser"]').click()
+      // The browser tab brings the view back at the placeholder rect.
+      await window.locator('.pane-tab[data-tab-key^="browser:"]').first().click()
+      await expect(overlay).toBeVisible()
+      await expectBounds(app, url, window)
+
+      // Closing the terminal tab kills its shell.
+      const terminalTab = window.locator('.pane-tab[data-tab-key^="terminal:"]')
+      await terminalTab.hover()
+      await terminalTab.locator('.pane-tab-close').click()
+      await expect(terminalTab).toHaveCount(0, { timeout: 10000 })
+
+      // Hiding the pane detaches the view.
+      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]').click()
       await expect(overlay).toHaveCount(0)
       await expect.poll(async () => (await viewBounds(app, url))?.x, { timeout: 10000 }).toBe(10_000)
 
@@ -411,7 +419,7 @@ test('a panel opening under a modal stays hidden, and an agent shield does not c
       await expect(dialog).toBeVisible()
 
       releaseNavigate()
-      await expect(window.locator('.browser-overlay')).toHaveCount(1, { timeout: 30000 })
+      await expect(window.locator('.browser-tab-body')).toHaveCount(1, { timeout: 30000 })
       for (let i = 0; i < 12; i++) {
         expect(await onScreenVisible(app)).toBe(0)
         await window.waitForTimeout(60)
@@ -454,9 +462,9 @@ test('a panel request for a session that is not active does not open the panel',
     try {
       await window.locator('.chat-input-field').fill('open the browser')
       await window.locator('.chat-input-field').press('Enter')
-      await expect(window.locator('.browser-overlay')).toBeVisible({ timeout: 30000 })
-      await window.locator('.icon-btn[aria-label="Close Browser"]').click()
-      await expect(window.locator('.browser-overlay')).toHaveCount(0)
+      await expect(window.locator('.browser-tab-body')).toBeVisible({ timeout: 30000 })
+      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]').click()
+      await expect(window.locator('.browser-tab-body')).toHaveCount(0)
 
       // Make another session active, then let the first agent navigate again.
       await window.getByRole('button', { name: 'new session E2E Project', exact: true }).click()
@@ -464,7 +472,7 @@ test('a panel request for a session that is not active does not open the panel',
       await expect(window.locator('.title-bar-session-name')).toHaveText('New session', { timeout: 10000 })
       releaseSecond()
       await expect(window.locator('.chat-msg.assistant').last()).toContainText('done', { timeout: 30000 })
-      expect(await window.locator('.browser-overlay').count()).toBe(0)
+      expect(await window.locator('.browser-tab-body').count()).toBe(0)
     } finally {
       await app.close()
     }
@@ -496,15 +504,15 @@ test('occlusion: menus and the resizer hide the native view, and it comes back',
     try {
       window.on('console', m => { if (m.type() === 'error') console.log('[console]', m.text().slice(0, 300)) })
       await window.evaluate(({ id, u }) => window.api.browserTabCreate(id, u), { id: sessionId, u: url })
-      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle browser"]').click()
-      await expect(window.locator('.browser-overlay')).toBeVisible()
+      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]').click()
+      await expect(window.locator('.browser-tab-body')).toBeVisible()
       await expect.poll(async () => (await viewBounds(app, url))?.visible, { timeout: 15000 }).toBe(true)
       await expectBounds(app, url, window)
 
       const visible = async (): Promise<boolean | undefined> => (await viewBounds(app, url))?.visible
 
       // Tab menu (a BaseDropdown over the page): visible, clickable, view hidden.
-      const tab = window.locator('.browser-tab').first()
+      const tab = window.locator('.pane-tab[data-tab-key^="browser:"]').first()
       await tab.click({ button: 'right' })
       const menu = window.locator('.base-dropdown-menu')
       await expect(menu).toBeVisible()
@@ -525,7 +533,7 @@ test('occlusion: menus and the resizer hide the native view, and it comes back',
       await expect.poll(visible, { timeout: 15000 }).toBe(true)
 
       // Resizer drag: hidden during, visible after, bounds updated.
-      const resizer = window.locator('.right-panels-resizer')
+      const resizer = window.locator('.pane-resizer')
       const box = await resizer.boundingBox()
       expect(box).toBeTruthy()
       const before = await viewportRect(window)
@@ -539,15 +547,13 @@ test('occlusion: menus and the resizer hide the native view, and it comes back',
       const after = await viewportRect(window)
       expect(after.width).toBeGreaterThan(before.width)
 
-      // Another panel expanded over the browser hides it; restoring shows it.
+      // Another tab in front of the browser detaches it; going back shows it.
       await window.keyboard.press('Control+`')
-      await expect(window.locator('.terminal-overlay')).toBeVisible({ timeout: 10000 })
-      await window.locator('.terminal-overlay .icon-btn[aria-label="Expand"]').click()
-      await expect.poll(visible, { timeout: 15000 }).toBe(false)
-      await window.locator('.terminal-overlay .icon-btn[aria-label="Restore size"]').click()
+      await expect(window.locator('.pane-tab.active[data-tab-key^="terminal:"]')).toBeVisible({ timeout: 10000 })
+      await expect.poll(async () => (await viewBounds(app, url))?.x, { timeout: 15000 }).toBe(10_000)
+      await window.locator('.pane-tab[data-tab-key^="browser:"]').first().click()
       await expect.poll(visible, { timeout: 15000 }).toBe(true)
       await expectBounds(app, url, window)
-      await window.keyboard.press('Control+`')
 
       // Modal (status bar browser pill): hides the view; closing restores the same bounds.
       const dialog = window.locator('.browser-dialog')
@@ -601,7 +607,7 @@ test('occlusion: menus and the resizer hide the native view, and it comes back',
       await expect(dialog).toHaveCount(0)
       await expect.poll(async () => (await onscreenView(app))?.visible, { timeout: 15000 }).toBe(true)
       expect((await onscreenView(app))?.url.startsWith('about:blank')).toBe(true)
-      expect(await window.locator('.browser-tab.active').count()).toBe(1)
+      expect(await window.locator('.pane-tab.active[data-tab-key^="browser:"]').count()).toBe(1)
       // Back to the fixture tab for the remaining cases.
       await window.evaluate(async ({ id, u }) => {
         const tabs = await window.api.browserTabsList(id)
@@ -640,11 +646,11 @@ test('occlusion: menus and the resizer hide the native view, and it comes back',
       // goes off screen) and coming back reopens it.
       await window.locator('button[aria-label="menu E2E Two"]').click()
       await window.locator('.project-menu-dropdown').getByText('Open', { exact: true }).click()
-      await expect(window.locator('.browser-overlay')).toHaveCount(0)
+      await expect(window.locator('.browser-tab-body')).toHaveCount(0)
       await expect.poll(async () => (await viewBounds(app, url))?.x, { timeout: 15000 }).toBe(10_000)
       await window.locator('button[aria-label="menu E2E Project"]').click()
       await window.locator('.project-menu-dropdown').getByText('Open', { exact: true }).click()
-      await expect(window.locator('.browser-overlay')).toBeVisible()
+      await expect(window.locator('.browser-tab-body')).toBeVisible()
       await expect.poll(visible, { timeout: 15000 }).toBe(true)
       await expectBounds(app, url, window)
 
@@ -660,7 +666,7 @@ test('occlusion: menus and the resizer hide the native view, and it comes back',
       }, url)
       await expect(window.locator('.browser-empty[role="alert"]')).toContainText('This tab crashed.', { timeout: 15000 })
       await expect.poll(visible, { timeout: 15000 }).toBe(false)
-      const crashedTab = window.locator('.browser-tab.active')
+      const crashedTab = window.locator('.pane-tab.active[data-tab-key^="browser:"]')
       await crashedTab.click({ button: 'right' })
       await expect(menu).toBeVisible()
       await window.keyboard.press('Escape')
@@ -700,8 +706,8 @@ test('keyboard shortcuts from a focused page', async () => {
     const { app, window, sessionId } = await launch(userData)
     try {
       await window.evaluate(({ id, u }) => window.api.browserTabCreate(id, u), { id: sessionId, u: url })
-      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle browser"]').click()
-      await expect(window.locator('.browser-overlay')).toBeVisible()
+      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]').click()
+      await expect(window.locator('.browser-tab-body')).toBeVisible()
       await expect.poll(async () => (await viewBounds(app, url))?.visible, { timeout: 15000 }).toBe(true)
 
       const sendKey = (input: Record<string, unknown>): Promise<void> => app.evaluate(({ BrowserWindow }, { fixtureUrl, event }) => {
@@ -730,11 +736,17 @@ test('keyboard shortcuts from a focused page', async () => {
       await expect.poll(pageOrigin, { timeout: 15000 }).not.toBe(originBefore)
       expect(await window.evaluate(() => (window as unknown as Record<string, unknown>).__e2eMarker)).toBe(42)
 
-      // Ctrl+` toggles the terminal from the page.
+      // Ctrl+` from the page opens the terminal tab; a second press reuses it.
       await sendKey({ type: 'keyDown', keyCode: '`', modifiers: ['control'] })
-      await expect(window.locator('.terminal-overlay')).toBeVisible({ timeout: 10000 })
+      await expect(window.locator('.pane-tab.active[data-tab-key^="terminal:"]')).toBeVisible({ timeout: 10000 })
+      await expect(window.locator('.browser-tab-body')).toHaveCount(0)
+      await window.locator('.pane-tab[data-tab-key^="browser:"]').first().click()
+      await expect(window.locator('.browser-tab-body')).toBeVisible()
       await sendKey({ type: 'keyDown', keyCode: '`', modifiers: ['control'] })
-      await expect(window.locator('.terminal-overlay')).toHaveCount(0)
+      await expect(window.locator('.pane-tab.active[data-tab-key^="terminal:"]')).toBeVisible({ timeout: 10000 })
+      await expect(window.locator('.pane-tab[data-tab-key^="terminal:"]')).toHaveCount(1)
+      await window.locator('.pane-tab[data-tab-key^="browser:"]').first().click()
+      await expect(window.locator('.browser-tab-body')).toBeVisible()
 
       // Ctrl+L moves focus into the URL input; typing lands there.
       await sendKey({ type: 'keyDown', keyCode: 'l', modifiers: ['control'] })
@@ -746,15 +758,18 @@ test('keyboard shortcuts from a focused page', async () => {
       await sendKey({ type: 'keyDown', keyCode: 'w', modifiers: ['control'] })
       expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1)
 
-      // Ctrl+Shift+B from the page closes the panel.
+      // Ctrl+Shift+B from the page keeps the browser tab in front (it focuses, never toggles).
       await sendKey({ type: 'keyDown', keyCode: 'B', modifiers: ['control', 'shift'] })
-      await expect(window.locator('.browser-overlay')).toHaveCount(0)
+      await expect(window.locator('.browser-tab-body')).toBeVisible()
+      await expect(window.locator('.pane-tab[data-tab-key^="browser:"]')).toHaveCount(1)
 
-      // Focus in the renderer: Ctrl+Shift+B reopens it.
+      // With the terminal tab in front and focus in the renderer, Ctrl+Shift+B brings the page back.
+      await window.keyboard.press('Control+`')
+      await expect(window.locator('.browser-tab-body')).toHaveCount(0)
       await window.locator('.chat-input-field').click()
       await window.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
       await window.keyboard.press('Control+Shift+B')
-      await expect(window.locator('.browser-overlay')).toBeVisible({ timeout: 10000 })
+      await expect(window.locator('.browser-tab-body')).toBeVisible({ timeout: 10000 })
     } finally {
       await app.close()
     }
@@ -782,8 +797,8 @@ test('drawer shows console and network logs, sends them to chat, and the view fo
     const { app, window, sessionId } = await launch(userData)
     try {
       await window.evaluate(({ id, u }) => window.api.browserTabCreate(id, u), { id: sessionId, u: url })
-      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle browser"]').click()
-      await expect(window.locator('.browser-overlay')).toBeVisible()
+      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]').click()
+      await expect(window.locator('.browser-tab-body')).toBeVisible()
       await expect.poll(async () => (await viewBounds(app, url))?.visible, { timeout: 15000 }).toBe(true)
       await expectBounds(app, url, window)
 
@@ -823,14 +838,14 @@ test('drawer shows console and network logs, sends them to chat, and the view fo
       expect(calls()).toBe(callsBefore)
 
       // A tab created while the panel is closed is the active one on attach.
-      await window.locator('.icon-btn[aria-label="Close Browser"]').click()
-      await expect(window.locator('.browser-overlay')).toHaveCount(0)
+      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]').click()
+      await expect(window.locator('.browser-tab-body')).toHaveCount(0)
       await window.evaluate(async ({ id, u }) => {
         const created = await window.api.browserTabCreate(id, u)
         await window.api.browserTabActivate(id, created.id)
       }, { id: sessionId, u: `${url}?second=1` })
-      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle browser"]').click()
-      await expect(window.locator('.browser-overlay')).toBeVisible()
+      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]').click()
+      await expect(window.locator('.browser-tab-body')).toBeVisible()
       await expect(window.locator('.browser-url-input')).toHaveValue(/second=1/, { timeout: 10000 })
       console.log('[e2e] drawer screenshot', JSON.stringify({ file: path.join(shots, 'browser-drawer.png'), bytes: shot }))
     } finally {
@@ -879,8 +894,8 @@ test('settings: backend pill, read-modify-write and clearing browsing data', asy
 
       // Open the panel and leave data in the partition.
       await window.evaluate(({ id, u }) => window.api.browserTabCreate(id, u), { id: sessionId, u: url })
-      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle browser"]').click()
-      await expect(window.locator('.browser-overlay')).toBeVisible()
+      await window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]').click()
+      await expect(window.locator('.browser-tab-body')).toBeVisible()
       await expect.poll(async () => (await viewBounds(app, url))?.visible, { timeout: 15000 }).toBe(true)
       const seedData = (): Promise<unknown> => app.evaluate(({ BrowserWindow }, fixtureUrl) => {
         const win = BrowserWindow.getAllWindows()[0]
@@ -936,7 +951,7 @@ test('settings: backend pill, read-modify-write and clearing browsing data', asy
   }
 })
 
-test('the title bar toggles every panel, and each panel header is its tabs with no title', async () => {
+test('the pane toggles from the title bar and every tab kind sits in the one strip with no title', async () => {
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
   const shots = path.join(tmpdir(), 'meow-browser-panel-shots')
@@ -946,7 +961,8 @@ test('the title bar toggles every panel, and each panel header is its tabs with 
     writeFileSync(path.join(project, 'notes.md'), '# Notes\n')
     const { app, window } = await launch(userData)
     try {
-      const tool = (label: string) => window.locator(`.title-bar-tools .icon-btn[aria-label="Toggle ${label}"]`)
+      const toggle = window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]')
+      const pane = window.locator('.workspace-pane')
       const shot = async (name: string): Promise<void> => {
         const data = await app.evaluate(async ({ BrowserWindow }) =>
           (await BrowserWindow.getAllWindows()[0].webContents.capturePage()).toPNG().toString('base64'))
@@ -956,71 +972,72 @@ test('the title bar toggles every panel, and each panel header is its tabs with 
       }
       expect(await window.locator('.pane-header').count()).toBe(0)
 
-      for (const [label, panel, head] of [
-        ['files', '.files-overlay[aria-label="Files"]', '.panel-head'],
-        ['tasks', '.tasks-panel', '.tasks-head'],
-        ['terminal', '.terminal-overlay', '.panel-head'],
-        ['browser', '.browser-overlay', '.panel-head']
-      ] as const) {
-        await tool(label).click()
-        await expect(window.locator(panel)).toBeVisible()
-        await expect(tool(label)).toHaveClass(/active/)
-        await expect(window.locator(`${panel} ${head}`)).toHaveCount(1)
-        expect(await window.locator(`${panel} .files-head-title`).count()).toBe(0)
-        if (label === 'terminal') await expect(window.locator('.terminal-overlay .panel-tab.terminal-tab')).toHaveCount(1, { timeout: 20_000 })
-        await shot(`panel-tabs-${label}.png`)
-        await tool(label).click()
-        await expect(window.locator(panel)).toHaveCount(0)
-        await expect(tool(label)).not.toHaveClass(/active/)
-      }
+      await expect(pane).toHaveCount(0)
+      await toggle.click()
+      await expect(pane).toBeVisible()
+      await expect(toggle).toHaveClass(/active/)
+      await expect(window.locator('.workspace-pane .pane-head')).toHaveCount(1)
+      expect(await pane.locator('.files-head-title').count()).toBe(0)
 
-      // Files: an opened file is a tab in the header, and there is no second tab row.
-      await tool('files').click()
-      await window.locator('.files-overlay').getByText('notes.md').click()
-      await expect(window.locator('.files-overlay .panel-head .panel-tab')).toHaveCount(1)
-      await expect(window.locator('.files-overlay .panel-tab.active')).toContainText('notes.md')
-      expect(await window.locator('.files-overlay .files-tabs').count()).toBe(0)
-      await shot('panel-tabs-files-open.png')
-      // Editing: no save buttons, a dot while unsaved, kept across a tab switch, Ctrl+S saves.
+      // Every tab kind opens from the + menu into the same strip.
+      const open = async (item: string, key: string): Promise<void> => {
+        await window.getByRole('button', { name: 'New tab', exact: true }).click()
+        await window.getByRole('button', { name: item, exact: true }).click()
+        await expect(window.locator(`.pane-tab[data-tab-key^="${key}"]`)).toHaveCount(1, { timeout: 20_000 })
+        await expect(window.locator(`.pane-tab.active[data-tab-key^="${key}"]`)).toBeVisible()
+        await shot(`pane-tab-${key.replace(':', '')}.png`)
+      }
+      await open('Tasks', 'tasks')
+      await expect(pane.locator('.tasks-panel')).toBeVisible()
+      await open('Git', 'git')
+      await open('New terminal', 'terminal:')
+      await open('New browser tab', 'browser:')
+      await expect(window.locator('.workspace-pane .pane-tab')).toHaveCount(4)
+
+      // Hiding the pane keeps every tab for when it comes back.
+      await toggle.click()
+      await expect(pane).toHaveCount(0)
+      await expect(toggle).not.toHaveClass(/active/)
+      await toggle.click()
+      await expect(window.locator('.workspace-pane .pane-tab')).toHaveCount(4)
+
+      // Files: an opened file is a tab in the strip, and there is no second tab row.
+      await window.locator('.files-tree-row', { hasText: 'notes.md' }).dblclick()
+      await expect(window.locator('.pane-tab.active[data-tab-key^="file:"]')).toContainText('notes.md')
+      expect(await window.locator('.files-tabs').count()).toBe(0)
+      await shot('pane-tab-file-open.png')
+
+      // Editing: no save button in the strip, a dot while unsaved, kept across a tab switch, Ctrl+S saves.
       writeFileSync(path.join(project, 'other.md'), 'other')
-      expect(await window.locator('.files-overlay .viewer-actions').getByRole('button', { name: /Save|Copy|Open in VS Code/ }).count()).toBe(0)
-      await window.locator('.files-overlay .viewer-actions').getByRole('button', { name: 'Edit Source' }).click()
-      await window.locator('.files-overlay .cm-content').click()
+      await window.locator('.pane-body .cm-content').click()
       await window.keyboard.type('edited ')
-      const dirtyDot = window.locator('.files-overlay .panel-tab .panel-tab-dirty')
+      const dirtyDot = window.locator('.pane-tab .pane-tab-dirty')
       await expect(dirtyDot).toHaveCount(1)
-      await shot('panel-tabs-files-dirty.png')
+      await shot('pane-tab-file-dirty.png')
       await window.keyboard.press('Escape')
-      await expect(window.locator('.files-overlay[aria-label="Files"]')).toBeVisible()
-      await window.locator('.files-overlay [aria-label="Files menu"]').click()
-      await window.locator('button.menu-item', { hasText: 'Refresh' }).click()
-      await window.locator('.files-overlay').getByText('other.md', { exact: true }).click()
-      await expect(window.locator('.files-overlay .panel-tab.active')).toContainText('other.md')
+      await expect(pane).toBeVisible()
+      await window.getByRole('button', { name: 'Refresh files', exact: true }).click()
+      await window.locator('.files-tree-row', { hasText: 'other.md' }).dblclick()
+      await expect(window.locator('.pane-tab.active')).toContainText('other.md')
       await expect(dirtyDot).toHaveCount(1)
-      await window.locator('.files-overlay .panel-tab', { hasText: 'notes.md' }).click()
-      await expect(window.locator('.files-overlay .cm-content:visible')).toContainText('edited')
-      await window.locator('.files-overlay .cm-content:visible').click()
+      await window.locator('.pane-tab', { hasText: 'notes.md' }).click()
+      await expect(window.locator('.pane-body .cm-content')).toContainText('edited')
+      await window.locator('.pane-body .cm-content').click()
       await window.keyboard.press('Control+s')
       await expect(dirtyDot).toHaveCount(0)
       expect(readFileSync(path.join(project, 'notes.md'), 'utf8')).toContain('edited')
       expect(readFileSync(path.join(project, 'other.md'), 'utf8')).toBe('other')
-      await window.locator('.files-overlay .cm-content:visible').click()
+      await window.locator('.pane-body .cm-content').click()
       await window.keyboard.type('more ')
       await expect(dirtyDot).toHaveCount(1)
-      await window.locator('.files-overlay [aria-label="Close notes.md"]').click()
+      await window.locator('.pane-tab', { hasText: 'notes.md' }).locator('.pane-tab-close').click()
       await expect(window.getByRole('button', { name: 'Discard' })).toBeVisible()
       await window.keyboard.press('Escape')
-      await expect(window.locator('.files-overlay .panel-tab', { hasText: 'notes.md' })).toHaveCount(1)
-      await window.locator('.files-overlay [aria-label="Close notes.md"]').click()
+      await expect(window.locator('.pane-tab', { hasText: 'notes.md' })).toHaveCount(1)
+      await window.locator('.pane-tab', { hasText: 'notes.md' }).locator('.pane-tab-close').click()
       await window.getByRole('button', { name: 'Discard' }).click()
-      await expect(window.locator('.files-overlay .panel-tab', { hasText: 'notes.md' })).toHaveCount(0)
+      await expect(window.locator('.pane-tab', { hasText: 'notes.md' })).toHaveCount(0)
       expect(readFileSync(path.join(project, 'notes.md'), 'utf8')).not.toContain('more')
-      await window.locator('.files-overlay [aria-label="Close other.md"]').click()
-      await expect(window.locator('.files-overlay .panel-tab')).toHaveCount(0)
-      await window.locator('[aria-label="Close Files"]').click()
-
-      // Nothing has opened a sub-agent yet.
-      await expect(tool('sub-agents')).toBeDisabled()
     } finally {
       await app.close()
     }
@@ -1030,7 +1047,7 @@ test('the title bar toggles every panel, and each panel header is its tabs with 
   }
 })
 
-test('closing the Files panel asks before discarding, and expanding keeps the edits', async () => {
+test('a dirty file tab asks before discarding; hiding, maximizing and a project switch keep the edits', async () => {
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
   const project2 = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
@@ -1043,70 +1060,67 @@ test('closing the Files panel asks before discarding, and expanding keeps the ed
     writeFileSync(path.join(project, 'notes.txt'), 'hello\n')
     const { app, window } = await launch(userData)
     try {
-      const filesTool = window.locator('.title-bar-tools .icon-btn[aria-label="Toggle files"]')
-      const panel = window.locator('.files-overlay[aria-label="Files"]')
-      const dot = panel.locator('.panel-tab-dirty')
+      const toggle = window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]')
+      const pane = window.locator('.workspace-pane')
+      const dot = pane.locator('.pane-tab-dirty')
       const discard = window.getByRole('button', { name: 'Discard' })
       const cancel = window.locator('.base-modal, [role="dialog"], [role="alertdialog"]').getByRole('button', { name: 'Cancel' })
 
-      // A clean panel closes with no prompt.
-      await filesTool.click()
-      await expect(panel).toBeVisible()
-      await filesTool.click()
-      await expect(panel).toHaveCount(0)
+      // A clean pane hides with no prompt.
+      await toggle.click()
+      await expect(pane).toBeVisible()
+      await toggle.click()
+      await expect(pane).toHaveCount(0)
 
-      await filesTool.click()
-      await panel.getByText('notes.txt', { exact: true }).click()
-      await panel.locator('.cm-content').click()
+      await toggle.click()
+      await pane.locator('.files-tree-row', { hasText: 'notes.txt' }).dblclick()
+      await pane.locator('.cm-content').click()
       await window.keyboard.type('edited ')
       await expect(dot).toHaveCount(1)
 
-      // Expanding and restoring move the panel between parents without losing anything.
-      await panel.locator('[aria-label="Expand"]').click()
-      await expect(panel).toHaveClass(/full/)
-      await expect(panel.locator('.cm-content')).toContainText('edited')
+      // Maximizing, restoring and hiding the pane keep the edit: it lives in App, not in the tab body.
+      await pane.locator('[aria-label="Maximize pane"]').click()
+      await expect(pane).toHaveClass(/maximized/)
+      await expect(pane.locator('.cm-content')).toContainText('edited')
+      await pane.locator('[aria-label="Restore size"]').click()
+      await expect(pane).not.toHaveClass(/maximized/)
       await expect(dot).toHaveCount(1)
-      await panel.locator('[aria-label="Restore size"]').click()
-      await expect(panel).toHaveClass(/docked/)
-      await expect(panel.locator('.cm-content')).toContainText('edited')
+      await toggle.click()
+      await expect(pane).toHaveCount(0)
+      await toggle.click()
+      await expect(pane.locator('.cm-content')).toContainText('edited')
       await expect(dot).toHaveCount(1)
-      const box = await panel.boundingBox()
+      const box = await pane.boundingBox()
       expect(box && box.width > 200 && box.height > 200).toBe(true)
 
-      // The close button: Cancel keeps everything.
-      await panel.locator('[aria-label="Close Files"]').click()
+      // The close button asks, and Cancel keeps everything.
+      await pane.locator('.pane-tab', { hasText: 'notes.txt' }).locator('.pane-tab-close').click()
       await expect(discard).toBeVisible()
       await cancel.click()
       await expect(discard).toHaveCount(0)
-      await expect(panel.locator('.cm-content')).toContainText('edited')
+      await expect(pane.locator('.cm-content')).toContainText('edited')
 
-      // The title bar button asks too.
-      await filesTool.click()
-      await expect(discard).toBeVisible()
-      await cancel.click()
-      await expect(panel).toBeVisible()
-
-      // A project switch asks, and Cancel goes back to the edits.
+      // A project switch does not ask: the edit stays and is there on return.
       await window.locator('button[aria-label="menu E2E Two"]').click()
       await window.locator('.project-menu-dropdown').getByText('Open', { exact: true }).click()
-      await expect(discard).toBeVisible()
-      await cancel.click()
+      await expect(pane).toHaveCount(0)
       await expect(discard).toHaveCount(0)
-      await expect(filesTool).toHaveClass(/active/)
-      await expect(panel.locator('.cm-content')).toContainText('edited')
-
-      // Discard after a switch closes the panel and leaves the file on disk untouched.
-      await window.locator('button[aria-label="menu E2E Two"]').click()
+      await window.locator('button[aria-label="menu E2E Project"]').click()
       await window.locator('.project-menu-dropdown').getByText('Open', { exact: true }).click()
+      await expect(pane.locator('.cm-content')).toContainText('edited')
+      await expect(dot).toHaveCount(1)
+
+      // Discard closes the tab and leaves the file on disk untouched.
+      await pane.locator('.pane-tab', { hasText: 'notes.txt' }).locator('.pane-tab-close').click()
       await discard.click()
-      await expect(panel).toHaveCount(0)
+      await expect(pane.locator('.pane-tab')).toHaveCount(0)
       expect(readFileSync(path.join(project, 'notes.txt'), 'utf8')).toBe('hello\n')
 
       // After a discard nothing is considered dirty: reopening and closing does not ask.
-      await filesTool.click()
-      await expect(panel).toBeVisible()
-      await filesTool.click()
-      await expect(panel).toHaveCount(0)
+      await pane.locator('.files-tree-row', { hasText: 'notes.txt' }).dblclick()
+      await expect(pane.locator('.pane-tab')).toHaveCount(1)
+      await pane.locator('.pane-tab .pane-tab-close').click()
+      await expect(pane.locator('.pane-tab')).toHaveCount(0)
       await expect(discard).toHaveCount(0)
     } finally {
       await app.close()
