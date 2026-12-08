@@ -8,7 +8,7 @@ import { findLoopbackLinks } from './findLoopbackLinks'
 interface TerminalViewProps {
   terminalId: string
   agentId: string
-  onOpenBrowser: (agentId: string) => void
+  onOpenBrowser: (agentId: string, tabId: number) => void
   onError: (message: string) => void
 }
 
@@ -85,7 +85,7 @@ export default function TerminalView({ terminalId, agentId, onOpenBrowser, onErr
                 // The panel may be closed: activating here makes the new tab the
                 // one attach shows.
                 await window.api.browserTabActivate(agentId, created.id)
-                onOpenBrowserRef.current(agentId)
+                onOpenBrowserRef.current(agentId, created.id)
               })
               .catch(err => onErrorRef.current(err instanceof Error ? err.message : String(err)))
           }

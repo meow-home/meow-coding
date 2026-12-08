@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity, Code, FileText, Folder, FolderSymlink, Globe, GitBranch, ListTree, MoreHorizontal, SquareTerminal } from 'lucide-react'
+import { Activity, Code, FileText, Folder, FolderSymlink, Globe, GitBranch, ListTree, MoreHorizontal, PanelRight } from 'lucide-react'
 import BaseDropdown from './common/BaseDropdown'
 
 interface Props {
@@ -9,7 +9,9 @@ interface Props {
   sessionReady: boolean
   subagentsAvailable: boolean
   subagentsOpen: boolean
-  terminalOpen: boolean
+  paneOpen: boolean
+  /** A project is open, so the pane has somewhere to live (drafts included). */
+  paneAvailable: boolean
   tasksOpen: boolean
   browserOpen: boolean
   browserAgentActive: boolean
@@ -19,7 +21,7 @@ interface Props {
   previewAvailable: boolean
   gitOpen: boolean
   onToggleSubagents: () => void
-  onToggleTerminal: () => void
+  onTogglePane: () => void
   onToggleTasks: () => void
   onToggleBrowser: () => void
   onToggleFiles: () => void
@@ -29,8 +31,8 @@ interface Props {
 
 /** Opens and closes the right-side panels from the title bar. */
 export default function PanelToolbar({
-  projectPath, sessionReady, subagentsAvailable, subagentsOpen, terminalOpen, tasksOpen, browserOpen,
-  browserAgentActive, filesOpen, previewOpen, previewAvailable, gitOpen, onToggleSubagents, onToggleTerminal, onToggleTasks, onToggleBrowser, onToggleFiles, onTogglePreview, onToggleGit
+  projectPath, sessionReady, subagentsAvailable, subagentsOpen, paneOpen, paneAvailable, tasksOpen, browserOpen,
+  browserAgentActive, filesOpen, previewOpen, previewAvailable, gitOpen, onToggleSubagents, onTogglePane, onToggleTasks, onToggleBrowser, onToggleFiles, onTogglePreview, onToggleGit
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const isMac = window.api.platform === 'darwin'
@@ -50,13 +52,14 @@ export default function PanelToolbar({
       </button>
       <span className="title-bar-tools-sep" aria-hidden="true" />
       <button
-        className={`icon-btn ${terminalOpen ? 'active' : ''}`}
-        title={sessionReady ? `Toggle terminal (${mod}+\`)` : unavailable}
-        aria-label="Toggle terminal"
-        disabled={!sessionReady}
-        onClick={onToggleTerminal}
+        className={`icon-btn ${paneOpen ? 'active' : ''}`}
+        title={`Toggle pane (${mod}+\\)`}
+        aria-label="Toggle pane"
+        aria-pressed={paneOpen}
+        disabled={!paneAvailable}
+        onClick={onTogglePane}
       >
-        <SquareTerminal size={15} aria-hidden="true" />
+        <PanelRight size={15} aria-hidden="true" />
       </button>
       <button
         className={`icon-btn ${tasksOpen ? 'active' : ''}`}

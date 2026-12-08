@@ -159,13 +159,14 @@ running** — it only exists while the session has something in flight. A row th
 `timeout` line only while another watch is still running; once the last one resolves the card disappears, and the
 resolved watch stays reachable in the Tasks panel until dismissed.
 
-### Session terminal panel
+### Session terminal tabs
 
-The session terminal is a right-hand panel (`TerminalOverlay`) hosting interactive shell tabs powered by xterm.js (`TerminalView`) and dedicated `PtyManager` processes in the main process.
-- **Toggle & shortcut**: Toggled via `Ctrl+\`` (`Cmd+\`` on macOS) in the active pane or the Terminal button in the title bar (`PanelToolbar`). `App` owns `terminalOpenFor` (the session the panel shows, or `null`) and `terminalFull`; the panel is open per session in `sessionPanelsMap` (see the panel-state note above), so switching sessions shows each one's terminal again.
-- **Layout**: Uses the shared panel chrome — `.files-overlay` surface and `common/PanelHeader`: tabs in the header with no title (status dot, exit code, double-click rename, close), `+` new terminal, Restart when the selected tab exited, expand/restore, close. Docked, it joins the shared `.right-panels-grid` next to the Files and Subagent panels (auto rows/columns, shared width splitter and per-column row splitters); expanded (`full`), it overlays the whole pane area like Files. The chat keeps its full height.
-- **Mount gating**: Only one terminal panel exists and its xterm is created only for the selected tab, so hidden sessions never allocate xterm instances. Removing the session closes the panel.
-- **Run from chat**: A shell fence in an assistant message renders as a command box (`Run in terminal` / `Copy command`; see the chat conventions). Run raises `terminalRunRequest` in `App` (`{ agentId, command, seq }`), opens this session's panel and hands the request to `TerminalOverlay`, which consumes it once: the selected tab when it is running, else the first running tab, else the selected/first tab after a restart, else a new tab created with the command. The command reaches the PTY through `toTerminalInput` (CRLF → LF, one trailing `\r`), so a multi-line block goes in as a single paste. A request that is still pending at mount suppresses the panel's own auto-create, so a chat command never opens a second empty tab.
+Each interactive shell (xterm.js `TerminalView`, a dedicated `PtyManager` process in main) is a tab of the session's pane (`WorkspacePane`, see [Pane](#pane-componentspane)), not a panel of its own.
+- **Toggle & shortcut**: the title bar's pane toggle (`PanelRight`, `Ctrl/Cmd+\`) shows or hides the pane and keeps every tab; `` Ctrl/Cmd+` `` focuses the last terminal tab (or creates one) and opens the pane; the `+` menu's New terminal creates one. `App` owns `paneBySession` (a `PaneState` per session, a draft keyed `draft:<cwd>`), `terminalsBySession` (the `TerminalInfo` lists) and `paneMaximized`.
+- **Follows main**: terminals live in main. `App` seeds the active session with `terminalList`, subscribes to `onTerminalsChanged` for every session and calls `reconcile('terminal', ids)`, so a terminal created elsewhere appears as a tab and a killed one vanishes. Closing a tab (x, middle click, `Ctrl/Cmd+W` with focus in the pane, Close others / to the right) calls `terminalKill` and then refreshes the list; Kill in the tab menu does the same. Terminals need a real session, so New terminal is disabled in a draft session ("Unavailable in draft sessions").
+- **Tab chrome**: the strip tab shows the title and `(exit code)` once exited; double click or Rename in the tab menu swaps the label for an input (`terminalRename`), Restart is also in the menu. The toolbar row of an active terminal tab (`TerminalTabBody`, through the `PaneToolbar` portal) shows the status dot, the title and a Restart button once the shell exited. A process-cap or other failure raises the pane's dismissible error row.
+- **Mount gating**: only the active terminal tab mounts `TerminalView`, so hidden tabs and a hidden pane hold no xterm; output replays from main on remount (`terminalAttach`). Removing a session drops its pane state.
+- **Run from chat**: a shell fence in an assistant message renders as a command box (`Run in terminal` / `Copy command`; see the chat conventions). Run calls `App.handleRunCommand`, which lists the session's terminals and applies `pickTerminalForCommand` (`terminal/terminal-routing.ts`): write to the active terminal tab when it is running, else the first running one, else restart the active (or first) exited one and write, else create a terminal with the command. The command reaches the PTY through `toTerminalInput` (CRLF to LF, one trailing ``), so a multi-line block goes in as a single paste. The chosen tab is then activated and the pane opened.
 - **Context menu & clipboard**: Right-clicking the terminal view opens a context menu with Copy, Paste, Clear Buffer, and "Send Selection to Chat". "Send Selection to Chat" dispatches a `meow:composer-insert` custom window event containing the formatted selection (```text ... ```), which `ChatInput.tsx` listens for and appends to the composer.
 - **Always dark**: The terminal ignores the app theme. Its colors come from `--terminal-bg` / `--terminal-fg` (defined once on `:root`, never overridden by `[data-theme="light"]`) plus `--font-mono`, read once when the xterm is created. `styles.css` paints `.terminal-overlay-body`, `.xterm` and `.xterm-viewport` with `--terminal-bg`, because `xterm.css` paints the viewport `#000` and it shows below the last row.
 
@@ -189,8 +190,7 @@ Owns: workspaces, the mounted `WorkspaceRuntime`s (one per kept-alive project),
 background flags, browser status, update status, sidebar collapsed state (`sidebarCollapsed`), parked
 right-panel state, artifacts, the Files panel state (`filesOpenFor` — closed by default, closed on project
 switch; `filesFull` — docked by default; `filesWidth` — docked width, persisted in `localStorage`), the
-terminal panel state (`terminalOpenFor`, `terminalFull`, and `terminalRunRequest` — the command a chat
-command box asked to run, cleared by the panel once consumed), the Preview panel state
+pane state (`paneBySession`, `terminalsBySession`, `paneMaximized`, `paneError`; see Session terminal tabs), the Preview panel state
 (`previewTabsBySession`, `previewOpenBySession`, `previewFull`, and `filesOpenRequest` — a file handed to the
 Files panel), and the active session per project (`activeSessionByPath`).
 
@@ -248,6 +248,7 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 | `SessionTitle.tsx` | The active session's identity in the title bar, between the brand and `PanelToolbar`: the status dot (which carries the status as its accessible name — `role="img"` + the status label, with any exit code folded in), the name (ellipsized with the full name on `title`, so a long name never pushes the tools), and the `...` menu (Open Folder / Open in VS Code / Delete session, with a confirm dialog). The `...` button is the shared `.icon-btn`. No status word (the dot already shows it) and no git readout (the status bar owns branch + dirty count) |
 | `EmptyState.tsx` | No-pane hint (differs for "no workspace" vs "workspace open") |
 | `UpdateToast.tsx` | Bottom-right notice for an update that finished downloading in the background (body opens the update dialog, "Restart now" installs, "Later" dismisses it for that version); paired with the OS notification, which main only sends when the window is not focused |
+| `PanelToolbar.tsx` | Title bar buttons for the active session and project: Sub-agents, the **pane toggle** (`PanelRight`, `Ctrl/Cmd+backslash`), Tasks, Browser (with the agent dot), Files, Preview, Git and a More menu (Open Folder, Open in VS Code). The terminal button is gone: terminals are pane tabs. |
 | `RightPanel.tsx` | Resizable panel with a fixed header; **both tabs stay mounted** for instant switching (**parked** — nothing renders it since the Files panel took its slot) |
 | `RightPanelTree.tsx` | Lazy directory tree; auto-expands the project root; background refresh (**parked**) |
 | `RightPanelArtifacts.tsx` | `.md` files agents created/edited (**parked**) |
@@ -270,13 +271,17 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 | Component | Responsibility |
 |---|---|
 | `pane-tabs.ts` | Pure tab model of the unified right-hand pane: `PaneTabRef` (`terminal` / `browser` / `file` / `tasks` / `git` / `subagent`), `PaneState { tabs, active, open, filesSidebar }`, `tabKey`. Transitions `openTab` (focus when present, else insert after the active tab; a preview file tab is replaced in place, `permanent` promotes it), `closeTabs` (active falls to the right neighbour, else the left; `open` unchanged), `activate`, `move`, `promote`, `togglePinned` (pinned file tabs first among file tabs), `setFileView`, `reconcile(kind, liveIds)` (append ids main reports, drop gone ones, other kinds untouched), `setOpen`, `setFilesSidebar`. `tasks` and `git` are singletons. |
+| `WorkspacePane.tsx` | The pane of one session (`App` renders it only for the active session while `PaneState.open`): left-edge width splitter (`meow.pane.width`, min 320 px, 640 px while the active tab is a browser tab; the drag counts as an `overlay` occlusion reason), the tab strip row, a toolbar row (a slot the active body fills through `PaneToolbar`, plus Maximize/Restore), a dismissible error row, the active tab's body, and the empty state ("No open tabs", New terminal, New browser tab). Maximized, it is `position: absolute` over `.main` (it is always a direct child of `.main`, so toggling never remounts). Keyboard with focus inside it: `Ctrl/Cmd+W` closes the active tab, `Ctrl/Cmd+Tab` / `Shift+Tab` step tabs. Owns terminal tab renaming and the terminal tab menu (Rename, Restart, Kill). |
+| `PaneTabBody.tsx` | Switches on the active tab's kind and renders one body (`TerminalTabBody` so far); inactive tabs are unmounted. |
+| `PaneToolbar.tsx` | `PaneToolbarContext` + `PaneToolbar`: a body portals its toolbar content into the pane's single toolbar row. |
 | `PaneTabStrip.tsx` | The pane's one tab strip: horizontally scrolling `.pane-tab` row (icon, label, close; a dirty tab shows a dot until hovered, a preview file tab is italic; middle click closes, drag reorders, the active tab scrolls into view), a `+` `BaseDropdown` (New terminal, New browser tab, Tasks, Git; `newDisabled` greys an item with its reason as tooltip), a `⌄` overflow `BaseDropdown` listing every tab (shown only while the strip overflows) and a per-tab context `BaseDropdown` (Close, Close others, Close to the right, then the caller's `contextActions(key)`). Arrow keys and `Ctrl/Cmd+Tab` step tabs; `stepTabKey` is the pure wrap-around helper. Tab styles are `.pane-tab*` (the old `.panel-tab*` stay until the grid is removed). |
 
 ### Terminal (`components/terminal/`)
 
 | Component | Responsibility |
 |---|---|
-| `TerminalOverlay.tsx` | Right-hand session terminal panel (`common/PanelHeader`, joins the right-panels grid): tabs in the header, tab renames, new tab (`+`), close tab (`×`), restart exited tab, expand/restore, close. |
+| `TerminalTabBody.tsx` | Body of a terminal tab: its `PaneToolbar` row (status dot, title, exit code, Restart once exited) over the always-dark `TerminalView`. Tabs, renames, kill and the tab menu live in `WorkspacePane` / `PaneTabStrip`. |
+| `terminal-routing.ts` | Pure `pickTerminalForCommand(terminals, activeId)`: write to the active running terminal, else the first running one, else restart an exited one, else create. |
 | `TerminalView.tsx` | Individual xterm.js instance: fit addon, IPC data/resize/exit event subscriptions, always-dark `--terminal-*` theme, right-click context menu (Copy, Paste, Clear, Send to Chat via `meow:composer-insert`). |
 
 ### Browser (`components/browser/`)
@@ -337,8 +342,8 @@ Chat conventions:
   `shell`, `zsh`, `fish`, `ksh`, `dash`, `powershell`, `pwsh`, `ps1`, `cmd`, `bat`, `batch`) renders as a
   command box instead of a bare `pre`: the command on the left, `Run in terminal` and `Copy command` on
   the right (`.chat-cmd`, always visible but dimmed until hover/focus). Run opens this session's
-  terminal panel and types the whole block there (`App` → `terminalRunRequest` →
-  `TerminalOverlay`); Copy writes the command to the clipboard and flashes a check for 1.5 s.
+  pane on a terminal tab and types the whole block there (`App.handleRunCommand` →
+  `pickTerminalForCommand`); Copy writes the command to the clipboard and flashes a check for 1.5 s.
   `console`/`terminal` fences stay plain code — they mix a prompt with its output, so replaying them
   would run the wrong thing. Question prompts, sub-agent output, the Preview panel and the update dialog
   render `MarkdownText` without `onRunCommand`, so they keep plain code blocks.

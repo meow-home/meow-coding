@@ -4082,6 +4082,35 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .panel-add { flex: 0 0 auto; color: var(--text); }
 .panel-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 0.166667rem; }
 
+/* The right-hand pane: one tab strip, one toolbar row, one body. */
+.workspace-pane {
+  flex: 0 0 auto; position: relative; display: flex; flex-direction: column; min-height: 0; box-sizing: border-box;
+  max-width: calc(100% - 20rem); background: var(--bg-chat); border-left: 0.083333rem solid var(--hairline);
+}
+.workspace-pane.maximized { position: absolute; z-index: 40; inset: 0; width: auto; max-width: none; border-left: none; }
+.workspace-pane, .workspace-pane * { border-radius: 0; }
+.workspace-pane .icon-btn, .workspace-pane .btn, .workspace-pane .pane-tab { border-radius: var(--radius); }
+.workspace-pane .pane-tab-close, .workspace-pane .terminal-tab-rename-input { border-radius: var(--radius-xs); }
+.workspace-pane .pane-tab-dirty, .workspace-pane .terminal-tab-dot { border-radius: 50%; }
+.pane-resizer { position: absolute; left: -0.25rem; top: 0; bottom: 0; width: 0.583333rem; cursor: col-resize; z-index: 10; }
+.pane-resizer:hover { background: var(--accent-dim); }
+.pane-head {
+  flex: 0 0 3.25rem; height: 3.25rem; display: flex; align-items: center; min-width: 0;
+  padding: 0 0.5rem 0 0.666667rem; border-bottom: 0.083333rem solid var(--hairline); background: var(--bg-chat);
+}
+.pane-toolbar {
+  flex: 0 0 auto; min-height: 2.5rem; display: flex; align-items: center; gap: 0.5rem; min-width: 0;
+  padding: 0 0.5rem 0 0.666667rem; border-bottom: 0.083333rem solid var(--hairline);
+}
+.pane-toolbar-slot { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.5rem; }
+.pane-toolbar-slot:empty { display: none; }
+.pane-toolbar-actions { flex: 0 0 auto; margin-left: auto; display: flex; align-items: center; gap: 0.166667rem; }
+.pane-toolbar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); font-size: var(--fs-sm); }
+.pane-content { flex: 1; min-height: 0; display: flex; }
+.pane-body { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.pane-empty { flex: 1; }
+.pane-empty-actions { display: flex; gap: 0.5rem; }
+
 /* The one tab strip of the right-hand pane. */
 .pane-tabs-row {
   flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.25rem; user-select: none;

@@ -190,7 +190,7 @@ renders events.
 ## 2.7b Data flow: session terminals
 
 ```
-renderer: TerminalOverlay / TerminalView
+renderer: pane terminal tab (TerminalTabBody) / TerminalView
    → window.api.terminalCreate(agentId, opts)       [Channels.TerminalCreate]
    → TerminalManager.create()
         ├ checks 8 terminals/session cap

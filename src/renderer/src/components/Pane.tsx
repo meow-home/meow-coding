@@ -13,6 +13,7 @@ interface Props {
   onFocus: () => void
   onSendDraftMessage?: (textAndImages: { text: string; images?: ImageAttachment[] }) => void
   onToggleTerminal?: () => void
+  onTogglePane?: () => void
   onToggleBrowser?: () => void
   onRunCommand?: (command: string) => void
   onOpenSubagent?: (item: SubagentOverlayItem) => void
@@ -24,7 +25,7 @@ interface Props {
   onStartFromScratch: () => void
 }
 
-export default function Pane({ pane, background, active, gitBranch, onFocus, onSendDraftMessage, onToggleTerminal, onToggleBrowser, onRunCommand, onOpenSubagent, onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
+export default function Pane({ pane, background, active, gitBranch, onFocus, onSendDraftMessage, onToggleTerminal, onTogglePane, onToggleBrowser, onRunCommand, onOpenSubagent, onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
   const id = pane.agent.id
   const isDraft = id === DRAFT_SESSION_ID
 
@@ -44,6 +45,23 @@ export default function Pane({ pane, background, active, gitBranch, onFocus, onS
   const handleRunCommand = useCallback((command: string) => {
     if (!isDraft) onRunCommand?.(command)
   }, [isDraft, onRunCommand])
+
+  useEffect(() => {
+    if (!active || !onTogglePane) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key === '\\') {
+        const target = e.target as HTMLElement | null
+        const isInputOrTextarea =
+          !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')
+        const isXtermHelper = !!target?.classList?.contains('xterm-helper-textarea')
+        if (isInputOrTextarea && !isXtermHelper) return
+        e.preventDefault()
+        onTogglePane()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [active, onTogglePane])
 
   useEffect(() => {
     if (!active || isDraft || !onToggleTerminal) return
