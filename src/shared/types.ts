@@ -470,16 +470,11 @@ export interface MeowSettings {
   mcpOutput?: { maxTokens?: number }
   lsp: LspSettings
   notifications?: NotificationsSettings
-  /** Model override per sub-agent role. Missing role -> inherit main agent model. */
-  subagentModels?: Partial<Record<SubagentType, ModelRef>>
   /** Last model selected by the user across sessions. */
   lastUsedModel?: ModelRef
   /** Browser backend and site-approval policy (meow.json `browser`). */
   browser?: { backend: 'builtin' | 'chrome'; siteApproval: 'ask' | 'off' }
 }
-
-export type SubagentType = string
-export const BUILTIN_SUBAGENT_TYPES = ['research', 'general', 'reviewer'] as const
 
 export interface ModelRef {
   provider: string

@@ -14,8 +14,6 @@ import type { SubagentRole, ToolPermissionContext } from '../permission'
 import type { HooksRunner } from '../hooks'
 import { DEFAULT_OUTPUT_WIRE_CAP } from '../config'
 
-export type { SubagentType } from '../../../shared/types'
-
 const DEFAULT_MAX_SESSIONS = 20
 
 export const DEFAULT_SUBAGENT = 'subagent'

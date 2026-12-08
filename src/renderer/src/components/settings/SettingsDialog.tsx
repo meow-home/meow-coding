@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  Bot,
   Cpu,
   Plug,
   ShieldCheck,
@@ -13,7 +12,6 @@ import {
 } from 'lucide-react'
 import type { CatalogProviderSummary, McpServerStatus, MeowSettings } from '@shared/types'
 import BaseModal from '../common/BaseModal'
-import AgentsTab from './AgentsTab'
 import CliAgentsTab from './CliAgentsTab'
 import PermissionsTab from './PermissionsTab'
 import McpTab from './McpTab'
@@ -25,7 +23,6 @@ import ProvidersTab from './ProvidersTab'
 import PersonalizeTab from './PersonalizeTab'
 
 export type TabId =
-  | 'agents'
   | 'cli-agents'
   | 'permissions'
   | 'mcp'
@@ -52,7 +49,6 @@ const TAB_GROUPS: TabGroup[] = [
   {
     title: 'Intelligence',
     items: [
-      { id: 'agents', label: 'Sub-agents', icon: Bot },
       { id: 'cli-agents', label: 'Antigravity CLI', icon: SquareTerminal },
       { id: 'providers', label: 'Providers', icon: Cpu },
       { id: 'mcp', label: 'MCP', icon: Plug }
@@ -88,7 +84,7 @@ interface Props {
   agentId?: string
 }
 
-export default function SettingsDialog({ onClose, projectPath, initialTab = 'agents', agentId }: Props) {
+export default function SettingsDialog({ onClose, projectPath, initialTab = 'providers', agentId }: Props) {
   const [tab, setTab] = useState<TabId>(initialTab)
   const [draft, setDraft] = useState<MeowSettings | null>(null)
   const [mcpStatus, setMcpStatus] = useState<McpServerStatus[]>([])
@@ -253,15 +249,6 @@ export default function SettingsDialog({ onClose, projectPath, initialTab = 'age
             </nav>
           </aside>
           <div className="settings-content">
-            {draft && tab === 'agents' && (
-              <AgentsTab
-                agents={draft.agents}
-                providers={draft.providers}
-                subagentModels={draft.subagentModels}
-                onChangeAgents={agents => patch({ agents })}
-                onChangeSubagentModels={subagentModels => patch({ subagentModels })}
-              />
-            )}
             {tab === 'cli-agents' && <CliAgentsTab />}
             {draft && tab === 'permissions' && (
               <PermissionsTab permission={draft.permission} onChange={permission => patch({ permission })} />

@@ -255,20 +255,6 @@ describe('resolveAgentConfig', () => {
     })
   })
 
-  it('preserves accountId on subagent model refs through normalization', () => {
-    writeFileSync(file, JSON.stringify({
-      subagentModels: {
-        research: { provider: 'codex', accountId: 'acct-a', model: 'gpt-5.3-codex' }
-      }
-    }))
-    const reloaded = loadMeowConfig(file)
-    expect(reloaded.subagentModels?.research).toEqual({
-      provider: 'codex',
-      accountId: 'acct-a',
-      model: 'gpt-5.3-codex'
-    })
-  })
-
   it('exposes defaults exported for reuse', () => {
     expect(DEFAULT_MEOW_CONFIG.agents.meow).toBeDefined()
     expect(DEFAULT_MEOW_CONFIG.provider).toEqual({})
@@ -519,37 +505,17 @@ describe('configToSettings / settingsToConfig', () => {
 
 })
 
-describe('subagentModels', () => {
-  const write = (sub: unknown) => {
+describe('legacy subagentModels', () => {
+  it('ignores a stored subagentModels key and drops it on the next save', () => {
     writeFileSync(file, JSON.stringify({
       provider: { p1: { apiKey: 'k', models: ['m1', 'm2'] } },
       model: 'p1',
-      subagentModels: sub
+      subagentModels: { research: { provider: 'p1', model: 'm2' } }
     }))
-    return loadMeowConfig(file)
-  }
-
-  it('keeps valid role models', () => {
-    const c = write({ research: { provider: 'p1', model: 'm2' } })
-    expect(c.subagentModels).toEqual({ research: { provider: 'p1', model: 'm2' } })
-  })
-
-  it('drops roles whose model is not in provider.models (fallback to main)', () => {
-    const c = write({ general: { provider: 'p1', model: 'nope' } })
-    expect(c.subagentModels).toBeUndefined()
-  })
-
-  it('drops roles whose provider is missing', () => {
-    const c = write({ reviewer: { provider: 'ghost', model: 'm1' } })
-    expect(c.subagentModels).toBeUndefined()
-  })
-
-  it('round-trips through configToSettings/settingsToConfig', () => {
-    const loaded = write({ research: { provider: 'p1', model: 'm2' } })
-    const s = configToSettings(loaded)
-    expect(s.subagentModels).toEqual({ research: { provider: 'p1', model: 'm2' } })
-    const back = settingsToConfig(s, loaded)
-    expect(back.subagentModels).toEqual({ research: { provider: 'p1', model: 'm2' } })
+    const cfg = loadMeowConfig(file)
+    expect(cfg.provider.p1.models).toEqual(['m1', 'm2'])
+    writeMeowConfig(file, settingsToConfig(configToSettings(cfg)))
+    expect(JSON.parse(readFileSync(file, 'utf-8'))).not.toHaveProperty('subagentModels')
   })
 })
 

@@ -174,7 +174,7 @@ function WorkspaceView({
 export default function App() {
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([])
   const [showSettings, setShowSettings] = useState(false)
-  const [settingsTab, setSettingsTab] = useState<TabId>('agents')
+  const [settingsTab, setSettingsTab] = useState<TabId>('providers')
   // Every loaded project's workspace stays mounted (hidden via CSS display:none)
   // so switching back is instant and hidden agents keep streaming into their feed.
   const [runtimes, setRuntimesState] = useState<Record<string, WorkspaceRuntime>>({})
@@ -1420,7 +1420,7 @@ export default function App() {
             onRenameSession={onRenameSession}
             onDeleteSession={onDeleteSession}
             onStopSession={onStopSession}
-            onOpenSettings={() => { setSettingsTab('agents'); setShowSettings(true); setSidebarHovered(false) }}
+            onOpenSettings={() => { setSettingsTab('providers'); setShowSettings(true); setSidebarHovered(false) }}
             onOpenProviders={() => { setSettingsTab('providers'); setShowSettings(true); setSidebarHovered(false) }}
             onOpenGit={path => { handleOpenGit(path); setSidebarHovered(false) }}
             onCheckUpdate={handleCheckUpdate}
@@ -1446,7 +1446,7 @@ export default function App() {
             onRenameSession={onRenameSession}
             onDeleteSession={onDeleteSession}
             onStopSession={onStopSession}
-            onOpenSettings={() => { setSettingsTab('agents'); setShowSettings(true) }}
+            onOpenSettings={() => { setSettingsTab('providers'); setShowSettings(true) }}
             onOpenProviders={() => { setSettingsTab('providers'); setShowSettings(true) }}
             onOpenGit={handleOpenGit}
             onCheckUpdate={handleCheckUpdate}

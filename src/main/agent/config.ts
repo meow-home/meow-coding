@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import type { AgentSettings, CompactionSettings, MeowSettings, ModelRef, NotificationsSettings, PermissionRule, SubagentType } from '../../shared/types'
+import type { AgentSettings, CompactionSettings, MeowSettings, ModelRef, NotificationsSettings, PermissionRule } from '../../shared/types'
 import type { McpServerConfig } from './mcp/manager'
 import { normalizeHooks } from './hooks'
 import type { HooksConfig } from './hooks'
@@ -58,7 +58,6 @@ export interface MeowConfig {
   mcpOutput?: { maxTokens?: number }
   lsp: LspConfig
   notifications?: NotificationsConfig
-  subagentModels?: Partial<Record<SubagentType, ModelRef>>
   lastUsedModel?: ModelRef
   hooks?: HooksConfig
   /** Per-model sampling overrides, keyed by model-id pattern (see agent/sampling.ts). */
@@ -363,29 +362,6 @@ function normalizeMcp(raw: Record<string, McpServerConfig> | undefined): Record<
   return out
 }
 
-function normalizeSubagentModels(
-  raw: Partial<Record<SubagentType, ModelRef>> | undefined,
-  providers: Record<string, MeowProviderConfig>
-): Partial<Record<SubagentType, ModelRef>> | undefined {
-  if (!raw) return undefined
-  const out: Partial<Record<SubagentType, ModelRef>> = {}
-  for (const [type, ref] of Object.entries(raw)) {
-    if (!ref || !ref.provider || !ref.model) continue
-    // Account-scoped providers resolve through the connection subsystem and do
-    // not require a meow.json provider entry.
-    if (!ref.accountId) {
-      const provider = providers[ref.provider]
-      if (!provider || !provider.models.includes(ref.model)) continue
-    }
-    out[type] = {
-      provider: ref.provider,
-      model: ref.model,
-      ...(ref.accountId ? { accountId: ref.accountId } : {})
-    }
-  }
-  return Object.keys(out).length > 0 ? out : undefined
-}
-
 function mergeDefaults(raw: Partial<MeowConfig>): MeowConfig {
   const providers: Record<string, MeowProviderConfig> = {}
   for (const [id, p] of Object.entries(raw.provider ?? {})) {
@@ -413,7 +389,6 @@ function mergeDefaults(raw: Partial<MeowConfig>): MeowConfig {
     mcpOutput: normalizeMcpOutput(raw.mcpOutput),
     lsp: normalizeLsp(raw.lsp),
     notifications: normalizeNotifications(raw.notifications),
-    subagentModels: normalizeSubagentModels(raw.subagentModels, providers),
     lastUsedModel: raw.lastUsedModel,
     hooks: normalizeHooks(raw.hooks),
     sampling: normalizeSampling(raw.sampling),
@@ -551,7 +526,6 @@ export function configToSettings(cfg: MeowConfig): MeowSettings {
     mcpOutput: cfg.mcpOutput,
     lsp: cfg.lsp,
     notifications: cfg.notifications ? normalizeNotifications(cfg.notifications) : DEFAULT_NOTIFICATIONS,
-    ...(cfg.subagentModels ? { subagentModels: cfg.subagentModels } : {}),
     ...(cfg.lastUsedModel ? { lastUsedModel: cfg.lastUsedModel } : {}),
     browser: normalizeBrowser(cfg.browser)
   }
@@ -611,9 +585,6 @@ export function settingsToConfig(settings: MeowSettings, base: MeowConfig = DEFA
     // settingsToConfig drops every key it does not list, so a settings save must
     // carry the browser choice through or it would erase it.
     browser: normalizeBrowser(settings.browser ?? base.browser),
-    ...(settings.subagentModels
-      ? { subagentModels: normalizeSubagentModels(settings.subagentModels, providers) }
-      : {}),
     ...(settings.lastUsedModel ?? base.lastUsedModel
       ? { lastUsedModel: settings.lastUsedModel ?? base.lastUsedModel }
       : {})
