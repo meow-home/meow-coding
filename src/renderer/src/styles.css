@@ -4081,6 +4081,41 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .panel-tab-dirty { flex: 0 0 auto; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--text-strong); }
 .panel-add { flex: 0 0 auto; color: var(--text); }
 .panel-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 0.166667rem; }
+
+/* The one tab strip of the right-hand pane. */
+.pane-tabs-row {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.25rem; user-select: none;
+}
+.pane-tabs {
+  flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.166667rem;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+}
+.pane-tabs::-webkit-scrollbar { display: none; }
+.pane-tab {
+  flex: 0 0 auto; min-width: 5.5rem; max-width: 13rem; height: 2.333333rem; display: flex; align-items: center;
+  gap: 0.5rem; padding: 0 0.416667rem 0 0.666667rem; border-radius: var(--radius);
+  color: var(--text-dim); cursor: pointer; white-space: nowrap;
+}
+.pane-tab:hover { background: var(--menu-hover); }
+.pane-tab.active { background: var(--bg-active); color: var(--text-strong); }
+.pane-tab:focus-visible { outline: 0.083333rem solid var(--focus-ring); outline-offset: -0.083333rem; }
+.pane-tab-icon { flex: 0 0 auto; display: inline-flex; align-items: center; }
+.pane-tab-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-base); }
+.pane-tab.preview .pane-tab-label { font-style: italic; }
+.pane-tab-close {
+  position: relative; flex: 0 0 1.5rem; width: 1.5rem; height: 1.5rem; display: inline-flex;
+  align-items: center; justify-content: center; padding: 0; border: none; background: transparent;
+  color: var(--text-dim); cursor: pointer; border-radius: var(--radius-xs);
+}
+.pane-tab-close:hover { background: var(--bg-hover); color: var(--text-strong); }
+.pane-tab:not(.active):not(:hover):not(:focus-within) .pane-tab-close svg { opacity: 0; }
+.pane-tab-dirty {
+  position: absolute; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--text-strong);
+}
+.pane-tab.dirty .pane-tab-close svg { opacity: 0; }
+.pane-tab.dirty .pane-tab-close:hover svg { opacity: 1; }
+.pane-tab.dirty .pane-tab-close:hover .pane-tab-dirty { display: none; }
+.pane-add, .pane-overflow { flex: 0 0 auto; color: var(--text); }
 .title-bar-tools { display: flex; align-items: center; gap: 0.166667rem; padding-right: 0.5rem; -webkit-app-region: no-drag; }
 .title-bar-tools .icon-btn { color: var(--text-dim); }
 .title-bar-tools .icon-btn:hover { background: var(--menu-hover); color: var(--text-strong); }
