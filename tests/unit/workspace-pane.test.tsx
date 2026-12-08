@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TerminalInfo } from '@shared/types'
+import type { BrowserTabInfo } from '@shared/browser-types'
 import WorkspacePane from '../../src/renderer/src/components/pane/WorkspacePane'
 import {
   EMPTY_PANE, closeTabs, openTab, reconcile, setOpen, type PaneState
@@ -19,6 +20,18 @@ const term = (id: string, status: TerminalInfo['status'] = 'running'): TerminalI
   id, agentId: 'a1', title: `Terminal ${id}`, cwd: '/p', status, createdAt: 1
 })
 
+class MockResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver
+
+const page = (id: number): BrowserTabInfo => ({
+  id, agentId: 'a1', url: `https://example.com/${id}`, title: `Page ${id}`, loading: false,
+  canGoBack: false, canGoForward: false, crashed: false, control: 'idle'
+})
+
 let container: HTMLDivElement
 let root: Root
 
@@ -30,6 +43,14 @@ beforeEach(() => {
   Object.defineProperty(window, 'api', {
     configurable: true,
     value: {
+      browserPanelAttach: vi.fn().mockResolvedValue(undefined),
+      browserPanelDetach: vi.fn().mockResolvedValue(undefined),
+      browserPanelSetBounds: vi.fn().mockResolvedValue(undefined),
+      browserTabActivate: vi.fn().mockResolvedValue(undefined),
+      browserTabHistory: vi.fn().mockResolvedValue(undefined),
+      browserTabNavigate: vi.fn().mockResolvedValue(undefined),
+      browserOpenExternal: vi.fn().mockResolvedValue(undefined),
+      onBrowserShortcut: vi.fn(() => () => {}),
       terminalRename: vi.fn().mockResolvedValue(undefined),
       terminalRestart: vi.fn().mockResolvedValue(undefined),
       terminalKill: vi.fn().mockResolvedValue(undefined)
@@ -43,9 +64,10 @@ afterEach(() => {
 })
 
 // Mirrors App: one PaneState per session, terminals reconciled from main's list.
-function Harness({ initial, terminals, onCloseTabs }: {
+function Harness({ initial, terminals, onCloseTabs, browserTabs = [] }: {
   initial: Record<string, PaneState>
   terminals: Record<string, TerminalInfo[]>
+  browserTabs?: BrowserTabInfo[]
   onCloseTabs?: (keys: string[]) => void
 }) {
   const [panes, setPanes] = useState(initial)
@@ -63,6 +85,7 @@ function Harness({ initial, terminals, onCloseTabs }: {
       maximized: false,
       onToggleMaximize: vi.fn(),
       terminals: terminals[session] ?? [],
+      browserTabs,
       error: null,
       onDismissError: vi.fn(),
       onError: vi.fn(),
@@ -148,6 +171,41 @@ describe('WorkspacePane', () => {
     click('.pane-tab-close')
     expect(container.querySelector('.pane-empty')?.textContent).toContain('No open tabs')
     expect(container.querySelector('.workspace-pane')).not.toBeNull()
+  })
+
+  it('attaches the native page only while its tab is active and detaches for any other tab', () => {
+    let state = reconcile(EMPTY_PANE, 'terminal', ['t1'])
+    state = reconcile(state, 'browser', [1])
+    state = openTab(state, { kind: 'browser', id: 1 })
+    act(() => root.render(createElement(Harness, {
+      initial: { a1: state }, terminals: { a1: [term('t1')] }, browserTabs: [page(1)]
+    })))
+    expect(window.api.browserPanelAttach).toHaveBeenCalledTimes(1)
+    expect(window.api.browserTabActivate).toHaveBeenCalledWith('a1', 1)
+    expect(window.api.browserPanelDetach).not.toHaveBeenCalled()
+
+    act(() => { container.querySelectorAll<HTMLElement>('.pane-tab')[0].click() })
+    expect(container.querySelector('.terminal-view-stub')?.textContent).toBe('t1')
+    expect(window.api.browserPanelDetach).toHaveBeenCalledTimes(1)
+
+    act(() => { container.querySelectorAll<HTMLElement>('.pane-tab')[1].click() })
+    expect(window.api.browserPanelAttach).toHaveBeenCalledTimes(2)
+  })
+
+  it('detaches the native page when the pane is hidden', () => {
+    const state = openTab(reconcile(EMPTY_PANE, 'browser', [1]), { kind: 'browser', id: 1 })
+    act(() => root.render(createElement(Harness, { initial: { a1: state }, terminals: {}, browserTabs: [page(1)] })))
+    expect(window.api.browserPanelAttach).toHaveBeenCalledTimes(1)
+    click('#toggle')
+    expect(window.api.browserPanelDetach).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the page title on the tab and an agent dot while the agent owns it', () => {
+    const state = openTab(reconcile(EMPTY_PANE, 'browser', [1]), { kind: 'browser', id: 1 })
+    const owned = { ...page(1), control: 'agent' as const }
+    act(() => root.render(createElement(Harness, { initial: { a1: state }, terminals: {}, browserTabs: [owned] })))
+    expect(labels()).toEqual(['Page 1'])
+    expect(container.querySelector('.pane-tab .browser-tab-dot.agent')).not.toBeNull()
   })
 
   it('offers Restart on an exited terminal', () => {

@@ -4089,9 +4089,9 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 }
 .workspace-pane.maximized { position: absolute; z-index: 40; inset: 0; width: auto; max-width: none; border-left: none; }
 .workspace-pane, .workspace-pane * { border-radius: 0; }
-.workspace-pane .icon-btn, .workspace-pane .btn, .workspace-pane .pane-tab { border-radius: var(--radius); }
+.workspace-pane .icon-btn, .workspace-pane .btn, .workspace-pane .pane-tab, .workspace-pane .browser-url-input { border-radius: var(--radius); }
 .workspace-pane .pane-tab-close, .workspace-pane .terminal-tab-rename-input { border-radius: var(--radius-xs); }
-.workspace-pane .pane-tab-dirty, .workspace-pane .terminal-tab-dot { border-radius: 50%; }
+.workspace-pane .pane-tab-dirty, .workspace-pane .terminal-tab-dot, .workspace-pane .browser-tab-dot { border-radius: 50%; }
 .pane-resizer { position: absolute; left: -0.25rem; top: 0; bottom: 0; width: 0.583333rem; cursor: col-resize; z-index: 10; }
 .pane-resizer:hover { background: var(--accent-dim); }
 .pane-head {
@@ -4109,6 +4109,8 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .pane-content { flex: 1; min-height: 0; display: flex; }
 .pane-body { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
 .pane-empty { flex: 1; }
+.browser-tab-body { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.pane-toolbar-slot .browser-toolbar { flex: 1 1 auto; min-width: 0; height: auto; padding: 0; border-bottom: none; }
 .pane-empty-actions { display: flex; gap: 0.5rem; }
 
 /* The one tab strip of the right-hand pane. */
@@ -4187,7 +4189,6 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .right-panel-cell > .preview-panel.docked,
 .right-panel-cell > .processes-overlay.docked,
 .right-panel-cell > .terminal-overlay.docked,
-.right-panel-cell > .browser-overlay.docked,
 .right-panel-cell > .subagent-overlay.docked,
 .right-panel-cell > .git-panel.docked {
   width: 100% !important; height: 100% !important; min-width: 0; min-height: 0; margin: 0 !important;
@@ -5620,18 +5621,11 @@ body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-sel
 .terminal-view-host .xterm,
 .terminal-view-host .xterm .xterm-viewport { background-color: var(--terminal-bg); }
 
-/* Browser panel (built-in browser). The native page view is a rectangle, so the
-   panel, its viewport and their ancestors are square; only controls stay rounded. */
+/* Browser tab (built-in browser). The native page view is a rectangle, so the
+   pane, its viewport and their ancestors are square (`.workspace-pane *`); only controls stay rounded. */
 /* A native page view cannot follow a CSS transform, so this panel must never animate:
    the measured rect would go stale. */
-.browser-overlay { display: flex; flex-direction: column; min-width: 0; min-height: 0; animation: none; }
-.browser-overlay, .browser-overlay * { border-radius: 0; }
-.browser-overlay .btn,
-.browser-overlay .icon-btn,
-.browser-overlay .panel-tab,
-.browser-overlay .panel-tab-close,
-.browser-overlay .browser-url-input { border-radius: var(--radius); }
-.browser-overlay .panel-tab-close { border-radius: var(--radius-xs); }
+.workspace-pane { animation: none; }
 .browser-toolbar {
   display: flex; align-items: center; gap: 0.166667rem; height: 3.083333rem; flex: 0 0 auto;
   padding: 0 0.666667rem; border-bottom: 0.083333rem solid var(--hairline);

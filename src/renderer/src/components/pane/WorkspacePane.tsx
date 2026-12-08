@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Maximize2, Minimize2, SquareTerminal, X } from 'lucide-react'
+import { ExternalLink, Globe, Maximize2, Minimize2, RotateCw, SquareTerminal, X } from 'lucide-react'
 import type { TerminalInfo } from '@shared/types'
+import type { BrowserTabInfo } from '@shared/browser-types'
+import { browserTabTitle } from '../browser/BrowserTabBody'
 import { beginOcclusion, endOcclusion } from '../common/useBrowserOcclusion'
 import PaneTabStrip, { stepTabKey, type PaneContextAction, type PaneNewKind, type PaneStripTab } from './PaneTabStrip'
 import PaneTabBody from './PaneTabBody'
@@ -35,6 +37,7 @@ interface Props {
   maximized: boolean
   onToggleMaximize: () => void
   terminals: TerminalInfo[]
+  browserTabs: BrowserTabInfo[]
   error: string | null
   onDismissError: () => void
   onError: (message: string) => void
@@ -44,7 +47,7 @@ interface Props {
 }
 
 export default function WorkspacePane({
-  agentId, projectPath, state, onChange, maximized, onToggleMaximize, terminals, error, onDismissError, onError,
+  agentId, projectPath, state, onChange, maximized, onToggleMaximize, terminals, browserTabs, error, onDismissError, onError,
   onNew, onCloseTabs, onOpenBrowser
 }: Props) {
   const rootRef = useRef<HTMLElement>(null)
@@ -96,6 +99,20 @@ export default function WorkspacePane({
           )
         }
       }
+      case 'browser': {
+        const info = browserTabs.find(t => t.id === tab.id)
+        const title = browserTabTitle(info)
+        const agentOwned = info?.control === 'agent' || info?.control === 'approval'
+        return {
+          key,
+          kind: 'browser',
+          title,
+          label: title,
+          icon: agentOwned
+            ? <span className="browser-tab-dot agent" role="img" aria-label="Meow is using this tab" />
+            : <Globe size={14} aria-hidden="true" />
+        }
+      }
       default:
         return { key, kind: tab.kind, label: key, title: key, icon: null }
     }
@@ -103,6 +120,25 @@ export default function WorkspacePane({
 
   const contextActions = (key: string): PaneContextAction[] => {
     const tab = state.tabs.find(candidate => tabKey(candidate) === key)
+    if (tab?.kind === 'browser') {
+      const info = browserTabs.find(t => t.id === tab.id)
+      const fail = (err: unknown) => onError(err instanceof Error ? err.message : String(err))
+      return [
+        {
+          id: 'reload',
+          label: 'Reload',
+          icon: <RotateCw size={16} aria-hidden="true" />,
+          onSelect: () => void window.api.browserTabHistory(tab.id, 'reload').catch(fail)
+        },
+        {
+          id: 'external',
+          label: 'Open in default browser',
+          icon: <ExternalLink size={16} aria-hidden="true" />,
+          disabled: !info || !/^https?:/i.test(info.url),
+          onSelect: () => { if (info) void window.api.browserOpenExternal(info.url).catch(fail) }
+        }
+      ]
+    }
     if (tab?.kind !== 'terminal') return []
     const info = terminals.find(t => t.id === tab.id)
     return [
@@ -166,6 +202,7 @@ export default function WorkspacePane({
         agentId={agentId}
         projectPath={projectPath}
         terminals={terminals}
+        browserTabs={browserTabs}
         onOpenBrowser={onOpenBrowser}
         onError={onError}
       />

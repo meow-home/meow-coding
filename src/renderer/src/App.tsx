@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { BrowserInstallGuideEvent } from '@shared/ipc'
-import type { BrowserStatusInfo } from '@shared/browser-types'
+import type { BrowserStatusInfo, BrowserTabInfo } from '@shared/browser-types'
 import type {
   AgentConfig, AgentState, ArtifactEntry, ImageAttachment, TerminalInfo, UpdaterStatusEvent, WorkspaceRuntime, WorkspaceSummary
 } from '@shared/types'
@@ -26,7 +26,6 @@ import { EMPTY_PANE, closeTabs as closePaneTabsState, openTab as openPaneTabStat
 import type { PaneNewKind } from './components/pane/PaneTabStrip'
 import { pickTerminalForCommand } from './components/terminal/terminal-routing'
 import { toTerminalInput } from './components/chat/commandBlocks'
-import BrowserOverlay from './components/browser/BrowserOverlay'
 import GitPanel from './components/git/GitPanel'
 import SettingsDialog, { type TabId } from './components/settings/SettingsDialog'
 import BrowserDialog from './components/BrowserDialog'
@@ -67,7 +66,7 @@ export const MAX_KEEP_ALIVE = 5
 // Which panels a project folder shows. Panels are per project, not global: the
 // session-scoped ones remember the session they were opened for, so switching
 // to another folder shows that folder's panels instead of the previous ones.
-type SessionPanelKey = 'tasks' | 'browser'
+type SessionPanelKey = 'tasks'
 
 interface ProjectPanels {
   files: boolean
@@ -81,13 +80,11 @@ const CLOSED_PANELS: ProjectPanels = {
 
 interface SessionPanels {
   tasks: boolean
-  browser: boolean
   subagentsHidden: boolean
 }
 
 const CLOSED_SESSION_PANELS: SessionPanels = {
   tasks: false,
-  browser: false,
   subagentsHidden: false
 }
 
@@ -523,44 +520,20 @@ export default function App() {
     const key = activePaneKeyRef.current
     updatePane(key, state => setPaneOpen(state, !state.open))
   }, [updatePane])
-  const closePaneTabs = useCallback(async (key: string, keys: string[]) => {
-    const state = paneRef.current[key] ?? EMPTY_PANE
-    const terminalIds = state.tabs
-      .filter(tab => tab.kind === 'terminal' && keys.includes(tabKey(tab)))
-      .map(tab => (tab.kind === 'terminal' ? tab.id : ''))
-    updatePane(key, current => closePaneTabsState(current, keys.filter(k => !k.startsWith('terminal:'))))
-    if (terminalIds.length === 0) return
-    for (const id of terminalIds) {
-      try {
-        await window.api.terminalKill(id)
-      } catch (err) {
-        reportPaneError(err)
-      }
-    }
-    await refreshTerminals(key).catch(() => {})
-  }, [refreshTerminals, reportPaneError, updatePane])
-  const handleNewPaneTab = useCallback((key: string, kind: PaneNewKind) => {
-    const isSession = !key.startsWith('draft:')
-    if (kind === 'terminal' && isSession) void createTerminal(key)
-    else if (kind === 'browser' && isSession) {
-      setBrowserFull(false)
-      updateSessionPanels(key, { browser: true })
-    } else if (kind === 'tasks' && isSession) {
-      setTasksFull(false)
-      updateSessionPanels(key, { tasks: true })
-    } else if (kind === 'git' && activePathRef.current) {
-      setGitFull(false)
-      updatePanels(activePathRef.current, { git: true })
-    }
-  }, [createTerminal, updatePanels, updateSessionPanels])
-  const browserOpenFor = activeSessionValid && activeSessionPanels.browser ? activeSessionId : null
-  const [browserFull, setBrowserFull] = useState(false)
+  const [browserTabsBySession, setBrowserTabsBySession] = useState<Record<string, BrowserTabInfo[]>>({})
   const [browserAgentActiveIds, setBrowserAgentActiveIds] = useState<Set<string>>(new Set())
-  const handleToggleBrowser = useCallback((agentId: string) => {
-    setBrowserFull(false)
-    const current = sessionPanelsMap[agentId]?.browser ?? false
-    updateSessionPanels(agentId, { browser: !current })
-  }, [sessionPanelsMap, updateSessionPanels])
+  const browserTabsRef = useRef<Record<string, BrowserTabInfo[]>>({})
+  const browserActiveRef = useRef<Record<string, number | null>>({})
+  const applyBrowserTabs = useCallback((agentId: string, tabs: BrowserTabInfo[]) => {
+    browserTabsRef.current[agentId] = tabs
+    setBrowserTabsBySession(prev => ({ ...prev, [agentId]: tabs }))
+    updatePane(agentId, state => reconcile(state, 'browser', tabs.map(t => t.id)))
+  }, [updatePane])
+  const refreshBrowserTabs = useCallback(async (agentId: string): Promise<BrowserTabInfo[]> => {
+    const tabs = await window.api.browserTabsList(agentId)
+    applyBrowserTabs(agentId, tabs)
+    return tabs
+  }, [applyBrowserTabs])
   useEffect(() => window.api.onBrowserTabsChanged((event) => {
     setBrowserAgentActiveIds(prev => {
       const next = new Set(prev)
@@ -568,7 +541,81 @@ export default function App() {
       else next.delete(event.agentId)
       return next
     })
-  }), [])
+    browserTabsRef.current[event.agentId] = event.tabs
+    browserActiveRef.current[event.agentId] = event.activeTabId
+    setBrowserTabsBySession(prev => ({ ...prev, [event.agentId]: event.tabs }))
+    updatePane(event.agentId, state => {
+      const next = reconcile(state, 'browser', event.tabs.map(t => t.id))
+      // The agent switching pages moves a pane that is already showing a page; it never pulls
+      // focus away from a terminal or a file.
+      const showing = next.tabs.find(tab => tabKey(tab) === next.active)
+      if (event.activeTabId != null && showing?.kind === 'browser' && showing.id !== event.activeTabId) {
+        return { ...next, active: `browser:${event.activeTabId}` }
+      }
+      return next
+    })
+  }), [updatePane])
+  useEffect(() => {
+    if (activeSessionValid && activeSessionId) void refreshBrowserTabs(activeSessionId).catch(() => {})
+  }, [activeSessionValid, activeSessionId, refreshBrowserTabs])
+  const openBrowserTab = useCallback(async (agentId: string, tabId: number) => {
+    try {
+      await refreshBrowserTabs(agentId)
+    } catch (err) {
+      reportPaneError(err)
+    }
+    openPaneTab(agentId, { kind: 'browser', id: tabId })
+  }, [openPaneTab, refreshBrowserTabs, reportPaneError])
+  const createBrowserTab = useCallback(async (agentId: string) => {
+    try {
+      const created = await window.api.browserTabCreate(agentId)
+      await openBrowserTab(agentId, created.id)
+    } catch (err) {
+      reportPaneError(err)
+    }
+  }, [openBrowserTab, reportPaneError])
+  // Ctrl/Cmd+Shift+B: the last browser tab, or a new one.
+  const handleFocusBrowser = useCallback((agentId: string) => {
+    const tabs = paneRef.current[agentId]?.tabs ?? []
+    const last = [...tabs].reverse().find(tab => tab.kind === 'browser')
+    if (last) openPaneTab(agentId, last)
+    else void createBrowserTab(agentId)
+  }, [createBrowserTab, openPaneTab])
+  const closePaneTabs = useCallback(async (key: string, keys: string[]) => {
+    const state = paneRef.current[key] ?? EMPTY_PANE
+    const terminalIds = state.tabs.flatMap(tab => (tab.kind === 'terminal' && keys.includes(tabKey(tab)) ? [tab.id] : []))
+    const browserIds = state.tabs.flatMap(tab => (tab.kind === 'browser' && keys.includes(tabKey(tab)) ? [tab.id] : []))
+    // Terminals and pages are owned by main: their tabs leave the strip when main's list says so.
+    updatePane(key, current => closePaneTabsState(current, keys.filter(k => !k.startsWith('terminal:') && !k.startsWith('browser:'))))
+    for (const id of terminalIds) {
+      try {
+        await window.api.terminalKill(id)
+      } catch (err) {
+        reportPaneError(err)
+      }
+    }
+    for (const id of browserIds) {
+      try {
+        await window.api.browserTabClose(id)
+      } catch (err) {
+        reportPaneError(err)
+      }
+    }
+    if (terminalIds.length > 0) await refreshTerminals(key).catch(() => {})
+    if (browserIds.length > 0) await refreshBrowserTabs(key).catch(() => {})
+  }, [refreshBrowserTabs, refreshTerminals, reportPaneError, updatePane])
+  const handleNewPaneTab = useCallback((key: string, kind: PaneNewKind) => {
+    const isSession = !key.startsWith('draft:')
+    if (kind === 'terminal' && isSession) void createTerminal(key)
+    else if (kind === 'browser' && isSession) void createBrowserTab(key)
+    else if (kind === 'tasks' && isSession) {
+      setTasksFull(false)
+      updateSessionPanels(key, { tasks: true })
+    } else if (kind === 'git' && activePathRef.current) {
+      setGitFull(false)
+      updatePanels(activePathRef.current, { git: true })
+    }
+  }, [createBrowserTab, createTerminal, updatePanels, updateSessionPanels])
 
   const [openSubagents, setOpenSubagents] = useState<SubagentOverlayItem[]>([])
   const [activeSubagentId, setActiveSubagentId] = useState<string | null>(null)
@@ -614,21 +661,6 @@ export default function App() {
     updateSessionPanels(agentId, { tasks: true })
   }, [updateSessionPanels])
   const handleMonitorsFocusApplied = useCallback(() => setMonitorsFocus(null), [])
-  const handleOpenBrowserFromTerminal = useCallback((agentId: string) => {
-    setBrowserFull(false)
-    updateSessionPanels(agentId, { browser: true })
-  }, [updateSessionPanels])
-  const browserPanel = browserOpenFor ? (
-    <BrowserOverlay
-      // Not the bare agent id: TerminalOverlay uses it in the same children array, and with
-      // duplicate keys React cannot find this fiber to delete when the panel closes.
-      key={`browser:${browserOpenFor}`}
-      agentId={browserOpenFor}
-      full={browserFull}
-      onToggleFull={() => setBrowserFull(v => !v)}
-      onClose={() => { if (browserOpenFor) updateSessionPanels(browserOpenFor, { browser: false }) }}
-    />
-  ) : null
   const handleCloseSubagent = useCallback((taskId: string) => {
     setOpenSubagents(prev => {
       const next = prev.filter(i => i.taskId !== taskId)
@@ -697,13 +729,20 @@ export default function App() {
   // prompt (needs user reply/approval). Drives the sidebar badges.
   const [needsInput, setNeedsInput] = useState<Record<string, string[]>>({})
   useEffect(() => window.api.onBrowserPanelRequest(({ agentId }) => {
-    // Only the active session of the active project may pull the panel open.
+    // Only the active session of the active project may pull the pane open.
     const active = activePath ? activeSessionByPath[activePath] : null
-    if (active && active === agentId) {
-      setBrowserFull(false)
-      updateSessionPanels(agentId, { browser: true })
+    if (!active || active !== agentId) return
+    const known = browserTabsRef.current[agentId] ?? []
+    const target = browserActiveRef.current[agentId] ?? known[known.length - 1]?.id
+    if (target != null) {
+      openPaneTab(agentId, { kind: 'browser', id: target })
+      return
     }
-  }), [activePath, activeSessionByPath, updateSessionPanels])
+    void window.api.browserTabsList(agentId).then(tabs => {
+      const last = tabs[tabs.length - 1]
+      if (last) void openBrowserTab(agentId, last.id)
+    }).catch(() => {})
+  }), [activePath, activeSessionByPath, openPaneTab, openBrowserTab])
   const setRuntimes = useCallback((updater: (prev: Record<string, WorkspaceRuntime>) => Record<string, WorkspaceRuntime>) => {
     setRuntimesState(prev => {
       const next = updater(prev)
@@ -815,7 +854,6 @@ export default function App() {
     setPreviewFull(false)
     setGitFull(false)
     setTasksFull(false)
-    setBrowserFull(false)
     setSubagentsFull(false)
     setPaneMaximized(false)
     // The Files panel stays pinned to the project it belongs to while its unsaved
@@ -1092,6 +1130,7 @@ export default function App() {
     setPreviewOpenBySession(dropPreview)
     setPaneBySession(dropPreview)
     setTerminalsBySession(dropPreview)
+    setBrowserTabsBySession(dropPreview)
     if (activePathRef.current === path) {
       // Main already reset activeProject (WorkspaceRemove). Repoint at the next
       // most recently used remaining project, or clear.
@@ -1133,6 +1172,14 @@ export default function App() {
       delete next[agentId]
       return next
     })
+    setBrowserTabsBySession(prev => {
+      if (!(agentId in prev)) return prev
+      const next = { ...prev }
+      delete next[agentId]
+      return next
+    })
+    delete browserTabsRef.current[agentId]
+    delete browserActiveRef.current[agentId]
     setBrowserAgentActiveIds(prev => {
       if (!prev.has(agentId)) return prev
       const next = new Set(prev)
@@ -1373,7 +1420,7 @@ export default function App() {
     />
   ) : null
   // Occlusion reasons owned by the app shell: another panel expanded over the browser.
-  const otherPanelExpanded = filesFull || previewFull || tasksFull || paneMaximized
+  const otherPanelExpanded = filesFull || previewFull || tasksFull || gitFull || subagentsFull
   useBrowserOcclusion(otherPanelExpanded, 'cover')
   // The hover sidebar popover is not a BaseDropdown; it only matters when it
   // reaches the panel (narrow windows).
@@ -1395,7 +1442,6 @@ export default function App() {
   if (filesPanel && !filesFull) dockedPanels.push({ key: 'files', node: <div className="files-panel-host" ref={attachFilesHost} /> })
   if (previewPanel && !previewFull) dockedPanels.push({ key: 'preview', node: previewPanel })
   if (tasksPanel && !tasksFull) dockedPanels.push({ key: 'tasks', node: tasksPanel })
-  if (browserPanel && !browserFull) dockedPanels.push({ key: 'browser', node: browserPanel })
   if (subagentPanel && !subagentsFull) dockedPanels.push({ key: 'subagents', node: subagentPanel })
   if (gitPanel && !gitFull) dockedPanels.push({ key: 'git', node: gitPanel })
   const dockedLayout = rightPanelsLayout(dockedPanels.length)
@@ -1469,7 +1515,6 @@ export default function App() {
             paneOpen={paneOpen}
             paneAvailable={!!activePath && !!activeRuntime}
             tasksOpen={!!activeSessionId && tasksOpenFor === activeSessionId}
-            browserOpen={!!activeSessionId && browserOpenFor === activeSessionId}
             browserAgentActive={!!activeSessionId && browserAgentActiveIds.has(activeSessionId)}
             filesOpen={!!activePath && filesOpenFor === activePath}
             previewOpen={previewOpen}
@@ -1488,7 +1533,6 @@ export default function App() {
               const current = sessionPanelsMap[activeSessionId]?.tasks ?? false
               updateSessionPanels(activeSessionId, { tasks: !current })
             }}
-            onToggleBrowser={() => { if (activeSessionId && activeSessionId !== DRAFT_SESSION_ID) handleToggleBrowser(activeSessionId) }}
             onToggleFiles={() => {
               if (!activePath) return
               if (filesOpenFor) {
@@ -1562,7 +1606,7 @@ export default function App() {
             onReorder={handleReorderWorkspaces}
           />
         )}
-        <main className={((filesOpenFor ? 1 : 0) + (previewOpen ? 1 : 0) + (tasksOpenFor ? 1 : 0) + (paneOpen ? 1 : 0) + (browserOpenFor ? 1 : 0) + (subagentsShown ? 1 : 0) + (gitOpenFor ? 1 : 0)) > 0 ? 'main files-open' : 'main'}>
+        <main className={((filesOpenFor ? 1 : 0) + (previewOpen ? 1 : 0) + (tasksOpenFor ? 1 : 0) + (paneOpen ? 1 : 0) + (subagentsShown ? 1 : 0) + (gitOpenFor ? 1 : 0)) > 0 ? 'main files-open' : 'main'}>
           {/* Each panel renders in one of two places: expanded (`full`) panels are
               direct children of `.main` so they overlay the whole pane area, the
               docked ones share the right-hand grid below. Defined once here and
@@ -1578,7 +1622,7 @@ export default function App() {
                   onSendDraftMessage={onSendDraftMessage}
                   onToggleTerminal={handleFocusTerminal}
                   onTogglePane={handleTogglePane}
-                  onToggleBrowser={handleToggleBrowser}
+                  onToggleBrowser={handleFocusBrowser}
                   onRunCommand={handleRunCommand}
                   onOpenSubagent={handleOpenSubagent}
                   onOpenTasks={handleOpenTasks}
@@ -1605,7 +1649,7 @@ export default function App() {
                     onSendDraftMessage={onSendDraftMessage}
                     onToggleTerminal={handleFocusTerminal}
                     onTogglePane={handleTogglePane}
-                    onToggleBrowser={handleToggleBrowser}
+                    onToggleBrowser={handleFocusBrowser}
                     onRunCommand={handleRunCommand}
                     onOpenSubagent={handleOpenSubagent}
                     onOpenTasks={handleOpenTasks}
@@ -1628,26 +1672,24 @@ export default function App() {
               maximized={paneMaximized}
               onToggleMaximize={() => setPaneMaximized(v => !v)}
               terminals={activePaneAgentId ? (terminalsBySession[activePaneAgentId] ?? []) : []}
+              browserTabs={activePaneAgentId ? (browserTabsBySession[activePaneAgentId] ?? []) : []}
               error={paneError}
               onDismissError={() => setPaneError(null)}
               onError={message => setPaneError(message)}
               onNew={kind => handleNewPaneTab(activePaneKey, kind)}
               onCloseTabs={keys => void closePaneTabs(activePaneKey, keys)}
-              onOpenBrowser={handleOpenBrowserFromTerminal}
+              onOpenBrowser={(agentId, tabId) => void openBrowserTab(agentId, tabId)}
             />
           )}
           {filesPanel && filesFull && <div className="files-panel-slot" ref={attachFilesHost} />}
           {previewPanel && previewFull && previewPanel}
           {tasksPanel && tasksFull && tasksPanel}
-          {browserPanel && browserFull && browserPanel}
           {subagentPanel && subagentsFull && subagentPanel}
           {gitPanel && gitFull && gitPanel}
           {dockedPanels.length > 0 && (() => {
-            const MIN_DOCKED_WIDTH = 640
             const containerWidth = Math.max(
               rightPanelsWidth,
-              dockedLayout.cols * 360,
-              browserOpenFor && !browserFull ? MIN_DOCKED_WIDTH : 0
+              dockedLayout.cols * 360
             )
             const gap = 'var(--panels-gap)'
             const columnWidth = 100 / dockedLayout.cols

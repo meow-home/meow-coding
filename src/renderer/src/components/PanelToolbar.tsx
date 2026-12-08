@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity, Code, FileText, Folder, FolderSymlink, Globe, GitBranch, ListTree, MoreHorizontal, PanelRight } from 'lucide-react'
+import { Activity, Code, FileText, Folder, FolderSymlink, GitBranch, ListTree, MoreHorizontal, PanelRight } from 'lucide-react'
 import BaseDropdown from './common/BaseDropdown'
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
   /** A project is open, so the pane has somewhere to live (drafts included). */
   paneAvailable: boolean
   tasksOpen: boolean
-  browserOpen: boolean
+  /** The agent is using a browser tab; the dot shows on the pane toggle while the pane is hidden. */
   browserAgentActive: boolean
   filesOpen: boolean
   previewOpen: boolean
@@ -23,7 +23,6 @@ interface Props {
   onToggleSubagents: () => void
   onTogglePane: () => void
   onToggleTasks: () => void
-  onToggleBrowser: () => void
   onToggleFiles: () => void
   onTogglePreview: () => void
   onToggleGit: () => void
@@ -31,8 +30,8 @@ interface Props {
 
 /** Opens and closes the right-side panels from the title bar. */
 export default function PanelToolbar({
-  projectPath, sessionReady, subagentsAvailable, subagentsOpen, paneOpen, paneAvailable, tasksOpen, browserOpen,
-  browserAgentActive, filesOpen, previewOpen, previewAvailable, gitOpen, onToggleSubagents, onTogglePane, onToggleTasks, onToggleBrowser, onToggleFiles, onTogglePreview, onToggleGit
+  projectPath, sessionReady, subagentsAvailable, subagentsOpen, paneOpen, paneAvailable, tasksOpen,
+  browserAgentActive, filesOpen, previewOpen, previewAvailable, gitOpen, onToggleSubagents, onTogglePane, onToggleTasks, onToggleFiles, onTogglePreview, onToggleGit
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const isMac = window.api.platform === 'darwin'
@@ -52,7 +51,7 @@ export default function PanelToolbar({
       </button>
       <span className="title-bar-tools-sep" aria-hidden="true" />
       <button
-        className={`icon-btn ${paneOpen ? 'active' : ''}`}
+        className={`icon-btn pane-browser-toggle ${paneOpen ? 'active' : ''}`}
         title={`Toggle pane (${mod}+\\)`}
         aria-label="Toggle pane"
         aria-pressed={paneOpen}
@@ -60,6 +59,7 @@ export default function PanelToolbar({
         onClick={onTogglePane}
       >
         <PanelRight size={15} aria-hidden="true" />
+        {browserAgentActive && !paneOpen && <span className="pane-browser-dot" aria-hidden="true" />}
       </button>
       <button
         className={`icon-btn ${tasksOpen ? 'active' : ''}`}
@@ -69,16 +69,6 @@ export default function PanelToolbar({
         onClick={onToggleTasks}
       >
         <Activity size={15} aria-hidden="true" />
-      </button>
-      <button
-        className={`icon-btn pane-browser-toggle ${browserOpen ? 'active' : ''}`}
-        title={sessionReady ? `Toggle browser (${mod}+Shift+B)` : unavailable}
-        aria-label="Toggle browser"
-        disabled={!sessionReady}
-        onClick={onToggleBrowser}
-      >
-        <Globe size={15} aria-hidden="true" />
-        {browserAgentActive && <span className="pane-browser-dot" aria-hidden="true" />}
       </button>
       <button
         className={`icon-btn ${filesOpen ? 'active' : ''}`}
