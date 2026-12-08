@@ -73,6 +73,7 @@ export const Channels = {
   UpdaterGetStatus: 'updater:get-status',
   EventUpdaterStatus: 'updater:status',
   ChatSend: 'chat:send',
+  ChatSaveAttachment: 'chat:save-attachment',
   ChatStop: 'chat:stop',
   ChatRunCommand: 'chat:run-command',
   ChatUndo: 'chat:undo',
@@ -322,6 +323,10 @@ export interface AgentApi {
   cancelUpdateInstall(): Promise<void>
   getUpdaterStatus(): Promise<UpdaterStatusEvent | null>
   sendChat(agentId: string, text: string, images?: ImageAttachment[]): Promise<void>
+  /** Absolute path of a picked/dropped File; '' when it has none (e.g. pasted). */
+  getPathForFile(file: File): string
+  /** Writes a pathless attachment under userData/attachments and returns its path. */
+  saveAttachment(name: string, data: Uint8Array): Promise<string>
   stopChat(agentId: string): Promise<void>
   suggestFiles(agentId: string, prefix: string): Promise<FileSuggestion[]>
   setAgentBackground(agentId: string, background: boolean): Promise<void>

@@ -1,5 +1,6 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, powerMonitor, screen, session, shell } from 'electron'
 import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { existsSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { mkdir, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
@@ -1169,6 +1170,14 @@ export function registerIpcHandlers(): void {
   })
   ipcMain.handle(Channels.ChatSend, (_e, agentId: string, text: string, images?: ImageAttachment[]) =>
     mainApp.meowAgent.send(agentId, text, images))
+  ipcMain.handle(Channels.ChatSaveAttachment, async (_e, name: string, data: Uint8Array) => {
+    const safe = path.basename(String(name || 'attachment')).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_') || 'attachment'
+    const dir = path.join(app.getPath('userData'), 'attachments', randomUUID())
+    await mkdir(dir, { recursive: true })
+    const file = path.join(dir, safe)
+    await writeFile(file, Buffer.from(data))
+    return file
+  })
   ipcMain.handle(Channels.ChatStop, (_e, agentId: string) => mainApp.meowAgent.stopAndDrain(agentId))
   ipcMain.handle(Channels.ChatRunCommand, (_e, agentId: string, name: string, args: string, images?: ImageAttachment[]) =>
     mainApp.meowAgent.runCommand(agentId, name, args, images))

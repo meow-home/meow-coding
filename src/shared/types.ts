@@ -170,12 +170,17 @@ export interface ContextInfo {
   estimatedTotal?: number | null
 }
 
+/** A composer attachment. Images carry their bytes in `dataUrl`; any other
+ *  file (PDF, Office, archives, …) carries an absolute `path` on disk instead,
+ *  and `dataUrl` stays empty — the model is told the path and reads it with its
+ *  tools. */
 export interface ImageAttachment {
   id: string
   name: string
   mimeType: string
   dataUrl: string
   size: number
+  path?: string
   width?: number
   height?: number
 }

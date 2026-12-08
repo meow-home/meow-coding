@@ -1,6 +1,6 @@
 import type { FlexibleSchema, ModelMessage, Tool } from 'ai'
 import { jsonSchema, tool } from 'ai'
-import type { ChatMessage, ChatTranscriptItem, ToolCallData } from '../../shared/types'
+import type { ChatMessage, ChatTranscriptItem, ImageAttachment, ToolCallData } from '../../shared/types'
 import { COMPACTION_MARKER, truncateToolOutput } from './compact'
 import type { ToolDefinition, ToolSchema } from './tools/types'
 
@@ -83,6 +83,19 @@ function llmTextFor(message: ChatMessage): string {
     `Read the result with delegate_result({ id: "${d.id}" }).`
 }
 
+// Non-image attachments are not inlined (providers disagree on PDF/Office
+// support and the bytes would bloat every replay); the model gets their paths
+// and opens them with its own tools.
+export function withAttachedFiles(text: string, attachments?: ImageAttachment[]): string {
+  const files = (attachments ?? []).filter(a => !a.dataUrl && a.path)
+  if (files.length === 0) return text
+  const list = files.map(f => `- ${f.path} (${f.mimeType || 'unknown type'}, ${f.size} bytes)`).join('\n')
+  const note = '<attached-files>\nThe user attached these files. Open them with your tools as needed ' +
+    '(`office` for .docx/.xlsx/.pptx, `read` for text files, `bash` for anything else such as PDF):\n' +
+    `${list}\n</attached-files>`
+  return text.trim() ? `${text}\n\n${note}` : note
+}
+
 export function toLlmMessages(items: TranscriptItem[], opts?: ToLlmOptions): ModelMessage[] {
   const result: ModelMessage[] = []
   if (opts?.turnContext) result.push({ role: 'user', content: opts.turnContext })
@@ -141,7 +154,7 @@ export function toLlmMessages(items: TranscriptItem[], opts?: ToLlmOptions): Mod
       flush()
       if (item.message.role === 'user') {
         const images = (item.message.images ?? []).filter(img => Boolean(img.dataUrl))
-        const text = llmTextFor(item.message)
+        const text = withAttachedFiles(llmTextFor(item.message), item.message.images)
         const hasText = text.trim().length > 0
         if (images.length === 0) {
           result.push({ role: 'user', content: text })

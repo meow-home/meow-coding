@@ -62,7 +62,7 @@ straight to the code.
 | Skills | Markdown skill packs discovered from `.meow/skills`, `userData/skills`, and the bundled `resources/skills`; listed in the system prompt, loaded on demand by the `skill` tool | `agent/skill.ts` |
 | Instructions | `AGENTS.md` / `CLAUDE.md` walked up from the agent cwd are inlined into the system prompt; module-level ones attach automatically when a nearby file is read | `agent/instructions.ts` |
 | `@`-mentions | `@path` in the composer resolves to an absolute path and is appended as a hint (the agent reads the file itself) | `agent/references.ts`, `file-suggest.ts` |
-| Images | Paste/drop up to 4 images (≤5MB each) into the composer; sent as data URLs | `ChatInput.tsx`, `agent/message.ts` |
+| Attachments | Paste/drop/pick up to 20 files per message. Images ≤5MB are sent as data URLs; any other file (PDF, Office, …, or a larger image) is attached by path — pasted files without a path are saved under `userData/attachments/` — and the model gets an `<attached-files>` list to open with its tools | `ChatInput.tsx`, `agent/message.ts` |
 | Notifications | Native OS notifications when the agent needs input or finishes (only while the window is unfocused). Throttled per agent × kind so a "needs input" is never suppressed by a recent "done". Clicking an "Input needed" notification jumps to the waiting session's project; the sidebar project list shows a red badge with the count of sessions awaiting reply/approval per project | `notification-service.ts`, `Channels.EventPromptState` / `EventActivateAgent` |
 
 ### Providers, models & accounts

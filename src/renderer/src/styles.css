@@ -1371,6 +1371,10 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .chat-msg-images { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .chat-thumb { max-width: 18.333333rem; max-height: 13.333333rem; border-radius: var(--radius); cursor: zoom-in; border: 0.083333rem solid var(--hairline); }
 .chat-thumb:hover { border-color: var(--accent); }
+.chat-msg-files { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+.chat-msg-file { display: inline-flex; align-items: center; gap: 0.5rem; max-width: 18.333333rem; padding: 0.333333rem 0.666667rem; background: var(--bg-panel); border: 0.083333rem solid var(--hairline); border-radius: var(--radius); color: var(--text-dim); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.chat-msg-file:hover { border-color: var(--accent); color: var(--text); }
+.chat-msg-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-lightbox { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.8); cursor: zoom-out; }
 .chat-lightbox img { max-width: 90vw; max-height: 90vh; border-radius: var(--radius-lg); }
 .chat-error-copy {
@@ -1866,6 +1870,7 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .chat-mention-name { color: var(--accent); }
 .chat-image-thumb { width: 2.333333rem; height: 2.333333rem; object-fit: cover; border-radius: var(--radius-sm); background: #000; }
 .chat-image-thumb-empty { background: var(--bg-input); }
+.chat-file-thumb { display: inline-flex; align-items: center; justify-content: center; background: var(--bg-input); color: var(--text-dim); }
 .chat-image-name { max-width: 11.666667rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
 .chat-image-remove { appearance: none; background: none; border: none; color: var(--text-faint); cursor: pointer; font-size: 1.166667rem; line-height: 1; padding: 0.166667rem; border-radius: var(--radius-sm); }
 .chat-image-remove:hover { color: var(--red); }

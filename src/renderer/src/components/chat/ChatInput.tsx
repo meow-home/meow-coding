@@ -1,7 +1,7 @@
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AgentMode, Command, FileSuggestion, ImageAttachment } from '@shared/types'
-import { ArrowRight, Check, Pencil, Square } from 'lucide-react'
+import { ArrowRight, Check, FileText, Pencil, Square } from 'lucide-react'
 import AddMenu from './AddMenu'
 import MeowPet from './MeowPet'
 import type { MeowPetEvent } from './MeowPet'
@@ -10,7 +10,7 @@ import VariantPicker from './VariantPicker'
 import { parseCommandInput } from './parseCommandInput'
 
 export interface ChatInputHandle {
-  /** Opens the native file picker to attach images (driven by the composer's "+" menu). */
+  /** Opens the native file picker to attach files (driven by the composer's "+" menu). */
   openFilePicker(): void
   /** Inserts text at current caret (or replaces selection) without submitting. */
   insertText(text: string): void
@@ -41,7 +41,8 @@ interface Props {
 
 const MAX_MENU_ITEMS = 12
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024
-const MAX_IMAGES = 4
+const MAX_FILE_SIZE = 100 * 1024 * 1024
+const MAX_ATTACHMENTS = 20
 const MENTION_DEBOUNCE_MS = 150
 // Trailing @mention being typed: "@prefix" after start or whitespace.
 const MENTION_RE = /(?:^|\s)@([\w./\\-]*)$/
@@ -210,25 +211,39 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
     closeFileMenu()
   }, [closeFileMenu])
 
-  // Reads pasted/dropped image files into dataURL attachments, capped at
-  // MAX_IMAGES attachments of MAX_IMAGE_SIZE each.
-  const addImageFiles = useCallback((files: File[]) => {
+  // Images (≤ MAX_IMAGE_SIZE) are read into dataURLs so the model sees them;
+  // every other file — or an image too large to inline — is attached by path.
+  // A file with no path on disk (pasted from the clipboard) is first saved
+  // under userData by main. Capped at MAX_ATTACHMENTS per message.
+  const addFiles = useCallback((files: File[]) => {
     setImages(prev => {
       const next = [...prev]
       for (const file of files) {
-        if (!file.type.startsWith('image/')) continue
-        if (file.size > MAX_IMAGE_SIZE) continue
-        if (next.length >= MAX_IMAGES) break
+        if (next.length >= MAX_ATTACHMENTS) break
         const id = crypto.randomUUID()
-        const reader = new FileReader()
-        reader.onload = () => {
-          const dataUrl = String(reader.result ?? '')
-          setImages(cur => cur.map(img =>
-            img.id === id ? { ...img, dataUrl } : img
-          ))
+        const name = file.name || 'paste'
+        const base: ImageAttachment = { id, name, mimeType: file.type, dataUrl: '', size: file.size }
+        if (file.type.startsWith('image/') && file.size <= MAX_IMAGE_SIZE) {
+          const reader = new FileReader()
+          reader.onload = () => {
+            const dataUrl = String(reader.result ?? '')
+            setImages(cur => cur.map(img => (img.id === id ? { ...img, dataUrl } : img)))
+          }
+          next.push(base)
+          reader.readAsDataURL(file)
+          continue
         }
-        next.push({ id, name: file.name || 'paste', mimeType: file.type, dataUrl: '', size: file.size })
-        reader.readAsDataURL(file)
+        const path = window.api.getPathForFile(file)
+        if (path) {
+          next.push({ ...base, path })
+          continue
+        }
+        if (file.size > MAX_FILE_SIZE) continue
+        next.push(base)
+        void file.arrayBuffer()
+          .then(buf => window.api.saveAttachment(name, new Uint8Array(buf)))
+          .then(saved => setImages(cur => cur.map(img => (img.id === id ? { ...img, path: saved } : img))))
+          .catch(() => setImages(cur => cur.filter(img => img.id !== id)))
       }
       return next
     })
@@ -238,7 +253,7 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
     setImages(prev => prev.filter(img => img.id !== id))
   }, [])
 
-  const isImageLoading = images.some(img => !img.dataUrl)
+  const isImageLoading = images.some(img => !img.dataUrl && !img.path)
   const canSubmit = (hasText || images.length > 0) && !isImageLoading
 
   const submit = useCallback(() => {
@@ -376,8 +391,10 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
             <span key={img.id} className="chat-image-chip">
               {img.dataUrl
                 ? <img src={img.dataUrl} alt={img.name} className="chat-image-thumb" />
-                : <span className="chat-image-thumb chat-image-thumb-empty" />}
-              <span className="chat-image-name">{img.name}</span>
+                : img.path
+                  ? <span className="chat-image-thumb chat-file-thumb"><FileText size={16} aria-hidden="true" /></span>
+                  : <span className="chat-image-thumb chat-image-thumb-empty" />}
+              <span className="chat-image-name" title={img.path ?? img.name}>{img.name}</span>
               <button
                 className="chat-image-remove"
                 aria-label={`remove ${img.name}`}
@@ -417,14 +434,14 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
             .filter((f): f is File => f !== null)
           if (files.length > 0) {
             e.preventDefault()
-            addImageFiles(files)
+            addFiles(files)
           }
         }}
         onDrop={e => {
           const files = Array.from(e.dataTransfer.files)
           if (files.length > 0) {
             e.preventDefault()
-            addImageFiles(files)
+            addFiles(files)
           }
         }}
         onKeyDown={e => {
@@ -500,11 +517,10 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
         multiple
         hidden
         onChange={e => {
-          addImageFiles(Array.from(e.target.files ?? []))
+          addFiles(Array.from(e.target.files ?? []))
           e.target.value = ''
         }}
       />

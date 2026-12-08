@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AlertCircle, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, Copy, Folder, FolderPlus, GitBranch, MessageSquare, Pencil, RotateCw, Trash2, X } from 'lucide-react'
+import { AlertCircle, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, Copy, FileText, Folder, FolderPlus, GitBranch, MessageSquare, Pencil, RotateCw, Trash2, X } from 'lucide-react'
 import type { AgentMode, ChatDelegationMeta, ChatEvent, ChatMessage, ChatTranscriptItem, Command, ContextSection, ImageAttachment, QuestionOption, QueuedMessage, TodoItem, ToolCallData } from '@shared/types'
 import { DRAFT_SESSION_ID } from '@shared/types'
 import { isExternalPeer } from '@shared/external-api-types'
@@ -208,9 +208,9 @@ const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, c
               <span>{delegation.peerName}</span>
             </div>
           )}
-          {images && images.length > 0 && (
+          {images && images.some(img => img.dataUrl) && (
             <div className="chat-msg-images">
-              {images.map(img => (
+              {images.filter(img => img.dataUrl).map(img => (
                 <img
                   key={img.id}
                   src={img.dataUrl}
@@ -220,6 +220,22 @@ const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, c
                   decoding="async"
                   onClick={() => onOpenImage?.(img.dataUrl)}
                 />
+              ))}
+            </div>
+          )}
+          {images && images.some(img => !img.dataUrl && img.path) && (
+            <div className="chat-msg-files">
+              {images.filter(img => !img.dataUrl && img.path).map(file => (
+                <button
+                  key={file.id}
+                  type="button"
+                  className="chat-msg-file"
+                  title={file.path}
+                  onClick={() => file.path && onOpenFile?.(file.path)}
+                >
+                  <FileText size={14} aria-hidden="true" />
+                  <span className="chat-msg-file-name">{file.name}</span>
+                </button>
               ))}
             </div>
           )}

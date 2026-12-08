@@ -334,6 +334,37 @@ describe('toLlmMessages', () => {
     expect((content as Array<{ type: string; image?: string }>)[0]).toEqual({ type: 'image', image: 'data:image/png;base64,AAA' })
   })
 
+  it('lists path-based file attachments in the user text instead of inlining them', () => {
+    const items: TranscriptItem[] = [{
+      kind: 'message',
+      message: {
+        id: '1', role: 'user', text: 'summarize', createdAt: 0,
+        images: [
+          { id: 'f1', name: 'r.pdf', mimeType: 'application/pdf', dataUrl: '', size: 10, path: 'C:/docs/r.pdf' },
+          { id: 'i1', name: 'a.png', mimeType: 'image/png', dataUrl: 'data:image/png;base64,AAA', size: 3 }
+        ]
+      }
+    }]
+    const content = toLlmMessages(items)[0].content as Array<{ type: string; text?: string; image?: string }>
+    expect(content).toHaveLength(2)
+    expect(content[0].text).toContain('summarize')
+    expect(content[0].text).toContain('- C:/docs/r.pdf (application/pdf, 10 bytes)')
+    expect(content[1]).toMatchObject({ type: 'image' })
+  })
+
+  it('sends a files-only message as the attached-files note', () => {
+    const items: TranscriptItem[] = [{
+      kind: 'message',
+      message: {
+        id: '1', role: 'user', text: '', createdAt: 0,
+        images: [{ id: 'f1', name: 'b.xlsx', mimeType: '', dataUrl: '', size: 5, path: '/tmp/b.xlsx' }]
+      }
+    }]
+    const text = toLlmMessages(items)[0].content as string
+    expect(text.startsWith('<attached-files>')).toBe(true)
+    expect(text).toContain('- /tmp/b.xlsx (unknown type, 5 bytes)')
+  })
+
   it('filters out image attachments with empty dataUrls', () => {
     const items: TranscriptItem[] = [{
       kind: 'message',

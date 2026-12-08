@@ -123,6 +123,7 @@ function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
 | Key | Channel | Method |
 |---|---|---|
 | `ChatSend` | `chat:send` | `sendChat(agentId, text, images?)` |
+| `ChatSaveAttachment` | `chat:save-attachment` | `saveAttachment(name, data: Uint8Array): string` — writes a pathless (pasted) attachment to `userData/attachments/<uuid>/<name>` and returns the path. `getPathForFile(file)` (preload only, `webUtils.getPathForFile`) resolves a picked/dropped file's path |
 | `ChatStop` | `chat:stop` | `stopChat(agentId)` → `stopAndDrain` (aborts the turn, keeps the queue, starts the next queued message) |
 | `ChatRunCommand` | `chat:run-command` | `runCommand(agentId, name, args)` |
 | `ChatUndo` / `ChatRedo` | `chat:undo` / `chat:redo` | `undoChat` / `redoChat` → `boolean` |

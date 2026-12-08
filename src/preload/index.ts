@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { Channels } from '../shared/ipc'
 
 ipcRenderer.setMaxListeners(100)
@@ -132,6 +132,11 @@ const api: AgentApi = {
   getUpdaterStatus: () => ipcRenderer.invoke(Channels.UpdaterGetStatus),
   sendChat: (agentId: string, text: string, images?: ImageAttachment[]) =>
     ipcRenderer.invoke(Channels.ChatSend, agentId, text, images),
+  getPathForFile: (file: File) => {
+    try { return webUtils.getPathForFile(file) } catch { return '' }
+  },
+  saveAttachment: (name: string, data: Uint8Array) =>
+    ipcRenderer.invoke(Channels.ChatSaveAttachment, name, data),
   stopChat: (agentId: string) => ipcRenderer.invoke(Channels.ChatStop, agentId),
   runCommand: (agentId: string, name: string, args: string, images?: ImageAttachment[]) =>
     ipcRenderer.invoke(Channels.ChatRunCommand, agentId, name, args, images),
