@@ -1,49 +1,28 @@
 import { useState } from 'react'
-import { Activity, Code, FolderSymlink, GitBranch, ListTree, MoreHorizontal, PanelRight } from 'lucide-react'
+import { Code, FolderSymlink, MoreHorizontal, PanelRight } from 'lucide-react'
 import BaseDropdown from './common/BaseDropdown'
 
 interface Props {
   /** The active project's folder, when one is open. */
   projectPath: string | null
-  /** A real session is active (not a draft): session panels are available. */
-  sessionReady: boolean
-  subagentsAvailable: boolean
-  subagentsOpen: boolean
   paneOpen: boolean
   /** A project is open, so the pane has somewhere to live (drafts included). */
   paneAvailable: boolean
-  tasksOpen: boolean
   /** The agent is using a browser tab; the dot shows on the pane toggle while the pane is hidden. */
   browserAgentActive: boolean
-  gitOpen: boolean
-  onToggleSubagents: () => void
   onTogglePane: () => void
-  onToggleTasks: () => void
-  onToggleGit: () => void
 }
 
-/** Opens and closes the right-side panels from the title bar. */
+/** The title bar's pane toggle and More menu. */
 export default function PanelToolbar({
-  projectPath, sessionReady, subagentsAvailable, subagentsOpen, paneOpen, paneAvailable, tasksOpen,
-  browserAgentActive, gitOpen, onToggleSubagents, onTogglePane, onToggleTasks, onToggleGit
+  projectPath, paneOpen, paneAvailable, browserAgentActive, onTogglePane
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const isMac = window.api.platform === 'darwin'
   const mod = isMac ? 'Cmd' : 'Ctrl'
-  const unavailable = 'Unavailable in draft sessions'
 
   return (
     <div className="title-bar-tools" onDoubleClick={e => e.stopPropagation()}>
-      <button
-        className={`icon-btn ${subagentsOpen ? 'active' : ''}`}
-        title={subagentsAvailable ? 'Toggle sub-agents' : 'Open a sub-agent from the chat'}
-        aria-label="Toggle sub-agents"
-        disabled={!subagentsAvailable}
-        onClick={onToggleSubagents}
-      >
-        <ListTree size={15} aria-hidden="true" />
-      </button>
-      <span className="title-bar-tools-sep" aria-hidden="true" />
       <button
         className={`icon-btn pane-browser-toggle ${paneOpen ? 'active' : ''}`}
         title={`Toggle pane (${mod}+\\)`}
@@ -54,24 +33,6 @@ export default function PanelToolbar({
       >
         <PanelRight size={15} aria-hidden="true" />
         {browserAgentActive && !paneOpen && <span className="pane-browser-dot" aria-hidden="true" />}
-      </button>
-      <button
-        className={`icon-btn ${tasksOpen ? 'active' : ''}`}
-        title={sessionReady ? 'Toggle tasks' : unavailable}
-        aria-label="Toggle tasks"
-        disabled={!sessionReady}
-        onClick={onToggleTasks}
-      >
-        <Activity size={15} aria-hidden="true" />
-      </button>
-      <button
-        className={`icon-btn ${gitOpen ? 'active' : ''}`}
-        title="Toggle Git panel"
-        aria-label="Toggle Git panel"
-        disabled={!projectPath}
-        onClick={onToggleGit}
-      >
-        <GitBranch size={15} aria-hidden="true" />
       </button>
       <BaseDropdown
         open={menuOpen}

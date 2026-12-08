@@ -4,7 +4,6 @@ import {
   Search, Sparkles, Terminal, Wrench, XCircle
 } from 'lucide-react'
 import MarkdownText from './MarkdownText'
-import PanelHeader from '../common/PanelHeader'
 
 export interface SubagentOverlayItem {
   taskId: string
@@ -23,17 +22,7 @@ export interface SubagentOverlayItem {
   result?: string
 }
 
-interface Props {
-  items: SubagentOverlayItem[]
-  activeId: string | null
-  onSelect: (taskId: string) => void
-  onCloseTab: (taskId: string) => void
-  full: boolean
-  onToggleFull: () => void
-  onClose: () => void
-}
-
-function StatusIcon({ state }: { state: SubagentOverlayItem['state'] }) {
+export function SubagentStatusIcon({ state }: { state: SubagentOverlayItem['state'] }) {
   if (state === 'running') return <Clock size={12} className="subagent-status-icon running" />
   if (state === 'completed') return <CheckCircle2 size={12} className="subagent-status-icon completed" />
   if (state === 'error') return <AlertCircle size={12} className="subagent-status-icon error" />
@@ -70,51 +59,12 @@ export function subagentChatLabel(item: { subagentType?: string; model?: string 
   return item.model ? `${base} · ${item.model}` : base
 }
 
-function tabLabel(item: SubagentOverlayItem): string {
+export function subagentTabLabel(item: Pick<SubagentOverlayItem, 'subagentType' | 'taskId'>): string {
   return `${subagentRoleLabel(item.subagentType)} ${item.taskId.slice(0, 6)}`
 }
 
-/** One tab per sub-agent the user opened from the chat. */
-export default function SubagentOverlay({ items, activeId, onSelect, onCloseTab, full, onToggleFull, onClose }: Props) {
-  const item = items.find(i => i.taskId === activeId) ?? items[items.length - 1]
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  return (
-    <section
-      className={`files-overlay subagent-overlay${full ? ' full' : ' docked'}`}
-      role="dialog"
-      aria-label="Sub-agent Details"
-    >
-      <PanelHeader
-        ariaLabel="Sub-agents"
-        activeId={item?.taskId ?? null}
-        onSelect={onSelect}
-        tabs={items.map(i => ({
-          id: i.taskId,
-          title: i.taskId,
-          lead: <StatusIcon state={i.state} />,
-          label: tabLabel(i),
-          closeLabel: `Close ${tabLabel(i)}`,
-          onClose: () => onCloseTab(i.taskId)
-        }))}
-        full={full}
-        onToggleFull={onToggleFull}
-        closeLabel="Close Sub-agent"
-        onClose={onClose}
-      />
-      {item && <SubagentDetails key={item.taskId} item={item} />}
-    </section>
-  )
-}
-
-function SubagentDetails({ item }: { item: SubagentOverlayItem }) {
+/** The body of one sub-agent pane tab. */
+export function SubagentDetails({ item }: { item: SubagentOverlayItem }) {
   const outRef = useRef<HTMLDivElement>(null)
   const [copiedId, setCopiedId] = useState(false)
 
@@ -132,7 +82,7 @@ function SubagentDetails({ item }: { item: SubagentOverlayItem }) {
   }, [item.text, item.state])
 
   return (
-      <div className="files-body">
+      <div className="files-body subagent-details">
         <div className="files-side subagent-side">
           {/* Subagent Profile Card */}
           <div className="subagent-hero-card">
@@ -146,7 +96,7 @@ function SubagentDetails({ item }: { item: SubagentOverlayItem }) {
               </div>
               <div className="subagent-hero-badge-row">
                 <span className={`subagent-state-badge state-${item.state}`}>
-                  <StatusIcon state={item.state} />
+                  <SubagentStatusIcon state={item.state} />
                   <span>{item.state}</span>
                 </span>
                 {item.background && <span className="subagent-bg-pill">background</span>}

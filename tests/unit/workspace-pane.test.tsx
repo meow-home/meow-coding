@@ -5,6 +5,7 @@ import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TerminalInfo } from '@shared/types'
 import type { BrowserTabInfo } from '@shared/browser-types'
+import type { SubagentOverlayItem } from '../../src/renderer/src/components/chat/SubagentOverlay'
 import WorkspacePane from '../../src/renderer/src/components/pane/WorkspacePane'
 import {
   EMPTY_PANE, closeTabs, openTab, reconcile, setOpen, type PaneState
@@ -85,10 +86,11 @@ afterEach(() => {
 })
 
 // Mirrors App: one PaneState per session, terminals reconciled from main's list.
-function Harness({ initial, terminals, onCloseTabs, browserTabs = [] }: {
+function Harness({ initial, terminals, onCloseTabs, browserTabs = [], subagents = [] }: {
   initial: Record<string, PaneState>
   terminals: Record<string, TerminalInfo[]>
   browserTabs?: BrowserTabInfo[]
+  subagents?: SubagentOverlayItem[]
   onCloseTabs?: (keys: string[]) => void
 }) {
   const [panes, setPanes] = useState(initial)
@@ -108,6 +110,8 @@ function Harness({ initial, terminals, onCloseTabs, browserTabs = [] }: {
       onToggleMaximize: vi.fn(),
       terminals: terminals[session] ?? [],
       browserTabs,
+      subagents,
+      tasks: createElement('div', { className: 'tasks-stub' }, 'tasks body'),
       fileBuffers: buffers['/p'] ?? {},
       onBufferChange: (path: string, buffer: { content: string; saved: string }) =>
         setBuffers(prev => setBuffer(prev, '/p', path, buffer.content, buffer.saved)),
@@ -275,6 +279,22 @@ describe('WorkspacePane', () => {
     expect(sidebar().hidden).toBe(false)
     click('[aria-label="Toggle file tree"]')
     expect(sidebar().hidden).toBe(true)
+  })
+
+  it('hosts Tasks, Git and sub-agent tabs as header-less bodies', async () => {
+    const item: SubagentOverlayItem = { taskId: 'abcdef123', agentId: 'a1', state: 'running', tools: ['bash'], text: 'working' }
+    let state = openTab(openTab(openTab(EMPTY_PANE, { kind: 'tasks' }), { kind: 'git' }), { kind: 'subagent', taskId: 'abcdef123' })
+    state = setOpen(state, true)
+    act(() => root.render(createElement(Harness, { initial: { a1: state }, terminals: {}, subagents: [item] })))
+    await act(async () => {})
+    expect(labels()).toEqual(['Tasks', 'Git', 'sub-agent abcdef'])
+    expect(container.querySelector('.subagent-hero-card')).not.toBeNull()
+    expect(container.querySelector('.panel-head')).toBeNull()
+    await act(async () => { container.querySelectorAll<HTMLElement>('.pane-tab')[1].click() })
+    expect(window.api.gitGetStatusDetail).toHaveBeenCalledWith('/p')
+    expect(container.querySelector('.panel-head')).toBeNull()
+    await act(async () => { container.querySelectorAll<HTMLElement>('.pane-tab')[0].click() })
+    expect(container.querySelector('.tasks-stub')?.textContent).toBe('tasks body')
   })
 
   it('offers Restart on an exited terminal', () => {

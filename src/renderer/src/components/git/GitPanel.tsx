@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, CloudOff, GitBranch, RefreshCw } from 'lucide-react'
 import type { GitStatusDetail } from '@shared/types'
-import PanelHeader from '../common/PanelHeader'
+import PaneToolbar from '../pane/PaneToolbar'
 import GitChangesView from './GitChangesView'
 import GitHistoryView from './GitHistoryView'
 
 interface Props {
   projectPath: string
-  full: boolean
-  onToggleFull: () => void
-  onClose: () => void
 }
 
 type Tab = 'changes' | 'history'
@@ -48,10 +45,10 @@ function syncTitle(status: GitStatusDetail): string {
 }
 
 /**
- * The Git panel: a read-only view of the working tree and the commit log, docked
- * with the other right-hand panels. It never stages, commits or switches branches.
+ * The body of the Git pane tab: a read-only view of the working tree and the commit log.
+ * It never stages, commits or switches branches.
  */
-export default function GitPanel({ projectPath, full, onToggleFull, onClose }: Props) {
+export default function GitPanel({ projectPath }: Props) {
   const [tab, setTab] = useState<Tab>('changes')
   const [status, setStatus] = useState<GitStatusDetail | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -110,26 +107,35 @@ export default function GitPanel({ projectPath, full, onToggleFull, onClose }: P
     }
   }, [applyStatus, projectPath])
 
-  const tabs = [
-    {
-      id: 'changes',
-      label: (
+  const views = (
+    <div className="pane-view-toggle" role="tablist" aria-label="Git views">
+      <button
+        role="tab"
+        aria-selected={tab === 'changes'}
+        className={`btn small${tab === 'changes' ? ' active' : ''}`}
+        title="Working tree changes"
+        onClick={() => setTab('changes')}
+      >
         <span className="git-tab-label">
           <span>Changes</span>
           {dirtyCount > 0 && <span className="git-tab-count">{dirtyCount}</span>}
         </span>
-      ),
-      title: 'Working tree changes'
-    },
-    {
-      id: 'history',
-      label: <span className="git-tab-label"><span>History</span></span>,
-      title: 'Commit history'
-    }
-  ]
+      </button>
+      <button
+        role="tab"
+        aria-selected={tab === 'history'}
+        className={`btn small${tab === 'history' ? ' active' : ''}`}
+        title="Commit history"
+        onClick={() => setTab('history')}
+      >
+        <span className="git-tab-label"><span>History</span></span>
+      </button>
+    </div>
+  )
 
   const actions = (
     <>
+      {views}
       {status?.branch && (
         <span className="git-branch-chip" title={syncTitle(status)}>
           <GitBranch size={13} aria-hidden="true" />
@@ -160,18 +166,8 @@ export default function GitPanel({ projectPath, full, onToggleFull, onClose }: P
   )
 
   return (
-    <div className={`git-panel ${full ? 'full' : 'docked'}`}>
-      <PanelHeader
-        ariaLabel="Git panel tabs"
-        tabs={tabs}
-        activeId={tab}
-        onSelect={id => setTab(id as Tab)}
-        actions={actions}
-        full={full}
-        onToggleFull={onToggleFull}
-        closeLabel="Close Git panel"
-        onClose={onClose}
-      />
+    <div className="git-panel">
+      <PaneToolbar>{actions}</PaneToolbar>
 
       {gitError && (
         <div className="git-error-banner">

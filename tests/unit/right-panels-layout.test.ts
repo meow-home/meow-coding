@@ -50,7 +50,7 @@ describe('right-side panel layout', () => {
   })
 
   it('lets a maximized panel cover the whole pane area', () => {
-    for (const selector of ['.files-overlay.full', '.subagent-overlay.full']) {
+    for (const selector of ['.files-overlay.full']) {
       const body = ruleBody(selector)
       for (const side of ['top', 'right', 'bottom', 'left']) {
         expect(body, `${selector} must have a zero ${side} inset`).toContain(`${side}: 0;`)

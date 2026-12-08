@@ -3823,21 +3823,18 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .title-bar-win32 .title-bar-right { margin-right: 11.5rem; }
 /* --- Git panel (read-only working tree + commit log) --- */
 .git-panel {
-  display: flex; flex-direction: column; min-height: 0; min-width: 0;
+  flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; min-width: 0;
   background: var(--bg-chat); color: var(--text); font-size: var(--fs-base);
   user-select: none; overflow: hidden;
 }
 /* A flush right-hand surface: only real controls keep a radius. */
 .git-panel * { border-radius: 0; }
 .git-panel .btn,
-.git-panel .icon-btn,
-.git-panel .git-branch-chip { border-radius: var(--radius-sm); }
-.git-panel.docked { margin: 0; }
-.git-panel.full { position: absolute; z-index: 40; top: 0; left: 0; right: 0; bottom: 0; }
-.git-panel .spin { animation: spin 1s linear infinite; }
+.git-panel .icon-btn { border-radius: var(--radius-sm); }
+.spin { animation: spin 1s linear infinite; }
 
 .git-tab-label { display: inline-flex; align-items: center; gap: 0.416667rem; }
-.git-panel .git-tab-count {
+.git-tab-count {
   min-width: 1.083333rem; height: 1.083333rem; padding: 0 0.25rem; border-radius: 50rem;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--accent-dim); color: var(--accent-strong);
@@ -4152,7 +4149,6 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .title-bar-tools .icon-btn:hover { background: var(--menu-hover); color: var(--text-strong); }
 .title-bar-tools .icon-btn.active { background: var(--bg-active); color: var(--text-strong); }
 .title-bar-tools .icon-btn:disabled { opacity: 0.4; }
-.title-bar-tools-sep { width: 0.083333rem; height: 1.25rem; margin: 0 0.333333rem; background: var(--hairline-strong); }
 
 /* Multi-panel Right Container & Grid Layout */
 .right-panels-container {
@@ -4185,8 +4181,7 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .right-panel-cell { display: flex; min-width: 0; min-height: 0; overflow: hidden; }
 /* A cell only keeps its panel flush. */
 .right-panel-cell > .processes-overlay.docked,
-.right-panel-cell > .subagent-overlay.docked,
-.right-panel-cell > .git-panel.docked {
+.right-panel-cell > .git-panel {
   width: 100% !important; height: 100% !important; min-width: 0; min-height: 0; margin: 0 !important;
 }
 
@@ -4194,16 +4189,10 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
    so its `position: absolute` resolves against the pane area and it can cover the chat
    pane. The insets therefore live on the per-panel `.full` rules below. */
 
-/* Subagent overlay — docked on the right side of the main container */
-.subagent-overlay {
-  flex: 0 0 auto; position: relative; display: flex; flex-direction: column; overflow: hidden;
-  background: var(--bg-chat);
-}
-.subagent-overlay.docked { margin: 0; }
-.subagent-overlay.full {
-  position: absolute; z-index: 40;
-  top: 0; left: 0; right: 0; bottom: 0;
-}
+/* A sub-agent tab body: the profile column stacks above the output in the narrow pane. */
+.subagent-details { flex-direction: column; overflow-y: auto; }
+.subagent-details .files-side { flex: 0 0 auto; border-left: 0; border-bottom: 0.083333rem solid var(--hairline); }
+.subagent-details .subagent-main { flex: 1 0 14rem; }
 .subagent-side {
   padding: 0.666667rem;
   overflow-y: auto;
@@ -5299,24 +5288,14 @@ body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-sel
    full height, maximizable over the whole pane area. No tab strip: the rows are
    the navigation. */
 .tasks-panel {
-  flex: 0 0 auto; position: relative; display: flex; flex-direction: column;
+  flex: 1 1 auto; position: relative; display: flex; flex-direction: column;
   min-width: 0; min-height: 0; overflow: hidden; background: var(--bg-chat);
   container-type: inline-size;
-}
-.tasks-panel.full {
-  position: absolute; z-index: 40;
-  top: 0; left: 0; right: 0; bottom: 0;
 }
 .right-panel-cell > .tasks-panel {
   width: 100% !important; height: 100% !important; min-width: 0; min-height: 0; margin: 0 !important;
 }
 
-/* Minimal header: title, total count, maximize and close. The cards carry the state. */
-.tasks-head {
-  flex: 0 0 2.75rem; height: 2.75rem; display: flex; align-items: center; gap: 0.416667rem;
-  padding: 0 0.416667rem 0 0.75rem; background: var(--bg-chat); user-select: none;
-}
-.tasks-head-icon { display: inline-flex; flex: 0 0 auto; color: var(--text-faint); }
 .tasks-title {
   flex: 0 0 auto; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: var(--fw-semibold);
   color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em;
@@ -5326,13 +5305,6 @@ body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-sel
   line-height: 1; padding: 0.166667rem 0.333333rem; border-radius: var(--radius-xs);
   background: var(--bg-active); color: var(--text-dim);
 }
-.tasks-head-spacer { flex: 1 1 auto; }
-.tasks-icon-btn {
-  flex: 0 0 auto; width: 1.75rem; height: 1.75rem; display: inline-grid; place-items: center; padding: 0;
-  border: 0.083333rem solid transparent; border-radius: var(--radius-sm);
-  background: none; color: var(--text-faint); cursor: pointer;
-}
-.tasks-icon-btn:hover { background: var(--bg-hover); color: var(--text); border-color: var(--hairline); }
 
 .tasks-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0.166667rem 0 0.75rem; }
 

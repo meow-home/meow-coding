@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Activity, ArrowRight, ChevronDown, Maximize2, Minimize2, RefreshCw, Square, Terminal, Trash2, Users, X
+  ArrowRight, ChevronDown, RefreshCw, Square, Terminal, Trash2, Users
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { AgentStatus, AlertLevel, BackgroundProcInfo, ChatMessage, MonitorInfo } from '@shared/types'
 import ConfirmDialog from '../ConfirmDialog'
+import PaneToolbar from '../pane/PaneToolbar'
 import antigravityLogo from '../../assets/antigravity-logo.svg'
 import logoMark from '../../assets/logo-mark.png'
 
@@ -27,9 +28,6 @@ export interface TasksPanelSession {
 interface Props {
   agentId: string
   sessions: TasksPanelSession[]
-  full: boolean
-  onToggleFull: () => void
-  onClose: () => void
   /** A request from the chat's background tasks card to open one watch. */
   focus?: { monitorId?: string; seq: number } | null
   onFocusApplied?: () => void
@@ -204,7 +202,7 @@ function ShellOutput({ id }: { id: string }) {
  * list itself is the navigation.
  */
 export default function TasksPanel({
-  agentId, sessions, full, onToggleFull, onClose,
+  agentId, sessions,
   focus, onFocusApplied, onOpenSession, onStopSession, onRemoveSession
 }: Props) {
   const [shells, setShells] = useState<BackgroundProcInfo[]>([])
@@ -280,16 +278,14 @@ export default function TasksPanel({
     })
   }
 
-  // Esc closes the open rows first, then the panel — the pane keeps its focus.
+  // Esc closes the open rows; the tab itself closes from the strip.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      if (expanded.size > 0) setExpanded(new Set())
-      else onClose()
+      if (e.key === 'Escape' && expanded.size > 0) setExpanded(new Set())
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [expanded, onClose])
+  }, [expanded])
 
   const target = pendingRemove ? sessions.find(s => s.id === pendingRemove) ?? null : null
 
@@ -452,24 +448,11 @@ export default function TasksPanel({
   }
 
   return (
-    <section className={`tasks-panel${full ? ' full' : ''}`} aria-label="Tasks">
-      <div className="tasks-head">
-        <span className="tasks-head-icon" aria-hidden="true"><Activity size={13} /></span>
-        <span className="tasks-title">Tasks</span>
+    <section className="tasks-panel" aria-label="Tasks">
+      <PaneToolbar>
         <span className="tasks-count">{rows.length}</span>
-        <span className="tasks-head-spacer" />
-        <button
-          className="tasks-icon-btn"
-          title={full ? 'Restore' : 'Maximize'}
-          aria-label={full ? 'Restore' : 'Maximize'}
-          onClick={onToggleFull}
-        >
-          {full ? <Minimize2 size={12} aria-hidden="true" /> : <Maximize2 size={12} aria-hidden="true" />}
-        </button>
-        <button className="tasks-icon-btn" title="Close Tasks" aria-label="Close Tasks" onClick={onClose}>
-          <X size={13} aria-hidden="true" />
-        </button>
-      </div>
+        <span className="tasks-title">{rows.length === 1 ? 'task' : 'tasks'}</span>
+      </PaneToolbar>
 
       <div className="tasks-body">
         {rows.length === 0 && (

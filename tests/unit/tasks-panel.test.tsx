@@ -2,6 +2,7 @@
 import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
+import { PaneToolbarContext } from '../../src/renderer/src/components/pane/PaneToolbar'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TasksPanel, { type TasksPanelSession } from '../../src/renderer/src/components/processes/TasksPanel'
 import type { MonitorInfo } from '@shared/types'
@@ -9,17 +10,20 @@ import type { MonitorInfo } from '@shared/types'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let container: HTMLDivElement
+let toolbar: HTMLDivElement
 let root: Root
 
 beforeEach(() => {
   container = document.createElement('div')
-  document.body.appendChild(container)
+  toolbar = document.createElement('div')
+  document.body.append(toolbar, container)
   root = createRoot(container)
 })
 
 afterEach(() => {
   act(() => root.unmount())
   container.remove()
+  toolbar.remove()
   vi.useRealTimers()
 })
 
@@ -65,16 +69,13 @@ async function render(overrides: Partial<Parameters<typeof TasksPanel>[0]> = {})
   const props = {
     agentId: 'sess-active',
     sessions,
-    full: false,
-    onToggleFull: vi.fn(),
-    onClose: vi.fn(),
     onOpenSession: vi.fn(),
     onStopSession: vi.fn(),
     onRemoveSession: vi.fn(),
     ...overrides
   }
   await act(async () => {
-    root.render(createElement(TasksPanel, props))
+    root.render(createElement(PaneToolbarContext.Provider, { value: toolbar }, createElement(TasksPanel, props)))
   })
   return props
 }
@@ -177,14 +178,13 @@ describe('TasksPanel', () => {
     expect(rowHeads()[2].getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('shows the total count in the header and maximizes from it', async () => {
-    const props = await render()
-    expect(container.querySelector('.tasks-count')?.textContent).toBe('4')
-    expect(container.querySelector('.tasks-summary')).toBeNull()
-    await act(async () => container.querySelector<HTMLElement>('[aria-label="Maximize"]')!.click())
-    expect(props.onToggleFull).toHaveBeenCalledOnce()
-    await act(async () => container.querySelector<HTMLElement>('[aria-label="Close Tasks"]')!.click())
-    expect(props.onClose).toHaveBeenCalledOnce()
+  it('shows the total count in the pane toolbar and has no header of its own', async () => {
+    await render()
+    expect(toolbar.querySelector('.tasks-count')?.textContent).toBe('4')
+    expect(container.querySelector('.tasks-count')).toBeNull()
+    expect(container.querySelector('.tasks-head')).toBeNull()
+    expect(container.querySelector('[aria-label="Maximize"]')).toBeNull()
+    expect(container.querySelector('[aria-label="Close Tasks"]')).toBeNull()
   })
 
   it('shows an empty state when there is nothing to list', async () => {

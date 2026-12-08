@@ -1,7 +1,10 @@
+import type { ReactNode } from 'react'
 import type { TerminalInfo } from '@shared/types'
 import type { BrowserTabInfo } from '@shared/browser-types'
 import BrowserTabBody from '../browser/BrowserTabBody'
 import FileTabBody from '../files/FileTabBody'
+import GitPanel from '../git/GitPanel'
+import { SubagentDetails, type SubagentOverlayItem } from '../chat/SubagentOverlay'
 import type { FileBuffer } from './file-buffers'
 import type { FileView } from './pane-tabs'
 import TerminalTabBody from '../terminal/TerminalTabBody'
@@ -13,6 +16,9 @@ interface Props {
   projectPath: string
   terminals: TerminalInfo[]
   browserTabs: BrowserTabInfo[]
+  subagents: SubagentOverlayItem[]
+  /** The Tasks body, built by `App` because it needs the project's sessions. */
+  tasks: ReactNode
   fileBuffers: Record<string, FileBuffer>
   onBufferChange: (path: string, buffer: FileBuffer) => void
   onViewChange: (path: string, view: FileView) => void
@@ -22,7 +28,7 @@ interface Props {
 
 /** Renders the body of the one active tab; every other tab is unmounted. */
 export default function PaneTabBody({
-  tab, agentId, projectPath, terminals, browserTabs, fileBuffers, onBufferChange, onViewChange, onOpenBrowser, onError
+  tab, agentId, projectPath, terminals, browserTabs, subagents, tasks, fileBuffers, onBufferChange, onViewChange, onOpenBrowser, onError
 }: Props) {
   switch (tab.kind) {
     case 'terminal':
@@ -60,7 +66,13 @@ export default function PaneTabBody({
           agentId={agentId}
         />
       )
-    default:
-      return null
+    case 'tasks':
+      return <>{tasks}</>
+    case 'git':
+      return <GitPanel key={projectPath} projectPath={projectPath} />
+    case 'subagent': {
+      const item = subagents.find(i => i.taskId === tab.taskId)
+      return item ? <SubagentDetails key={item.taskId} item={item} /> : null
+    }
   }
 }

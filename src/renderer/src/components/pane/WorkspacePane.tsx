@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Copy, ExternalLink, FolderOpen, Globe, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, Pin, RotateCw, SquareTerminal, X, Code } from 'lucide-react'
+import { Activity, Copy, ExternalLink, GitBranch, FolderOpen, Globe, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, Pin, RotateCw, SquareTerminal, X, Code } from 'lucide-react'
 import type { TerminalInfo } from '@shared/types'
 import type { BrowserTabInfo } from '@shared/browser-types'
+import { SubagentStatusIcon, subagentTabLabel, type SubagentOverlayItem } from '../chat/SubagentOverlay'
 import { browserTabTitle } from '../browser/BrowserTabBody'
 import { beginOcclusion, endOcclusion } from '../common/useBrowserOcclusion'
 import FileIcon from '../files/file-icon'
@@ -42,6 +43,9 @@ interface Props {
   onToggleMaximize: () => void
   terminals: TerminalInfo[]
   browserTabs: BrowserTabInfo[]
+  subagents: SubagentOverlayItem[]
+  /** The Tasks tab body; null when the active tab is not Tasks. */
+  tasks: ReactNode
   /** Unsaved-edit buffers of this pane's project, by absolute path. */
   fileBuffers: Record<string, FileBuffer>
   onBufferChange: (path: string, buffer: FileBuffer) => void
@@ -54,7 +58,7 @@ interface Props {
 }
 
 export default function WorkspacePane({
-  agentId, projectPath, state, onChange, maximized, onToggleMaximize, terminals, browserTabs, fileBuffers, onBufferChange, error, onDismissError, onError,
+  agentId, projectPath, state, onChange, maximized, onToggleMaximize, terminals, browserTabs, subagents, tasks, fileBuffers, onBufferChange, error, onDismissError, onError,
   onNew, onCloseTabs, onOpenBrowser
 }: Props) {
   const rootRef = useRef<HTMLElement>(null)
@@ -134,8 +138,21 @@ export default function WorkspacePane({
           dirty: !!fileBuffers[tab.path] && fileBuffers[tab.path].content !== fileBuffers[tab.path].saved
         }
       }
-      default:
-        return { key, kind: tab.kind, label: key, title: key, icon: null }
+      case 'tasks':
+        return { key, kind: 'tasks', title: 'Tasks', label: 'Tasks', icon: <Activity size={14} aria-hidden="true" /> }
+      case 'git':
+        return { key, kind: 'git', title: 'Git', label: 'Git', icon: <GitBranch size={14} aria-hidden="true" /> }
+      case 'subagent': {
+        const item = subagents.find(i => i.taskId === tab.taskId)
+        const label = item ? subagentTabLabel(item) : `sub-agent ${tab.taskId.slice(0, 6)}`
+        return {
+          key,
+          kind: 'subagent',
+          title: tab.taskId,
+          label,
+          icon: item ? <SubagentStatusIcon state={item.state} /> : null
+        }
+      }
     }
   }
 
@@ -263,6 +280,8 @@ export default function WorkspacePane({
         projectPath={projectPath}
         terminals={terminals}
         browserTabs={browserTabs}
+        subagents={subagents}
+        tasks={tasks}
         fileBuffers={fileBuffers}
         onBufferChange={handleBufferChange}
         onViewChange={(path, view) => onChange(s => setFileView(s, path, view))}

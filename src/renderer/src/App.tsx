@@ -16,13 +16,12 @@ import PanelToolbar from './components/PanelToolbar'
 import { onPreviewOpen } from './components/preview/open-preview'
 import { dirtyPaths, dropBuffer, dropProject, markSaved, setBuffer, type FileBuffer, type FileBuffers } from './components/pane/file-buffers'
 import TasksPanel, { type TasksPanelSession } from './components/processes/TasksPanel'
-import SubagentOverlay, { type SubagentOverlayItem } from './components/chat/SubagentOverlay'
+import type { SubagentOverlayItem } from './components/chat/SubagentOverlay'
 import WorkspacePane from './components/pane/WorkspacePane'
 import { EMPTY_PANE, closeTabs as closePaneTabsState, openTab as openPaneTabState, reconcile, setOpen as setPaneOpen, tabKey, type OpenTabOptions, type PaneState, type PaneTabInput } from './components/pane/pane-tabs'
 import type { PaneNewKind } from './components/pane/PaneTabStrip'
 import { pickTerminalForCommand } from './components/terminal/terminal-routing'
 import { toTerminalInput } from './components/chat/commandBlocks'
-import GitPanel from './components/git/GitPanel'
 import SettingsDialog, { type TabId } from './components/settings/SettingsDialog'
 import BrowserDialog from './components/BrowserDialog'
 import ConfirmDialog from './components/ConfirmDialog'
@@ -60,29 +59,6 @@ function draftPaneModel(projectPath: string): PaneModel {
 export const MAX_KEEP_ALIVE = 5
 
 const NO_BUFFERS: Record<string, FileBuffer> = {}
-
-// Which panels a project folder shows. Panels are per project, not global: the
-// session-scoped ones remember the session they were opened for, so switching
-// to another folder shows that folder's panels instead of the previous ones.
-type SessionPanelKey = 'tasks'
-
-interface ProjectPanels {
-  git: boolean
-}
-
-const CLOSED_PANELS: ProjectPanels = {
-  git: false
-}
-
-interface SessionPanels {
-  tasks: boolean
-  subagentsHidden: boolean
-}
-
-const CLOSED_SESSION_PANELS: SessionPanels = {
-  tasks: false,
-  subagentsHidden: false
-}
 
 // The chat keeps at least this much room when the right-side column opens or is
 // dragged wider. `--panels-chat-min` owns the value (the container's max-width uses
@@ -191,6 +167,8 @@ export default function App() {
     ? (activeSessionId === DRAFT_SESSION_ID ? `draft:${activePath}` : activeSessionId)
     : null
   const activePaneKeyRef = useRef<string | null>(null)
+  const activeSessionByPathRef = useRef(activeSessionByPath)
+  activeSessionByPathRef.current = activeSessionByPath
   activePaneKeyRef.current = activePaneKey
   // Most recently used at the head; bounds keep-alive memory (LRU eviction).
   const [keepAliveOrder, setKeepAliveOrderState] = useState<string[]>([])
@@ -280,55 +258,17 @@ export default function App() {
     return Number.isFinite(w) && w >= 240 && w <= 600 ? w : 280
   })
   const [artifacts, setArtifacts] = useState<Record<string, ArtifactEntry[]>>({})
-  // Which panels each project folder shows. Session-scoped panels store the session
-  // id. In memory only: a restart starts every folder closed, so no shell or browser
-  // view is restored on launch.
-  const [panelsByPath, setPanelsByPath] = useState<Record<string, ProjectPanels>>({})
-  const updatePanels = useCallback((path: string | null | undefined, patch: Partial<ProjectPanels>) => {
-    if (!path) return
-    setPanelsByPath(prev => ({ ...prev, [path]: { ...(prev[path] ?? CLOSED_PANELS), ...patch } }))
-  }, [])
-  const activePanels = (activePath ? panelsByPath[activePath] : undefined) ?? CLOSED_PANELS
-
-  const [sessionPanelsMap, setSessionPanelsMap] = useState<Record<string, SessionPanels>>({})
-  const updateSessionPanels = useCallback((agentId: string | null, patch: Partial<SessionPanels>) => {
-    if (!agentId || agentId === DRAFT_SESSION_ID) return
-    setSessionPanelsMap(prev => ({
-      ...prev,
-      [agentId]: { ...(prev[agentId] ?? CLOSED_SESSION_PANELS), ...patch }
-    }))
-  }, [])
-
   // A remembered session is only honoured while it still exists in that project.
   const sessionIn = (path: string | null, id: string | null | undefined): string | null =>
     path && id && runtimes[path]?.workspace.agents.some(a => a.id === id) ? id : null
 
   const activeSessionValid = Boolean(sessionIn(activePath, activeSessionId))
-  const activeSessionPanels = activeSessionValid ? (sessionPanelsMap[activeSessionId!] ?? CLOSED_SESSION_PANELS) : CLOSED_SESSION_PANELS
 
-  const [gitFull, setGitFull] = useState(false)
-  const gitOpenFor = activePath && activePanels.git ? activePath : null
-  const handleToggleGit = useCallback(() => {
-    if (!activePath) return
-    setGitFull(false)
-    updatePanels(activePath, { git: !activePanels.git })
-  }, [activePath, activePanels.git, updatePanels])
-  const gitPanel = gitOpenFor ? (
-    <GitPanel
-      key={gitOpenFor}
-      projectPath={gitOpenFor}
-      full={gitFull}
-      onToggleFull={() => setGitFull(f => !f)}
-      onClose={() => updatePanels(gitOpenFor, { git: false })}
-    />
-  ) : null
-  // The Tasks, Terminal, and Browser panels are session-scoped (per agent id).
-  const tasksOpenFor = activeSessionValid && activeSessionPanels.tasks ? activeSessionId : null
-  const [tasksFull, setTasksFull] = useState(false)
-  // A request from the chat's background tasks card to open the Processes panel on
-  // the Monitors tab. `seq` is monotonic so the same monitor id re-focuses.
+  // A request from the chat's background tasks card to open one watch in the Tasks tab.
+  // `seq` is monotonic so the same monitor id re-focuses.
   const monitorsFocusSeq = useRef(0)
   const [monitorsFocus, setMonitorsFocus] = useState<{ monitorId?: string; seq: number } | null>(null)
+  const [openSubagents, setOpenSubagents] = useState<SubagentOverlayItem[]>([])
   // The pane: one tab strip per session (a draft is keyed by its cwd). Terminals and
   // browser pages are owned by main; the strip follows them through `reconcile`.
   const [paneBySession, setPaneBySession] = useState<Record<string, PaneState>>({})
@@ -494,12 +434,14 @@ export default function App() {
     const terminalIds = state.tabs.flatMap(tab => (tab.kind === 'terminal' && keys.includes(tabKey(tab)) ? [tab.id] : []))
     const browserIds = state.tabs.flatMap(tab => (tab.kind === 'browser' && keys.includes(tabKey(tab)) ? [tab.id] : []))
     const filePaths = state.tabs.flatMap(tab => (tab.kind === 'file' && keys.includes(tabKey(tab)) ? [tab.path] : []))
+    const subagentIds = state.tabs.flatMap(tab => (tab.kind === 'subagent' && keys.includes(tabKey(tab)) ? [tab.taskId] : []))
     // Terminals and pages are owned by main: their tabs leave the strip when main's list says so.
     updatePane(key, current => closePaneTabsState(current, keys.filter(k => !k.startsWith('terminal:') && !k.startsWith('browser:'))))
     const project = projectOfPaneKey(key)
     if (project && filePaths.length > 0) {
       setFileBuffers(prev => filePaths.reduce((acc, path) => dropBuffer(acc, project, path), prev))
     }
+    if (subagentIds.length > 0) setOpenSubagents(prev => prev.filter(i => !subagentIds.includes(i.taskId)))
     for (const id of terminalIds) {
       try {
         await window.api.terminalKill(id)
@@ -532,18 +474,10 @@ export default function App() {
     const isSession = !key.startsWith('draft:')
     if (kind === 'terminal' && isSession) void createTerminal(key)
     else if (kind === 'browser' && isSession) void createBrowserTab(key)
-    else if (kind === 'tasks' && isSession) {
-      setTasksFull(false)
-      updateSessionPanels(key, { tasks: true })
-    } else if (kind === 'git' && activePathRef.current) {
-      setGitFull(false)
-      updatePanels(activePathRef.current, { git: true })
-    }
-  }, [createBrowserTab, createTerminal, updatePanels, updateSessionPanels])
+    else if (kind === 'tasks' && isSession) openPaneTab(key, { kind: 'tasks' })
+    else if (kind === 'git') openPaneTab(key, { kind: 'git' })
+  }, [createBrowserTab, createTerminal, openPaneTab])
 
-  const [openSubagents, setOpenSubagents] = useState<SubagentOverlayItem[]>([])
-  const [activeSubagentId, setActiveSubagentId] = useState<string | null>(null)
-  const [subagentsFull, setSubagentsFull] = useState(false)
   const [rightPanelsWidth, setRightPanelsWidth] = useState(() => {
     const w = Number(localStorage.getItem('meow.rightPanels.width'))
     return Number.isFinite(w) && w >= 320 && w <= 1600 ? w : 420
@@ -554,8 +488,8 @@ export default function App() {
   const paneState = (activePaneKey ? paneBySession[activePaneKey] : undefined) ?? EMPTY_PANE
   const paneOpen = paneState.open && !!activePath
 
+  // A sub-agent opens as a tab of the session that spawned it.
   const handleOpenSubagent = useCallback((item: SubagentOverlayItem) => {
-    // The tab belongs to the project whose session spawned the sub-agent.
     const path = (item.agentId && projectOfSession(item.agentId)) || activePathRef.current
     const entry = { ...item, projectPath: path ?? undefined }
     setOpenSubagents(prev => {
@@ -567,60 +501,19 @@ export default function App() {
       }
       return [...prev, entry]
     })
-    setActiveSubagentId(item.taskId)
-    if (item.agentId) {
-      updateSessionPanels(item.agentId, { subagentsHidden: false })
-    }
-  }, [projectOfSession, updateSessionPanels])
+    openPaneTab(item.agentId ?? activePaneKeyRef.current, { kind: 'subagent', taskId: item.taskId })
+  }, [openPaneTab, projectOfSession])
 
-  // Expanded panels are `position: absolute` and sized against `.main`, so they must
-  // NOT sit inside `.right-panels-container`: that container is positioned (its resizer
-  // anchors to it), and a positioned ancestor confines them to the docked column
-  // instead of covering the chat pane.
   const handleOpenTasks = useCallback((agentId: string, monitorId?: string) => {
     monitorsFocusSeq.current += 1
     setMonitorsFocus({ monitorId, seq: monitorsFocusSeq.current })
-    setTasksFull(false)
-    updateSessionPanels(agentId, { tasks: true })
-  }, [updateSessionPanels])
+    openPaneTab(agentId, { kind: 'tasks' })
+  }, [openPaneTab])
   const handleMonitorsFocusApplied = useCallback(() => setMonitorsFocus(null), [])
-  const handleCloseSubagent = useCallback((taskId: string) => {
-    setOpenSubagents(prev => {
-      const next = prev.filter(i => i.taskId !== taskId)
-      setActiveSubagentId(cur => (cur === taskId ? (next[next.length - 1]?.taskId ?? null) : cur))
-      if (!next.some(i => i.projectPath === activePathRef.current)) setSubagentsFull(false)
-      return next
-    })
-  }, [])
-  const handleCloseSubagents = useCallback(() => {
-    // Only the active project's tabs: the other projects keep theirs for when
-    // the user switches back.
-    const path = activePathRef.current
-    setOpenSubagents(prev => prev.filter(i => i.projectPath !== path))
-    setActiveSubagentId(null)
-    setSubagentsFull(false)
-  }, [])
-  const projectSubagents = useMemo(
-    () => openSubagents.filter(i => i.projectPath === activePath),
-    [openSubagents, activePath]
+  const paneSubagents = useMemo(
+    () => openSubagents.filter(i => i.agentId === activePaneAgentId),
+    [openSubagents, activePaneAgentId]
   )
-  const subagentsShown = projectSubagents.length > 0 && activeSessionValid && !activeSessionPanels.subagentsHidden
-  // The selected tab may belong to another project: fall back to this project's last tab.
-  const shownSubagentId = projectSubagents.some(i => i.taskId === activeSubagentId)
-    ? activeSubagentId
-    : projectSubagents[projectSubagents.length - 1]?.taskId ?? null
-  const subagentPanel = subagentsShown ? (
-    <SubagentOverlay
-      key="subagents"
-      items={projectSubagents}
-      activeId={shownSubagentId}
-      onSelect={setActiveSubagentId}
-      onCloseTab={handleCloseSubagent}
-      full={subagentsFull}
-      onToggleFull={() => setSubagentsFull(v => !v)}
-      onClose={handleCloseSubagents}
-    />
-  ) : null
 
   const rightPanelsDragRef = useRef<{ startX: number; startWidth: number } | null>(null)
   const startRightPanelsDrag = useCallback((e: React.MouseEvent) => {
@@ -773,9 +666,6 @@ export default function App() {
     const prev = prevActivePathRef.current
     prevActivePathRef.current = activePath
     if (prev === activePath) return
-    setGitFull(false)
-    setTasksFull(false)
-    setSubagentsFull(false)
     setPaneMaximized(false)
   }, [activePath])
   useEffect(() => {
@@ -963,10 +853,13 @@ export default function App() {
   // Opening Git from a project's sidebar menu shows that project: its panel state
   // only renders while the project is active.
   const handleOpenGit = useCallback((path: string) => {
-    setGitFull(false)
-    updatePanels(path, { git: true })
+    const remembered = activeSessionByPathRef.current[path]
+    const key = remembered && remembered !== DRAFT_SESSION_ID && runtimesRef.current[path]?.workspace.agents.some(a => a.id === remembered)
+      ? remembered
+      : `draft:${path}`
+    openPaneTab(key, { kind: 'git' })
     if (path !== activePathRef.current) activateRef.current(path)
-  }, [updatePanels])
+  }, [openPaneTab])
 
   // Retry eviction the moment a hidden project's turn ends (a running agent
   // previously blocked its eviction).
@@ -1023,20 +916,7 @@ export default function App() {
       return next
     })
     setFileBuffers(prev => dropProject(prev, path))
-    setPanelsByPath(prev => {
-      if (!(path in prev)) return prev
-      const next = { ...prev }
-      delete next[path]
-      return next
-    })
-    setSessionPanelsMap(prev => {
-      const rt = runtimesRef.current[path]
-      if (!rt) return prev
-      const agentIds = new Set(rt.workspace.agents.map(a => a.id))
-      const next = { ...prev }
-      for (const id of agentIds) delete next[id]
-      return next
-    })
+    setOpenSubagents(prev => prev.filter(i => i.projectPath !== path))
     const dropPreview = <T,>(prev: Record<string, T>): Record<string, T> => {
       const rt = runtimesRef.current[path]
       if (!rt) return prev
@@ -1063,12 +943,7 @@ export default function App() {
     if (closingFiles.length > 0) {
       setFileBuffers(prev => closingFiles.reduce((acc, file) => dropBuffer(acc, path, file), prev))
     }
-    setSessionPanelsMap(prev => {
-      if (!(agentId in prev)) return prev
-      const next = { ...prev }
-      delete next[agentId]
-      return next
-    })
+    setOpenSubagents(prev => prev.filter(i => i.agentId !== agentId))
     setPaneBySession(prev => {
       if (!(agentId in prev)) return prev
       const next = { ...prev }
@@ -1112,8 +987,7 @@ export default function App() {
       const nextId = remaining[remaining.length - 1]?.id ?? DRAFT_SESSION_ID
       return { ...prev, [path]: nextId }
     })
-    updateSessionPanels(agentId, { tasks: false })
-  }, [updateSessionPanels])
+  }, [])
 
   const handleWorkspaceActiveChange = useCallback((path: string, id: string) => {
     setActiveSessionByPath(prev => (prev[path] === id ? prev : { ...prev, [path]: id }))
@@ -1190,7 +1064,6 @@ export default function App() {
 
   // Pane header menu and the Tasks panel both funnel through this guard.
   const handleRemovePane = useCallback((path: string, id: string) => {
-    setTasksFull(false)
     void removeSessionGuarded(path, id)
   }, [removeSessionGuarded])
 
@@ -1245,10 +1118,11 @@ export default function App() {
     return { agent, state: activeRuntime.agents.find(s => s.agentId === agent.id) ?? idleState(agent.id) }
   }, [activeRuntime, activeSessionId])
 
-  // The Tasks panel belongs to one session; its project supplies the background
-  // sessions shown in the list. Like the Files panel it docks in the right column.
-  const tasksRuntime = tasksOpenFor
-    ? Object.values(runtimes).find(rt => rt.workspace.agents.some(a => a.id === tasksOpenFor)) ?? null
+  // The Tasks tab belongs to one session; its project supplies the background
+  // sessions shown in the list.
+  const tasksTabActive = paneOpen && !!activePaneAgentId && paneState.active === 'tasks'
+  const tasksRuntime = tasksTabActive
+    ? Object.values(runtimes).find(rt => rt.workspace.agents.some(a => a.id === activePaneAgentId)) ?? null
     : null
   const tasksSessions: TasksPanelSession[] = tasksRuntime
     ? tasksRuntime.workspace.agents.map(agent => {
@@ -1272,19 +1146,13 @@ export default function App() {
     void window.api.setAgentBackground(id, false)
     const owner = Object.values(runtimesRef.current).find(rt => rt.workspace.agents.some(a => a.id === id))
     if (owner) onSelectSession(owner.workspace.projectPath, id)
-    // Opening a row is "take me there": the sheet folds away so the chat is unobstructed.
-    updateSessionPanels(id, { tasks: false })
-    setTasksFull(false)
     setMonitorsFocus(null)
-  }, [onSelectSession, updateSessionPanels])
-  const tasksPanel = tasksOpenFor ? (
+  }, [onSelectSession])
+  const tasksPanel = tasksTabActive && activePaneAgentId ? (
     <TasksPanel
-      key={`tasks:${tasksOpenFor}`}
-      agentId={tasksOpenFor}
+      key={`tasks:${activePaneAgentId}`}
+      agentId={activePaneAgentId}
       sessions={tasksSessions}
-      full={tasksFull}
-      onToggleFull={() => setTasksFull(v => !v)}
-      onClose={() => { if (tasksOpenFor) updateSessionPanels(tasksOpenFor, { tasks: false }); setTasksFull(false); setMonitorsFocus(null) }}
       focus={monitorsFocus}
       onFocusApplied={handleMonitorsFocusApplied}
       onOpenSession={handleOpenTaskSession}
@@ -1295,9 +1163,6 @@ export default function App() {
     />
   ) : null
 
-  // Occlusion reasons owned by the app shell: another panel expanded over the browser.
-  const otherPanelExpanded = tasksFull || gitFull || subagentsFull
-  useBrowserOcclusion(otherPanelExpanded, 'cover')
   // The hover sidebar popover is not a BaseDropdown; it only matters when it
   // reaches the panel (narrow windows).
   const sidebarPopoverRef = useRef<HTMLDivElement>(null)
@@ -1315,9 +1180,6 @@ export default function App() {
   // column's panels stretch over the rows the others left (three panels = two stacked
   // on the left, the third spanning the right column — never an empty cell).
   const dockedPanels: { key: string; node: ReactNode }[] = []
-  if (tasksPanel && !tasksFull) dockedPanels.push({ key: 'tasks', node: tasksPanel })
-  if (subagentPanel && !subagentsFull) dockedPanels.push({ key: 'subagents', node: subagentPanel })
-  if (gitPanel && !gitFull) dockedPanels.push({ key: 'git', node: gitPanel })
   const dockedLayout = rightPanelsLayout(dockedPanels.length)
   const rowSplits = rightPanelsRowSplits(dockedLayout)
   // Row heights are fractions of the grid's track space: equal until a boundary
@@ -1383,28 +1245,10 @@ export default function App() {
         tools={(
           <PanelToolbar
             projectPath={activePath}
-            sessionReady={!!activeSessionId && activeSessionId !== DRAFT_SESSION_ID}
-            subagentsAvailable={projectSubagents.length > 0}
-            subagentsOpen={subagentsShown}
             paneOpen={paneOpen}
             paneAvailable={!!activePath && !!activeRuntime}
-            tasksOpen={!!activeSessionId && tasksOpenFor === activeSessionId}
             browserAgentActive={!!activeSessionId && browserAgentActiveIds.has(activeSessionId)}
-            gitOpen={!!activePath && gitOpenFor === activePath}
-            onToggleSubagents={() => {
-              if (activeSessionId && activeSessionId !== DRAFT_SESSION_ID) {
-                const current = sessionPanelsMap[activeSessionId]?.subagentsHidden ?? false
-                updateSessionPanels(activeSessionId, { subagentsHidden: !current })
-              }
-            }}
             onTogglePane={handleTogglePane}
-            onToggleTasks={() => {
-              if (!activeSessionId || activeSessionId === DRAFT_SESSION_ID) return
-              setTasksFull(false)
-              const current = sessionPanelsMap[activeSessionId]?.tasks ?? false
-              updateSessionPanels(activeSessionId, { tasks: !current })
-            }}
-            onToggleGit={handleToggleGit}
           />
         )}
       />
@@ -1467,7 +1311,7 @@ export default function App() {
             onReorder={handleReorderWorkspaces}
           />
         )}
-        <main className={((tasksOpenFor ? 1 : 0) + (paneOpen ? 1 : 0) + (subagentsShown ? 1 : 0) + (gitOpenFor ? 1 : 0)) > 0 ? 'main files-open' : 'main'}>
+        <main className={paneOpen ? 'main files-open' : 'main'}>
           {/* Each panel renders in one of two places: expanded (`full`) panels are
               direct children of `.main` so they overlay the whole pane area, the
               docked ones share the right-hand grid below. Defined once here and
@@ -1534,6 +1378,8 @@ export default function App() {
               onToggleMaximize={() => setPaneMaximized(v => !v)}
               terminals={activePaneAgentId ? (terminalsBySession[activePaneAgentId] ?? []) : []}
               browserTabs={activePaneAgentId ? (browserTabsBySession[activePaneAgentId] ?? []) : []}
+              subagents={paneSubagents}
+              tasks={tasksPanel}
               error={paneError}
               onDismissError={() => setPaneError(null)}
               onError={message => setPaneError(message)}
@@ -1544,9 +1390,6 @@ export default function App() {
               onOpenBrowser={(agentId, tabId) => void openBrowserTab(agentId, tabId)}
             />
           )}
-          {tasksPanel && tasksFull && tasksPanel}
-          {subagentPanel && subagentsFull && subagentPanel}
-          {gitPanel && gitFull && gitPanel}
           {dockedPanels.length > 0 && (() => {
             const containerWidth = Math.max(
               rightPanelsWidth,
@@ -1602,7 +1445,7 @@ export default function App() {
         update={updateStatus}
         onUpdateClick={() => setUpdateDialogOpen(true)}
         onBrowserClick={() => setBrowserDialogOpen(true)}
-        onGitClick={activeRuntime ? handleToggleGit : undefined}
+        onGitClick={activePath && activeRuntime ? () => handleOpenGit(activePath) : undefined}
       />
       {pendingDiscard && (
         <ConfirmDialog
