@@ -1291,9 +1291,8 @@ ${content}` : content
 
   /**
    * Model for a session created by `delegate_session`: the source session's
-   * model by default, or the user-requested one resolved against the models
-   * that are actually configured (a fuzzy name is accepted; ambiguity is an
-   * error listing the alternatives so the model can retry precisely).
+   * model by default, or the user-requested one resolved by
+   * `resolveRequestedModel`.
    */
   async resolveDelegationModel(sourceAgentId: string, query?: string): Promise<ModelRef> {
     const requested = query?.trim()
@@ -1304,9 +1303,19 @@ ${content}` : content
       }
       return own
     }
+    return this.resolveRequestedModel(requested)
+  }
+
+  /**
+   * Resolves a user-requested model against the models that are actually
+   * configured (a fuzzy name is accepted; ambiguity is an error listing the
+   * alternatives so the model can retry precisely).
+   */
+  async resolveRequestedModel(query: string): Promise<ModelRef> {
+    const requested = query.trim()
     const candidates = await this.availableModels()
     if (candidates.length === 0) {
-      throw new Error('[meow] No models are configured. Add a provider in Settings before delegating.')
+      throw new Error('[meow] No models are configured. Add a provider in Settings.')
     }
     const resolved = resolveModelQuery(requested, candidates)
     if (resolved.match) return resolved.match

@@ -78,7 +78,8 @@ handlers and the app lifecycle.
   session-title derivation still applies)),
   and resolves the sub-session's model for `delegate_session` (`resolveDelegationModel(sourceAgentId,
   query?)`: the source's model by default, else a user-requested model matched against the configured
-  providers/accounts; an ambiguous/unknown value errors with the candidates).
+  providers/accounts; an ambiguous/unknown value errors with the candidates). The query half is shared as
+  `resolveRequestedModel(query)`.
   `ensureAgent(agent)` awaits registration of a native session (used by external delegation for
   projects that were never opened, and by `delegate_session` to register a sub-session without touching
   the draft-session model preference).
@@ -139,7 +140,7 @@ handlers and the app lifecycle.
   the renderer Files overlay (`files:search`); `dir-lister.ts` additionally exposes `listProjectDir` for the
   overlay's non-ignoring, project-scoped tree.
 - `file-viewer.ts` — file content reading (`readFileContent`, `isTextPath`, `looksLikeBinaryContent`, `MAX_VIEWER_BYTES`), image content reading (`readImageDataUrl`, `isImagePath`, `MAX_IMAGE_BYTES`), and opening files with the system app (`openWithSystemApp`). The `file:open` handler classifies a path (`viewer` for the renderer's Preview panel, `system` for the OS app, `missing` for the notification); it never creates a window.
-- `model-select.ts` — `resolveModelQuery(query, refs)` matches a free-form model request (exact `provider/model`, exact model id, or words like "claude sonnet") against the configured models and returns a unique match or the tied candidates; `formatModelCandidates` renders them for tool errors. Used by `MeowAgentManager.resolveDelegationModel`.
+- `model-select.ts` — `resolveModelQuery(query, refs)` matches a free-form model request (exact `provider/model`, exact model id, or words like "claude sonnet") against the configured models and returns a unique match or the tied candidates; `formatModelCandidates` renders them for tool errors. Used by `MeowAgentManager.resolveRequestedModel`.
 - `models-catalog.ts` / `model-variants.ts` — model provider catalog + variants (reasoning, pricing); `fetchLiveModelsInfo` syncs any OpenAI-compatible `/models` endpoint (used when connecting a provider or clicking "Sync models"). `meow-agent-manager.connectProvider` accepts a hand-typed `models[]` (the way to add an arbitrary OpenAI-compatible baseUrl + key), falling back to live `/models` → catalog → stored list.
 - `updater.ts` — electron-updater wrapper, emits `UpdaterStatusEvent`. Background updates:
   `autoDownload` + `autoInstallOnAppQuit` are on, and `install()` uses `quitAndInstall(true, true)`

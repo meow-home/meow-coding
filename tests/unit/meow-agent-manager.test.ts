@@ -1936,6 +1936,52 @@ describe('MeowAgentManager', () => {
   })
 })
 
+describe('MeowAgentManager resolveRequestedModel', () => {
+  function configWith(providers: Array<[string, string[]]>): string {
+    const cfgDir = mkdtempSync(path.join(tmpdir(), 'meow-mgr-requested-'))
+    const cfgPath = path.join(cfgDir, 'meow.json')
+    writeFileSync(cfgPath, JSON.stringify({
+      provider: Object.fromEntries(providers.map(([id, models]) => [id, { apiKey: `sk-${id}`, models }])),
+      model: providers[0]?.[0] ?? ''
+    }))
+    return cfgPath
+  }
+
+  it('resolves an exact provider/model reference', async () => {
+    const { manager } = await makeManager()
+    expect(await manager.resolveRequestedModel('test/test-model')).toEqual({ provider: 'test', model: 'test-model' })
+    expect(await manager.resolveRequestedModel('test-model')).toEqual({ provider: 'test', model: 'test-model' })
+  })
+
+  it('resolves a fuzzy unique name', async () => {
+    const { manager } = await makeManager({ configPath: configWith([['anthropic', ['claude-sonnet-4-5']]]) })
+    expect(await manager.resolveRequestedModel('claude sonnet')).toEqual({
+      provider: 'anthropic', model: 'claude-sonnet-4-5'
+    })
+  })
+
+  it('lists the tied candidates when a requested model is ambiguous', async () => {
+    const { manager } = await makeManager({
+      configPath: configWith([['alpha', ['shared-model']], ['beta', ['shared-model']]])
+    })
+    await expect(manager.resolveRequestedModel('shared-model')).rejects.toThrow(
+      /ambiguous.*alpha\/shared-model, beta\/shared-model/
+    )
+  })
+
+  it('lists the available models when a requested model is unknown', async () => {
+    const { manager } = await makeManager()
+    await expect(manager.resolveRequestedModel('nope')).rejects.toThrow(/not configured.*test\/test-model/)
+  })
+
+  it('reports when no models are configured at all', async () => {
+    const { manager } = await makeManager({ configPath: configWith([]) })
+    await expect(manager.resolveRequestedModel('nope')).rejects.toThrow(
+      '[meow] No models are configured. Add a provider in Settings.'
+    )
+  })
+})
+
 describe('MeowAgentManager subagents', () => {
   function configWithSubagentModel(): string {
     const cfgDir = mkdtempSync(path.join(tmpdir(), 'meow-mgr-sub-'))
