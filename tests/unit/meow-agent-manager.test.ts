@@ -1924,6 +1924,74 @@ describe('MeowAgentManager', () => {
     }
   })
 
+  it('runs the next default subagent on the model selected after setModel', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'meow-subagent-'))
+    try {
+      const configPath = path.join(dir, 'meow.json')
+      writeFileSync(configPath, JSON.stringify({
+        provider: {
+          test: { apiKey: 'sk-test', models: ['test-model'] },
+          other: { apiKey: 'sk-other', models: ['other-model'] }
+        },
+        model: 'test'
+      }))
+      const { manager, llmModels } = await makeManager({
+        configPath,
+        partsQueue: [
+          [
+            { kind: 'tool-call', toolCallId: 'tc1', toolName: 'task', toolInput: { prompt: 'sub x' } },
+            { kind: 'finish' }
+          ],
+          [{ kind: 'text', text: 'sub result' }, { kind: 'finish' }],
+          [{ kind: 'text', text: 'done' }, { kind: 'finish' }]
+        ]
+      })
+      manager.newSession('a1')
+      manager.setModel('a1', { provider: 'other', model: 'other-model' })
+      await manager.send('a1', 'go')
+      // Parent step, then the subagent it spawned, then the parent's next step.
+      expect(llmModels).toEqual(['other-model', 'other-model', 'other-model'])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('returns an unknown requested model as a tool error and keeps the turn going', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'meow-subagent-'))
+    try {
+      const configPath = path.join(dir, 'meow.json')
+      writeFileSync(configPath, JSON.stringify({
+        provider: {
+          test: { apiKey: 'sk-test', models: ['test-model'] },
+          p1: { apiKey: 'sk-p1', models: ['m1', 'm2'] }
+        },
+        model: 'test'
+      }))
+      const { manager, events, llmMessages } = await makeManager({
+        configPath,
+        partsQueue: [
+          [
+            { kind: 'tool-call', toolCallId: 'tc1', toolName: 'task', toolInput: { prompt: 'sub x', model: 'ghost/nope' } },
+            { kind: 'finish' }
+          ],
+          [{ kind: 'text', text: 'done' }, { kind: 'finish' }]
+        ]
+      })
+      manager.newSession('a1')
+      await manager.send('a1', 'go')
+      const toolResult = JSON.stringify(llmMessages.at(-1))
+      expect(toolResult).toContain('[meow] Model')
+      expect(toolResult).toContain('ghost/nope')
+      expect(toolResult).toContain('is not configured')
+      expect(toolResult).toContain('test/test-model')
+      // The parent took its next step and finished.
+      expect(llmMessages).toHaveLength(2)
+      expect(events.some(e => e.type === 'done')).toBe(true)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it('emits a retry ChatEvent when the LLM client reports a retry', async () => {
     const { manager, events, onRetryCaptured } = await makeManager({
       partsQueue: [[{ kind: 'text', text: 'hi' }, { kind: 'finish' }]]
