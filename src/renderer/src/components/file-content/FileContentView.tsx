@@ -64,6 +64,19 @@ function getLanguageExtension(ext: string): Extension[] {
   }
 }
 
+// One Dark paints light tokens; on a white canvas (the macOS skin) they read as
+// washed out, so light skins that paint a white editor get CodeMirror's light
+// theme instead. The other light palettes keep One Dark on purpose.
+const LIGHT_EDITOR_THEMES = new Set(['macos'])
+
+function currentEditorTheme(): 'light' | Extension {
+  try {
+    return LIGHT_EDITOR_THEMES.has(document.documentElement.getAttribute('data-theme') ?? '') ? 'light' : oneDark
+  } catch {
+    return oneDark
+  }
+}
+
 // Toolbar + body of a file tab. The text is owned by the buffer map (`onBufferChange`), so unmounting the
 // editor on a tab switch never drops an edit.
 export default function FileContentView({
@@ -74,7 +87,15 @@ export default function FileContentView({
   const [isSaving, setIsSaving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
   const [folded, setFolded] = useState(false)
+  const [editorTheme, setEditorTheme] = useState<'light' | Extension>(currentEditorTheme)
   const editorRef = useRef<EditorView | null>(null)
+
+  // Follow the app theme: switching skins repaints the open editor's tokens.
+  useEffect(() => {
+    const observer = new MutationObserver(() => setEditorTheme(currentEditorTheme()))
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => observer.disconnect()
+  }, [])
   const hasBuffer = buffer !== undefined
   const onBufferChangeRef = useRef(onBufferChange)
   onBufferChangeRef.current = onBufferChange
@@ -250,7 +271,7 @@ export default function FileContentView({
             <CodeMirror
               value={content}
               height="100%"
-              theme={oneDark}
+              theme={editorTheme}
               extensions={extensions}
               onCreateEditor={editor => { editorRef.current = editor }}
               onChange={(val) => onBufferChangeRef.current({ content: val, saved: buffer?.saved ?? val })}
