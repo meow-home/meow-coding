@@ -651,8 +651,8 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     ring.
   - **`macos`** — *Sequoia*: macOS material. The sidebar, the title-bar brand and the status bar are a
     translucent fill over a soft wallpaper (`backdrop-filter`), the content is a plain white canvas,
-    cards are 12px with a hairline and a two-layer soft shadow, pane tabs are a segmented control
-    (grey track, white pill), the user bubble is the system-blue gradient and the composer is a 17px
+    cards are 12px with a hairline and a two-layer soft shadow, pane tabs keep the app's shape with
+    the skin's 8px radius, the user bubble is the system-blue gradient and the composer is a 17px
     card with a 4px blue focus ring. Accent fills use `#0068d9` (not `#007aff`) so white ink clears
     the 4.3 contrast guard; links use `#0066cc`.
   - **`macos-dark`** — *Sequoia Dark*: the same rules over dark tokens (window `#141416`, canvas

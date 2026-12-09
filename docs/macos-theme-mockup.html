@@ -10,7 +10,7 @@
 <style>
   /* =========================================================================
      "Sequoia" — a macOS-flavoured skin: translucent sidebar material, white
-     content canvas, 12px cards with a soft shadow, segmented-control tabs,
+     content canvas, 12px cards with a soft shadow, rounded tabs,
      Messages-style bubbles and the system blue accent. No ink borders except
      the hairline a macOS card really has.
      ========================================================================= */
@@ -27,7 +27,7 @@
     --bg-input: #f2f2f7;
     --bg-hover: rgba(0, 0, 0, 0.05);
     --bg-active: #007aff;
-    --bg-segment: rgba(120, 120, 128, 0.12);
+    --tab-active: #e5e5ea;
 
     --text: #1d1d1f;
     --text-strong: #000000;
@@ -64,7 +64,7 @@
     --bg-input: #2c2c2e;
     --bg-hover: rgba(255, 255, 255, 0.07);
     --bg-active: #0a84ff;
-    --bg-segment: rgba(255, 255, 255, 0.10);
+    --tab-active: #3a3a3c;
 
     --text: #f5f5f7;
     --text-strong: #ffffff;
@@ -206,14 +206,12 @@
   /* ------------------------------- main ---------------------------------- */
   .main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg-content); }
   .tab-strip { display: flex; align-items: center; gap: 2px; height: 2.333333rem; padding: 0 0.666667rem; background: var(--bg-content); }
-  .segmented { display: inline-flex; align-items: center; gap: 2px; padding: 2px; background: var(--bg-segment); border-radius: var(--radius-control); }
   .pane-tab {
-    display: inline-flex; align-items: center; gap: 6px; height: 1.666667rem; padding: 0 0.75rem;
-    border-radius: 6px; font-size: 0.791667rem; color: var(--text-dim); font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px; height: 1.833333rem; padding: 0 0.75rem;
+    border-radius: 8px; font-size: 0.791667rem; color: var(--text-dim); font-weight: 500;
   }
-  .pane-tab:hover { color: var(--text-strong); }
-  .pane-tab.active { background: var(--bg-content); color: var(--text-strong); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14); }
-  html[data-mode="dark"] .pane-tab.active { background: #3a3a3c; }
+  .pane-tab:hover { background: var(--bg-hover); color: var(--text-strong); }
+  .pane-tab.active { background: var(--tab-active); color: var(--text-strong); }
   .tab-strip .icon-btn { margin-left: auto; }
 
   /* ------------------------------- chat ---------------------------------- */
@@ -541,11 +539,9 @@
     <!-- main -->
     <main class="main">
       <div class="tab-strip">
-        <div class="segmented">
-          <button class="pane-tab active">chat</button>
-          <button class="pane-tab">terminal</button>
-          <button class="pane-tab">browser</button>
-        </div>
+        <button class="pane-tab active">chat</button>
+        <button class="pane-tab">terminal</button>
+        <button class="pane-tab">browser</button>
         <button class="icon-btn" title="Close pane">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
@@ -759,7 +755,7 @@
     <ul class="rules">
       <li><span class="n">01</span><span><b>Material, not colour.</b> The sidebar and status bar are a translucent pane over a soft wallpaper; the content is a plain white canvas. That contrast is what reads as macOS.</span></li>
       <li><span class="n">02</span><span><b>Cards float.</b> 12px radius, a <code>0.5px</code> hairline and a two-layer soft shadow — no heavy frames, no hard shadows.</span></li>
-      <li><span class="n">03</span><span><b>Segmented tabs.</b> Pane tabs sit in a grey track; the active one is a white pill with a small shadow, like a macOS toolbar control.</span></li>
+      <li><span class="n">03</span><span><b>Tabs.</b> The app's own tab strip, only rounded to 8px; the active tab is the selected grey fill, and the strip starts exactly where the pane below starts.</span></li>
       <li><span class="n">04</span><span><b>Bubbles.</b> The user bubble is the system-blue gradient with white text (Messages); the assistant stays on the canvas.</span></li>
       <li><span class="n">05</span><span><b>Shape ladder.</b> 12px cards, 8px controls and rows, 6px chips, 18px bubbles, round send button, 3px focus ring.</span></li>
     </ul>
