@@ -429,12 +429,8 @@
 [data-theme="terminal"] .chat-input {
   border-radius: 0; background: transparent; border-color: var(--accent);
 }
-[data-theme="terminal"] .chat-input::before {
-  content: '>'; position: absolute; top: 0.5rem; left: 0.75rem;
-  color: var(--accent); font-family: var(--font-mono);
-}
 [data-theme="terminal"] .chat-input-field {
-  padding-left: 1.5rem; font-size: 0.833333rem; line-height: 1.5;
+  font-size: 0.833333rem; line-height: 1.5;
 }
 [data-theme="terminal"] .chat-input-bar .model-trigger,
 [data-theme="terminal"] .chat-input-bar .dropdown-trigger {
@@ -1506,11 +1502,7 @@
 [data-theme="cobalt"] .chat-input:focus-within {
   background: var(--bg-input-hover); box-shadow: 0 0 0 0.125rem var(--focus-ring);
 }
-[data-theme="cobalt"] .chat-input::before {
-  content: '>'; position: absolute; top: 0.5rem; left: 0.75rem;
-  color: var(--amber); font-family: var(--font-mono);
-}
-[data-theme="cobalt"] .chat-input-field { padding-left: 1.5rem; font-size: 0.833333rem; line-height: 1.5; }
+[data-theme="cobalt"] .chat-input-field { font-size: 0.833333rem; line-height: 1.5; }
 [data-theme="cobalt"] .chat-input-editing {
   border-radius: 0; background: var(--amber-dim); color: var(--amber);
   text-transform: uppercase; letter-spacing: 0.08em;
