@@ -424,7 +424,9 @@ Adding a setting touches three places: `MeowSettings` in `src/shared/types.ts`, 
 menu, the sidebar project menu's **Git** item and the status bar's Git pill open it — the last two also
 activate the project and use its remembered session's pane, or the draft pane). It is **read-only**: no
 staging, commit, branch switching, compare or blame. It has no header of its own: the Changes / History
-toggle, a read-only branch chip and Refresh are portaled into the pane toolbar. The panel polls
+toggle, a read-only branch chip and Refresh are portaled into the pane toolbar. The toggle is two text
+tabs with an accent underline under the active one (a boxed `btn` pair read as two extra controls
+next to the chip); the branch chip is a mono pill. The panel polls
 `gitGetStatusDetail` every 2.5s and reloads the
 log only when the status signature (branch, upstream, ahead/behind, changed files) moves — a commit
 made by the agent or in a terminal appears on its own, and an unchanged poll never collapses an open
@@ -432,8 +434,9 @@ diff or commit. The chip carries the sync state parsed from the status header:
 `↑N` (commits not pushed), `↓N` (commits behind the upstream) and a cloud-off icon when the branch has
 no upstream, with the full sentence (upstream name, counts, or "not published") in its tooltip.
 
-- `GitChangesView.tsx` — two flat groups (`Staged`, `Changes`) of `status letter + name + dimmed
-  directory` rows. A click fetches `gitGetDiff(projectPath, path, staged)` and expands the diff under
+- `GitChangesView.tsx` — two flat groups (`Staged`, `Changes`) with a sticky group header and a count
+  pill, of `status badge + name + dimmed directory` rows (the badge is a small hairline square holding
+  `M`/`A`/`D`/`R`/`?` in its status colour). A click fetches `gitGetDiff(projectPath, path, staged)` and expands the diff under
   the row; only one row is open. A file with staged and unstaged edits appears in both groups and
   each row shows its own side; an untracked file has no index side, so it expands to its whole
   content rendered as an addition. Untracked files are listed one row per file (the status call asks
@@ -586,18 +589,12 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
 
 ### The `border-radius` trap
 
-`styles.css` contains a **global `* { border-radius: var(--radius) }`** rule. It rounds *every*
-element unless explicitly overridden. To make a screen square-cornered, do **not** set
-`border-radius: 0` rule by rule — you will miss some (tab, panel, cell). Use this pattern:
-
-```css
-.git-panel * { border-radius: 0; }                           /* square everything */
-.git-panel .btn,
-.git-panel .icon-btn { border-radius: var(--radius-sm); }  /* re-round only what needs it */
-```
-
-Before editing, check whether the element is being rounded by the `*` rule
-(`grep "border-radius"` and trace the class). Do not assume.
+Radii come from the theme tokens (`--radius*`, `--menu-radius`), and the square skins (Terminal 84,
+Cobalt 84) set every one of them to 0. Never hard-code a radius on a control: use
+`var(--radius-sm)` / `var(--radius)` and let the skin decide, and reserve `border-radius: 0` for a
+surface that must stay flush (a full-bleed row, the pane's tab strip). A blanket
+`.git-panel * { border-radius: 0 }` used to square the Git pane; it hid the skin's rounding and had to
+be re-opened control by control, so the pane now reads the tokens like every other panel.
 
 **Icon-only buttons.** `.icon-btn` (fixed 24 × 24, `--radius-xs`) is the one class for every
 icon-only button — the sidebar's project `+` / `...` and session-row `...` (`Sidebar.tsx`) and the

@@ -108,27 +108,25 @@ export default function GitPanel({ projectPath }: Props) {
   }, [applyStatus, projectPath])
 
   const views = (
-    <div className="pane-view-toggle" role="tablist" aria-label="Git views">
+    <div className="git-views" role="tablist" aria-label="Git views">
       <button
         role="tab"
         aria-selected={tab === 'changes'}
-        className={`btn small${tab === 'changes' ? ' active' : ''}`}
+        className={`git-view${tab === 'changes' ? ' active' : ''}`}
         title="Working tree changes"
         onClick={() => setTab('changes')}
       >
-        <span className="git-tab-label">
-          <span>Changes</span>
-          {dirtyCount > 0 && <span className="git-tab-count">{dirtyCount}</span>}
-        </span>
+        Changes
+        {dirtyCount > 0 && <span className="git-view-count">{dirtyCount}</span>}
       </button>
       <button
         role="tab"
         aria-selected={tab === 'history'}
-        className={`btn small${tab === 'history' ? ' active' : ''}`}
+        className={`git-view${tab === 'history' ? ' active' : ''}`}
         title="Commit history"
         onClick={() => setTab('history')}
       >
-        <span className="git-tab-label"><span>History</span></span>
+        History
       </button>
     </div>
   )
