@@ -1324,6 +1324,9 @@
   --status-bg: #2b7fff;
   --on-accent: #04101f;
   --scrollbar-thumb: rgba(43, 127, 255, 0.35);
+  /* Slimmer than the base 0.666667rem: a square block reads heavier at the
+     same width, and .chat-feed's lane inset is derived from this token. */
+  --scrollbar-w: 0.5rem;
 
   /* transcript highlight — amber, and only amber */
   --amber: #ff9d21;
@@ -1553,6 +1556,15 @@
   font-size: 0.666667rem; letter-spacing: 0.08em;
 }
 [data-theme="cobalt"] .sb-dot { border-radius: 0; }
+
+/* Square scrollbars — the base sheet rounds the thumb into a pill and insets it
+   with a transparent border; the skin wants a plain block. */
+[data-theme="cobalt"] *::-webkit-scrollbar-thumb {
+  border-radius: 0; border: 0; background-clip: border-box;
+}
+[data-theme="cobalt"] *::-webkit-scrollbar-thumb:hover {
+  border-radius: 0; border: 0; background-clip: border-box;
+}
 
 /* Fine-tune icon stroke weight across the app (default 2px feels heavy at 14-16px) */
 svg.lucide,

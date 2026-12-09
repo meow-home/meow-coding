@@ -637,8 +637,8 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     pill tabs, gradient user bubble, glowing composer, floating status bar over a colour mesh.
   - **`sticker`** — *Sticker Press*: neo-brutalist. 2px ink borders, hard offset shadows, uppercase
     labels, bright blocks, bordered chips/pills, pressed-looking controls.
-  - **`cobalt`** — *Cobalt 84*: Terminal 84's shape language (mono UI, square corners, dense type
-    ramp, uppercase micro-labels) on a cobalt ground. Surfaces are separated by a six-step ramp
+  - **`cobalt`** — *Cobalt 84*: Terminal 84's shape language (mono UI, square corners, square and
+    slimmer scrollbar thumbs, dense type ramp, uppercase micro-labels) on a cobalt ground. Surfaces are separated by a six-step ramp
     (`#080f19` → `#0d1726` → `#142234` → `#17273d` → `#1e3452` → `#27507d`) instead of borders: the
     title bar merges with the feed, the composer shares the feed surface (one continuous column from
     the transcript to the footer) and cards step up in tone. The single drawn edge is the chat/pane
