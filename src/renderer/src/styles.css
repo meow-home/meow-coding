@@ -1815,11 +1815,14 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .project-avatar:hover { border-color: var(--accent-border); color: var(--text-strong); }
 .project-rail li.active .project-avatar { border-color: var(--accent); color: var(--accent); }
 .sidebar-footer {
-  flex: 0 0 auto; display: flex; align-items: center;
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 0.25rem;
   border-top: 0.083333rem solid var(--hairline);
   margin: 0 -0.833333rem -0.833333rem; padding: 0.75rem 0.75rem;
   border-radius: 0;
 }
+/* Settings opens the dialog, Theme opens its own picker; the dropdown wrapper must
+   not stretch, or space-between would push the two buttons apart unevenly. */
+.sidebar-footer .base-dropdown-container { flex: 0 0 auto; }
 .sidebar-settings-btn {
   flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.666667rem;
   min-height: 2.666667rem; padding: 0.5rem 0.5rem;
@@ -1831,7 +1834,10 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .sidebar-settings-label { font-size: var(--fs-md); font-weight: var(--fw-medium); }
 .sidebar.collapsed .sidebar-settings-btn { width: 2.666667rem; padding: 0; justify-content: center; }
 .sidebar.collapsed .sidebar-settings-label { display: none; }
-.sidebar.collapsed .sidebar-footer { justify-content: center; padding: 0.833333rem 0; margin: 0 -0.666667rem -0.666667rem; }
+.sidebar.collapsed .sidebar-footer {
+  flex-direction: column; justify-content: center; gap: 0.25rem;
+  padding: 0.833333rem 0; margin: 0 -0.666667rem -0.666667rem;
+}
 
 
 .sidebar-head {
@@ -4911,8 +4917,6 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .sidebar:not(.collapsed) .sidebar-footer-menu { min-height: 0; padding: 0.55rem 0.833333rem; font-size: var(--fs-sm); }
 .sidebar:not(.collapsed) .sidebar-footer-menu .sidebar-settings-label { font-size: var(--fs-sm); line-height: 1.4; }
 .sidebar:not(.collapsed) .sidebar-footer-menu svg { width: 1.2em; height: 1.2em; }
-/* Version tag trailing the "Check update" menu item. */
-.sidebar-update-version { flex: 0 0 auto; color: var(--text-faint); font-size: var(--fs-sm); font-family: var(--font-mono); }
 .menu-item .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 

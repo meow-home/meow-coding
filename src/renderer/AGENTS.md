@@ -39,7 +39,7 @@ React renderer (no direct Node/Electron access).
   Variable/system-ui) for all text, mono (JetBrains Mono) for terminal/data/code labels. Mono sharing a
   row with UI text is scaled by `--fs-mono-scale` (it reads larger at equal px).
 - `src/theme.ts` — `Theme` + `THEME_OPTIONS` (one list feeding the Settings → Personalize cards and
-  the Sidebar footer menu's theme section), `getTheme` (validated `localStorage` read, default
+  the Sidebar footer's `Theme` dropdown), `getTheme` (validated `localStorage` read, default
   `dark`), `applyTheme` (set `data-theme` + `window.api.setTitleBarTheme`) and `watchTheme` (re-apply
   on `storage` events). `main.tsx` calls `applyTheme`/`watchTheme` before first paint.
 - `src/font.ts` — shared font-size helpers: `applyFontSize` (set `font-size` on `<html>`/`<body>`,

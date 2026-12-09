@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Check, ChevronDown, ChevronRight, Code, CornerDownRight, FolderOpen, FolderSymlink, GitBranch, Moon,
-  MoreVertical, PanelLeft, Pencil, Plus, RefreshCw, Server, Settings, Square, Sun, Terminal, Trash2, X, Zap
+  MoreVertical, Palette, PanelLeft, Pencil, Plus, Settings, Square, Sun, Terminal, Trash2, X, Zap
 } from 'lucide-react'
 import BaseDropdown from './common/BaseDropdown'
 import ConfirmDialog from './ConfirmDialog'
@@ -29,10 +29,7 @@ interface Props {
   onRemove: (path: string) => void
   onRefresh: () => void
   onOpenSettings: () => void
-  onOpenProviders: () => void
   onOpenGit: (path: string) => void
-  onCheckUpdate: () => void
-  updateChecking: boolean
   onNewSession: (path: string) => void
   onSelectSession: (path: string, id: string) => void
   onRenameSession: (path: string, id: string, name: string) => void
@@ -48,14 +45,13 @@ const MENU_WIDTH = 200
 export default function Sidebar({
   collapsed = false,
   workspaces, needsInput, activePath, runtimes, activeSessionByPath, onOpen, onRemove, onRefresh,
-  onOpenSettings, onOpenProviders, onOpenGit, onCheckUpdate, updateChecking,
+  onOpenSettings, onOpenGit,
   onNewSession, onSelectSession, onRenameSession, onDeleteSession, onStopSession, onReorder
 }: Props) {
   const [openProjectMenu, setOpenProjectMenu] = useState<string | null>(null)
   const [confirmRemovePath, setConfirmRemovePath] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [footerMenuOpen, setFooterMenuOpen] = useState(false)
-  const [version, setVersion] = useState('')
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false)
   const [theme, setTheme] = useState<Theme>(() => getTheme())
   // Which projects show their session list; persisted so the sidebar reopens the
   // way the user left it.
@@ -67,10 +63,6 @@ export default function Sidebar({
     applyTheme(theme)
     localStorage.setItem('meow.theme', theme)
   }, [theme])
-
-  useEffect(() => {
-    void window.api.getAppVersion().then(setVersion)
-  }, [])
 
   useEffect(() => {
     localStorage.setItem('meow.sidebar.collapsed', collapsed ? '1' : '0')
@@ -381,45 +373,38 @@ export default function Sidebar({
       </ul>
       )}
       <footer className="sidebar-footer">
+        <button
+          className="sidebar-settings-btn sidebar-footer-menu"
+          title="Settings"
+          aria-label="Settings"
+          onClick={onOpenSettings}
+        >
+          <Settings size={15} aria-hidden="true" />
+          <span className="sidebar-settings-label">Settings</span>
+        </button>
         <BaseDropdown
-          open={footerMenuOpen}
-          onOpenChange={setFooterMenuOpen}
-          placement="top-start"
+          open={themeMenuOpen}
+          onOpenChange={setThemeMenuOpen}
+          placement="top-end"
           menuClassName="sidebar-menu-dropdown sidebar-footer-dropdown"
           trigger={(
             <button
               className="sidebar-settings-btn sidebar-footer-menu"
-              title="Menu"
-              aria-label="Menu"
+              title="Theme"
+              aria-label="Theme"
             >
-              <Settings size={15} aria-hidden="true" />
-              <span className="sidebar-settings-label">Menu</span>
+              <Palette size={15} aria-hidden="true" />
+              <span className="sidebar-settings-label">Theme</span>
             </button>
           )}
         >
-          <button
-            className="menu-item"
-            onClick={() => { setFooterMenuOpen(false); onOpenSettings() }}
-          >
-            <Settings size={16} aria-hidden="true" />
-            Settings
-          </button>
-          <button
-            className="menu-item"
-            onClick={() => { setFooterMenuOpen(false); onOpenProviders() }}
-          >
-            <Server size={16} aria-hidden="true" />
-            Providers
-          </button>
-          <div className="menu-sep" />
-          <span className="menu-head">Theme</span>
           {THEME_OPTIONS.map(option => {
             const Icon = option.kind === 'light' ? Sun : option.id === 'dark' ? Moon : Zap
             return (
               <button
                 key={option.id}
                 className="menu-item"
-                onClick={() => { setTheme(option.id); setFooterMenuOpen(false) }}
+                onClick={() => { setTheme(option.id); setThemeMenuOpen(false) }}
               >
                 <Icon size={16} aria-hidden="true" />
                 <span className="menu-item-label">{option.label}</span>
@@ -429,16 +414,6 @@ export default function Sidebar({
               </button>
             )
           })}
-          <div className="menu-sep" />
-          <button
-            className="menu-item"
-            disabled={updateChecking}
-            onClick={onCheckUpdate}
-          >
-            <RefreshCw size={16} aria-hidden="true" className={updateChecking ? 'spin' : undefined} />
-            <span className="menu-item-label">{updateChecking ? 'Checking…' : 'Check update'}</span>
-            <span className="sidebar-update-version">v{version || '…'}</span>
-          </button>
         </BaseDropdown>
       </footer>
 

@@ -192,7 +192,6 @@ export default function App() {
   const [installGuide, setInstallGuide] = useState<BrowserInstallGuideEvent | null>(null)
   const [updateStatus, setUpdateStatus] = useState<UpdaterStatusEvent | null>(null)
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false)
-  const [updateChecking, setUpdateChecking] = useState(false)
   const [upToDateOpen, setUpToDateOpen] = useState(false)
   // Version of the update announced by the bottom-right toast; cleared when the
   // user dismisses it or opens the dialog.
@@ -708,7 +707,6 @@ export default function App() {
     const offUpdater = window.api.onUpdaterStatus((e) => {
       sawUpdateEvent = true
       setUpdateStatus(e)
-      setUpdateChecking(e.type === 'checking')
       if (e.type === 'error' || e.type === 'not-supported') {
         manualCheckRef.current = false
         setUpdateDialogOpen(false)
@@ -783,11 +781,6 @@ export default function App() {
       offPrompt()
       offActivate()
     }
-  }, [])
-
-  const handleCheckUpdate = useCallback(() => {
-    manualCheckRef.current = true
-    window.api.checkForUpdates()
   }, [])
 
   // Fast toggle for an already-loaded project: main only repoints activeProject
@@ -1215,10 +1208,7 @@ export default function App() {
             onDeleteSession={onDeleteSession}
             onStopSession={onStopSession}
             onOpenSettings={() => { setSettingsTab('providers'); setShowSettings(true); setSidebarHovered(false) }}
-            onOpenProviders={() => { setSettingsTab('providers'); setShowSettings(true); setSidebarHovered(false) }}
             onOpenGit={path => { handleOpenGit(path); setSidebarHovered(false) }}
-            onCheckUpdate={handleCheckUpdate}
-            updateChecking={updateChecking}
             onReorder={handleReorderWorkspaces}
           />
         </div>
@@ -1241,10 +1231,7 @@ export default function App() {
             onDeleteSession={onDeleteSession}
             onStopSession={onStopSession}
             onOpenSettings={() => { setSettingsTab('providers'); setShowSettings(true) }}
-            onOpenProviders={() => { setSettingsTab('providers'); setShowSettings(true) }}
             onOpenGit={handleOpenGit}
-            onCheckUpdate={handleCheckUpdate}
-            updateChecking={updateChecking}
             onReorder={handleReorderWorkspaces}
           />
         )}
