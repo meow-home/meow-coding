@@ -174,6 +174,7 @@ const api: AgentApi = {
   closeWindow: () => ipcRenderer.invoke(Channels.WindowClose),
   isWindowMaximized: () => ipcRenderer.invoke(Channels.WindowIsMaximized),
   setTitleBarTheme: (theme: 'dark' | 'light') => ipcRenderer.invoke(Channels.WindowSetTheme, theme),
+  setTitleBarHeight: (height: number) => ipcRenderer.invoke(Channels.WindowSetTitleBarHeight, height),
   onWindowMaximizedChange: (cb: (e: WindowMaximizedChangeEvent) => void) =>
     subscribe(Channels.EventWindowMaximizedChange, cb),
   onUpdaterStatus: (cb: (e: UpdaterStatusEvent) => void) => subscribe(Channels.EventUpdaterStatus, cb),

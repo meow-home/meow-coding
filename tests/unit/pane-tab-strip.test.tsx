@@ -137,6 +137,18 @@ describe('PaneTabStrip', () => {
     expect(props.onNew).toHaveBeenCalledWith('browser')
   })
 
+  it('offers Files in the plus menu, with an icon on every item', () => {
+    const onOpenFiles = vi.fn()
+    const props = render({ onOpenFiles })
+    click(container.querySelector('.pane-add')!)
+    const items = menuItems()
+    expect(items.map(item => item.textContent)).toEqual(['New terminal', 'New browser tab', 'Files', 'Tasks', 'Git'])
+    expect(items.every(item => item.querySelector('svg'))).toBe(true)
+    click(items[2])
+    expect(onOpenFiles).toHaveBeenCalledTimes(1)
+    expect(props.onNew).not.toHaveBeenCalled()
+  })
+
   it('moves between tabs with the arrow keys', () => {
     const props = render()
     const first = container.querySelectorAll<HTMLElement>('.pane-tab')[0]

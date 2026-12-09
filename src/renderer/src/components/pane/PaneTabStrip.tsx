@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
-import { ChevronDown, Pin, Plus, X } from 'lucide-react'
+import { Activity, ChevronDown, Diff, Folder, Globe, Pin, Plus, SquareTerminal, X } from 'lucide-react'
 import BaseDropdown from '../common/BaseDropdown'
 import type { PaneTabRef } from './pane-tabs'
 
@@ -33,16 +33,19 @@ interface Props {
   onClose: (keys: string[]) => void
   onMove?: (key: string, toIndex: number) => void
   onNew: (kind: PaneNewKind) => void
+  /** The + menu's Files entry: show the Files tree (it is not a tab of its own). */
+  onOpenFiles?: () => void
   newDisabled?: Partial<Record<PaneNewKind, string>>
   contextActions?: (key: string) => PaneContextAction[]
   onDoubleClick?: (key: string) => void
 }
 
-const NEW_ITEMS: Array<{ kind: PaneNewKind; label: string }> = [
-  { kind: 'terminal', label: 'New terminal' },
-  { kind: 'browser', label: 'New browser tab' },
-  { kind: 'tasks', label: 'Tasks' },
-  { kind: 'git', label: 'Git' }
+const NEW_ITEMS: Array<{ kind: PaneNewKind | 'files'; label: string; icon: ReactNode }> = [
+  { kind: 'terminal', label: 'New terminal', icon: <SquareTerminal size={15} aria-hidden="true" /> },
+  { kind: 'browser', label: 'New browser tab', icon: <Globe size={15} aria-hidden="true" /> },
+  { kind: 'files', label: 'Files', icon: <Folder size={15} aria-hidden="true" /> },
+  { kind: 'tasks', label: 'Tasks', icon: <Activity size={15} aria-hidden="true" /> },
+  { kind: 'git', label: 'Git', icon: <Diff size={15} aria-hidden="true" /> }
 ]
 
 /** Key of the tab `delta` steps from the active one, wrapping around; null when there is nothing to step to. */
@@ -54,7 +57,7 @@ export function stepTabKey(keys: string[], activeKey: string | null, delta: numb
 }
 
 export default function PaneTabStrip({
-  tabs, activeKey, onSelect, onClose, onMove, onNew, newDisabled = {}, contextActions, onDoubleClick
+  tabs, activeKey, onSelect, onClose, onMove, onNew, onOpenFiles, newDisabled = {}, contextActions, onDoubleClick
 }: Props) {
   const stripRef = useRef<HTMLDivElement>(null)
   const [overflowing, setOverflowing] = useState(false)
@@ -191,8 +194,8 @@ export default function PaneTabStrip({
           </button>
         )}
       >
-        {NEW_ITEMS.map(item => {
-          const reason = newDisabled[item.kind]
+        {NEW_ITEMS.filter(item => item.kind !== 'files' || onOpenFiles).map(item => {
+          const reason = item.kind === 'files' ? undefined : newDisabled[item.kind]
           return (
             <button
               key={item.kind}
@@ -201,9 +204,11 @@ export default function PaneTabStrip({
               title={reason}
               onClick={() => {
                 setNewOpen(false)
-                onNew(item.kind)
+                if (item.kind === 'files') onOpenFiles?.()
+                else onNew(item.kind)
               }}
             >
+              {item.icon}
               {item.label}
             </button>
           )

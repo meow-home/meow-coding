@@ -24,7 +24,8 @@ Goals:
 - One button hides/shows the whole pane. Hiding keeps every tab alive.
 - Opening a file from the Files tree, from a chat link or from a tool result opens a tab on the same strip.
   Preview and Files-editor tabs become one kind: `file`.
-- The Files tree is a collapsible sidebar on the pane's right edge, not a tab.
+- The Files tree is a collapsible sidebar on the pane's right edge, not a tab. It belongs to the file viewer: it shows beside
+  a file tab (or in an empty pane) only, never beside a terminal, browser, Tasks, Git or sub-agent tab.
 - The pane can be maximized over the chat area.
 
 Non-goals:
@@ -52,6 +53,8 @@ Non-goals:
 ```
 
 - `[▣]` is the **pane toggle**, at the right end of the title bar where the panel buttons were.
+- The tab strip is not a row of the pane: it sits in the title bar, in a slot that starts at the pane's
+  left edge and ends at the pane toggle, so the pane body starts right under the title bar.
 - The strip scrolls horizontally; `[⌄]` (a `BaseDropdown`) lists every tab when they overflow.
 - `[+]` (a `BaseDropdown`) offers: New terminal, New browser tab, Tasks, Git. Items that need a real
   session are disabled in a draft session, with the existing "Unavailable in draft sessions" tooltip.

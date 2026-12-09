@@ -170,6 +170,19 @@ export function setFilesSidebar(state: PaneState, filesSidebar: boolean): PaneSt
   return state.filesSidebar === filesSidebar ? state : { ...state, filesSidebar }
 }
 
+/** The Files tree belongs to the file viewer: it shows beside a file tab, or in an empty pane. */
+export function filesSidebarVisible(state: PaneState): boolean {
+  return state.filesSidebar && (activeRef(state)?.kind ?? 'file') === 'file'
+}
+
+/** Open Files: show the tree and bring up the latest file tab, or no tab when none is open. */
+export function showFiles(state: PaneState): PaneState {
+  const shown = setFilesSidebar(state, true)
+  if ((activeRef(shown)?.kind ?? 'file') === 'file') return shown
+  const lastFile = [...shown.tabs].reverse().find(tab => tab.kind === 'file')
+  return { ...shown, active: lastFile ? tabKey(lastFile) : null }
+}
+
 export function activeRef(state: PaneState): PaneTabRef | null {
   return state.active === null ? null : state.tabs.find(tab => tabKey(tab) === state.active) ?? null
 }

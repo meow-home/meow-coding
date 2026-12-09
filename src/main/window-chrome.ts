@@ -19,10 +19,22 @@ export function getTitleBarOverlay(theme: TitleBarTheme): { color: string; symbo
   return TITLE_BAR_COLORS[theme]
 }
 
+// The renderer's title bar height follows the root font size, so the OS strip is sized from what it
+// actually renders; a theme change must keep that height, not fall back to the default.
+const overlayHeights = new WeakMap<BrowserWindow, number>()
+
 export function applyTitleBarTheme(win: BrowserWindow | null, theme: TitleBarTheme): void {
   if (!win || process.platform !== 'win32') return
   const overlay = getTitleBarOverlay(theme)
-  win.setTitleBarOverlay({ ...overlay, height: TITLE_BAR_HEIGHT })
+  win.setTitleBarOverlay({ ...overlay, height: overlayHeights.get(win) ?? TITLE_BAR_HEIGHT })
+}
+
+export function applyTitleBarHeight(win: BrowserWindow | null, height: number): void {
+  if (!win || process.platform !== 'win32' || !Number.isFinite(height)) return
+  const next = Math.round(Math.min(96, Math.max(24, height)))
+  if (overlayHeights.get(win) === next) return
+  overlayHeights.set(win, next)
+  win.setTitleBarOverlay({ height: next })
 }
 
 export function getWindowChromeOptions(platform: NodeJS.Platform): BrowserWindowConstructorOptions {

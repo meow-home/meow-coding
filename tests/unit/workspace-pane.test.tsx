@@ -86,13 +86,14 @@ afterEach(() => {
 })
 
 // Mirrors App: one PaneState per session, terminals reconciled from main's list.
-function Harness({ initial, terminals, onCloseTabs, onNew, browserTabs = [], subagents = [] }: {
+function Harness({ initial, terminals, onCloseTabs, onNew, stripHost, browserTabs = [], subagents = [] }: {
   initial: Record<string, PaneState>
   terminals: Record<string, TerminalInfo[]>
   browserTabs?: BrowserTabInfo[]
   subagents?: SubagentOverlayItem[]
   onCloseTabs?: (keys: string[]) => void
   onNew?: (kind: string) => void
+  stripHost?: HTMLElement | null
 }) {
   const [panes, setPanes] = useState(initial)
   const [buffers, setBuffers] = useState<FileBuffers>({})
@@ -124,7 +125,8 @@ function Harness({ initial, terminals, onCloseTabs, onNew, browserTabs = [], sub
         onCloseTabs?.(keys)
         setPanes(p => ({ ...p, [session]: closeTabs(p[session] ?? EMPTY_PANE, keys) }))
       },
-      onOpenBrowser: vi.fn()
+      onOpenBrowser: vi.fn(),
+      stripHost
     })
   )
 }
@@ -204,6 +206,31 @@ describe('WorkspacePane', () => {
     expect(container.querySelector('.workspace-pane')).not.toBeNull()
     expect(container.querySelector<HTMLElement>('.pane-toolbar')!.hidden).toBe(true)
     expect(container.querySelector<HTMLElement>('.files-side')!.hidden).toBe(true)
+  })
+
+  it('portals the tab strip and a resize edge into the title-bar host and sizes it', () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    act(() => root.render(createElement(Harness, {
+      initial: { a1: paneWith(['t1']) }, terminals: { a1: [term('t1')] }, stripHost: host
+    })))
+    expect(host.querySelector('.pane-head-titlebar .pane-tab')).not.toBeNull()
+    expect(container.querySelector('.workspace-pane .pane-head')).toBeNull()
+    expect(host.style.width).toMatch(/px$/)
+
+    // Hovering either part of the resize edge lights both: the title-bar part and the pane's own.
+    const titleResizer = host.querySelector<HTMLElement>('.pane-resizer-titlebar')!
+    const paneResizer = container.querySelector<HTMLElement>('.workspace-pane > .pane-resizer')!
+    act(() => { titleResizer.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
+    expect(titleResizer.classList.contains('hot')).toBe(true)
+    expect(paneResizer.classList.contains('hot')).toBe(true)
+    act(() => { titleResizer.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })) })
+    expect(paneResizer.classList.contains('hot')).toBe(false)
+    act(() => root.render(createElement(Harness, {
+      initial: { a1: paneWith(['t1']) }, terminals: { a1: [term('t1')] }, stripHost: null
+    })))
+    expect(host.querySelector('.pane-tab')).toBeNull()
+    host.remove()
   })
 
   it('opens each launcher entry: tabs through onNew, Files as the sidebar', () => {
@@ -294,11 +321,22 @@ describe('WorkspacePane', () => {
     expect(window.api.getFileContent).toHaveBeenCalledTimes(1)
   })
 
-  it('has a Files sidebar that the toolbar button hides without unmounting', () => {
-    act(() => root.render(createElement(Harness, { initial: { a1: paneWith(['t1']) }, terminals: { a1: [term('t1')] } })))
+  it('shows the Files sidebar and its toggle only beside a file tab', async () => {
+    const state = openTab(paneWith(['t1']), { kind: 'file', path: '/p/a.ts' }, { permanent: true })
+    act(() => root.render(createElement(Harness, { initial: { a1: state }, terminals: { a1: [term('t1')] } })))
+    await act(async () => {})
     const sidebar = () => container.querySelector<HTMLElement>('.files-side')!
+    const toggle = () => container.querySelector<HTMLElement>('[aria-label="Toggle file tree"]')
     expect(sidebar().hidden).toBe(true)
     click('[aria-label="Toggle file tree"]')
+    expect(sidebar().hidden).toBe(false)
+
+    // A terminal tab is its own view: no tree beside it, and no tree toggle.
+    act(() => { container.querySelector<HTMLElement>('.pane-tab[data-tab-key="terminal:t1"]')!.click() })
+    expect(sidebar().hidden).toBe(true)
+    expect(toggle()).toBeNull()
+
+    act(() => { container.querySelector<HTMLElement>('.pane-tab[data-tab-key^="file:"]')!.click() })
     expect(sidebar().hidden).toBe(false)
     click('[aria-label="Toggle file tree"]')
     expect(sidebar().hidden).toBe(true)

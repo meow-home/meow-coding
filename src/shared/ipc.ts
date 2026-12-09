@@ -104,6 +104,7 @@ export const Channels = {
   WindowClose: 'window:close',
   WindowIsMaximized: 'window:is-maximized',
   WindowSetTheme: 'window:set-theme',
+  WindowSetTitleBarHeight: 'window:set-title-bar-height',
   EventWindowMaximizedChange: 'window:maximized-change',
   SystemTerminalOpen: 'system-terminal:open',
   EventAgentState: 'agent:state',
@@ -371,6 +372,8 @@ export interface AgentApi {
   closeWindow(): Promise<void>
   isWindowMaximized(): Promise<boolean>
   setTitleBarTheme(theme: 'dark' | 'light'): Promise<void>
+  /** Windows: size the OS caption-button strip to the title bar's rendered height (CSS px). */
+  setTitleBarHeight(height: number): Promise<void>
   onWindowMaximizedChange(cb: (e: WindowMaximizedChangeEvent) => void): () => void
   onUpdaterStatus(cb: (e: UpdaterStatusEvent) => void): () => void
   onAgentState(cb: (e: AgentStateEvent) => void): () => void

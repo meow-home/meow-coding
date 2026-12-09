@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
 import { Activity, Copy, ExternalLink, GitBranch, FolderOpen, Globe, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, Pin, RotateCw, SquareTerminal, X, Code } from 'lucide-react'
 import type { TerminalInfo } from '@shared/types'
@@ -13,7 +14,7 @@ import PaneTabStrip, { stepTabKey, type PaneContextAction, type PaneNewKind, typ
 import PaneTabBody from './PaneTabBody'
 import PaneLauncher, { type PaneLauncherAction } from './PaneLauncher'
 import { PaneToolbarContext } from './PaneToolbar'
-import { activate, move, openTab, promote, setFileView, setFilesSidebar, tabKey, togglePinned, type PaneState, type PaneTabRef } from './pane-tabs'
+import { activate, move, openTab, promote, setFileView, setFilesSidebar, filesSidebarVisible, showFiles, tabKey, togglePinned, type PaneState, type PaneTabRef } from './pane-tabs'
 import type { FileBuffer } from './file-buffers'
 
 export const PANE_MIN_WIDTH = 320
@@ -58,11 +59,16 @@ interface Props {
   onOpenBrowser: (agentId: string, tabId: number) => void
   /** Bumped by the app-level Files shortcut: focus the sidebar filter. */
   filesFocusToken?: number
+  /**
+   * Where the tab strip renders: the title bar's pane slot. Undefined renders it inline above the
+   * toolbar; null means the slot is not mounted yet, so nothing renders for that frame.
+   */
+  stripHost?: HTMLElement | null
 }
 
 export default function WorkspacePane({
   agentId, projectPath, state, onChange, maximized, onToggleMaximize, terminals, browserTabs, subagents, tasks, fileBuffers, onBufferChange, error, onDismissError, onError,
-  onNew, onCloseTabs, onOpenBrowser, filesFocusToken = 0
+  onNew, onCloseTabs, onOpenBrowser, filesFocusToken = 0, stripHost
 }: Props) {
   const rootRef = useRef<HTMLElement>(null)
   const [toolbarHost, setToolbarHost] = useState<HTMLElement | null>(null)
@@ -72,6 +78,30 @@ export default function WorkspacePane({
   const filesFocusBase = useRef(filesFocusToken)
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null)
   useEffect(() => { localStorage.setItem(WIDTH_KEY, String(width)) }, [width])
+
+  // The title-bar slot spans from this pane's left edge to the title-bar tools. Its width is written
+  // straight to the DOM before paint (not through React state), so a drag moves both in one frame.
+  const syncStripHost = useCallback(() => {
+    const el = rootRef.current
+    if (!el || !stripHost) return
+    const tools = stripHost.nextElementSibling as HTMLElement | null
+    const right = tools ? tools.getBoundingClientRect().left : stripHost.getBoundingClientRect().right
+    stripHost.style.width = `${Math.max(0, Math.round(right - el.getBoundingClientRect().left))}px`
+  }, [stripHost])
+  useLayoutEffect(syncStripHost)
+  useLayoutEffect(() => {
+    const el = rootRef.current
+    if (!el || !stripHost) return
+    const ro = new ResizeObserver(syncStripHost)
+    ro.observe(el)
+    const tools = stripHost.nextElementSibling
+    if (tools) ro.observe(tools)
+    window.addEventListener('resize', syncStripHost)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', syncStripHost)
+    }
+  }, [stripHost, syncStripHost])
 
   const activeTab = state.tabs.find(tab => tabKey(tab) === state.active) ?? null
   const minWidth = activeTab?.kind === 'browser' ? PANE_BROWSER_MIN_WIDTH : PANE_MIN_WIDTH
@@ -228,9 +258,16 @@ export default function WorkspacePane({
     ]
   }
 
+  // The resize edge runs through the title bar too; hovering or dragging either part lights the whole line.
+  const [resizerHover, setResizerHover] = useState(false)
+  const [resizing, setResizing] = useState(false)
+  const resizerHot = resizerHover || resizing
+
   const startDrag = (e: React.MouseEvent) => {
     e.preventDefault()
     beginOcclusion('pane-resizer', 'overlay')
+    setResizing(true)
+    document.body.classList.add('pane-resizing')
     const startX = e.clientX
     const startWidth = rootRef.current?.getBoundingClientRect().width ?? width
     const mainWidth = document.querySelector('.main')?.getBoundingClientRect().width ?? window.innerWidth
@@ -240,6 +277,8 @@ export default function WorkspacePane({
     }
     const onUp = () => {
       endOcclusion('pane-resizer')
+      setResizing(false)
+      document.body.classList.remove('pane-resizing')
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('mouseup', onUp)
     }
@@ -313,6 +352,42 @@ export default function WorkspacePane({
     )
   }
 
+  const resizer = (className: string) => (
+    <div
+      className={`${className}${resizerHot ? ' hot' : ''}`}
+      onMouseDown={startDrag}
+      onMouseEnter={() => setResizerHover(true)}
+      onMouseLeave={() => setResizerHover(false)}
+      title="Drag to resize pane"
+    />
+  )
+
+  const strip = (
+    <PaneTabStrip
+      tabs={state.tabs.map(describe)}
+      activeKey={state.active}
+      onSelect={key => onChange(s => activate(s, key))}
+      onClose={onCloseTabs}
+      onMove={(key, to) => onChange(s => move(s, key, to))}
+      onNew={onNew}
+      onOpenFiles={() => {
+        onChange(showFiles)
+        setFilterFocus(v => v + 1)
+      }}
+      newDisabled={newDisabled}
+      contextActions={contextActions}
+      onDoubleClick={key => {
+        const tab = state.tabs.find(candidate => tabKey(candidate) === key)
+        if (tab?.kind === 'terminal') {
+          const info = terminals.find(t => t.id === tab.id)
+          setRenaming({ id: tab.id, value: info?.userTitle || info?.title || '' })
+        } else if (tab?.kind === 'file') {
+          onChange(s => promote(s, tab.path))
+        }
+      }}
+    />
+  )
+
   return (
     <section
       ref={rootRef}
@@ -321,32 +396,18 @@ export default function WorkspacePane({
       aria-label="Pane"
       onKeyDownCapture={onKeyDownCapture}
     >
-      {!maximized && <div className="pane-resizer" onMouseDown={startDrag} title="Drag to resize pane" />}
-      <div className="pane-head">
-        <PaneTabStrip
-          tabs={state.tabs.map(describe)}
-          activeKey={state.active}
-          onSelect={key => onChange(s => activate(s, key))}
-          onClose={onCloseTabs}
-          onMove={(key, to) => onChange(s => move(s, key, to))}
-          onNew={onNew}
-          newDisabled={newDisabled}
-          contextActions={contextActions}
-          onDoubleClick={key => {
-            const tab = state.tabs.find(candidate => tabKey(candidate) === key)
-            if (tab?.kind === 'terminal') {
-              const info = terminals.find(t => t.id === tab.id)
-              setRenaming({ id: tab.id, value: info?.userTitle || info?.title || '' })
-            } else if (tab?.kind === 'file') {
-              onChange(s => promote(s, tab.path))
-            }
-          }}
-        />
-      </div>
+      {!maximized && resizer('pane-resizer')}
+      {stripHost === undefined ? <div className="pane-head">{strip}</div> : stripHost && createPortal(
+        <>
+          {!maximized && resizer('pane-resizer pane-resizer-titlebar')}
+          <div className="pane-head pane-head-titlebar">{strip}</div>
+        </>,
+        stripHost
+      )}
       <div className="pane-toolbar" hidden={!activeTab}>
         <div className="pane-toolbar-slot" ref={setToolbarHost} />
         <div className="pane-toolbar-actions">
-          <button
+          {activeTab?.kind === 'file' && <button
             className={`icon-btn${state.filesSidebar ? ' active' : ''}`}
             title="Toggle file tree"
             aria-label="Toggle file tree"
@@ -356,7 +417,7 @@ export default function WorkspacePane({
             {state.filesSidebar
               ? <PanelRightClose size={14} aria-hidden="true" />
               : <PanelRightOpen size={14} aria-hidden="true" />}
-          </button>
+          </button>}
           <button
             className="icon-btn"
             title={maximized ? 'Restore size' : 'Maximize'}
@@ -382,7 +443,7 @@ export default function WorkspacePane({
         <FilesSidebar
           projectPath={projectPath}
           activePath={activeTab?.kind === 'file' ? activeTab.path : null}
-          hidden={!state.filesSidebar}
+          hidden={!filesSidebarVisible(state)}
           focusToken={filterFocus + filesFocusToken - filesFocusBase.current}
           onOpen={openFromSidebar}
         />

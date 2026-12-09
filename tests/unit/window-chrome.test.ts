@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { applyTitleBarTheme, getWindowChromeOptions } from '../../src/main/window-chrome'
+import { applyTitleBarHeight, applyTitleBarTheme, getWindowChromeOptions } from '../../src/main/window-chrome'
 
 // The Windows caption buttons are drawn by the OS (titleBarOverlay), not by the
 // renderer: `.title-bar-controls` / `.title-bar-btn` only exist on Linux
@@ -91,6 +91,35 @@ describe('applyTitleBarTheme', () => {
   it('does nothing when the window is null', () => {
     vi.stubGlobal('process', { platform: 'win32' })
     expect(() => applyTitleBarTheme(null, 'light')).not.toThrow()
+  })
+})
+
+describe('applyTitleBarHeight', () => {
+  it('sizes the overlay to the rendered bar and keeps that height across theme changes', () => {
+    const setTitleBarOverlay = vi.fn()
+    const win = { setTitleBarOverlay } as never
+    vi.stubGlobal('process', { platform: 'win32' })
+    applyTitleBarHeight(win, 36.8)
+    expect(setTitleBarOverlay).toHaveBeenLastCalledWith({ height: 37 })
+    applyTitleBarTheme(win, 'light')
+    expect(setTitleBarOverlay).toHaveBeenLastCalledWith({ color: '#ffffff', symbolColor: '#1e1e1e', height: 37 })
+  })
+
+  it('skips repeats, ignores non-Windows platforms and clamps odd values', () => {
+    const setTitleBarOverlay = vi.fn()
+    const win = { setTitleBarOverlay } as never
+    vi.stubGlobal('process', { platform: 'win32' })
+    applyTitleBarHeight(win, 40)
+    applyTitleBarHeight(win, 40.2)
+    expect(setTitleBarOverlay).toHaveBeenCalledTimes(1)
+    applyTitleBarHeight(win, 5)
+    expect(setTitleBarOverlay).toHaveBeenLastCalledWith({ height: 24 })
+    applyTitleBarHeight(win, Number.NaN)
+    expect(setTitleBarOverlay).toHaveBeenCalledTimes(2)
+    const other = vi.fn()
+    vi.stubGlobal('process', { platform: 'linux' })
+    applyTitleBarHeight({ setTitleBarOverlay: other } as never, 40)
+    expect(other).not.toHaveBeenCalled()
   })
 })
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Copy, Minus, PanelLeft, Square, X } from 'lucide-react'
 import logoMark from '../assets/logo-mark.png'
 
@@ -27,15 +27,35 @@ interface Props {
   session?: ReactNode
   /** The right-side panel buttons. */
   tools?: ReactNode
+  /** The pane is open: render the slot its tab strip portals into (the pane sizes the slot itself). */
+  paneOpen?: boolean
+  /** Receives the slot element the pane portals its tab strip into. */
+  paneHostRef?: (el: HTMLDivElement | null) => void
 }
 
 export default function TitleBar({
   sidebarCollapsed, onToggleSidebar,
-  onMouseEnterBrand, onMouseLeaveBrand, session, tools
+  onMouseEnterBrand, onMouseLeaveBrand, session, tools, paneOpen = false, paneHostRef
 }: Props) {
   const platform = window.api.platform
   const showCustomControls = platform === 'linux'
   const [maximized, setMaximized] = useState(false)
+  const barRef = useRef<HTMLDivElement>(null)
+
+  // Windows draws min/max/close in an OS strip of a fixed height: keep it equal to the bar as
+  // rendered (it scales with the root font size), minus the hairline under it.
+  useEffect(() => {
+    const bar = barRef.current
+    if (platform !== 'win32' || !bar) return
+    const report = () => {
+      const border = parseFloat(getComputedStyle(bar).borderBottomWidth) || 0
+      void window.api.setTitleBarHeight(bar.getBoundingClientRect().height - border)
+    }
+    report()
+    const ro = new ResizeObserver(report)
+    ro.observe(bar)
+    return () => ro.disconnect()
+  }, [platform])
 
   useEffect(() => {
     if (!showCustomControls) return
@@ -45,6 +65,7 @@ export default function TitleBar({
 
   return (
     <div
+      ref={barRef}
       className={`title-bar title-bar-${platform}`}
       onDoubleClick={() => { if (showCustomControls) void window.api.toggleMaximizeWindow() }}
     >
@@ -66,6 +87,9 @@ export default function TitleBar({
         )}
       </div>
       {session}
+      {paneOpen && (
+        <div className="title-bar-pane" ref={paneHostRef} onDoubleClick={e => e.stopPropagation()} />
+      )}
       <div className="title-bar-right">
         {tools}
         {showCustomControls && (

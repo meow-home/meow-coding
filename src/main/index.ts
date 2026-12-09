@@ -43,7 +43,7 @@ import { searchProject } from './project-search'
 import type { DirEntry } from '../shared/types'
 import { LspManager } from './agent/lsp/manager'
 import { ModelsCatalog } from './models-catalog'
-import { applyTitleBarTheme, getWindowChromeOptions } from './window-chrome'
+import { applyTitleBarHeight, applyTitleBarTheme, getWindowChromeOptions } from './window-chrome'
 import { Vault } from './vault'
 import { ConnectionsManager } from './connections/connections-manager'
 import { CodexOAuth } from './connections/codex-oauth'
@@ -1235,6 +1235,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.WindowClose, e => BrowserWindow.fromWebContents(e.sender)?.close())
   ipcMain.handle(Channels.WindowIsMaximized, e => BrowserWindow.fromWebContents(e.sender)?.isMaximized() ?? false)
   ipcMain.handle(Channels.WindowSetTheme, (e, theme: 'dark' | 'light') => applyTitleBarTheme(BrowserWindow.fromWebContents(e.sender), theme))
+  ipcMain.handle(Channels.WindowSetTitleBarHeight, (e, height: number) => applyTitleBarHeight(BrowserWindow.fromWebContents(e.sender), height))
   ipcMain.handle(Channels.BrowserGetStatus, () => mainApp.browserBridge.getStatus())
   ipcMain.handle(Channels.BrowserApproveExtension, (_e, extensionId: string) => mainApp.browserBridge.approveExtension(extensionId))
   ipcMain.handle(Channels.BrowserDenyExtension, (_e, extensionId: string) => mainApp.browserBridge.denyExtension(extensionId))

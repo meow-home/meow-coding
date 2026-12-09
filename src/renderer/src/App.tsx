@@ -17,7 +17,7 @@ import { dirtyPaths, dropBuffer, dropProject, markSaved, setBuffer, type FileBuf
 import TasksPanel, { type TasksPanelSession } from './components/processes/TasksPanel'
 import type { SubagentOverlayItem } from './components/chat/SubagentOverlay'
 import WorkspacePane from './components/pane/WorkspacePane'
-import { EMPTY_PANE, closeTabs as closePaneTabsState, openTab as openPaneTabState, reconcile, setFilesSidebar, setOpen as setPaneOpen, tabKey, type OpenTabOptions, type PaneState, type PaneTabInput } from './components/pane/pane-tabs'
+import { EMPTY_PANE, closeTabs as closePaneTabsState, openTab as openPaneTabState, reconcile, showFiles, setOpen as setPaneOpen, tabKey, type OpenTabOptions, type PaneState, type PaneTabInput } from './components/pane/pane-tabs'
 import type { PaneNewKind } from './components/pane/PaneTabStrip'
 import { pickTerminalForCommand } from './components/terminal/terminal-routing'
 import { toTerminalInput } from './components/chat/commandBlocks'
@@ -263,6 +263,8 @@ export default function App() {
   const paneRef = useRef(paneBySession)
   paneRef.current = paneBySession
   const [paneMaximized, setPaneMaximized] = useState(false)
+  // The pane's tab strip lives in the title bar, in a slot lined up with the pane's left edge.
+  const [paneStripHost, setPaneStripHost] = useState<HTMLDivElement | null>(null)
   const [paneError, setPaneError] = useState<string | null>(null)
   const [terminalsBySession, setTerminalsBySession] = useState<Record<string, TerminalInfo[]>>({})
   const updatePane = useCallback((key: string | null | undefined, update: (state: PaneState) => PaneState) => {
@@ -821,7 +823,7 @@ export default function App() {
   const handleOpenFiles = useCallback(() => {
     const key = activePaneKeyRef.current
     if (!key) return
-    updatePane(key, state => setFilesSidebar(setPaneOpen(state, true), true))
+    updatePane(key, state => showFiles(setPaneOpen(state, true)))
     setFilesFocusSeq(v => v + 1)
   }, [updatePane])
   const handleOpenChanges = useCallback(() => {
@@ -1184,6 +1186,8 @@ export default function App() {
             onTogglePane={handleTogglePane}
           />
         )}
+        paneOpen={paneOpen}
+        paneHostRef={setPaneStripHost}
       />
       {sidebarCollapsed && sidebarHovered && (
         <div
@@ -1322,6 +1326,7 @@ export default function App() {
               onBufferChange={(path, buffer) => handleBufferChange(activePath, path, buffer)}
               onOpenBrowser={(agentId, tabId) => void openBrowserTab(agentId, tabId)}
               filesFocusToken={filesFocusSeq}
+              stripHost={paneStripHost}
             />
           )}
         </main>

@@ -4042,8 +4042,15 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .workspace-pane .icon-btn, .workspace-pane .btn, .workspace-pane .pane-tab, .workspace-pane .browser-url-input { border-radius: var(--radius); }
 .workspace-pane .pane-tab-close, .workspace-pane .terminal-tab-rename-input { border-radius: var(--radius-xs); }
 .workspace-pane .pane-tab-dirty, .workspace-pane .terminal-tab-dot, .workspace-pane .browser-tab-dot { border-radius: 50%; }
-.pane-resizer { position: absolute; left: -0.25rem; top: 0; bottom: 0; width: 0.583333rem; cursor: col-resize; z-index: 10; }
-.pane-resizer:hover { background: var(--accent-dim); }
+.pane-resizer { position: absolute; left: -0.291667rem; top: 0; bottom: 0; width: 0.583333rem; cursor: col-resize; z-index: 10; }
+/* A thin accent line over the pane's left edge, lit in the title bar and the pane together. */
+.pane-resizer::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 0.166667rem; transform: translateX(-50%);
+  background: transparent;
+}
+.pane-resizer.hot::after { background: var(--accent); }
+.title-bar-pane .pane-resizer { -webkit-app-region: no-drag; bottom: -0.083333rem; }
+body.pane-resizing, body.pane-resizing * { cursor: col-resize !important; user-select: none; }
 .pane-head {
   flex: 0 0 3.25rem; height: 3.25rem; display: flex; align-items: center; min-width: 0;
   padding: 0 0.5rem 0 0.666667rem; border-bottom: 0.083333rem solid var(--hairline); background: var(--bg-chat);
@@ -4059,6 +4066,15 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .pane-content { flex: 1; min-height: 0; display: flex; }
 .pane-body { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
 .pane-toolbar[hidden] { display: none; }
+/* The pane's tab strip sits in the title bar, above the pane: the slot starts at the pane's left
+   edge and ends at the title-bar tools. Its empty space still drags the window. */
+.title-bar-pane {
+  position: relative; flex: 0 0 auto; margin-left: auto; height: 100%; min-width: 0; display: flex; box-sizing: border-box;
+  background: var(--bg-chat); border-left: 0.083333rem solid var(--hairline); -webkit-app-region: drag;
+}
+.pane-head.pane-head-titlebar { flex: 1 1 auto; height: 100%; border-bottom: none; background: transparent; padding: 0 0.25rem 0 0.5rem; }
+.pane-head-titlebar .pane-tab { height: 2rem; }
+.title-bar-pane .pane-tab, .title-bar-pane button, .title-bar-pane input { -webkit-app-region: no-drag; }
 .pane-empty { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem; }
 .pane-launcher { list-style: none; margin: 0; padding: 0; width: 20rem; max-width: 100%; display: flex; flex-direction: column; gap: 0.166667rem; }
 .pane-launcher-item {

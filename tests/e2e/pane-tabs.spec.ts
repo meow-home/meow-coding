@@ -48,7 +48,7 @@ async function openSession(window: Page, project: string, index: number): Promis
   await expect(window.locator('.session-row.active')).toHaveCount(1)
 }
 
-const tabs = (window: Page) => window.locator('.workspace-pane .pane-tab')
+const tabs = (window: Page) => window.locator('.title-bar-pane .pane-tab')
 const paneToggle = (window: Page) => window.getByRole('button', { name: 'Toggle pane', exact: true })
 
 function rectOf(window: Page, selector: string) {
@@ -86,7 +86,7 @@ test('one strip hosts a terminal, a browser page and a file; the toggle and sess
     await expect(window.locator('.pane-tab[data-tab-key^="file:"]')).toHaveCount(1)
 
     // One strip, three tabs.
-    await expect(window.locator('.workspace-pane .pane-head')).toHaveCount(1)
+    await expect(window.locator('.title-bar-pane .pane-head')).toHaveCount(1)
     await expect(tabs(window)).toHaveCount(3)
 
     // The title-bar toggle hides the whole pane and brings the same tabs back.

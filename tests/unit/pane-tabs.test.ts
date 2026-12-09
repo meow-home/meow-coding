@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   EMPTY_PANE, activate, closeTabs, move, openTab, promote, reconcile, setFileView, setFilesSidebar, setOpen,
-  tabKey, togglePinned, type PaneState, type PaneTabInput
+  filesSidebarVisible, showFiles, tabKey, togglePinned, type PaneState, type PaneTabInput
 } from '../../src/renderer/src/components/pane/pane-tabs'
 
 const term = (id: string): PaneTabInput => ({ kind: 'terminal', id })
@@ -234,5 +234,28 @@ describe('flags and file view', () => {
   it('switches a file view', () => {
     const state = setFileView(openTab(EMPTY_PANE, file('a.md')), '/proj/a.md', 'rendered')
     expect(state.tabs[0]).toMatchObject({ view: 'rendered' })
+  })
+})
+
+describe('the Files tree', () => {
+  it('shows only beside a file tab or in an empty pane', () => {
+    const withTree = setFilesSidebar(EMPTY_PANE, true)
+    expect(filesSidebarVisible(withTree)).toBe(true)
+    const onTerminal = openTab(withTree, term('t1'))
+    expect(filesSidebarVisible(onTerminal)).toBe(false)
+    expect(filesSidebarVisible(openTab(onTerminal, file('a.ts')))).toBe(true)
+    expect(filesSidebarVisible(setFilesSidebar(openTab(onTerminal, file('a.ts')), false))).toBe(false)
+  })
+
+  it('opening Files brings up the latest file tab, or no tab when none is open', () => {
+    const onBrowser = openTab(openTab(openTab(EMPTY_PANE, file('a.ts')), file('b.ts'), { permanent: true }), browser(1))
+    const shown = showFiles(onBrowser)
+    expect(shown.filesSidebar).toBe(true)
+    expect(shown.active).toBe(tabKey({ kind: 'file', path: '/proj/b.ts' }))
+    expect(filesSidebarVisible(shown)).toBe(true)
+
+    const noFiles = showFiles(openTab(EMPTY_PANE, term('t1')))
+    expect(noFiles.active).toBeNull()
+    expect(filesSidebarVisible(noFiles)).toBe(true)
   })
 })

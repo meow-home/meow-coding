@@ -533,7 +533,7 @@ test('occlusion: menus and the resizer hide the native view, and it comes back',
       await expect.poll(visible, { timeout: 15000 }).toBe(true)
 
       // Resizer drag: hidden during, visible after, bounds updated.
-      const resizer = window.locator('.pane-resizer')
+      const resizer = window.locator('.workspace-pane > .pane-resizer')
       const box = await resizer.boundingBox()
       expect(box).toBeTruthy()
       const before = await viewportRect(window)
@@ -976,7 +976,7 @@ test('the pane toggles from the title bar and every tab kind sits in the one str
       await toggle.click()
       await expect(pane).toBeVisible()
       await expect(toggle).toHaveClass(/active/)
-      await expect(window.locator('.workspace-pane .pane-head')).toHaveCount(1)
+      await expect(window.locator('.title-bar-pane .pane-head')).toHaveCount(1)
       expect(await pane.locator('.files-head-title').count()).toBe(0)
 
       // Every tab kind opens from the + menu into the same strip.
@@ -992,17 +992,22 @@ test('the pane toggles from the title bar and every tab kind sits in the one str
       await open('Git', 'git')
       await open('New terminal', 'terminal:')
       await open('New browser tab', 'browser:')
-      await expect(window.locator('.workspace-pane .pane-tab')).toHaveCount(4)
+      await expect(window.locator('.title-bar-pane .pane-tab')).toHaveCount(4)
 
       // Hiding the pane keeps every tab for when it comes back.
       await toggle.click()
       await expect(pane).toHaveCount(0)
       await expect(toggle).not.toHaveClass(/active/)
       await toggle.click()
-      await expect(window.locator('.workspace-pane .pane-tab')).toHaveCount(4)
+      await expect(window.locator('.title-bar-pane .pane-tab')).toHaveCount(4)
 
-      // Files: an opened file is a tab in the strip, and there is no second tab row.
-      await window.getByRole('button', { name: 'Toggle file tree', exact: true }).click()
+      // Files: the tree belongs to the file viewer, so it is not beside the other tabs, and
+      // Ctrl+Shift+F (no file tab yet) leaves no tab active. An opened file is a tab in the strip.
+      await expect(window.locator('.files-side')).toBeHidden()
+      await expect(window.getByRole('button', { name: 'Toggle file tree', exact: true })).toHaveCount(0)
+      await window.keyboard.press('Control+Shift+F')
+      await expect(window.locator('.files-side')).toBeVisible()
+      await expect(window.locator('.title-bar-pane .pane-tab.active')).toHaveCount(0)
       await window.locator('.files-tree-row', { hasText: 'notes.md' }).dblclick()
       await expect(window.locator('.pane-tab.active[data-tab-key^="file:"]')).toContainText('notes.md')
       expect(await window.locator('.files-tabs').count()).toBe(0)
@@ -1063,7 +1068,7 @@ test('a dirty file tab asks before discarding; hiding, maximizing and a project 
     try {
       const toggle = window.locator('.title-bar-tools .icon-btn[aria-label="Toggle pane"]')
       const pane = window.locator('.workspace-pane')
-      const dot = pane.locator('.pane-tab-dirty')
+      const dot = window.locator('.title-bar-pane .pane-tab-dirty')
       const discard = window.getByRole('button', { name: 'Discard' })
       const cancel = window.locator('.base-modal, [role="dialog"], [role="alertdialog"]').getByRole('button', { name: 'Cancel' })
 
@@ -1096,7 +1101,7 @@ test('a dirty file tab asks before discarding; hiding, maximizing and a project 
       expect(box && box.width > 200 && box.height > 200).toBe(true)
 
       // The close button asks, and Cancel keeps everything.
-      await pane.locator('.pane-tab', { hasText: 'notes.txt' }).locator('.pane-tab-close').click()
+      await window.locator('.title-bar-pane .pane-tab', { hasText: 'notes.txt' }).locator('.pane-tab-close').click()
       await expect(discard).toBeVisible()
       await cancel.click()
       await expect(discard).toHaveCount(0)
@@ -1113,16 +1118,16 @@ test('a dirty file tab asks before discarding; hiding, maximizing and a project 
       await expect(dot).toHaveCount(1)
 
       // Discard closes the tab and leaves the file on disk untouched.
-      await pane.locator('.pane-tab', { hasText: 'notes.txt' }).locator('.pane-tab-close').click()
+      await window.locator('.title-bar-pane .pane-tab', { hasText: 'notes.txt' }).locator('.pane-tab-close').click()
       await discard.click()
-      await expect(pane.locator('.pane-tab')).toHaveCount(0)
+      await expect(window.locator('.title-bar-pane .pane-tab')).toHaveCount(0)
       expect(readFileSync(path.join(project, 'notes.txt'), 'utf8')).toBe('hello\n')
 
       // After a discard nothing is considered dirty: reopening and closing does not ask.
       await pane.locator('.files-tree-row', { hasText: 'notes.txt' }).dblclick()
-      await expect(pane.locator('.pane-tab')).toHaveCount(1)
-      await pane.locator('.pane-tab .pane-tab-close').click()
-      await expect(pane.locator('.pane-tab')).toHaveCount(0)
+      await expect(window.locator('.title-bar-pane .pane-tab')).toHaveCount(1)
+      await window.locator('.title-bar-pane .pane-tab .pane-tab-close').click()
+      await expect(window.locator('.title-bar-pane .pane-tab')).toHaveCount(0)
       await expect(discard).toHaveCount(0)
     } finally {
       await app.close()
