@@ -30,7 +30,7 @@ export const THEME_OPTIONS: ThemeOption[] = [
   {
     id: 'terminal',
     label: 'Terminal 84',
-    description: 'Monospace everything, square frames, bracket tabs, prompt composer.',
+    description: 'Monospace everything, square frames, square tabs, prompt composer.',
     kind: 'dark',
     swatches: ['#070a09', '#3ddc84', '#0a0e0c']
   },

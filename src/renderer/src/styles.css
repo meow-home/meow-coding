@@ -208,7 +208,7 @@
 }
 
 /* Terminal 84 — monospace everything, square corners, 1px frames, no shadows.
-   Tabs read as [brackets]; the active session inverts to the accent block. */
+   Tabs are square 1px frames; the active session inverts to the accent block. */
 [data-theme="terminal"] {
   --font-ui: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
   --font-display: var(--font-ui);
@@ -315,13 +315,9 @@
   border: 0.083333rem solid var(--hairline); border-radius: 0; height: 1.666667rem; padding: 0 0.5rem;
   color: var(--text-dim);
 }
-[data-theme="terminal"] .pane-tab::before { content: '['; color: var(--text-faint); }
-[data-theme="terminal"] .pane-tab::after { content: ']'; color: var(--text-faint); }
 [data-theme="terminal"] .pane-tab.active {
   background: var(--accent); border-color: var(--accent); color: var(--on-accent);
 }
-[data-theme="terminal"] .pane-tab.active::before,
-[data-theme="terminal"] .pane-tab.active::after { color: var(--on-accent); }
 [data-theme="terminal"] .pane-tab-label { font-size: 0.75rem; }
 [data-theme="terminal"] .title-bar-tools .icon-btn { border: 0.083333rem solid transparent; border-radius: 0; }
 [data-theme="terminal"] .title-bar-tools .icon-btn.active {
@@ -457,6 +453,23 @@
 [data-theme="terminal"] .chat-input-stop:hover { background: var(--red); color: var(--bg); }
 [data-theme="terminal"] .chat-footer {
   font-size: 0.708333rem; text-transform: uppercase; letter-spacing: 0.08em;
+}
+[data-theme="terminal"] .chat-footer-project,
+[data-theme="terminal"] .chat-footer-project.pickable,
+[data-theme="terminal"] .chat-footer-branch,
+[data-theme="terminal"] .chat-footer .dropdown-trigger {
+  border-radius: 0; text-transform: uppercase; letter-spacing: 0.08em;
+}
+/* Buttons do not inherit text-transform from the footer, so set it explicitly. */
+[data-theme="terminal"] .chat-footer-branch,
+[data-theme="terminal"] .chat-footer .dropdown-trigger { text-transform: uppercase; letter-spacing: 0.08em; }
+[data-theme="terminal"] .chat-footer-branch { border: 0.083333rem solid transparent; }
+[data-theme="terminal"] .chat-footer-branch:hover {
+  background: transparent; border-color: var(--hairline-strong); color: var(--accent);
+}
+[data-theme="terminal"] .chat-footer-project.pickable:hover,
+[data-theme="terminal"] .chat-footer .dropdown-trigger:hover {
+  background: transparent; border-color: var(--hairline-strong);
 }
 [data-theme="terminal"] .pane-toolbar { border-bottom: 0.083333rem solid var(--hairline); }
 [data-theme="terminal"] .pane-toolbar-title::before { content: '$ cd '; color: var(--text-faint); }
@@ -704,6 +717,17 @@
 [data-theme="paper"] .chat-input-stop::after { content: 'Stop'; }
 [data-theme="paper"] .chat-input-stop:hover { background: transparent; color: var(--accent-strong); }
 [data-theme="paper"] .chat-footer { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.708333rem; }
+[data-theme="paper"] .chat-footer-project,
+[data-theme="paper"] .chat-footer-project.pickable,
+[data-theme="paper"] .chat-footer-branch,
+[data-theme="paper"] .chat-footer .dropdown-trigger { border-radius: 0; }
+[data-theme="paper"] .chat-footer-branch,
+[data-theme="paper"] .chat-footer .dropdown-trigger {
+  text-transform: uppercase; letter-spacing: 0.14em;
+}
+[data-theme="paper"] .chat-footer-branch:hover,
+[data-theme="paper"] .chat-footer-project.pickable:hover,
+[data-theme="paper"] .chat-footer .dropdown-trigger:hover { background: transparent; color: var(--accent); }
 [data-theme="paper"] .pane-toolbar { border-bottom: 0.083333rem solid var(--hairline-strong); }
 [data-theme="paper"] .status-bar { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.708333rem; }
 [data-theme="paper"] .sb-dot { background: var(--accent); }
@@ -960,6 +984,15 @@
   background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(1.5rem); padding: 0 1rem;
 }
 [data-theme="glass"] .sb-item, [data-theme="glass"] .sb-btn { border-radius: 0.583333rem; }
+[data-theme="glass"] .chat-footer-project,
+[data-theme="glass"] .chat-footer-project.pickable,
+[data-theme="glass"] .chat-footer-branch,
+[data-theme="glass"] .chat-footer .dropdown-trigger { border-radius: 0.5rem; }
+[data-theme="glass"] .chat-footer-branch:hover,
+[data-theme="glass"] .chat-footer-project.pickable:hover,
+[data-theme="glass"] .chat-footer .dropdown-trigger:hover {
+  background: rgba(255, 255, 255, 0.08); color: var(--text);
+}
 
 /* Sticker Press — neo-brutalist: 2px ink borders, hard offset shadows, chunky
    uppercase labels, bright blocks and pressed-looking controls. */
@@ -1203,6 +1236,18 @@
 [data-theme="sticker"] .chat-input-stop:hover { background: #c2185b; }
 [data-theme="sticker"] .chat-footer {
   text-transform: uppercase; font-weight: 700; font-size: 0.75rem; letter-spacing: 0.06em;
+}
+[data-theme="sticker"] .chat-footer-project,
+[data-theme="sticker"] .chat-footer-project.pickable,
+[data-theme="sticker"] .chat-footer-branch,
+[data-theme="sticker"] .chat-footer .dropdown-trigger { border-radius: 0.375rem; }
+[data-theme="sticker"] .chat-footer-branch {
+  border: 0.166667rem solid transparent; font-weight: 700;
+}
+[data-theme="sticker"] .chat-footer-branch:hover,
+[data-theme="sticker"] .chat-footer-project.pickable:hover,
+[data-theme="sticker"] .chat-footer .dropdown-trigger:hover {
+  background: var(--bg-active); border-color: var(--hairline); color: var(--text-strong);
 }
 [data-theme="sticker"] .workspace-pane { border-left: 0.166667rem solid var(--hairline); }
 [data-theme="sticker"] .pane-toolbar { border-bottom: 0.166667rem solid var(--hairline); background: var(--bg-sidebar); }

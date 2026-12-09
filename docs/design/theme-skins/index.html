@@ -234,7 +234,7 @@
   /* ================================================================
      01 — TERMINAL 84
      Monospace everything, square corners, 1px frames, no shadows,
-     inverted (accent-on-ink) selection, bracket tabs.
+     inverted (accent-on-ink) selection, square tabs.
      ================================================================ */
   .frame[data-skin="terminal"] {
     --ui: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
@@ -269,11 +269,7 @@
     border-radius: 0; border: 1px solid var(--line); padding: 0 6px; gap: 3px;
     text-transform: lowercase; color: var(--dim); background: transparent;
   }
-  .frame[data-skin="terminal"] .ptab::before { content: '['; color: var(--faint); }
-  .frame[data-skin="terminal"] .ptab::after { content: ']'; color: var(--faint); }
   .frame[data-skin="terminal"] .ptab.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-  .frame[data-skin="terminal"] .ptab.active::before,
-  .frame[data-skin="terminal"] .ptab.active::after { color: var(--on-accent); }
   .frame[data-skin="terminal"] .ptab .x { display: none; }
   .frame[data-skin="terminal"] .tb-tools .icon-btn { border-radius: 0; border: 1px solid transparent; }
   .frame[data-skin="terminal"] .tb-tools .icon-btn.active { border-color: var(--line-strong); background: transparent; color: var(--accent); }
@@ -1138,7 +1134,7 @@
       shipped: true,
       name: 'Terminal 84',
       tag: 'Mono · square',
-      desc: 'Monospace for every label, zero radius, 1px frames and no shadows. Tabs read as [brackets], the active session inverts to a green block, the composer is a prompt line and the status bar is uppercase telemetry.'
+      desc: 'Monospace for every label, zero radius, 1px frames and no shadows. Tabs are square 1px frames, the active session inverts to a green block, the composer is a prompt line and the status bar is uppercase telemetry.'
     },
     {
       id: 'paper',
