@@ -473,6 +473,11 @@
 }
 [data-theme="terminal"] .pane-toolbar { border-bottom: 0.083333rem solid var(--hairline); }
 [data-theme="terminal"] .pane-toolbar-title::before { content: '$ cd '; color: var(--text-faint); }
+/* The address field uses `font: inherit`, so it kept the 13px root instead of
+   the skin's ramp. */
+[data-theme="terminal"] .browser-url-input { font-size: 0.833333rem; }
+[data-theme="terminal"] .browser-banner { font-size: 0.75rem; }
+[data-theme="terminal"] .browser-empty-title { font-size: 0.833333rem; }
 [data-theme="terminal"] .status-bar {
   text-transform: uppercase; font-size: 0.666667rem; letter-spacing: 0.08em;
 }
