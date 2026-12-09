@@ -1808,7 +1808,10 @@
   color: var(--on-accent); border: 0; border-radius: 1.166667rem;
   padding: 0.5rem 0.916667rem; box-shadow: 0 0.166667rem 0.833333rem var(--accent-dim);
 }
-[data-theme^="macos"] .chat-msg.assistant .chat-text { font-size: 0.833333rem; line-height: 1.6; }
+/* The transcript keeps the base size (--fs-md): this skin does not shrink the
+   type ramp, so the assistant body must match the user bubble instead of
+   reading a step smaller. */
+[data-theme^="macos"] .chat-msg.assistant .chat-text { line-height: 1.6; }
 [data-theme^="macos"] .chat-md code {
   background: var(--inline-code-bg); border: 0; border-radius: 0.416667rem;
   color: var(--text-strong); padding: 0.05rem 0.333333rem;
