@@ -627,6 +627,9 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
   - **`light`** — the VSCode Light+ palette.
   - **`terminal`** — *Terminal 84*: monospace for all UI text (`--font-ui`), square corners, 1px
     frames, no shadows, bracket tabs, inverted (accent-on-ink) active rows, prompt-style composer.
+    Mono reads ~10% larger than the sans UI at equal px, so the skin carries its own tighter type
+    ramp (`--fs-*` overridden in the block: 10.8px body / 9.75px meta / 9.2px labels at the
+    default 13px root).
   - **`paper`** — *Paper Ledger*: editorial print. Serif display (`--font-display`) and message text,
     hairline rules, no fills/shadows/radii, underlined tabs, `You`/`Meow` speaker labels, text-only
     send action.

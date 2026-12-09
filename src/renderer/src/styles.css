@@ -212,6 +212,14 @@
 [data-theme="terminal"] {
   --font-ui: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
   --font-display: var(--font-ui);
+  /* Mono reads ~10% larger than the sans UI at equal px, so the terminal skin
+     uses a tighter, uniform ramp instead of the default 12-13px scale. */
+  --fs-xs: 0.708333rem;
+  --fs-sm: 0.75rem;
+  --fs-base: 0.791667rem;
+  --fs-md: 0.833333rem;
+  --fs-lg: 1rem;
+  --fs-mono-scale: 1;
 
   --bg: #070a09;
   --bg-panel: #080b0a;
@@ -301,7 +309,7 @@
   border: 0.083333rem solid var(--hairline); border-radius: 0;
   width: 1.833333rem; height: 1.666667rem;
 }
-[data-theme="terminal"] .title-bar-session-name { font-family: var(--font-mono); font-weight: 500; }
+[data-theme="terminal"] .title-bar-session-name { font-family: var(--font-mono); font-weight: 500; font-size: 0.833333rem; }
 [data-theme="terminal"] .title-bar-session-name::before { content: '~/'; color: var(--text-faint); }
 [data-theme="terminal"] .pane-tab {
   border: 0.083333rem solid var(--hairline); border-radius: 0; height: 1.666667rem; padding: 0 0.5rem;
@@ -314,7 +322,7 @@
 }
 [data-theme="terminal"] .pane-tab.active::before,
 [data-theme="terminal"] .pane-tab.active::after { color: var(--on-accent); }
-[data-theme="terminal"] .pane-tab-label { font-size: 0.875rem; }
+[data-theme="terminal"] .pane-tab-label { font-size: 0.75rem; }
 [data-theme="terminal"] .title-bar-tools .icon-btn { border: 0.083333rem solid transparent; border-radius: 0; }
 [data-theme="terminal"] .title-bar-tools .icon-btn.active {
   background: transparent; border-color: var(--hairline-strong); color: var(--accent);
@@ -323,7 +331,7 @@
 [data-theme="terminal"] .sidebar { gap: 0.333333rem; padding: 0.666667rem; }
 [data-theme="terminal"] .sidebar-header-item {
   border-radius: 0; color: var(--accent); text-transform: uppercase;
-  font-size: 0.833333rem; letter-spacing: 0.14em;
+  font-size: 0.708333rem; letter-spacing: 0.12em;
 }
 [data-theme="terminal"] .sidebar-header-item svg { display: none; }
 [data-theme="terminal"] .sidebar-header-item::before { content: '> '; }
@@ -332,7 +340,7 @@
   border-radius: 0; border-top: 0.083333rem solid var(--hairline); padding: 0.333333rem;
 }
 [data-theme="terminal"] .project-name {
-  text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.875rem; color: var(--text-dim);
+  text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.75rem; color: var(--text-dim);
 }
 [data-theme="terminal"] .project-list li.active .project-name { color: var(--accent); }
 [data-theme="terminal"] .project-badge {
@@ -352,7 +360,7 @@
 [data-theme="terminal"] .session-row.active .session-menu .icon-btn { color: var(--on-accent); }
 [data-theme="terminal"] .sidebar-footer {
   border-top: 0.083333rem solid var(--hairline); text-transform: uppercase;
-  font-size: 0.833333rem; letter-spacing: 0.14em;
+  font-size: 0.708333rem; letter-spacing: 0.12em;
 }
 
 [data-theme="terminal"] .chat-feed-content > * + * { margin-top: 0.75rem; }
@@ -361,7 +369,7 @@
   color: var(--accent); padding: 0.5rem 0.833333rem;
 }
 [data-theme="terminal"] .chat-msg.user .chat-text::before { content: '> '; color: var(--text-faint); }
-[data-theme="terminal"] .chat-msg.assistant .chat-text { font-size: 0.916667rem; line-height: 1.65; }
+[data-theme="terminal"] .chat-msg.assistant .chat-text { font-size: 0.833333rem; line-height: 1.6; }
 [data-theme="terminal"] .chat-md code {
   background: transparent; border: 0; border-radius: 0; color: var(--accent-strong); padding: 0 0.083333rem;
 }
@@ -383,7 +391,7 @@
 }
 [data-theme="terminal"] .chat-todo-head {
   border-bottom: 0.083333rem solid var(--hairline); text-transform: uppercase;
-  font-size: 0.833333rem; letter-spacing: 0.12em;
+  font-size: 0.708333rem; letter-spacing: 0.1em;
 }
 [data-theme="terminal"] .chat-composer { gap: 0.333333rem; }
 [data-theme="terminal"] .chat-input {
@@ -393,7 +401,9 @@
   content: '>'; position: absolute; top: 0.5rem; left: 0.75rem;
   color: var(--accent); font-family: var(--font-mono);
 }
-[data-theme="terminal"] .chat-input-field { padding-left: 1.5rem; }
+[data-theme="terminal"] .chat-input-field {
+  padding-left: 1.5rem; font-size: 0.833333rem; line-height: 1.5;
+}
 [data-theme="terminal"] .chat-input-bar .model-trigger,
 [data-theme="terminal"] .chat-input-bar .dropdown-trigger {
   border-radius: 0; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.1em;
@@ -409,12 +419,12 @@
 [data-theme="terminal"] .chat-input-send svg { display: none; }
 [data-theme="terminal"] .chat-input-send::after { content: '⏎'; font-size: 0.833333rem; }
 [data-theme="terminal"] .chat-footer {
-  font-size: 0.791667rem; text-transform: uppercase; letter-spacing: 0.08em;
+  font-size: 0.708333rem; text-transform: uppercase; letter-spacing: 0.08em;
 }
 [data-theme="terminal"] .pane-toolbar { border-bottom: 0.083333rem solid var(--hairline); }
 [data-theme="terminal"] .pane-toolbar-title::before { content: '$ cd '; color: var(--text-faint); }
 [data-theme="terminal"] .status-bar {
-  text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.1em;
+  text-transform: uppercase; font-size: 0.666667rem; letter-spacing: 0.08em;
 }
 [data-theme="terminal"] .sb-dot { border-radius: 0; }
 [data-theme="terminal"] .sb-item { border-radius: 0; border-right: 0.083333rem solid var(--hairline); }
