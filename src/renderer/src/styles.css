@@ -409,15 +409,20 @@
   border-radius: 0; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.1em;
 }
 [data-theme="terminal"] .chat-input-send {
-  border-radius: 0; width: 2rem; height: 1.75rem; background: transparent;
-  border: 0.083333rem solid var(--accent); color: var(--accent);
+  border-radius: 0; width: 2rem; height: 2rem; background: var(--accent);
+  border: 0.083333rem solid var(--accent); color: var(--on-accent);
 }
 [data-theme="terminal"] .chat-input-send:disabled {
   background: transparent; border-color: var(--hairline-strong); color: var(--text-faint);
 }
-[data-theme="terminal"] .chat-input-send:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); }
-[data-theme="terminal"] .chat-input-send svg { display: none; }
-[data-theme="terminal"] .chat-input-send::after { content: '⏎'; font-size: 0.833333rem; }
+[data-theme="terminal"] .chat-input-send:hover:not(:disabled) {
+  background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent);
+}
+[data-theme="terminal"] .chat-input-stop {
+  border-radius: 0; width: 2rem; height: 2rem; background: transparent;
+  border: 0.083333rem solid var(--red); color: var(--red);
+}
+[data-theme="terminal"] .chat-input-stop:hover { background: var(--red); color: var(--bg); }
 [data-theme="terminal"] .chat-footer {
   font-size: 0.708333rem; text-transform: uppercase; letter-spacing: 0.08em;
 }
@@ -634,6 +639,14 @@
 [data-theme="paper"] .chat-input-send:hover:not(:disabled) { background: transparent; color: var(--accent-strong); }
 [data-theme="paper"] .chat-input-send svg { display: none; }
 [data-theme="paper"] .chat-input-send::after { content: 'Send →'; }
+[data-theme="paper"] .chat-input-stop {
+  width: auto; height: 2rem; padding: 0 0.5rem; border-radius: 0; background: transparent;
+  border: 0; color: var(--red); font-family: var(--font-ui); font-size: 0.75rem;
+  font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+}
+[data-theme="paper"] .chat-input-stop svg { display: none; }
+[data-theme="paper"] .chat-input-stop::after { content: 'Stop'; }
+[data-theme="paper"] .chat-input-stop:hover { background: transparent; color: var(--accent-strong); }
 [data-theme="paper"] .chat-footer { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.708333rem; }
 [data-theme="paper"] .pane-toolbar { border-bottom: 0.083333rem solid var(--hairline-strong); }
 [data-theme="paper"] .status-bar { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.708333rem; }
@@ -846,6 +859,11 @@
 [data-theme="glass"] .chat-input-send:hover:not(:disabled) {
   background: linear-gradient(135deg, #c6a6ff, #9ff0ff); color: var(--on-accent);
 }
+[data-theme="glass"] .chat-input-stop {
+  background: rgba(251, 113, 133, 0.16); color: #fb7185;
+  border: 0.083333rem solid rgba(251, 113, 133, 0.45);
+}
+[data-theme="glass"] .chat-input-stop:hover { background: rgba(251, 113, 133, 0.28); }
 [data-theme="glass"] .workspace-pane {
   border-radius: 1.5rem; border: 0.083333rem solid var(--hairline);
   background: rgba(19, 16, 34, 0.55); backdrop-filter: blur(1.833333rem) saturate(150%);
@@ -1064,12 +1082,19 @@
 }
 [data-theme="sticker"] .chat-input-send {
   border-radius: 0.583333rem; width: 2.5rem; height: 2.5rem; background: var(--text-strong);
-  color: var(--bg);
+  color: var(--bg); border: 0.166667rem solid var(--hairline);
+  box-shadow: 0.166667rem 0.166667rem 0 #14110f;
 }
 [data-theme="sticker"] .chat-input-send:disabled {
   background: var(--bg-active); color: var(--text-faint);
 }
 [data-theme="sticker"] .chat-input-send:hover:not(:disabled) { background: #000000; color: var(--bg); }
+[data-theme="sticker"] .chat-input-stop {
+  border-radius: 0.583333rem; width: 2.5rem; height: 2.5rem; background: var(--red);
+  border: 0.166667rem solid var(--hairline); color: #ffffff;
+  box-shadow: 0.166667rem 0.166667rem 0 #14110f;
+}
+[data-theme="sticker"] .chat-input-stop:hover { background: #c2185b; }
 [data-theme="sticker"] .chat-footer {
   text-transform: uppercase; font-weight: 700; font-size: 0.75rem; letter-spacing: 0.06em;
 }
