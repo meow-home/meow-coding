@@ -17,7 +17,8 @@ const TITLE_BAR_COLORS: Record<TitleBarTheme, { color: string; symbolColor: stri
   terminal: { color: '#0a0e0c', symbolColor: '#eafff1' },
   paper: { color: '#fbf7ee', symbolColor: '#12100c' },
   glass: { color: '#0d0b18', symbolColor: '#efeaff' },
-  sticker: { color: '#fffaf0', symbolColor: '#0d0b09' }
+  sticker: { color: '#fffaf0', symbolColor: '#0d0b09' },
+  cobalt: { color: '#0d1726', symbolColor: '#eef5ff' }
 }
 
 export function getTitleBarOverlay(theme: TitleBarTheme): { color: string; symbolColor: string } {

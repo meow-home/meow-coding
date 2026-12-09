@@ -412,7 +412,7 @@ Everything else: $ARGUMENTS
 
 | Key | Value |
 |---|---|
-| `meow.theme` | one of `'dark'` (default), `'light'`, `'terminal'`, `'paper'`, `'glass'`, `'sticker'` |
+| `meow.theme` | one of `'dark'` (default), `'light'`, `'terminal'`, `'paper'`, `'glass'`, `'sticker'`, `'cobalt'` |
 | `meow.rightpanel.open` | `'1'` / `'0'` |
 | `meow.rightpanel.tab` | `'tree'` / `'artifacts'` |
 | `meow.rightpanel.width` | number, clamped to 240–600 |

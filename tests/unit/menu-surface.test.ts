@@ -39,7 +39,8 @@ const THEME_SELECTORS = [
   '[data-theme="terminal"]',
   '[data-theme="paper"]',
   '[data-theme="glass"]',
-  '[data-theme="sticker"]'
+  '[data-theme="sticker"]',
+  '[data-theme="cobalt"]'
 ] as const
 
 function token(theme: string, name: string): string {

@@ -54,6 +54,13 @@ export const THEME_OPTIONS: ThemeOption[] = [
     description: 'Neo-brutalist: 2px ink borders, hard shadows, chunky labels.',
     kind: 'dark',
     swatches: ['#fff1cf', '#ff4d6d', '#14110f']
+  },
+  {
+    id: 'cobalt',
+    label: 'Cobalt 84',
+    description: 'Blue terminal: mono, square, tonal surfaces, amber transcript highlights.',
+    kind: 'dark',
+    swatches: ['#0d1726', '#2b7fff', '#ff9d21']
   }
 ]
 

@@ -1266,6 +1266,294 @@
   font-size: 0.75rem; letter-spacing: 0.05em;
 }
 
+/* Cobalt 84 — Terminal 84's shape language (mono, square, dense, uppercase
+   micro-labels) on a cobalt ground. Regions and cards are separated by surface
+   tone — frame → sidebar → feed → card → card header → active — instead of drawn
+   edges, and amber is the only highlight hue in the transcript. The --amber*
+   tokens exist only here; every rule that reads them is scoped to this theme. */
+[data-theme="cobalt"] {
+  --font-ui: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+  --font-display: var(--font-ui);
+  --fs-xs: 0.708333rem;
+  --fs-sm: 0.75rem;
+  --fs-base: 0.791667rem;
+  --fs-md: 0.833333rem;
+  --fs-lg: 1rem;
+  --fs-mono-scale: 1;
+
+  /* surface ramp: L0 #050a12 · L1 #080f19 · L2 #0d1726 · L3 #17273d · L4 #1e3452 · L5 #27507d.
+     --frame is L0, the window frame: the session terminal and the status bar, the one
+     strip that must sit below the composer band or the two would merge. */
+  --frame: #050a12;
+  --bg: #080f19;
+  --bg-panel: #142234;
+  --bg-raised: #17273d;
+  --bg-menu: #1e3452;
+  --bg-hover: #1a2c46;
+  --bg-active: #27507d;
+  --bg-elevated: #1e3452;
+  --bg-elevated-hover: #26456b;
+  --bg-sidebar: #080f19;
+  --menu-hover: rgba(43, 127, 255, 0.10);
+  --menu-active: rgba(43, 127, 255, 0.18);
+  --menu-border: rgba(43, 127, 255, 0.10);
+  --bg-tab-inactive: #080f19;
+  --bg-input: #17273d;
+  --bg-input-hover: #1b3050;
+  --bg-code: #08111c;
+  --code-text: #ff9d21;
+  --bg-chat: #0d1726;
+  --bg-bubble: #142234;
+  --bg-bubble-user: #1a4173;
+  --chat-text: #c6d6ea;
+  --terminal-bg: var(--frame);
+  --terminal-fg: #cfe3ff;
+
+  --text: #c6d6ea;
+  --text-strong: #eef5ff;
+  --text-dim: #8fa7c3;
+  --text-faint: #7590ae;
+
+  --accent: #2b7fff;
+  --accent-hover: #1c6df0;
+  --accent-strong: #6fb2ff;
+  --accent-dim: rgba(43, 127, 255, 0.16);
+  --accent-dim-hover: rgba(43, 127, 255, 0.26);
+  --accent-border: rgba(43, 127, 255, 0.50);
+  --focus-ring: rgba(43, 127, 255, 0.32);
+  --status-bg: #2b7fff;
+  --on-accent: #04101f;
+  --scrollbar-thumb: rgba(43, 127, 255, 0.35);
+
+  /* transcript highlight — amber, and only amber */
+  --amber: #ff9d21;
+  --amber-strong: #ffb454;
+  --amber-dim: rgba(255, 157, 33, 0.14);
+
+  --blue: #6fb2ff;
+  --green: #4ade80;
+  --green-deep: #4ade80;
+  --yellow: #ffcf5c;
+  --orange: #ff9d21;
+  --red: #ff6b6b;
+
+  --ctx-system: #2b7fff;
+  --ctx-tools: #4ade80;
+  --ctx-mcp: #ff9d21;
+  --ctx-messages: #c4a7ff;
+  --ctx-free: rgba(255, 255, 255, 0.10);
+
+  --md-mention: #ff9d21;
+  --md-blockquote-border: rgba(255, 157, 33, 0.45);
+  --md-table-border: rgba(198, 214, 234, 0.14);
+
+  --hairline: rgba(43, 127, 255, 0.18);
+  --hairline-strong: rgba(43, 127, 255, 0.30);
+  --shadow-1: none;
+  --shadow-2: none;
+  --shadow-3: none;
+  --shadow-panel: none;
+  --git-diff-add: rgba(74, 222, 128, 0.12);
+  --git-diff-del: rgba(255, 107, 107, 0.12);
+  --git-diff-meta: rgba(255, 255, 255, 0.03);
+
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius: 0;
+  --radius-lg: 0;
+  --menu-radius: 0;
+}
+
+[data-theme="cobalt"] body { background: var(--bg); }
+
+/* Title bar — the brand block carries the sidebar tone, the bar keeps the chat
+   surface (the Windows caption strip is painted from --bg-chat), no rules. */
+[data-theme="cobalt"] .title-bar { border-bottom: 0; }
+[data-theme="cobalt"] .title-bar-brand { border-right: 0; }
+[data-theme="cobalt"] .title-bar-logo { display: none; }
+[data-theme="cobalt"] .title-bar-brand::before {
+  content: '$'; color: var(--amber); font-family: var(--font-mono); font-size: 0.916667rem;
+}
+[data-theme="cobalt"] .title-bar-brand::after {
+  content: 'meow'; font-family: var(--font-mono); font-size: 0.916667rem; letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+[data-theme="cobalt"] .sidebar-toggle {
+  border: 0; border-radius: 0; width: 1.833333rem; height: 1.666667rem;
+}
+[data-theme="cobalt"] .title-bar-session-name {
+  font-family: var(--font-mono); font-weight: 500; font-size: 0.833333rem;
+}
+[data-theme="cobalt"] .title-bar-session-name::before { content: '~/'; color: var(--text-faint); }
+/* The skin's one drawn edge: the split between the chat and the pane. Both sides
+   paint the chat surface, so the line — continued by the tab strip in the title
+   bar — is what carries the separation. */
+[data-theme="cobalt"] .title-bar-pane { border-left: 0.083333rem solid var(--hairline-strong); }
+[data-theme="cobalt"] .pane-tab { border-radius: 0; height: 1.666667rem; padding: 0 0.5rem; color: var(--text-dim); }
+[data-theme="cobalt"] .pane-tab.active { background: var(--bg-active); color: var(--text-strong); }
+[data-theme="cobalt"] .pane-tab-label { font-size: 0.75rem; }
+[data-theme="cobalt"] .title-bar-tools .icon-btn { border-radius: 0; }
+[data-theme="cobalt"] .title-bar-tools .icon-btn.active {
+  background: var(--accent-dim); color: var(--accent-strong);
+}
+
+/* Sidebar */
+[data-theme="cobalt"] .sidebar { gap: 0.333333rem; padding: 0.666667rem; border-right: 0; }
+[data-theme="cobalt"] .sidebar-header-item {
+  border-radius: 0; color: var(--accent-strong); text-transform: uppercase;
+  font-size: 0.708333rem; letter-spacing: 0.12em;
+}
+[data-theme="cobalt"] .sidebar-header-item svg { display: none; }
+[data-theme="cobalt"] .sidebar-header-item::before { content: '> '; color: var(--text-faint); }
+[data-theme="cobalt"] .project-list { margin: 0 -0.666667rem; padding: 0 0.666667rem; }
+[data-theme="cobalt"] .project-row { border-radius: 0; padding: 0.333333rem 0.5rem; }
+[data-theme="cobalt"] .project-list li.active .project-row { background: var(--bg-chat); }
+[data-theme="cobalt"] .project-name {
+  text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.75rem; color: var(--text-dim);
+}
+[data-theme="cobalt"] .project-list li.active .project-name { color: var(--text-strong); }
+[data-theme="cobalt"] .project-badge { border-radius: 0; background: var(--amber-dim); color: var(--amber); }
+[data-theme="cobalt"] .session-list { gap: 0; margin-bottom: 0; }
+[data-theme="cobalt"] .session-row {
+  border-radius: 0; padding: 0.333333rem 0.5rem 0.333333rem 1.166667rem; color: var(--text-dim);
+}
+[data-theme="cobalt"] .session-row::before { content: '·'; color: var(--text-faint); margin-right: -0.166667rem; }
+[data-theme="cobalt"] .session-row.active { background: var(--bg-active); color: var(--text-strong); }
+[data-theme="cobalt"] .session-row.active::before { content: '>'; color: var(--amber-strong); }
+[data-theme="cobalt"] .session-row.sub-session { padding-left: 2.166667rem; }
+[data-theme="cobalt"] .session-dot { border-radius: 0; width: 0.416667rem; height: 0.416667rem; }
+[data-theme="cobalt"] .session-row.active .session-menu .icon-btn { color: var(--text-strong); }
+[data-theme="cobalt"] .sidebar-footer {
+  border-top: 0; text-transform: uppercase; font-size: 0.708333rem; letter-spacing: 0.12em;
+}
+
+/* Transcript */
+[data-theme="cobalt"] .chat-feed-content > * + * { margin-top: 0.75rem; }
+[data-theme="cobalt"] .chat-msg.user .chat-text {
+  background: var(--bg-bubble-user); border: 0; border-radius: 0; color: #e8f1ff;
+  padding: 0.5rem 0.833333rem;
+}
+[data-theme="cobalt"] .chat-msg.user .chat-text::before { content: '> '; color: var(--amber); }
+[data-theme="cobalt"] .chat-msg.assistant .chat-text { font-size: 0.833333rem; line-height: 1.6; }
+[data-theme="cobalt"] .chat-running {
+  font-size: 0.75rem; font-style: normal; text-transform: uppercase; letter-spacing: 0.08em;
+}
+[data-theme="cobalt"] .chat-md strong { color: var(--amber-strong); font-weight: var(--fw-semibold); }
+[data-theme="cobalt"] .chat-md code {
+  background: var(--amber-dim); border: 0; border-radius: 0; color: var(--amber); padding: 0 0.25rem;
+}
+[data-theme="cobalt"] .chat-md pre { border: 0; border-radius: 0; background: var(--bg-code); }
+[data-theme="cobalt"] .chat-md a { color: var(--amber); }
+[data-theme="cobalt"] .chat-md li::marker { color: var(--amber); }
+[data-theme="cobalt"] .chat-md blockquote {
+  border-left: 0; background: var(--amber-dim); color: var(--text-dim); padding: 0.333333rem 0.833333rem;
+}
+[data-theme="cobalt"] .chat-md .chat-cmd { border: 0; border-radius: 0; background: var(--bg-code); }
+[data-theme="cobalt"] .chat-md .chat-cmd-actions { border-left: 0; }
+
+/* Tool call — a filled card with a header strip one step up, no frame */
+[data-theme="cobalt"] .tool-call { border: 0; border-radius: 0; background: var(--bg-panel); }
+[data-theme="cobalt"] .tool-call-header { background: var(--bg-elevated); border-bottom: 0; }
+[data-theme="cobalt"] .tool-call[open] > .tool-call-header { background: var(--bg-elevated); border-bottom: 0; }
+[data-theme="cobalt"] .tool-call-badge {
+  border-radius: 0; background: var(--amber-dim); color: var(--amber); padding: 0 0.333333rem;
+}
+[data-theme="cobalt"] .tool-call-output,
+[data-theme="cobalt"] .tool-call-error { border-top: 0; background: var(--bg-code); }
+[data-theme="cobalt"] .tool-call-input { border-top: 0; }
+
+/* Todo, queue, prompt, tasks and subagent cards: same tonal treatment */
+[data-theme="cobalt"] .chat-todo { border: 0; border-radius: 0; background: var(--bg-panel); }
+[data-theme="cobalt"] .chat-todo-head {
+  background: var(--bg-elevated); border-bottom: 0; text-transform: uppercase;
+  font-size: 0.708333rem; letter-spacing: 0.1em;
+}
+[data-theme="cobalt"] .chat-todo-count {
+  background: var(--amber-dim); color: var(--amber); padding: 0 0.333333rem;
+}
+[data-theme="cobalt"] .chat-queue { border: 0; border-radius: 0; background: var(--bg-panel); }
+[data-theme="cobalt"] .chat-queue-head {
+  border-radius: 0; color: var(--amber); text-transform: uppercase; letter-spacing: 0.1em;
+  font-size: 0.708333rem;
+}
+[data-theme="cobalt"] .chat-queue-head:hover { background: var(--menu-hover); }
+[data-theme="cobalt"] .chat-queue-title { color: var(--amber); font-size: inherit; }
+[data-theme="cobalt"] .chat-queue-count {
+  border-radius: 0; background: var(--amber-dim); color: var(--amber);
+  min-width: 1.25rem; height: 1.166667rem; font-size: 0.666667rem;
+}
+[data-theme="cobalt"] .chat-queue-sub { font-size: 0.666667rem; text-transform: uppercase; letter-spacing: 0.06em; }
+[data-theme="cobalt"] .chat-queue-row + .chat-queue-row { border-top: 0; background: rgba(0, 0, 0, 0.16); }
+[data-theme="cobalt"] .chat-queue-row-text { font-family: var(--font-mono); font-size: 0.833333rem; }
+[data-theme="cobalt"] .chat-queue-action { border-radius: 0; }
+[data-theme="cobalt"] .chat-prompt { border: 0; border-radius: 0; background: var(--bg-raised); }
+[data-theme="cobalt"] .chat-prompt-head { background: var(--bg-elevated); border-bottom: 0; }
+[data-theme="cobalt"] .chat-prompt-badge { border-radius: 0; }
+[data-theme="cobalt"] .chat-tasks { border: 0; border-radius: 0; background: var(--bg-panel); }
+[data-theme="cobalt"] .chat-tasks-head { background: var(--bg-elevated); }
+[data-theme="cobalt"] .chat-tasks:not(.collapsed) > .chat-tasks-head { border-bottom: 0; }
+[data-theme="cobalt"] .subagent { border: 0; border-radius: 0; background: var(--bg-panel); }
+[data-theme="cobalt"] .chat-error-card { border: 0; border-radius: 0; background: var(--bg-panel); }
+
+/* Composer — one filled card; focus lifts the surface instead of drawing a ring */
+/* The composer shares the feed surface: one continuous column from the transcript
+   to the status bar, with the input card as the only raised element. */
+[data-theme="cobalt"] .chat-composer { gap: 0.333333rem; background: var(--bg-chat); }
+[data-theme="cobalt"] .chat-input {
+  border: 0; border-radius: 0; background: var(--bg-raised); box-shadow: none;
+}
+[data-theme="cobalt"] .chat-input:focus-within {
+  background: var(--bg-input-hover); box-shadow: 0 0 0 0.125rem var(--focus-ring);
+}
+[data-theme="cobalt"] .chat-input::before {
+  content: '>'; position: absolute; top: 0.5rem; left: 0.75rem;
+  color: var(--amber); font-family: var(--font-mono);
+}
+[data-theme="cobalt"] .chat-input-field { padding-left: 1.5rem; font-size: 0.833333rem; line-height: 1.5; }
+[data-theme="cobalt"] .chat-input-editing {
+  border-radius: 0; background: var(--amber-dim); color: var(--amber);
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+[data-theme="cobalt"] .chat-image-chip,
+[data-theme="cobalt"] .chat-mention-chip { border: 0; border-radius: 0; background: var(--bg-elevated); }
+[data-theme="cobalt"] .chat-mention-name { color: var(--amber); }
+[data-theme="cobalt"] .chat-image-thumb { border-radius: 0; }
+[data-theme="cobalt"] .chat-input-bar .model-trigger,
+[data-theme="cobalt"] .chat-input-bar .dropdown-trigger {
+  border-radius: 0; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.1em;
+}
+[data-theme="cobalt"] .chat-input-send {
+  border-radius: 0; width: 2rem; height: 2rem; background: var(--accent); color: var(--on-accent);
+}
+[data-theme="cobalt"] .chat-input-send:disabled { background: var(--bg-active); color: var(--text-faint); }
+[data-theme="cobalt"] .chat-input-send:hover:not(:disabled) { background: var(--accent-hover); color: var(--on-accent); }
+[data-theme="cobalt"] .chat-input-stop {
+  border-radius: 0; width: 2rem; height: 2rem; background: rgba(255, 107, 107, 0.16); color: var(--red);
+}
+[data-theme="cobalt"] .chat-input-stop:hover { background: var(--red); color: var(--bg); }
+[data-theme="cobalt"] .chat-footer {
+  font-size: 0.708333rem; text-transform: uppercase; letter-spacing: 0.08em;
+}
+[data-theme="cobalt"] .chat-footer-project,
+[data-theme="cobalt"] .chat-footer-branch,
+[data-theme="cobalt"] .chat-footer .dropdown-trigger {
+  border-radius: 0; text-transform: uppercase; letter-spacing: 0.08em;
+}
+[data-theme="cobalt"] .chat-footer-branch:hover,
+[data-theme="cobalt"] .chat-footer-project.pickable:hover,
+[data-theme="cobalt"] .chat-footer .dropdown-trigger:hover { background: var(--menu-hover); }
+[data-theme="cobalt"] .chat-footer-sep { background: var(--text-faint); opacity: 0.5; }
+
+/* Panes and status bar */
+[data-theme="cobalt"] .workspace-pane { border-left: 0.083333rem solid var(--hairline-strong); }
+[data-theme="cobalt"] .pane-toolbar { border-bottom: 0; background: var(--bg-sidebar); }
+[data-theme="cobalt"] .pane-toolbar-title::before { content: '$ cd '; color: var(--text-faint); }
+[data-theme="cobalt"] .status-bar {
+  border-top: 0; background: var(--frame); text-transform: uppercase;
+  font-size: 0.666667rem; letter-spacing: 0.08em;
+}
+[data-theme="cobalt"] .sb-dot { border-radius: 0; }
+
 /* Fine-tune icon stroke weight across the app (default 2px feels heavy at 14-16px) */
 svg.lucide,
 .lucide {

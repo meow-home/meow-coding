@@ -612,8 +612,8 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
 
 ## 9.6 Theming
 
-- Six themes live in `styles.css` as full blocks on `<html>`; `:root` is the default and the other
-  five are attribute blocks. `theme.ts` owns the list (`THEME_OPTIONS`: id, label, description, kind,
+- Seven themes live in `styles.css` as full blocks on `<html>`; `:root` is the default and the other
+  six are attribute blocks. `theme.ts` owns the list (`THEME_OPTIONS`: id, label, description, kind,
   preview swatches), so the settings cards and the sidebar menu cannot drift.
   - **`dark`** (default) mirrors VS Code's **One Dark Pro Darker** (Atom One Dark): `#1e2227`
     chrome (`--bg`, `--bg-panel`, `--bg-sidebar`, `--bg-tab-inactive`) around a `#23272e` work area
@@ -637,6 +637,18 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     pill tabs, gradient user bubble, glowing composer, floating status bar over a colour mesh.
   - **`sticker`** — *Sticker Press*: neo-brutalist. 2px ink borders, hard offset shadows, uppercase
     labels, bright blocks, bordered chips/pills, pressed-looking controls.
+  - **`cobalt`** — *Cobalt 84*: Terminal 84's shape language (mono UI, square corners, dense type
+    ramp, uppercase micro-labels) on a cobalt ground. Surfaces are separated by a six-step ramp
+    (`#080f19` → `#0d1726` → `#142234` → `#17273d` → `#1e3452` → `#27507d`) instead of borders: the
+    title bar merges with the feed, the composer shares the feed surface (one continuous column from
+    the transcript to the footer) and cards step up in tone. The single drawn edge is the chat/pane
+    split — both sides paint the chat surface, so a 1px `--hairline-strong` line, continued by the tab
+    strip in the title bar, carries the separation. Cobalt `#2b7fff` is the only interactive hue
+    (active session/pane tab, send button, focus); amber `#ff9d21` / `#ffb454` is the only transcript
+    highlight (inline code, `strong`, links, list markers, tool badges, the `>` prompt). The
+    `--amber*` tokens exist only in this block and every rule reading them is scoped
+    `[data-theme="cobalt"]`. Focus lifts the composer surface plus a soft glow instead of drawing a
+    ring.
 - Skins are still one `data-theme` flip: the structural rules are scoped
   `[data-theme="terminal"] .session-row { … }` and sit next to the token block, so no component knows
   about them. Radius tokens (`--radius*`, `--menu-radius`), `--font-ui`/`--font-display` and
@@ -644,9 +656,9 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
   title bar.
 - `--on-accent` is the ink painted on an `--accent` fill (primary buttons, the user bubble, the
   send-line gutter). It is white for One Dark / Light+ / Paper and near-black for Terminal / Glass /
-  Sticker, because a lime or pink accent cannot carry white text. Never hardcode `#fff` on an accent
-  fill, and restate `:disabled`/`:hover` for the send button when a skin changes it (the base rules
-  come later in the file).
+  Sticker / Cobalt, because a lime, pink or cobalt accent cannot carry white text. Never hardcode
+  `#fff` on an accent fill, and restate `:disabled`/`:hover` for the send button when a skin changes
+  it (the base rules come later in the file).
 - The choice persists in `localStorage` under `meow.theme`. Two pickers read `THEME_OPTIONS`: the
   Settings → Personalize cards and a `Theme` section in the Sidebar footer menu (selector rows with
   check marks).
