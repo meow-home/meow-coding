@@ -6380,6 +6380,10 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
    the measured rect would go stale. */
 .workspace-pane { animation: none; }
 .browser-toolbar {
+  /* The indeterminate loading bar is absolutely positioned and translated from
+     -100% to 200%, so the toolbar must be its containing block AND clip it;
+     otherwise the bar (and its glow) runs from outside the pane into it. */
+  position: relative; overflow: hidden;
   display: flex; align-items: center; gap: 0.166667rem; height: 3.083333rem; flex: 0 0 auto;
   padding: 0 0.666667rem; border-bottom: 0.083333rem solid var(--hairline);
 }
