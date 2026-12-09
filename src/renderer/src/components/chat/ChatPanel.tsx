@@ -16,6 +16,7 @@ import ToolCluster, { type ClusterStep } from './ToolCluster'
 import TodoCard from './TodoCard'
 import MarkdownText from './MarkdownText'
 import { openFilePreview } from '../preview/open-preview'
+import { useBrowserOcclusion } from '../common/useBrowserOcclusion'
 import ModePicker from './ModePicker'
 import ContextFooter from './ContextFooter'
 import BaseDropdown from '../common/BaseDropdown'
@@ -352,6 +353,9 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
   const [commands, setCommands] = useState<Command[]>([])
   const [todos, setTodos] = useState<TodoItem[]>([])
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
+  // The native browser view paints above all renderer HTML, so the full-screen
+  // image lightbox would end up behind the pane while a browser tab is open.
+  useBrowserOcclusion(!!lightboxUrl, 'overlay')
   const [queue, setQueue] = useState<QueuedMessage[]>([])
   const queueRef = useRef<QueuedMessage[]>([])
   const [editTarget, setEditTarget] = useState<QueuedMessage | null>(null)
