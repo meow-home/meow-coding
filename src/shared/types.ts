@@ -2,7 +2,7 @@ export type AgentStatus = 'spawning' | 'running' | 'idle' | 'exited' | 'stopped'
 export const DRAFT_SESSION_ID = 'draft'
 
 /** Colour themes the renderer and the Windows caption strip both know about. */
-export type AppTheme = 'dark' | 'light' | 'terminal' | 'paper' | 'glass' | 'sticker' | 'cobalt'
+export type AppTheme = 'dark' | 'light' | 'terminal' | 'paper' | 'glass' | 'sticker' | 'cobalt' | 'macos' | 'macos-dark'
 
 export type AlertLevel = 'normal' | 'attention' | 'error'
 export type AgentKind = 'pty' | 'native'

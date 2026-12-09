@@ -12,7 +12,9 @@ const THEME_SELECTORS = [
   '[data-theme="paper"]',
   '[data-theme="glass"]',
   '[data-theme="sticker"]',
-  '[data-theme="cobalt"]'
+  '[data-theme="cobalt"]',
+  '[data-theme="macos"]',
+  '[data-theme="macos-dark"]'
 ] as const
 
 interface Rule { selectors: string[]; body: string }

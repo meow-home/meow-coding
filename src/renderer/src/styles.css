@@ -1559,6 +1559,356 @@
   border-radius: 0; border: 0; background-clip: border-box;
 }
 
+/* Sequoia — macOS material. A translucent sidebar over a soft wallpaper, a plain
+   canvas, floating cards (12px, hairline, two-layer shadow), segmented tabs and
+   the system-blue accent. Two ids share every structural rule below (the prefix
+   selector covers both); only the tokens differ, light and dark. */
+[data-theme="macos"] {
+  --font-ui: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: var(--font-ui);
+  --font-mono: 'SF Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --wallpaper: radial-gradient(120% 130% at 8% 0%, #dfe8ff 0%, #f3f4f8 46%, #efe9fb 100%);
+  --bg: #ececf0;
+  --bg-panel: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-menu: #f7f7fa;
+  --bg-hover: rgba(0, 0, 0, 0.05);
+  --bg-active: #e5e5ea;
+  --bg-elevated: #ffffff;
+  --bg-elevated-hover: #f2f2f7;
+  --bg-sidebar: #e9e9ef;
+  --menu-hover: rgba(0, 0, 0, 0.05);
+  --menu-active: rgba(0, 122, 255, 0.10);
+  --menu-border: rgba(0, 0, 0, 0.08);
+  --bg-tab-inactive: #ececf0;
+  --bg-input: #f2f2f7;
+  --bg-input-hover: #ebebf0;
+  --bg-code: #f2f2f7;
+  --code-text: #c41a16;
+  --bg-chat: #ffffff;
+  --bg-bubble: #ffffff;
+  --bg-bubble-user: #0068d9;
+  --chat-text: #1d1d1f;
+  --terminal-bg: #1c1c1e;
+  --terminal-fg: #f5f5f7;
+
+  --text: #1d1d1f;
+  --text-strong: #000000;
+  --text-dim: #6e6e73;
+  --text-faint: #8e8e93;
+
+  --accent: #0068d9;
+  --accent-hover: #005ec4;
+  --accent-strong: #0066cc;
+  --accent-dim: rgba(0, 122, 255, 0.12);
+  --accent-dim-hover: rgba(0, 122, 255, 0.20);
+  --accent-border: rgba(0, 122, 255, 0.45);
+  --focus-ring: rgba(0, 122, 255, 0.25);
+  --status-bg: #0068d9;
+  --on-accent: #ffffff;
+  --scrollbar-thumb: rgba(0, 0, 0, 0.25);
+
+  --blue: #0066cc;
+  --green: #1d8a3d;
+  --green-deep: #1d8a3d;
+  --yellow: #b06d00;
+  --orange: #c45500;
+  --red: #d1242f;
+
+  --ctx-system: #0066cc;
+  --ctx-tools: #1d8a3d;
+  --ctx-mcp: #b06d00;
+  --ctx-messages: #8e44c9;
+  --ctx-free: rgba(0, 0, 0, 0.08);
+
+  --md-mention: #0066cc;
+  --md-blockquote-border: rgba(0, 102, 204, 0.45);
+  --md-table-border: rgba(0, 0, 0, 0.12);
+
+  --hairline: rgba(0, 0, 0, 0.10);
+  --hairline-strong: rgba(0, 0, 0, 0.18);
+  --shadow-1: 0 0.083333rem 0.166667rem rgba(0, 0, 0, 0.06), 0 0.5rem 1.333333rem rgba(0, 0, 0, 0.06);
+  --shadow-2: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.14);
+  --shadow-3: 0 1rem 3rem rgba(0, 0, 0, 0.18);
+  --shadow-panel: 0 0.083333rem 0.5rem rgba(0, 0, 0, 0.10);
+  --git-diff-add: rgba(52, 199, 89, 0.14);
+  --git-diff-del: rgba(255, 59, 48, 0.12);
+  --git-diff-meta: rgba(0, 0, 0, 0.04);
+
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius: 0.5rem;
+  --radius-lg: 0.75rem;
+  --menu-radius: 0.75rem;
+
+  /* macOS-only tokens: the material fill, the card header strip, the segmented
+     control, the inline-code well and the user bubble gradient. */
+  --material: rgba(233, 233, 239, 0.78);
+  --card-head: #fafafa;
+  --segmented-track: rgba(120, 120, 128, 0.12);
+  --segmented-active: #ffffff;
+  --inline-code-bg: rgba(120, 120, 128, 0.16);
+  --bubble-from: #2b8cff;
+  --bubble-to: #0068d9;
+}
+
+[data-theme="macos-dark"] {
+  --font-ui: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: var(--font-ui);
+  --font-mono: 'SF Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --wallpaper: radial-gradient(120% 130% at 8% 0%, #1f2a3d 0%, #141416 48%, #241d2e 100%);
+  --bg: #141416;
+  --bg-panel: #2c2c2e;
+  --bg-raised: #2c2c2e;
+  --bg-menu: #2c2c2e;
+  --bg-hover: rgba(255, 255, 255, 0.07);
+  --bg-active: #3a3a3c;
+  --bg-elevated: #2c2c2e;
+  --bg-elevated-hover: #3a3a3c;
+  --bg-sidebar: #26262a;
+  --menu-hover: rgba(255, 255, 255, 0.07);
+  --menu-active: rgba(10, 132, 255, 0.18);
+  --menu-border: rgba(255, 255, 255, 0.08);
+  --bg-tab-inactive: #1c1c1e;
+  --bg-input: #2c2c2e;
+  --bg-input-hover: #3a3a3c;
+  --bg-code: #242426;
+  --code-text: #ff8170;
+  --bg-chat: #1e1e20;
+  --bg-bubble: #2c2c2e;
+  --bg-bubble-user: #0077e6;
+  --chat-text: #f5f5f7;
+  --terminal-bg: #141416;
+  --terminal-fg: #f5f5f7;
+
+  --text: #f5f5f7;
+  --text-strong: #ffffff;
+  --text-dim: #a1a1a6;
+  --text-faint: #8e8e93;
+
+  --accent: #0077e6;
+  --accent-hover: #3d9bff;
+  --accent-strong: #0a84ff;
+  --accent-dim: rgba(10, 132, 255, 0.18);
+  --accent-dim-hover: rgba(10, 132, 255, 0.26);
+  --accent-border: rgba(10, 132, 255, 0.50);
+  --focus-ring: rgba(10, 132, 255, 0.35);
+  --status-bg: #0077e6;
+  --on-accent: #ffffff;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.24);
+
+  --blue: #0a84ff;
+  --green: #30d158;
+  --green-deep: #30d158;
+  --yellow: #ffd60a;
+  --orange: #ff9f0a;
+  --red: #ff453a;
+
+  --ctx-system: #0a84ff;
+  --ctx-tools: #30d158;
+  --ctx-mcp: #ff9f0a;
+  --ctx-messages: #bf5af2;
+  --ctx-free: rgba(255, 255, 255, 0.10);
+
+  --md-mention: #0a84ff;
+  --md-blockquote-border: rgba(10, 132, 255, 0.45);
+  --md-table-border: rgba(255, 255, 255, 0.12);
+
+  --hairline: rgba(255, 255, 255, 0.09);
+  --hairline-strong: rgba(255, 255, 255, 0.16);
+  --shadow-1: 0 0.083333rem 0.166667rem rgba(0, 0, 0, 0.45), 0 0.5rem 1.333333rem rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.55);
+  --shadow-3: 0 1rem 3rem rgba(0, 0, 0, 0.6);
+  --shadow-panel: 0 0.083333rem 0.5rem rgba(0, 0, 0, 0.45);
+  --git-diff-add: rgba(48, 209, 88, 0.14);
+  --git-diff-del: rgba(255, 69, 58, 0.14);
+  --git-diff-meta: rgba(255, 255, 255, 0.04);
+
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius: 0.5rem;
+  --radius-lg: 0.75rem;
+  --menu-radius: 0.75rem;
+
+  --material: rgba(42, 42, 45, 0.74);
+  --card-head: #323234;
+  --segmented-track: rgba(255, 255, 255, 0.10);
+  --segmented-active: #3a3a3c;
+  --inline-code-bg: rgba(255, 255, 255, 0.12);
+  --bubble-from: #3d9bff;
+  --bubble-to: #0077e6;
+}
+
+/* Structural rules — shared by both ids (the prefix covers macos + macos-dark). */
+[data-theme^="macos"] body {
+  background: var(--wallpaper);
+  letter-spacing: -0.005em;
+}
+
+/* Title bar: content surface with no rule under it; the brand block continues the
+   sidebar material, so the two read as one pane, macOS-style. */
+[data-theme^="macos"] .title-bar { background: var(--bg-chat); border-bottom: 0; }
+[data-theme^="macos"] .title-bar-brand {
+  background: var(--material); backdrop-filter: blur(2rem) saturate(180%);
+  border-right: 0; padding-right: 0.666667rem;
+}
+[data-theme^="macos"] .title-bar-logo {
+  width: 1.416667rem; height: 1.416667rem; border-radius: 0.375rem;
+  filter: drop-shadow(0 0.083333rem 0.166667rem rgba(0, 0, 0, 0.18));
+}
+[data-theme^="macos"] .title-bar-session-name { font-weight: 600; letter-spacing: -0.01em; }
+[data-theme^="macos"] .sidebar-toggle { border: 0; border-radius: 0.375rem; }
+[data-theme^="macos"] .title-bar-pane { border-left: 0; background: transparent; }
+[data-theme^="macos"] .pane-tabs {
+  background: var(--segmented-track); border-radius: 0.5rem; padding: 0.166667rem; gap: 0.166667rem;
+}
+[data-theme^="macos"] .pane-tab {
+  border-radius: 0.375rem; height: 1.75rem; padding: 0 0.666667rem; color: var(--text-dim);
+}
+[data-theme^="macos"] .pane-tab:hover { background: transparent; color: var(--text-strong); }
+[data-theme^="macos"] .pane-tab.active {
+  background: var(--segmented-active); color: var(--text-strong);
+  box-shadow: 0 0.083333rem 0.166667rem rgba(0, 0, 0, 0.14);
+}
+[data-theme^="macos"] .title-bar-tools .icon-btn { border-radius: 0.375rem; }
+[data-theme^="macos"] .title-bar-tools .icon-btn.active {
+  background: var(--accent-dim); color: var(--accent);
+}
+
+/* Sidebar — the material. Rows are 8px, the selection is the system blue. */
+[data-theme^="macos"] .sidebar {
+  background: var(--material); backdrop-filter: blur(2rem) saturate(180%);
+  border-right: 0.083333rem solid var(--hairline);
+  gap: 0.333333rem; padding: 0.666667rem 0.5rem;
+}
+[data-theme^="macos"] .sidebar-header-item { border-radius: 0.5rem; font-weight: 500; }
+[data-theme^="macos"] .project-row { border-radius: 0.5rem; padding: 0.25rem 0.5rem; }
+[data-theme^="macos"] .project-name { font-weight: 500; }
+[data-theme^="macos"] .project-list li.active .project-name { font-weight: 600; color: var(--text-strong); }
+[data-theme^="macos"] .project-badge {
+  background: var(--red); color: #ffffff; border-radius: 83.25rem;
+}
+[data-theme^="macos"] .session-row {
+  border-radius: 0.5rem; padding: 0.25rem 0.5rem; font-size: 0.833333rem;
+}
+[data-theme^="macos"] .session-row:hover { background: var(--bg-hover); }
+[data-theme^="macos"] .session-row.active {
+  background: var(--accent); color: var(--on-accent); font-weight: 500;
+}
+[data-theme^="macos"] .session-row.active .session-menu .icon-btn { color: var(--on-accent); }
+[data-theme^="macos"] .session-row.active .session-dot.session-status-idle { background: rgba(255, 255, 255, 0.6); }
+[data-theme^="macos"] .session-row.sub-session { padding-left: 1.75rem; }
+[data-theme^="macos"] .sidebar-footer { border-top: 0.083333rem solid var(--hairline); }
+
+/* Transcript — Messages bubble, plain canvas for the assistant. */
+[data-theme^="macos"] .chat-msg.user .chat-text {
+  background: linear-gradient(180deg, var(--bubble-from), var(--bubble-to));
+  color: var(--on-accent); border: 0; border-radius: 1.166667rem;
+  padding: 0.5rem 0.916667rem; box-shadow: 0 0.166667rem 0.833333rem var(--accent-dim);
+}
+[data-theme^="macos"] .chat-msg.assistant .chat-text { font-size: 0.833333rem; line-height: 1.6; }
+[data-theme^="macos"] .chat-md code {
+  background: var(--inline-code-bg); border: 0; border-radius: 0.416667rem;
+  color: var(--text-strong); padding: 0.05rem 0.333333rem;
+}
+[data-theme^="macos"] .chat-md pre {
+  background: var(--bg-code); border: 0; border-radius: 0.833333rem;
+  padding: 0.75rem 0.916667rem;
+}
+[data-theme^="macos"] .chat-md a { color: var(--accent-strong); }
+[data-theme^="macos"] .chat-md blockquote { border-left: 0.25rem solid var(--accent-border); }
+[data-theme^="macos"] .chat-md .chat-cmd { border: 0; border-radius: 0.833333rem; background: var(--bg-code); }
+[data-theme^="macos"] .chat-md .chat-cmd-actions { border-left: 0; }
+
+/* Cards — 12px, hairline, soft shadow; the header strip is one step below white. */
+[data-theme^="macos"] .tool-call {
+  background: var(--bg-panel); border: 0.083333rem solid var(--hairline);
+  border-radius: 0.916667rem; box-shadow: var(--shadow-1);
+}
+[data-theme^="macos"] .tool-call-header {
+  background: var(--card-head); border-bottom: 0.083333rem solid var(--hairline);
+}
+[data-theme^="macos"] .tool-call[open] > .tool-call-header {
+  background: var(--card-head); border-bottom: 0.083333rem solid var(--hairline);
+}
+[data-theme^="macos"] .tool-call-badge {
+  background: var(--accent-dim); color: var(--accent-strong); border-radius: 0.416667rem;
+}
+[data-theme^="macos"] .tool-call-output,
+[data-theme^="macos"] .tool-call-error { background: var(--bg-code); border-top: 0; }
+[data-theme^="macos"] .tool-call-input { border-top: 0; }
+[data-theme^="macos"] .chat-todo {
+  background: var(--bg-panel); border: 0.083333rem solid var(--hairline);
+  border-radius: 0.916667rem; box-shadow: var(--shadow-1);
+}
+[data-theme^="macos"] .chat-todo-head {
+  background: var(--card-head); border-bottom: 0.083333rem solid var(--hairline);
+  border-radius: 0.916667rem 0.916667rem 0 0;
+}
+[data-theme^="macos"] .chat-todo-count {
+  background: var(--accent-dim); color: var(--accent-strong); border-radius: 0.416667rem;
+}
+[data-theme^="macos"] .chat-queue {
+  background: var(--bg-panel); border: 0.083333rem solid var(--hairline);
+  border-radius: 0.916667rem; box-shadow: var(--shadow-1);
+}
+[data-theme^="macos"] .chat-queue-head { background: var(--card-head); border-radius: 0.916667rem 0.916667rem 0 0; }
+[data-theme^="macos"] .chat-queue-count { background: var(--accent-dim); color: var(--accent-strong); }
+[data-theme^="macos"] .chat-prompt {
+  background: var(--bg-panel); border: 0.083333rem solid var(--hairline); border-radius: 0.916667rem;
+}
+[data-theme^="macos"] .chat-tasks {
+  background: var(--bg-panel); border: 0.083333rem solid var(--hairline); border-radius: 0.916667rem;
+}
+[data-theme^="macos"] .subagent {
+  background: var(--bg-panel); border: 0.083333rem solid var(--hairline);
+  border-radius: 0.916667rem;
+}
+[data-theme^="macos"] .chat-error-card { border-radius: 0.916667rem; }
+
+/* Composer — the macOS input card: 17px, hairline, a 4px blue focus ring. */
+[data-theme^="macos"] .chat-input {
+  background: var(--bg-panel); border: 0.083333rem solid var(--hairline);
+  border-radius: 1.333333rem; box-shadow: var(--shadow-1);
+}
+[data-theme^="macos"] .chat-input:focus-within {
+  border-color: var(--accent); box-shadow: 0 0 0 0.25rem var(--accent-dim), var(--shadow-1);
+}
+[data-theme^="macos"] .chat-image-chip,
+[data-theme^="macos"] .chat-mention-chip {
+  background: var(--bg-input); border: 0; border-radius: 0.416667rem; color: var(--text-dim);
+}
+[data-theme^="macos"] .chat-mention-name { color: var(--accent-strong); }
+[data-theme^="macos"] .chat-image-thumb { border-radius: 0.25rem; }
+[data-theme^="macos"] .chat-input-bar .model-trigger,
+[data-theme^="macos"] .chat-input-bar .dropdown-trigger { border-radius: 0.416667rem; }
+[data-theme^="macos"] .chat-input-send {
+  background: var(--accent); color: var(--on-accent);
+  box-shadow: 0 0.083333rem 0.333333rem var(--accent-dim);
+}
+[data-theme^="macos"] .chat-input-send:hover:not(:disabled) { background: var(--accent-hover); color: var(--on-accent); }
+[data-theme^="macos"] .chat-input-send:disabled {
+  background: var(--bg-active); color: var(--text-faint); box-shadow: none;
+}
+[data-theme^="macos"] .chat-input-stop { background: var(--red); color: #ffffff; }
+[data-theme^="macos"] .chat-footer { font-size: 0.75rem; }
+[data-theme^="macos"] .chat-footer-project,
+[data-theme^="macos"] .chat-footer-branch,
+[data-theme^="macos"] .chat-footer .dropdown-trigger { border-radius: 0.333333rem; }
+
+/* Panes and status bar */
+[data-theme^="macos"] .workspace-pane { border-left: 0.083333rem solid var(--hairline); }
+[data-theme^="macos"] .pane-toolbar {
+  border-bottom: 0.083333rem solid var(--hairline); background: var(--bg-chat);
+}
+[data-theme^="macos"] .status-bar {
+  background: var(--material); backdrop-filter: blur(2rem) saturate(180%);
+  border-top: 0.083333rem solid var(--hairline);
+}
+[data-theme^="macos"] .sb-item { border-radius: 0.375rem; }
+
 /* Fine-tune icon stroke weight across the app (default 2px feels heavy at 14-16px) */
 svg.lucide,
 .lucide {

@@ -61,6 +61,20 @@ export const THEME_OPTIONS: ThemeOption[] = [
     description: 'Blue terminal: mono, square, tonal surfaces, amber transcript highlights.',
     kind: 'dark',
     swatches: ['#0d1726', '#2b7fff', '#ff9d21']
+  },
+  {
+    id: 'macos',
+    label: 'Sequoia',
+    description: 'macOS material: translucent sidebar, soft cards, system blue.',
+    kind: 'light',
+    swatches: ['#ffffff', '#007aff', '#e9e9ef']
+  },
+  {
+    id: 'macos-dark',
+    label: 'Sequoia Dark',
+    description: 'The same macOS material over a dark wallpaper.',
+    kind: 'dark',
+    swatches: ['#1e1e20', '#0a84ff', '#2c2c2e']
   }
 ]
 

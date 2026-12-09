@@ -39,9 +39,9 @@ export function isHighlightable(ext: string): boolean {
   return mapExtToLang(ext) !== undefined
 }
 
-// Light-background themes (Light+ and the Paper Ledger skin) take the light
-// grammar palette; every dark skin uses dark-plus.
-const LIGHT_THEMES = new Set(['light', 'paper'])
+// Light-background themes (Light+, Paper Ledger and the light macOS skin) take
+// the light grammar palette; every dark skin uses dark-plus.
+const LIGHT_THEMES = new Set(['light', 'paper', 'macos'])
 
 export function currentHighlightTheme(): HighlightTheme {
   try {

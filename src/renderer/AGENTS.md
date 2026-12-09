@@ -25,12 +25,14 @@ React renderer (no direct Node/Electron access).
   `line-send-gutter`),
   `processes/` (the Tasks tab body: `TasksPanel`),
   `file-content/FileContentView`, `chat/`, `settings/`.
-- `src/styles.css` — seven themes: One Dark Pro Darker (default; chrome `#1e2227`, work area `#23272e`,
-  raised cards/menus `#2c313a`, accent `#4d78cc`/`#61afef`), Light+, and five **structural skins** —
+- `src/styles.css` — nine themes: One Dark Pro Darker (default; chrome `#1e2227`, work area `#23272e`,
+  raised cards/menus `#2c313a`, accent `#4d78cc`/`#61afef`), Light+, and seven **structural skins** —
   Terminal 84 (mono, square, 1px frames, no shadows), Paper Ledger (serif, hairline rules, underlined
   tabs), Aurora Glass (translucent floating panels, blur, pill tabs), Sticker Press (2px ink
-  borders, hard shadows, chunky labels) and Cobalt 84 (mono/square on a cobalt surface ramp with no
-  borders, amber transcript highlights). Each is a full block activated via `[data-theme="..."]` on
+  borders, hard shadows, chunky labels), Cobalt 84 (mono/square on a cobalt surface ramp with no
+  borders, amber transcript highlights) and Sequoia / Sequoia Dark (macOS material: translucent
+  sidebar over a wallpaper, soft 12px cards, segmented tabs, system blue; one rule set shared through
+  the `[data-theme^="macos"]` prefix). Each is a full block activated via `[data-theme="..."]` on
   `<html>`: tokens plus rules scoped `[data-theme="terminal"] .session-row { … }`, so a skin can change
   radii, borders, typography, shadows and control geometry without component changes. Ink painted on
   an `--accent` fill comes from `--on-accent` (lime/pink accents cannot carry white); a skin that

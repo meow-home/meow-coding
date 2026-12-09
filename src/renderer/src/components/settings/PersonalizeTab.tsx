@@ -43,7 +43,7 @@ export default function PersonalizeTab() {
               <span className="context-tag">{activeTheme.label}</span>
             </div>
             <p className="context-card-desc">
-              Seven themes: the two original palettes plus five structural skins — mono, editorial, glass, sticker and cobalt.
+              Nine themes: the two original palettes plus seven structural skins — mono, editorial, glass, sticker, cobalt and the two macOS materials.
             </p>
           </div>
         </div>

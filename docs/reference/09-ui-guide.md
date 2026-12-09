@@ -612,8 +612,8 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
 
 ## 9.6 Theming
 
-- Seven themes live in `styles.css` as full blocks on `<html>`; `:root` is the default and the other
-  six are attribute blocks. `theme.ts` owns the list (`THEME_OPTIONS`: id, label, description, kind,
+- Nine themes live in `styles.css` as full blocks on `<html>`; `:root` is the default and the other
+  eight are attribute blocks. `theme.ts` owns the list (`THEME_OPTIONS`: id, label, description, kind,
   preview swatches), so the settings cards and the sidebar menu cannot drift.
   - **`dark`** (default) mirrors VS Code's **One Dark Pro Darker** (Atom One Dark): `#1e2227`
     chrome (`--bg`, `--bg-panel`, `--bg-sidebar`, `--bg-tab-inactive`) around a `#23272e` work area
@@ -649,14 +649,23 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     `--amber*` tokens exist only in this block and every rule reading them is scoped
     `[data-theme="cobalt"]`. Focus lifts the composer surface plus a soft glow instead of drawing a
     ring.
+  - **`macos`** — *Sequoia*: macOS material. The sidebar, the title-bar brand and the status bar are a
+    translucent fill over a soft wallpaper (`backdrop-filter`), the content is a plain white canvas,
+    cards are 12px with a hairline and a two-layer soft shadow, pane tabs are a segmented control
+    (grey track, white pill), the user bubble is the system-blue gradient and the composer is a 17px
+    card with a 4px blue focus ring. Accent fills use `#0068d9` (not `#007aff`) so white ink clears
+    the 4.3 contrast guard; links use `#0066cc`.
+  - **`macos-dark`** — *Sequoia Dark*: the same rules over dark tokens (window `#141416`, canvas
+    `#1e1e20`, cards `#2c2c2e`, accent `#0077e6`, links `#0a84ff`). Both ids share one set of
+    structural rules through the `[data-theme^="macos"]` prefix selector.
 - Skins are still one `data-theme` flip: the structural rules are scoped
   `[data-theme="terminal"] .session-row { … }` and sit next to the token block, so no component knows
   about them. Radius tokens (`--radius*`, `--menu-radius`), `--font-ui`/`--font-display` and
   `--shadow-*` do most of the work; the per-skin rules restyle tabs, the composer, cards and the
   title bar.
 - `--on-accent` is the ink painted on an `--accent` fill (primary buttons, the user bubble, the
-  send-line gutter). It is white for One Dark / Light+ / Paper and near-black for Terminal / Glass /
-  Sticker / Cobalt, because a lime, pink or cobalt accent cannot carry white text. Never hardcode
+  send-line gutter). It is white for One Dark / Light+ / Paper / Sequoia and near-black for Terminal /
+  Glass / Sticker / Cobalt, because a lime, pink or cobalt accent cannot carry white text. Never hardcode
   `#fff` on an accent fill, and restate `:disabled`/`:hover` for the send button when a skin changes
   it (the base rules come later in the file).
 - The choice persists in `localStorage` under `meow.theme`. Two pickers read `THEME_OPTIONS`: the
