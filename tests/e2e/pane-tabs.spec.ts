@@ -80,6 +80,8 @@ test('one strip hosts a terminal, a browser page and a file; the toggle and sess
     await window.getByRole('button', { name: 'New browser tab', exact: true }).click()
     await expect(window.locator('.pane-tab[data-tab-key^="browser:"]')).toHaveCount(1, { timeout: 20_000 })
 
+    await window.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+F' : 'Control+Shift+F')
+    await expect(window.locator('.files-filter-input')).toBeFocused()
     await window.locator('.files-tree-row', { hasText: 'README.md' }).dblclick()
     await expect(window.locator('.pane-tab[data-tab-key^="file:"]')).toHaveCount(1)
 
@@ -125,6 +127,9 @@ test('maximize covers the chat and resets when the project changes', async () =>
     await openSession(window, 'Alpha', 0)
     await paneToggle(window).click()
     await expect(window.locator('.workspace-pane')).toBeVisible()
+    // An empty pane shows the launcher and no toolbar: open a tab to reach Maximize.
+    await window.locator('.pane-launcher-item', { hasText: 'Terminal' }).click()
+    await expect(window.locator('.pane-tab[data-tab-key^="terminal:"]')).toHaveCount(1, { timeout: 20_000 })
 
     const docked = await rectOf(window, '.workspace-pane')
     const chat = await rectOf(window, '.chat-panel')

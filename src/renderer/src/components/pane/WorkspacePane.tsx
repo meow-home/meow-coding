@@ -11,6 +11,7 @@ import FilesSidebar from '../files/FilesSidebar'
 import { baseName } from '../files/file-path'
 import PaneTabStrip, { stepTabKey, type PaneContextAction, type PaneNewKind, type PaneStripTab } from './PaneTabStrip'
 import PaneTabBody from './PaneTabBody'
+import PaneLauncher, { type PaneLauncherAction } from './PaneLauncher'
 import { PaneToolbarContext } from './PaneToolbar'
 import { activate, move, openTab, promote, setFileView, setFilesSidebar, tabKey, togglePinned, type PaneState, type PaneTabRef } from './pane-tabs'
 import type { FileBuffer } from './file-buffers'
@@ -55,16 +56,20 @@ interface Props {
   onNew: (kind: PaneNewKind) => void
   onCloseTabs: (keys: string[]) => void
   onOpenBrowser: (agentId: string, tabId: number) => void
+  /** Bumped by the app-level Files shortcut: focus the sidebar filter. */
+  filesFocusToken?: number
 }
 
 export default function WorkspacePane({
   agentId, projectPath, state, onChange, maximized, onToggleMaximize, terminals, browserTabs, subagents, tasks, fileBuffers, onBufferChange, error, onDismissError, onError,
-  onNew, onCloseTabs, onOpenBrowser
+  onNew, onCloseTabs, onOpenBrowser, filesFocusToken = 0
 }: Props) {
   const rootRef = useRef<HTMLElement>(null)
   const [toolbarHost, setToolbarHost] = useState<HTMLElement | null>(null)
   const [width, setWidth] = useState(readWidth)
   const [filterFocus, setFilterFocus] = useState(0)
+  // The app-wide counter predates this mount: only later bumps should focus the filter.
+  const filesFocusBase = useRef(filesFocusToken)
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null)
   useEffect(() => { localStorage.setItem(WIDTH_KEY, String(width)) }, [width])
 
@@ -290,27 +295,21 @@ export default function WorkspacePane({
       />
     )
   } else {
+    const openFiles = () => {
+      onChange(st => setFilesSidebar(st, !st.filesSidebar))
+      if (!state.filesSidebar) setFilterFocus(v => v + 1)
+    }
+    const onLauncher = (action: PaneLauncherAction) => {
+      if (action === 'changes') onNew('git')
+      else if (action === 'files') openFiles()
+      else if (action === 'tasks') onNew('tasks')
+      else onNew(action)
+    }
     body = (
-      <div className="files-empty pane-empty">
-        <div className="files-empty-title">No open tabs</div>
-        <div className="pane-empty-actions">
-          <button className="btn" disabled={!agentId} title={agentId ? undefined : newDisabled.terminal} onClick={() => onNew('terminal')}>
-            New terminal
-          </button>
-          <button className="btn" disabled={!agentId} title={agentId ? undefined : newDisabled.browser} onClick={() => onNew('browser')}>
-            New browser tab
-          </button>
-          <button
-            className="btn"
-            onClick={() => {
-              onChange(s => setFilesSidebar(s, true))
-              setFilterFocus(v => v + 1)
-            }}
-          >
-            Open file
-          </button>
-        </div>
-      </div>
+      <PaneLauncher
+        disabled={{ terminal: newDisabled.terminal, browser: newDisabled.browser, tasks: newDisabled.tasks }}
+        onAction={onLauncher}
+      />
     )
   }
 
@@ -344,7 +343,7 @@ export default function WorkspacePane({
           }}
         />
       </div>
-      <div className="pane-toolbar">
+      <div className="pane-toolbar" hidden={!activeTab}>
         <div className="pane-toolbar-slot" ref={setToolbarHost} />
         <div className="pane-toolbar-actions">
           <button
@@ -384,7 +383,7 @@ export default function WorkspacePane({
           projectPath={projectPath}
           activePath={activeTab?.kind === 'file' ? activeTab.path : null}
           hidden={!state.filesSidebar}
-          focusToken={filterFocus}
+          focusToken={filterFocus + filesFocusToken - filesFocusBase.current}
           onOpen={openFromSidebar}
         />
       </div>

@@ -20,7 +20,7 @@ React renderer (no direct Node/Electron access).
   status dot and a per-row rename/stop/delete menu, plus a `+` that creates and activates a
   session; a delegated sub-session is indented under its parent with a branch glyph), `SessionPanes`, `Pane`, `SessionTitle`, `EmptyState`,
   `StatusBar`, `TitleBar`, `UpdateDialog`, `UpdateToast`,
-  `BrowserDialog`, `InstallGuideDialog`, `pane/` (the unified pane: `pane-tabs`, `PaneTabStrip`, `WorkspacePane`, `PaneTabBody`, `PaneToolbar`), `browser/` (the built-in browser tab: `BrowserTabBody`, `BrowserToolbar`, `BrowserControlBanner`, `BrowserViewport`, `normalizeUrlInput`), `files/` (file tabs and the Files sidebar:
+  `BrowserDialog`, `InstallGuideDialog`, `pane/` (the unified pane: `pane-tabs`, `PaneTabStrip`, `WorkspacePane`, `PaneTabBody`, `PaneToolbar`, `PaneLauncher`), `browser/` (the built-in browser tab: `BrowserTabBody`, `BrowserToolbar`, `BrowserControlBanner`, `BrowserViewport`, `normalizeUrlInput`), `files/` (file tabs and the Files sidebar:
   `FileTabBody`, `FilesSidebar`, `FilesTree`, `file-path`, `tree-filter`, `file-icon`, `git-decorations`,
   `line-send-gutter`),
   `processes/` (the Tasks tab body: `TasksPanel`),

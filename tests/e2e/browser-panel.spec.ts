@@ -268,7 +268,7 @@ test('the panel toggles, drives a tab, switches tabs, reloads and matches the vi
       await expect(window.locator('.browser-banner')).toContainText('Meow is using this tab')
       await expect(window.locator('.browser-url-input')).toBeDisabled()
       await expect(window.locator('.icon-btn[aria-label="Back"]')).toBeDisabled()
-      await window.locator('.icon-btn[aria-label="Browser menu"]').click()
+      await window.locator('.pane-tab[data-tab-key^="browser:"]').first().click({ button: 'right' })
       await expect(window.locator('button.menu-item', { hasText: 'Open in default browser' })).toBeEnabled()
       await window.keyboard.press('Escape')
       await expect(window.locator('button.menu-item', { hasText: 'Open in default browser' })).toHaveCount(0)
@@ -1002,6 +1002,7 @@ test('the pane toggles from the title bar and every tab kind sits in the one str
       await expect(window.locator('.workspace-pane .pane-tab')).toHaveCount(4)
 
       // Files: an opened file is a tab in the strip, and there is no second tab row.
+      await window.getByRole('button', { name: 'Toggle file tree', exact: true }).click()
       await window.locator('.files-tree-row', { hasText: 'notes.md' }).dblclick()
       await expect(window.locator('.pane-tab.active[data-tab-key^="file:"]')).toContainText('notes.md')
       expect(await window.locator('.files-tabs').count()).toBe(0)
@@ -1073,6 +1074,7 @@ test('a dirty file tab asks before discarding; hiding, maximizing and a project 
       await expect(pane).toHaveCount(0)
 
       await toggle.click()
+      await pane.locator('.pane-launcher-item', { hasText: 'Files' }).click()
       await pane.locator('.files-tree-row', { hasText: 'notes.txt' }).dblclick()
       await pane.locator('.cm-content').click()
       await window.keyboard.type('edited ')

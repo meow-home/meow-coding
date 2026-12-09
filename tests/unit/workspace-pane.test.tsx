@@ -86,12 +86,13 @@ afterEach(() => {
 })
 
 // Mirrors App: one PaneState per session, terminals reconciled from main's list.
-function Harness({ initial, terminals, onCloseTabs, browserTabs = [], subagents = [] }: {
+function Harness({ initial, terminals, onCloseTabs, onNew, browserTabs = [], subagents = [] }: {
   initial: Record<string, PaneState>
   terminals: Record<string, TerminalInfo[]>
   browserTabs?: BrowserTabInfo[]
   subagents?: SubagentOverlayItem[]
   onCloseTabs?: (keys: string[]) => void
+  onNew?: (kind: string) => void
 }) {
   const [panes, setPanes] = useState(initial)
   const [buffers, setBuffers] = useState<FileBuffers>({})
@@ -118,7 +119,7 @@ function Harness({ initial, terminals, onCloseTabs, browserTabs = [], subagents 
       error: null,
       onDismissError: vi.fn(),
       onError: vi.fn(),
-      onNew: vi.fn(),
+      onNew: onNew ?? vi.fn(),
       onCloseTabs: (keys: string[]) => {
         onCloseTabs?.(keys)
         setPanes(p => ({ ...p, [session]: closeTabs(p[session] ?? EMPTY_PANE, keys) }))
@@ -198,8 +199,28 @@ describe('WorkspacePane', () => {
       initial: { a1: paneWith(['t1']) }, terminals: { a1: [term('t1')] }
     })))
     click('.pane-tab-close')
-    expect(container.querySelector('.pane-empty')?.textContent).toContain('No open tabs')
+    const items = [...container.querySelectorAll('.pane-launcher-label')].map(el => el.textContent)
+    expect(items).toEqual(['Changes', 'Browser', 'Files', 'Terminal', 'Background tasks'])
     expect(container.querySelector('.workspace-pane')).not.toBeNull()
+    expect(container.querySelector<HTMLElement>('.pane-toolbar')!.hidden).toBe(true)
+    expect(container.querySelector<HTMLElement>('.files-side')!.hidden).toBe(true)
+  })
+
+  it('opens each launcher entry: tabs through onNew, Files as the sidebar', () => {
+    const onNew = vi.fn()
+    act(() => root.render(createElement(Harness, { initial: { a1: setOpen(EMPTY_PANE, true) }, terminals: {}, onNew })))
+    const item = (label: string) => [...container.querySelectorAll<HTMLButtonElement>('.pane-launcher-item')]
+      .find(el => el.textContent?.includes(label))!
+    expect(item('Changes').textContent).toContain('Ctrl+Shift+D')
+    act(() => { item('Changes').click() })
+    act(() => { item('Browser').click() })
+    act(() => { item('Terminal').click() })
+    act(() => { item('Background tasks').click() })
+    expect(onNew.mock.calls.map(c => c[0])).toEqual(['git', 'browser', 'terminal', 'tasks'])
+    act(() => { item('Files').click() })
+    expect(container.querySelector<HTMLElement>('.files-side')!.hidden).toBe(false)
+    act(() => { item('Files').click() })
+    expect(container.querySelector<HTMLElement>('.files-side')!.hidden).toBe(true)
   })
 
   it('attaches the native page only while its tab is active and detaches for any other tab', () => {
@@ -276,6 +297,8 @@ describe('WorkspacePane', () => {
   it('has a Files sidebar that the toolbar button hides without unmounting', () => {
     act(() => root.render(createElement(Harness, { initial: { a1: paneWith(['t1']) }, terminals: { a1: [term('t1')] } })))
     const sidebar = () => container.querySelector<HTMLElement>('.files-side')!
+    expect(sidebar().hidden).toBe(true)
+    click('[aria-label="Toggle file tree"]')
     expect(sidebar().hidden).toBe(false)
     click('[aria-label="Toggle file tree"]')
     expect(sidebar().hidden).toBe(true)

@@ -4058,10 +4058,21 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .pane-toolbar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); font-size: var(--fs-sm); }
 .pane-content { flex: 1; min-height: 0; display: flex; }
 .pane-body { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
-.pane-empty { flex: 1; }
+.pane-toolbar[hidden] { display: none; }
+.pane-empty { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+.pane-launcher { list-style: none; margin: 0; padding: 0; width: 20rem; max-width: 100%; display: flex; flex-direction: column; gap: 0.166667rem; }
+.pane-launcher-item {
+  width: 100%; display: flex; align-items: center; gap: 0.666667rem; min-height: 2.5rem; padding: 0 0.666667rem;
+  border: none; border-radius: var(--radius); background: transparent; color: var(--text-strong);
+  font-size: var(--fs-md); text-align: left; cursor: pointer;
+}
+.pane-launcher-item:hover:not(:disabled) { background: var(--bg-hover); }
+.pane-launcher-item:disabled { color: var(--text-faint); cursor: default; }
+.pane-launcher-icon { flex: 0 0 auto; display: inline-flex; color: var(--text-dim); }
+.pane-launcher-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane-launcher-keys { flex: 0 0 auto; font-family: inherit; font-size: var(--fs-sm); color: var(--text-faint); }
 .browser-tab-body { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .pane-toolbar-slot .browser-toolbar { flex: 1 1 auto; min-width: 0; height: auto; padding: 0; border-bottom: none; }
-.pane-empty-actions { display: flex; gap: 0.5rem; }
 
 /* The one tab strip of the right-hand pane. */
 .pane-tabs-row {

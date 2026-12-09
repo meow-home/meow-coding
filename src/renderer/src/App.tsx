@@ -17,7 +17,7 @@ import { dirtyPaths, dropBuffer, dropProject, markSaved, setBuffer, type FileBuf
 import TasksPanel, { type TasksPanelSession } from './components/processes/TasksPanel'
 import type { SubagentOverlayItem } from './components/chat/SubagentOverlay'
 import WorkspacePane from './components/pane/WorkspacePane'
-import { EMPTY_PANE, closeTabs as closePaneTabsState, openTab as openPaneTabState, reconcile, setOpen as setPaneOpen, tabKey, type OpenTabOptions, type PaneState, type PaneTabInput } from './components/pane/pane-tabs'
+import { EMPTY_PANE, closeTabs as closePaneTabsState, openTab as openPaneTabState, reconcile, setFilesSidebar, setOpen as setPaneOpen, tabKey, type OpenTabOptions, type PaneState, type PaneTabInput } from './components/pane/pane-tabs'
 import type { PaneNewKind } from './components/pane/PaneTabStrip'
 import { pickTerminalForCommand } from './components/terminal/terminal-routing'
 import { toTerminalInput } from './components/chat/commandBlocks'
@@ -817,6 +817,34 @@ export default function App() {
     if (path !== activePathRef.current) activateRef.current(path)
   }, [openPaneTab])
 
+  const [filesFocusSeq, setFilesFocusSeq] = useState(0)
+  const handleOpenFiles = useCallback(() => {
+    const key = activePaneKeyRef.current
+    if (!key) return
+    updatePane(key, state => setFilesSidebar(setPaneOpen(state, true), true))
+    setFilesFocusSeq(v => v + 1)
+  }, [updatePane])
+  const handleOpenChanges = useCallback(() => {
+    const key = activePaneKeyRef.current
+    if (key) openPaneTab(key, { kind: 'git' })
+  }, [openPaneTab])
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey) return
+      const key = e.key.toLowerCase()
+      if (key !== 'd' && key !== 'f') return
+      const target = e.target as HTMLElement | null
+      const inField = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')
+      if (inField && !target.classList.contains('xterm-helper-textarea')) return
+      if (!activePathRef.current) return
+      e.preventDefault()
+      if (key === 'd') handleOpenChanges()
+      else handleOpenFiles()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleOpenChanges, handleOpenFiles])
+
   // Retry eviction the moment a hidden project's turn ends (a running agent
   // previously blocked its eviction).
   useEffect(() => {
@@ -1293,6 +1321,7 @@ export default function App() {
               fileBuffers={fileBuffers[activePath] ?? NO_BUFFERS}
               onBufferChange={(path, buffer) => handleBufferChange(activePath, path, buffer)}
               onOpenBrowser={(agentId, tabId) => void openBrowserTab(agentId, tabId)}
+              filesFocusToken={filesFocusSeq}
             />
           )}
         </main>

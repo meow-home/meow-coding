@@ -71,10 +71,12 @@ async function openProject(window: Page): Promise<void> {
   await expect(window.locator('.session-panes')).toBeVisible()
 }
 
-// Shows the pane; a fresh session has no tabs, so its empty state sits beside the Files sidebar.
+// Shows the pane; a fresh session has no tabs, so it opens on the launcher, whose Files entry shows the sidebar.
 async function openFilesPanel(window: Page): Promise<void> {
   await window.getByRole('button', { name: 'Toggle pane', exact: true }).click()
   await expect(window.locator('.workspace-pane')).toBeVisible()
+  await expect(window.locator('.files-side')).toBeHidden()
+  await window.locator('.pane-launcher-item', { hasText: 'Files' }).click()
   await expect(window.locator('.files-side')).toBeVisible()
 }
 
@@ -113,9 +115,12 @@ test('the Files sidebar sits right of the file body and the toolbar names the op
       })
       expect(Math.abs(barGap)).toBeLessThanOrEqual(1)
 
+      // The toolbar row only exists once a tab is open, so measure again now.
       const bar = (await window.locator('.pane-toolbar').boundingBox())!
-      expect(tree.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
-      expect(editor.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
+      const openTree = (await window.locator('.files-side').boundingBox())!
+      const openEditor = (await window.locator('.workspace-pane .pane-body').boundingBox())!
+      expect(openTree.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
+      expect(openEditor.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
     } finally {
       await app.close()
     }
@@ -139,6 +144,8 @@ test('the sidebar toggle hides the tree and the choice survives hiding the pane'
       // The tree is hidden, not unmounted, so an expanded folder survives.
       await window.locator('.files-tree-row', { hasText: 'src' }).click()
       await expect(window.locator('.files-tree-row', { hasText: 'index.ts' })).toBeVisible()
+      // The toolbar (and its tree toggle) shows once a tab is open.
+      await window.locator('.files-tree-row', { hasText: 'index.ts' }).click()
 
       const toggle = window.getByRole('button', { name: 'Toggle file tree', exact: true })
       await toggle.click()

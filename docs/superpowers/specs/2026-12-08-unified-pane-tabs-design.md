@@ -157,6 +157,8 @@ from the title-bar Globe button to the browser tab's icon, and onto the pane tog
 | Action | Result |
 |---|---|
 | Pane toggle / `Ctrl/Cmd+\` | Show or hide the pane (tabs kept) |
+| `Ctrl/Cmd+Shift+D` | Open/focus the Git tab; opens the pane |
+| `Ctrl/Cmd+Shift+F` | Show the pane and the Files sidebar, focus its filter |
 | `` Ctrl/Cmd+` `` | Focus the last terminal tab, or create one; opens the pane |
 | `Ctrl/Cmd+Shift+B` | Focus the last browser tab, or create one; opens the pane |
 | `Ctrl/Cmd+W` with focus in the pane | Close the active tab |
@@ -168,8 +170,10 @@ from the title-bar Globe button to the browser tab's icon, and onto the pane tog
 | Sub-agent card in chat | Open/focus its `subagent` tab |
 
 `PanelToolbar` keeps only the pane toggle and its More menu (Open Folder, Open in VS Code). Opening any tab
-shows the pane. Closing the last tab leaves the pane open with an empty state offering New terminal,
-New browser tab and Open file (focuses the Files sidebar filter).
+shows the pane. With no tab open the pane shows a launcher instead of a toolbar and body: Changes
+(`Ctrl/Cmd+Shift+D`, the Git tab), Browser (`Ctrl/Cmd+Shift+B`), Files (`Ctrl/Cmd+Shift+F`, shows the Files
+sidebar and focuses its filter), Terminal (`` Ctrl/Cmd+` ``) and Background tasks. The Files sidebar starts
+hidden.
 
 ### 3.8 Maximize
 

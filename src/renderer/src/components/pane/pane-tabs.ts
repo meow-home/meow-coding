@@ -27,7 +27,7 @@ export interface OpenTabOptions {
   permanent?: boolean
 }
 
-export const EMPTY_PANE: PaneState = { tabs: [], active: null, open: false, filesSidebar: true }
+export const EMPTY_PANE: PaneState = { tabs: [], active: null, open: false, filesSidebar: false }
 
 export function tabKey(ref: PaneTabInput): string {
   switch (ref.kind) {
