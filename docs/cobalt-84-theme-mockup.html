@@ -241,7 +241,6 @@
     max-width: 86%; padding: 0.583333rem 0.916667rem; font-size: 0.833333rem; line-height: 1.55;
     background: var(--bg-bubble-user); color: #e8f1ff;
   }
-  .chat-msg.user .chat-text::before { content: '> '; color: var(--amber); }
   .chat-msg.assistant .chat-text { max-width: 100%; padding: 0; background: none; color: var(--text); }
   .chat-msg.assistant .chat-text::before { content: none; }
   .chat-text-body { white-space: pre-wrap; }
@@ -339,7 +338,7 @@
   .chat-input:focus-within { background: var(--bg-input-hover); box-shadow: 0 0 0 2px var(--focus-ring); }
   .chat-input-chips { display: flex; flex-wrap: wrap; gap: 0.416667rem; padding: 0 0.166667rem 0.333333rem; }
   .chat-mention-chip {
-    display: inline-flex; align-items: center; gap: 0.333333rem; background: var(--amber-dim);
+    display: inline-flex; align-items: center; gap: 0.333333rem; background: var(--bg-code);
     color: var(--amber); font-size: 0.75rem; padding: 0.083333rem 0.416667rem;
   }
   .chat-mention-chip button { color: var(--amber); opacity: 0.7; }
@@ -785,7 +784,7 @@
     <h3>Rules</h3>
     <ul class="rules">
       <li><span class="n">01</span><span><b>No drawn edges.</b> Title bar, sidebar, feed, cards and status bar are stacked by luminance only; the composer shares the feed surface, so the transcript and the input read as one column.</span></li>
-      <li><span class="n">02</span><span><b>One highlight hue.</b> Amber is used exclusively for the transcript: inline <code>code</code>, mentions, links, tool badges, list markers, the <code>&gt;</code> prompt.</span></li>
+      <li><span class="n">02</span><span><b>One highlight hue.</b> Amber is used exclusively for the transcript: inline <code>code</code>, mentions, links, tool badges and list markers.</span></li>
       <li><span class="n">03</span><span><b>Focus without a ring border.</b> The composer lifts to <code>L4</code> plus a soft cobalt glow, instead of a 1px outline.</span></li>
       <li><span class="n">04</span><span><b>Terminal 84 shape language stays.</b> JetBrains Mono everywhere, square corners, uppercase micro-labels, dense 12px ramp.</span></li>
       <li><span class="n">05</span><span><b>Active rows stay edge-free.</b> The selected session is a filled cobalt block, never a left stripe.</span></li>

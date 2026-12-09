@@ -645,7 +645,7 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     split — both sides paint the chat surface, so a 1px `--hairline-strong` line, continued by the tab
     strip in the title bar, carries the separation. Cobalt `#2b7fff` is the only interactive hue
     (active session/pane tab, send button, focus); amber `#ff9d21` / `#ffb454` is the only transcript
-    highlight (inline code, `strong`, links, list markers, tool badges, the `>` prompt). The
+    highlight (inline code, `strong`, links, list markers, tool badges). The
     `--amber*` tokens exist only in this block and every rule reading them is scoped
     `[data-theme="cobalt"]`. Focus lifts the composer surface plus a soft glow instead of drawing a
     ring.

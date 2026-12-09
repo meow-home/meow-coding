@@ -364,7 +364,6 @@
   background: transparent; border: 0.083333rem solid var(--accent); border-radius: 0;
   color: var(--accent); padding: 0.5rem 0.833333rem;
 }
-[data-theme="terminal"] .chat-msg.user .chat-text::before { content: '> '; color: var(--text-faint); }
 [data-theme="terminal"] .chat-msg.assistant .chat-text { font-size: 0.833333rem; line-height: 1.6; }
 /* Status line: no font-size of its own in the base sheet, so it inherited the
    13px root instead of the skin's ramp. */
@@ -1436,7 +1435,6 @@
   background: var(--bg-bubble-user); border: 0; border-radius: 0; color: #e8f1ff;
   padding: 0.5rem 0.833333rem;
 }
-[data-theme="cobalt"] .chat-msg.user .chat-text::before { content: '> '; color: var(--amber); }
 [data-theme="cobalt"] .chat-msg.assistant .chat-text { font-size: 0.833333rem; line-height: 1.6; }
 [data-theme="cobalt"] .chat-running {
   font-size: 0.75rem; font-style: normal; text-transform: uppercase; letter-spacing: 0.08em;
@@ -1517,8 +1515,11 @@
   border-radius: 0; background: var(--amber-dim); color: var(--amber);
   text-transform: uppercase; letter-spacing: 0.08em;
 }
+/* Recessed slots, not raised ones: the composer card lightens on focus
+   (--bg-input-hover), which is a step away from --bg-elevated, so a raised chip
+   would dissolve into it. The code surface stays below every card tone. */
 [data-theme="cobalt"] .chat-image-chip,
-[data-theme="cobalt"] .chat-mention-chip { border: 0; border-radius: 0; background: var(--bg-elevated); }
+[data-theme="cobalt"] .chat-mention-chip { border: 0; border-radius: 0; background: var(--bg-code); }
 [data-theme="cobalt"] .chat-mention-name { color: var(--amber); }
 [data-theme="cobalt"] .chat-image-thumb { border-radius: 0; }
 [data-theme="cobalt"] .chat-input-bar .model-trigger,
