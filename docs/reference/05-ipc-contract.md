@@ -205,7 +205,7 @@ function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
 | `UpdaterCheck` / `UpdaterInstall` / `UpdaterCancelInstall` | `updater:check` / `updater:install` / `updater:cancel-install` | `checkForUpdates()` / `installUpdate()` / `cancelUpdateInstall()` |
 | `UpdaterGetStatus` | `updater:get-status` | `getUpdaterStatus(): Promise<UpdaterStatusEvent \| null>` — replays the last status so a renderer that mounts or reloads after the check ran still shows it |
 | `WindowMinimize` / `WindowToggleMaximize` / `WindowClose` / `WindowIsMaximized` | `window:*` | `minimizeWindow` / `toggleMaximizeWindow` / `closeWindow` / `isWindowMaximized` |
-| `WindowSetTheme` | `window:set-theme` | `setTitleBarTheme('dark' \| 'light')` |
+| `WindowSetTheme` | `window:set-theme` | `setTitleBarTheme(AppTheme)` |
 | `WindowSetTitleBarHeight` | `window:set-title-bar-height` | `setTitleBarHeight(height)` — Windows: sizes the OS caption-button strip to the title bar's rendered height (CSS px, clamped 24–96; kept across theme changes) |
 
 ### Antigravity CLI

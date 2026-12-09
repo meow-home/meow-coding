@@ -103,6 +103,15 @@ export default function WorkspacePane({
     }
   }, [stripHost, syncStripHost])
 
+  // A theme flip can move the pane without resizing it (the title bar height and
+  // the app-body padding change), and ResizeObserver only reports size changes.
+  // Re-measure the title-bar slot once the new theme's layout is committed.
+  useEffect(() => {
+    const observer = new MutationObserver(() => requestAnimationFrame(syncStripHost))
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => observer.disconnect()
+  }, [syncStripHost])
+
   const activeTab = state.tabs.find(tab => tabKey(tab) === state.active) ?? null
   const minWidth = activeTab?.kind === 'browser' ? PANE_BROWSER_MIN_WIDTH : PANE_MIN_WIDTH
   const keys = useMemo(() => state.tabs.map(tabKey), [state.tabs])

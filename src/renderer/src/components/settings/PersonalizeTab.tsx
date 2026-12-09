@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Type, Sparkles, Check, Moon, Sun, Palette } from 'lucide-react'
+import { Type, Sparkles, Check, Moon, Sun, Zap, Palette } from 'lucide-react'
 import { getFontSize, setFontSize } from '../../font'
-import { applyTheme, getTheme, THEME_STORAGE_KEY, type Theme } from '../../theme'
+import { applyTheme, getTheme, themeOption, THEME_OPTIONS, THEME_STORAGE_KEY, type Theme } from '../../theme'
 
 const PRESETS = [
   { label: 'Compact', size: 10 },
@@ -27,6 +27,7 @@ export default function PersonalizeTab() {
     localStorage.setItem(THEME_STORAGE_KEY, t)
     applyTheme(t)
   }
+  const activeTheme = themeOption(theme)
 
   return (
     <div className="personalize-tab">
@@ -39,45 +40,41 @@ export default function PersonalizeTab() {
           <div className="context-title-group">
             <div className="context-title-row">
               <h4 className="context-card-title">Color Theme & Appearance</h4>
-              <span className="context-tag" style={{ textTransform: 'capitalize' }}>{theme} mode</span>
+              <span className="context-tag">{activeTheme.label}</span>
             </div>
             <p className="context-card-desc">
-              Choose your preferred visual theme for dark or light environments.
+              Six themes: the two original palettes plus four structural skins — mono, editorial, glass and sticker.
             </p>
           </div>
         </div>
 
         <div className="personalize-card-body">
           <div className="theme-grid">
-            <button
-              type="button"
-              className={`theme-card-btn ${theme === 'dark' ? 'active' : ''}`}
-              onClick={() => applyColorTheme('dark')}
-            >
-              <div className="theme-card-icon">
-                <Moon size={20} />
-              </div>
-              <div className="theme-card-info">
-                <span className="theme-card-title">Dark Mode</span>
-                <span className="theme-card-desc">Dark backgrounds, high contrast text (default)</span>
-              </div>
-              {theme === 'dark' && <Check size={16} className="theme-check" />}
-            </button>
-
-            <button
-              type="button"
-              className={`theme-card-btn ${theme === 'light' ? 'active' : ''}`}
-              onClick={() => applyColorTheme('light')}
-            >
-              <div className="theme-card-icon">
-                <Sun size={20} />
-              </div>
-              <div className="theme-card-info">
-                <span className="theme-card-title">Light Mode</span>
-                <span className="theme-card-desc">Clean white backgrounds, VSCode Light+ palette</span>
-              </div>
-              {theme === 'light' && <Check size={16} className="theme-check" />}
-            </button>
+            {THEME_OPTIONS.map(option => {
+              const Icon = option.kind === 'light' ? Sun : option.id === 'dark' ? Moon : Zap
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={`theme-card-btn ${theme === option.id ? 'active' : ''}`}
+                  onClick={() => applyColorTheme(option.id)}
+                >
+                  <div className="theme-card-icon">
+                    <Icon size={20} />
+                  </div>
+                  <div className="theme-card-info">
+                    <span className="theme-card-title">{option.label}</span>
+                    <span className="theme-card-desc">{option.description}</span>
+                    <span className="theme-card-swatches" aria-hidden="true">
+                      {option.swatches.map(color => (
+                        <span key={color} className="theme-swatch" style={{ background: color }} />
+                      ))}
+                    </span>
+                  </div>
+                  {theme === option.id && <Check size={16} className="theme-check" />}
+                </button>
+              )
+            })}
           </div>
         </div>
       </div>

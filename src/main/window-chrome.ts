@@ -1,4 +1,5 @@
 import type { BrowserWindow, BrowserWindowConstructorOptions } from 'electron'
+import type { AppTheme } from '../shared/types'
 
 const TITLE_BAR_HEIGHT = 32
 // The OS draws the caption buttons (min/max/close) inside this strip on
@@ -8,11 +9,15 @@ const TITLE_BAR_HEIGHT = 32
 // cluster visible as a differently-colored block). `window-chrome.test.ts`
 // reads styles.css and fails if these two drift apart. WindowChrome only reads
 // these when a window is created; they are re-applied live via applyTitleBarTheme.
-export type TitleBarTheme = 'dark' | 'light'
+export type TitleBarTheme = AppTheme
 const TITLE_BAR_COLORS: Record<TitleBarTheme, { color: string; symbolColor: string }> = {
   // Must equal `--bg-chat`: the bar paints the chat surface.
   dark: { color: '#23272e', symbolColor: '#abb2bf' },
-  light: { color: '#ffffff', symbolColor: '#1e1e1e' }
+  light: { color: '#ffffff', symbolColor: '#1e1e1e' },
+  terminal: { color: '#0a0e0c', symbolColor: '#eafff1' },
+  paper: { color: '#fbf7ee', symbolColor: '#12100c' },
+  glass: { color: '#0d0b18', symbolColor: '#efeaff' },
+  sticker: { color: '#fffaf0', symbolColor: '#0d0b09' }
 }
 
 export function getTitleBarOverlay(theme: TitleBarTheme): { color: string; symbolColor: string } {

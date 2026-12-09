@@ -66,7 +66,7 @@ import { AntigravityCli } from './cli-agents'
 import { registerCliAgentsIpc } from './cli-agents/ipc'
 import { Channels } from '../shared/ipc'
 import { formatLogArg, safeJson } from '../shared/log-helpers'
-import type { AgentState, Command, FileOpenResult, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, ProjectSearchHit, PromptResponse, SessionDelegation, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent, Workspace, WorkspaceRuntime } from '../shared/types'
+import type { AgentState, AppTheme, Command, FileOpenResult, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, ProjectSearchHit, PromptResponse, SessionDelegation, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent, Workspace, WorkspaceRuntime } from '../shared/types'
 
 let win: BrowserWindow | null = null
 let isQuitting = false
@@ -1234,7 +1234,7 @@ export function registerIpcHandlers(): void {
   })
   ipcMain.handle(Channels.WindowClose, e => BrowserWindow.fromWebContents(e.sender)?.close())
   ipcMain.handle(Channels.WindowIsMaximized, e => BrowserWindow.fromWebContents(e.sender)?.isMaximized() ?? false)
-  ipcMain.handle(Channels.WindowSetTheme, (e, theme: 'dark' | 'light') => applyTitleBarTheme(BrowserWindow.fromWebContents(e.sender), theme))
+  ipcMain.handle(Channels.WindowSetTheme, (e, theme: AppTheme) => applyTitleBarTheme(BrowserWindow.fromWebContents(e.sender), theme))
   ipcMain.handle(Channels.WindowSetTitleBarHeight, (e, height: number) => applyTitleBarHeight(BrowserWindow.fromWebContents(e.sender), height))
   ipcMain.handle(Channels.BrowserGetStatus, () => mainApp.browserBridge.getStatus())
   ipcMain.handle(Channels.BrowserApproveExtension, (_e, extensionId: string) => mainApp.browserBridge.approveExtension(extensionId))

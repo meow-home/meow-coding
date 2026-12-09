@@ -1,5 +1,5 @@
 import type {
-  AgentConfig, AgentState, ArtifactEntry, CatalogProviderSummary, ChatEvent, ChatMessage, Command,
+  AgentConfig, AppTheme, AgentState, ArtifactEntry, CatalogProviderSummary, ChatEvent, ChatMessage, Command,
   BackgroundProcInfo, ConnectionAccount, ContextChangedEvent, ContextInfo, DirEntry, FileContentResult, FileOpenResult, FileSuggestion, FileViewerPayload, ImageContentResult, MonitorInfo,
   GitActionResult, GitBlameLine, GitBranch, GitCommit, GitDiffResult, GitStatus, GitStatusDetail,
   ImageAttachment, LogLevel, McpServerStatus, MeowSettings, ModelRef, NewAgentInput, PendingPromptInfo, ProjectSearchHit, PromptResponse,
@@ -371,7 +371,7 @@ export interface AgentApi {
   toggleMaximizeWindow(): Promise<void>
   closeWindow(): Promise<void>
   isWindowMaximized(): Promise<boolean>
-  setTitleBarTheme(theme: 'dark' | 'light'): Promise<void>
+  setTitleBarTheme(theme: AppTheme): Promise<void>
   /** Windows: size the OS caption-button strip to the title bar's rendered height (CSS px). */
   setTitleBarHeight(height: number): Promise<void>
   onWindowMaximizedChange(cb: (e: WindowMaximizedChangeEvent) => void): () => void

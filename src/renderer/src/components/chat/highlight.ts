@@ -39,9 +39,14 @@ export function isHighlightable(ext: string): boolean {
   return mapExtToLang(ext) !== undefined
 }
 
+// Light-background themes (Light+ and the Paper Ledger skin) take the light
+// grammar palette; every dark skin uses dark-plus.
+const LIGHT_THEMES = new Set(['light', 'paper'])
+
 export function currentHighlightTheme(): HighlightTheme {
   try {
-    return document.documentElement.getAttribute('data-theme') === 'light' ? 'light-plus' : 'dark-plus'
+    const theme = document.documentElement.getAttribute('data-theme') ?? ''
+    return LIGHT_THEMES.has(theme) ? 'light-plus' : 'dark-plus'
   } catch {
     return 'dark-plus'
   }

@@ -25,15 +25,22 @@ React renderer (no direct Node/Electron access).
   `line-send-gutter`),
   `processes/` (the Tasks tab body: `TasksPanel`),
   `file-content/FileContentView`, `chat/`, `settings/`.
-- `src/styles.css` — One Dark Pro Darker palette (default; chrome `#1e2227`, work area `#23272e`, raised cards/menus `#2c313a`, accent `#4d78cc`/`#61afef`) with a Light+ variant activated via
-  `[data-theme="light"]` on `<html>`. All colors use CSS variables so theme switching is a single
-  attribute flip. Spacing on a 4px scale, controls use Tailwind default sizes. Font: UI sans (Segoe UI
+- `src/styles.css` — six themes: One Dark Pro Darker (default; chrome `#1e2227`, work area `#23272e`,
+  raised cards/menus `#2c313a`, accent `#4d78cc`/`#61afef`), Light+, and four **structural skins** —
+  Terminal 84 (mono, square, 1px frames, no shadows), Paper Ledger (serif, hairline rules, underlined
+  tabs), Aurora Glass (translucent floating panels, blur, pill tabs) and Sticker Press (2px ink
+  borders, hard shadows, chunky labels). Each is a full block activated via `[data-theme="..."]` on
+  `<html>`: tokens plus rules scoped `[data-theme="terminal"] .session-row { … }`, so a skin can change
+  radii, borders, typography, shadows and control geometry without component changes. Ink painted on
+  an `--accent` fill comes from `--on-accent` (lime/pink accents cannot carry white); a skin that
+  restyles the send button must restate its `:disabled`/`:hover` states (base rules come later).
+  Spacing on a 4px scale, controls use Tailwind default sizes. Font: UI sans (Segoe UI
   Variable/system-ui) for all text, mono (JetBrains Mono) for terminal/data/code labels. Mono sharing a
   row with UI text is scaled by `--fs-mono-scale` (it reads larger at equal px).
-  Theme toggle lives in the Sidebar footer dropdown menu (Sun/Moon icon). Theme preference is
-  persisted in `localStorage` (`meow.theme`), default is `dark`.
-  localStorage) and `watchTheme` (re-apply on `storage` events). `main.tsx` calls both before first
-  paint.
+- `src/theme.ts` — `Theme` + `THEME_OPTIONS` (one list feeding the Settings → Personalize cards and
+  the Sidebar footer menu's theme section), `getTheme` (validated `localStorage` read, default
+  `dark`), `applyTheme` (set `data-theme` + `window.api.setTitleBarTheme`) and `watchTheme` (re-apply
+  on `storage` events). `main.tsx` calls `applyTheme`/`watchTheme` before first paint.
 - `src/font.ts` — shared font-size helpers: `applyFontSize` (set `font-size` on `<html>`/`<body>`,
   default 13, range 8-40px) and `watchFontSize` (re-apply on `storage` events). `main.tsx` calls both
   before first paint.

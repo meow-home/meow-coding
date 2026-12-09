@@ -1,9 +1,77 @@
-export type Theme = 'dark' | 'light'
+import type { AppTheme } from '@shared/types'
+
+export type Theme = AppTheme
+
+export interface ThemeOption {
+  id: Theme
+  label: string
+  description: string
+  kind: 'dark' | 'light'
+  /** Preview dots painted in the picker (candidate palette, not the live one). */
+  swatches: [string, string, string]
+}
+
+/** One list drives the settings cards, the sidebar menu and the stored value. */
+export const THEME_OPTIONS: ThemeOption[] = [
+  {
+    id: 'dark',
+    label: 'One Dark',
+    description: 'One Dark Pro Darker — the original shell and editor palette.',
+    kind: 'dark',
+    swatches: ['#1e2227', '#61afef', '#e5c07b']
+  },
+  {
+    id: 'light',
+    label: 'Light+',
+    description: 'Clean white surfaces, VSCode Light+ palette.',
+    kind: 'light',
+    swatches: ['#ffffff', '#0066b8', '#098658']
+  },
+  {
+    id: 'terminal',
+    label: 'Terminal 84',
+    description: 'Monospace everything, square frames, bracket tabs, prompt composer.',
+    kind: 'dark',
+    swatches: ['#070a09', '#3ddc84', '#0a0e0c']
+  },
+  {
+    id: 'paper',
+    label: 'Paper Ledger',
+    description: 'Editorial print: serif type, hairline rules, underlined tabs.',
+    kind: 'light',
+    swatches: ['#f4eee2', '#a63a2b', '#fbf7ee']
+  },
+  {
+    id: 'glass',
+    label: 'Aurora Glass',
+    description: 'Floating translucent panels, blur, pill tabs, glowing composer.',
+    kind: 'dark',
+    swatches: ['#0b0a14', '#b388ff', '#7ce7ff']
+  },
+  {
+    id: 'sticker',
+    label: 'Sticker Press',
+    description: 'Neo-brutalist: 2px ink borders, hard shadows, chunky labels.',
+    kind: 'dark',
+    swatches: ['#fff1cf', '#ff4d6d', '#14110f']
+  }
+]
+
+const THEME_IDS = new Set<string>(THEME_OPTIONS.map(option => option.id))
 
 export const THEME_STORAGE_KEY = 'meow.theme'
 
+export function isTheme(value: string | null | undefined): value is Theme {
+  return typeof value === 'string' && THEME_IDS.has(value)
+}
+
+export function themeOption(theme: Theme): ThemeOption {
+  return THEME_OPTIONS.find(option => option.id === theme) ?? THEME_OPTIONS[0]
+}
+
 export function getTheme(): Theme {
-  return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark'
+  const stored = localStorage.getItem(THEME_STORAGE_KEY)
+  return isTheme(stored) ? stored : 'dark'
 }
 
 export function applyTheme(theme?: Theme): void {

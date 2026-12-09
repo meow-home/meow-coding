@@ -33,7 +33,16 @@ function ruleBody(selector: string): string {
   return rule!.body
 }
 
-function token(theme: ':root' | '[data-theme="light"]', name: string): string {
+const THEME_SELECTORS = [
+  ':root',
+  '[data-theme="light"]',
+  '[data-theme="terminal"]',
+  '[data-theme="paper"]',
+  '[data-theme="glass"]',
+  '[data-theme="sticker"]'
+] as const
+
+function token(theme: string, name: string): string {
   const rule = rules().find(r => r.selectors.includes(theme) && r.body.includes(`${name}:`))
   expect(rule, `styles.css has no ${name} in ${theme}`).toBeDefined()
   return rule!.body.match(new RegExp(`${name}:\\s*([^;]+);`))![1].trim()
@@ -48,16 +57,16 @@ describe('floating menu surfaces', () => {
     }
   })
 
-  it('keeps the rim fainter than the default hairline in both themes', () => {
-    for (const theme of [':root', '[data-theme="light"]'] as const) {
+  it('keeps the rim fainter than the default hairline in every theme', () => {
+    for (const theme of THEME_SELECTORS) {
       const alpha = (value: string) => Number(value.match(/rgba\([^)]*?,\s*([\d.]+)\s*\)/)![1])
       expect(alpha(token(theme, '--menu-border')), `${theme} --menu-border is not fainter than --hairline`)
         .toBeLessThan(alpha(token(theme, '--hairline')))
     }
   })
 
-  it('steps above the app surfaces in both themes', () => {
-    for (const theme of [':root', '[data-theme="light"]'] as const) {
+  it('steps above the app surfaces in every theme', () => {
+    for (const theme of THEME_SELECTORS) {
       const menu = token(theme, '--bg-menu')
       expect(menu, `${theme} --bg-menu equals --bg`).not.toBe(token(theme, '--bg'))
       expect(menu, `${theme} --bg-menu equals --bg-chat`).not.toBe(token(theme, '--bg-chat'))

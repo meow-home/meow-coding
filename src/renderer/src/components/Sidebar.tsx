@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  ChevronDown, ChevronRight, Code, CornerDownRight, FolderOpen, FolderSymlink, GitBranch, Moon,
-  MoreVertical, PanelLeft, Pencil, Plus, RefreshCw, Server, Settings, Square, Sun, Terminal, Trash2, X
+  Check, ChevronDown, ChevronRight, Code, CornerDownRight, FolderOpen, FolderSymlink, GitBranch, Moon,
+  MoreVertical, PanelLeft, Pencil, Plus, RefreshCw, Server, Settings, Square, Sun, Terminal, Trash2, X, Zap
 } from 'lucide-react'
 import BaseDropdown from './common/BaseDropdown'
 import ConfirmDialog from './ConfirmDialog'
 import type { WorkspaceRuntime, WorkspaceSummary } from '@shared/types'
 import { DRAFT_SESSION_ID } from '@shared/types'
-import { applyTheme, type Theme } from '../theme'
+import { applyTheme, getTheme, THEME_OPTIONS, type Theme } from '../theme'
 
 function MoreIcon() {
   return <MoreVertical size={14} aria-hidden="true" />
@@ -56,7 +56,7 @@ export default function Sidebar({
   const [error, setError] = useState('')
   const [footerMenuOpen, setFooterMenuOpen] = useState(false)
   const [version, setVersion] = useState('')
-  const [theme, setTheme] = useState<Theme>(() => localStorage.getItem('meow.theme') === 'light' ? 'light' : 'dark')
+  const [theme, setTheme] = useState<Theme>(() => getTheme())
   // Which projects show their session list; persisted so the sidebar reopens the
   // way the user left it.
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
@@ -411,13 +411,24 @@ export default function Sidebar({
             <Server size={16} aria-hidden="true" />
             Providers
           </button>
-          <button
-            className="menu-item"
-            onClick={() => { setTheme(t => t === 'dark' ? 'light' : 'dark') }}
-          >
-            {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-            {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-          </button>
+          <div className="menu-sep" />
+          <span className="menu-head">Theme</span>
+          {THEME_OPTIONS.map(option => {
+            const Icon = option.kind === 'light' ? Sun : option.id === 'dark' ? Moon : Zap
+            return (
+              <button
+                key={option.id}
+                className="menu-item"
+                onClick={() => { setTheme(option.id); setFooterMenuOpen(false) }}
+              >
+                <Icon size={16} aria-hidden="true" />
+                <span className="menu-item-label">{option.label}</span>
+                <span className="menu-item-check">
+                  {theme === option.id && <Check size={14} aria-hidden="true" />}
+                </span>
+              </button>
+            )
+          })}
           <div className="menu-sep" />
           <button
             className="menu-item"

@@ -144,9 +144,10 @@ Each interactive shell (xterm.js `TerminalView`, a dedicated `PtyManager` proces
 - **Follows main**: terminals live in main. `App` seeds the active session with `terminalList`, subscribes to `onTerminalsChanged` for every session and calls `reconcile('terminal', ids)`, so a terminal created elsewhere appears as a tab and a killed one vanishes. Closing a tab (x, middle click, `Ctrl/Cmd+W` with focus in the pane, Close others / to the right) calls `terminalKill` and then refreshes the list; Kill in the tab menu does the same. Terminals need a real session, so New terminal is disabled in a draft session ("Unavailable in draft sessions").
 - **Tab chrome**: the strip tab shows the title and `(exit code)` once exited; double click or Rename in the tab menu swaps the label for an input (`terminalRename`), Restart is also in the menu. The toolbar row of an active terminal tab (`TerminalTabBody`, through the `PaneToolbar` portal) shows the status dot, the title and a Restart button once the shell exited. A process-cap or other failure raises the pane's dismissible error row.
 - **Mount gating**: only the active terminal tab mounts `TerminalView`, so hidden tabs and a hidden pane hold no xterm; output replays from main on remount (`terminalAttach`). Removing a session drops its pane state.
-- **Run from chat**: a shell fence in an assistant message renders as a command box (`Run in terminal` / `Copy command`; see the chat conventions). Run calls `App.handleRunCommand`, which lists the session's terminals and applies `pickTerminalForCommand` (`terminal/terminal-routing.ts`): write to the active terminal tab when it is running, else the first running one, else restart the active (or first) exited one and write, else create a terminal with the command. The command reaches the PTY through `toTerminalInput` (CRLF to LF, one trailing ``), so a multi-line block goes in as a single paste. The chosen tab is then activated and the pane opened.
+- **Run from chat**: a shell fence in an assistant message renders as a command box (`Run in terminal` / `Copy command`; see the chat conventions). Run calls `App.handleRunCommand`, which lists the session's terminals and applies `pickTerminalForCommand` (`terminal/terminal-routing.ts`): write to the active terminal tab when it is running, else the first running one, else restart the active (or first) exited one and write, else create a terminal with the command. The command reaches the PTY through `toTerminalInput` (CRLF to LF, one trailing `
+`), so a multi-line block goes in as a single paste. The chosen tab is then activated and the pane opened.
 - **Context menu & clipboard**: Right-clicking the terminal view opens a context menu with Copy, Paste, Clear Buffer, and "Send Selection to Chat". "Send Selection to Chat" dispatches a `meow:composer-insert` custom window event containing the formatted selection (```text ... ```), which `ChatInput.tsx` listens for and appends to the composer.
-- **Always dark**: The terminal ignores the app theme. Its colors come from `--terminal-bg` / `--terminal-fg` (defined once on `:root`, never overridden by `[data-theme="light"]`) plus `--font-mono`, read once when the xterm is created. `styles.css` paints `.terminal-overlay-body`, `.xterm` and `.xterm-viewport` with `--terminal-bg`, because `xterm.css` paints the viewport `#000` and it shows below the last row.
+- **Always dark**: The terminal ignores the app theme. Its colors come from `--terminal-bg` / `--terminal-fg` (every palette keeps them dark — Light+ and Arcade Daylight included) plus `--font-mono`, read once when the xterm is created. `styles.css` paints `.terminal-overlay-body`, `.xterm` and `.xterm-viewport` with `--terminal-bg`, because `xterm.css` paints the viewport `#000` and it shows below the last row.
 
 ### Built-in browser tabs
 
@@ -217,7 +218,7 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 | Component | Responsibility |
 |---|---|
 | `TitleBar.tsx` | Custom window chrome for frameless platforms, painted with the chat surface (`--bg-chat`) so the header and the conversation read as one panel; when collapsed, hovering the title bar brand region reveals a floating full sidebar popover dropdown menu. Between the brand and the panel tools it seats the active session's title (`SessionTitle`); with the sidebar collapsed the brand strip shrinks to the logo + toggle so the title moves left, next to the expand button. On Windows it reports its rendered height (minus the bottom hairline) through `setTitleBarHeight`, so the OS min/max/close strip is exactly as tall as the bar at any root font size. While the pane is open (`paneOpen`) it also renders `.title-bar-pane`, the slot the pane portals its tab strip and the top of its resize edge into. The pane sizes the slot itself (from its left edge to the tools, written to the DOM in a layout effect and on resize, never through React state), so a drag moves both in the same frame. The slot's empty space still drags the window; its tabs, buttons and resize edge are `no-drag`. |
-| `Sidebar.tsx` | Project list; header action bar features a vertical menu with a single "New session" (`Plus` icon) full-width menu item without border radius or bottom border (adding a folder as a project moved to the new session's footer picker). Each project row is a lightweight group header — the project name (bright on the current project, dim otherwise) followed by a **trailing** expand/collapse chevron, with the `+` (new session) and `...` (project menu) icons revealed on hover / while the project is current. The project path lives on the row's `title`: there is no path line and no session count. An expanded project lists its **sessions**, indented: a status dot (green = running, yellow = waiting on input, none when idle; it hangs in the row indent, so names stay aligned), the name, and a trailing `...` menu that appears on hover / when active. A session created by `delegate_session` is a **sub-session**: it sits directly under the session that spawned it, one indent deeper, with a small branch glyph before the name and a `Sub-session of <parent>` tooltip; its row keeps its own status dot and menu. Deleting a session also deletes its sub-sessions. The active session is a full-width rounded pill. The per-row `...` menu holds Rename (via inline input), Stop (when running) and Delete. The project `...` menu holds Open, Open in VS Code, Git, Open Folder, Open Terminal (a real OS terminal window via `openSystemTerminal`) and Remove. The `+` button activates a draft session; deleting a project's last session transitions the workspace to a draft session pane, and adding a folder as a project (`Choose folder…` in the draft footer) registers the project only — no default `meow` session is created. Creating a backend session is deferred until the user sends their first message. Expanded state persists in `localStorage` (`meow.sidebar.expanded`). Also: Providers entry and theme toggle in the footer menu. Projects with sessions waiting on a permission/question prompt show a red count badge (and a dot on the collapsed-rail avatar). |
+| `Sidebar.tsx` | Project list; header action bar features a vertical menu with a single "New session" (`Plus` icon) full-width menu item without border radius or bottom border (adding a folder as a project moved to the new session's footer picker). Each project row is a lightweight group header — the project name (bright on the current project, dim otherwise) followed by a **trailing** expand/collapse chevron, with the `+` (new session) and `...` (project menu) icons revealed on hover / while the project is current. The project path lives on the row's `title`: there is no path line and no session count. An expanded project lists its **sessions**, indented: a status dot (green = running, yellow = waiting on input, none when idle; it hangs in the row indent, so names stay aligned), the name, and a trailing `...` menu that appears on hover / when active. A session created by `delegate_session` is a **sub-session**: it sits directly under the session that spawned it, one indent deeper, with a small branch glyph before the name and a `Sub-session of <parent>` tooltip; its row keeps its own status dot and menu. Deleting a session also deletes its sub-sessions. The active session is a full-width rounded pill. The per-row `...` menu holds Rename (via inline input), Stop (when running) and Delete. The project `...` menu holds Open, Open in VS Code, Git, Open Folder, Open Terminal (a real OS terminal window via `openSystemTerminal`) and Remove. The `+` button activates a draft session; deleting a project's last session transitions the workspace to a draft session pane, and adding a folder as a project (`Choose folder…` in the draft footer) registers the project only — no default `meow` session is created. Creating a backend session is deferred until the user sends their first message. Expanded state persists in `localStorage` (`meow.sidebar.expanded`). Also: Providers entry and the theme list in the footer menu. Projects with sessions waiting on a permission/question prompt show a red count badge (and a dot on the collapsed-rail avatar). |
 | `StatusBar.tsx` | Workspace name, git branch (plus `↑N` unpushed / `↓N` behind and a tooltip naming the upstream), running count, app version — the version slot turns into an "Update available" / "Updating 42%" / "Restart to update" pill while an update is downloading or downloaded, and clicking it opens the update dialog |
 | `SessionPanes.tsx` | Session layout of one project: **every session stays mounted** (inactive ones carry the `hidden` attribute, hidden by CSS and never unmounted) so a session that is not showing keeps streaming/answering. The active session is **controlled** by `App` (`activeId` + `onActiveChange`, remembered per project path so switching workspaces restores the session that was showing); it reports the first session when the stored id no longer exists |
 | `Pane.tsx` | One session: `ChatPanel` only — there is no header row, the session identity lives in the title bar; background badge mode |
@@ -611,23 +612,50 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
 
 ## 9.6 Theming
 
-- Dark is the default and mirrors VS Code's **One Dark Pro Darker** (Atom One Dark): `#1e2227`
-  chrome (`--bg`, `--bg-panel`, `--bg-sidebar`, `--bg-tab-inactive`) around a `#23272e` work area
-  (`--bg-chat` — the chat, the panes and the title bar, plus `--terminal-bg`), with cards and floating
-  menus a step above it (`--bg-raised`, `--bg-menu`: `#2c313a`), `--bg-hover` `#323842`, `--bg-active`
-  `#3a4150`, `--bg-code` `#1d1f23`, `#bec5d2` text (`--text`/`--chat-text`; `--text-strong` `#e6e9ef`, `--text-dim` `#b0b8c6`, `--text-faint` `#9198a3` — one step lighter than Atom One Dark so body text does not read as dim). The accent is One Dark's blue: `--accent`
-  (`#4d78cc`) is the fill under white text (user bubble, primary button), `--accent-hover`
-  (`#3f66b0`) its hover/pressed fill and `--accent-strong` (`#61afef`) the link/edge blue. Semantic
-  hues follow One Dark's syntax palette (green `#98c379`, yellow `#e5c07b`, orange `#d19a66`, red
-  `#e06c75`). Light mode is a full token override under `[data-theme="light"]` on `<html>` using the
-  VSCode Light+ palette.
-- The choice persists in `localStorage` under `meow.theme`; the toggle lives in the Sidebar footer
-  menu (Sun/Moon).
+- Six themes live in `styles.css` as full blocks on `<html>`; `:root` is the default and the other
+  five are attribute blocks. `theme.ts` owns the list (`THEME_OPTIONS`: id, label, description, kind,
+  preview swatches), so the settings cards and the sidebar menu cannot drift.
+  - **`dark`** (default) mirrors VS Code's **One Dark Pro Darker** (Atom One Dark): `#1e2227`
+    chrome (`--bg`, `--bg-panel`, `--bg-sidebar`, `--bg-tab-inactive`) around a `#23272e` work area
+    (`--bg-chat` — the chat, the panes and the title bar, plus `--terminal-bg`), with cards and floating
+    menus a step above it (`--bg-raised`, `--bg-menu`: `#2c313a`), `--bg-hover` `#323842`, `--bg-active`
+    `#3a4150`, `--bg-code` `#1d1f23`, `#bec5d2` text (`--text`/`--chat-text`; `--text-strong` `#e6e9ef`, `--text-dim` `#b0b8c6`, `--text-faint` `#9198a3` — one step lighter than Atom One Dark so body text does not read as dim). The accent is One Dark's blue: `--accent`
+    (`#4d78cc`) is the fill under the user bubble and primary buttons, `--accent-hover`
+    (`#3f66b0`) its hover/pressed fill and `--accent-strong` (`#61afef`) the link/edge blue. Semantic
+    hues follow One Dark's syntax palette (green `#98c379`, yellow `#e5c07b`, orange `#d19a66`, red
+    `#e06c75`).
+  - **`light`** — the VSCode Light+ palette.
+  - **`terminal`** — *Terminal 84*: monospace for all UI text (`--font-ui`), square corners, 1px
+    frames, no shadows, bracket tabs, inverted (accent-on-ink) active rows, prompt-style composer.
+  - **`paper`** — *Paper Ledger*: editorial print. Serif display (`--font-display`) and message text,
+    hairline rules, no fills/shadows/radii, underlined tabs, `You`/`Meow` speaker labels, text-only
+    send action.
+  - **`glass`** — *Aurora Glass*: floating translucent panels with `backdrop-filter`, 18–20px radii,
+    pill tabs, gradient user bubble, glowing composer, floating status bar over a colour mesh.
+  - **`sticker`** — *Sticker Press*: neo-brutalist. 2px ink borders, hard offset shadows, uppercase
+    labels, bright blocks, bordered chips/pills, pressed-looking controls.
+- Skins are still one `data-theme` flip: the structural rules are scoped
+  `[data-theme="terminal"] .session-row { … }` and sit next to the token block, so no component knows
+  about them. Radius tokens (`--radius*`, `--menu-radius`), `--font-ui`/`--font-display` and
+  `--shadow-*` do most of the work; the per-skin rules restyle tabs, the composer, cards and the
+  title bar.
+- `--on-accent` is the ink painted on an `--accent` fill (primary buttons, the user bubble, the
+  send-line gutter). It is white for One Dark / Light+ / Paper and near-black for Terminal / Glass /
+  Sticker, because a lime or pink accent cannot carry white text. Never hardcode `#fff` on an accent
+  fill, and restate `:disabled`/`:hover` for the send button when a skin changes it (the base rules
+  come later in the file).
+- The choice persists in `localStorage` under `meow.theme`. Two pickers read `THEME_OPTIONS`: the
+  Settings → Personalize cards and a `Theme` section in the Sidebar footer menu (selector rows with
+  check marks).
 - `applyTheme(theme?)` sets `data-theme` **and** calls `window.api.setTitleBarTheme(resolved)` so the
   Windows `titleBarOverlay` min/max/close buttons follow the app theme (without this they stay dark
   in light mode). The bar itself paints `var(--bg-chat)` — the same surface as that overlay strip (see [11.5](11-conventions-and-pitfalls.md) for the subpixel seam behind this).
 - `watchTheme()` listens for `storage` events, which fire across same-origin windows, so a theme
   change made elsewhere is applied without a reload.
+- `window-chrome.ts`'s `TITLE_BAR_COLORS` has one entry per theme (it must equal that theme's
+  `--bg-chat`); `window-chrome.test.ts` iterates them. Shiki uses `light-plus` for `light` / `paper`
+  and `dark-plus` for the dark themes (`highlight.ts`). `theme-tokens.test.ts` asserts every theme
+  defines every token and that text/ink contrast stays readable.
 - App-wide font size persists in `localStorage` under `meow.fontSize` (default 13, range 8–40px,
   integer). `applyFontSize()` in `font.ts` sets `font-size` on `<html>`/`<body>`; `watchFontSize()`
   re-applies on `storage` events across same-origin windows. The control lives in the

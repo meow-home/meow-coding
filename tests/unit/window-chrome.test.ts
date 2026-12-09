@@ -133,11 +133,22 @@ describe('Windows overlay color tracks the title bar surface', () => {
     expect(getWindowChromeOptions('win32').titleBarOverlay).toMatchObject({ color: surface })
   })
 
-  it('recolors the overlay to the light title bar surface when the theme is light', () => {
-    const surface = tokenValue('[data-theme="light"]', titleBarSurfaceToken())
+  // Every palette must recolor the OS strip to the surface its own title bar
+  // paints; a theme added to styles.css without a TITLE_BAR_COLORS entry (or
+  // with a stale hex) shows up here.
+  const THEMES = [
+    { id: 'light', selector: '[data-theme="light"]' },
+    { id: 'terminal', selector: '[data-theme="terminal"]' },
+    { id: 'paper', selector: '[data-theme="paper"]' },
+    { id: 'glass', selector: '[data-theme="glass"]' },
+    { id: 'sticker', selector: '[data-theme="sticker"]' }
+  ] as const
+
+  it.each(THEMES)('recolors the overlay to the $id title bar surface', ({ id, selector }) => {
+    const surface = tokenValue(selector, titleBarSurfaceToken())
     const setTitleBarOverlay = vi.fn()
     vi.stubGlobal('process', { platform: 'win32' })
-    applyTitleBarTheme({ setTitleBarOverlay } as never, 'light')
+    applyTitleBarTheme({ setTitleBarOverlay } as never, id)
     expect(setTitleBarOverlay).toHaveBeenCalledWith(
       expect.objectContaining({ color: surface })
     )
@@ -154,13 +165,4 @@ describe('Windows overlay color tracks the title bar surface', () => {
     expect(rule!.body).toMatch(new RegExp(`background:\\s*var\\(${titleBarSurfaceToken()}\\)`))
   })
 
-  it('recolors the overlay to the dark title bar surface when the theme is dark', () => {
-    const surface = tokenValue(':root', titleBarSurfaceToken())
-    const setTitleBarOverlay = vi.fn()
-    vi.stubGlobal('process', { platform: 'win32' })
-    applyTitleBarTheme({ setTitleBarOverlay } as never, 'dark')
-    expect(setTitleBarOverlay).toHaveBeenCalledWith(
-      expect.objectContaining({ color: surface })
-    )
-  })
 })

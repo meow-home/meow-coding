@@ -3,7 +3,7 @@ import { Channels } from '../shared/ipc'
 
 ipcRenderer.setMaxListeners(100)
 import type { ArtifactsChangedEvent } from '../shared/ipc'
-import type { ChatEvent, Command, ContextChangedEvent, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, PromptResponse, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent } from '../shared/types'
+import type { AppTheme, ChatEvent, Command, ContextChangedEvent, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, PromptResponse, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent } from '../shared/types'
 import type { ActivateAgentEvent, AgentApi, AgentConfigEvent, AgentStateEvent, BrowserInstallGuideEvent, BrowserPanelBounds, BrowserPanelFreezeResult, BrowserPanelRequestEvent, BrowserShortcutEvent, BrowserTabsChangedEvent, GitStatusEvent, PromptStateEvent, TerminalDataEvent, TerminalsChangedEvent, WindowMaximizedChangeEvent, WorkspaceChangedEvent } from '../shared/ipc'
 import type { BrowserStatusInfo, BrowserTabInfo } from '../shared/browser-types'
 import type { ExternalApiStatus } from '../shared/external-api-types'
@@ -173,7 +173,7 @@ const api: AgentApi = {
   toggleMaximizeWindow: () => ipcRenderer.invoke(Channels.WindowToggleMaximize),
   closeWindow: () => ipcRenderer.invoke(Channels.WindowClose),
   isWindowMaximized: () => ipcRenderer.invoke(Channels.WindowIsMaximized),
-  setTitleBarTheme: (theme: 'dark' | 'light') => ipcRenderer.invoke(Channels.WindowSetTheme, theme),
+  setTitleBarTheme: (theme: AppTheme) => ipcRenderer.invoke(Channels.WindowSetTheme, theme),
   setTitleBarHeight: (height: number) => ipcRenderer.invoke(Channels.WindowSetTitleBarHeight, height),
   onWindowMaximizedChange: (cb: (e: WindowMaximizedChangeEvent) => void) =>
     subscribe(Channels.EventWindowMaximizedChange, cb),
