@@ -31,7 +31,7 @@ React renderer (no direct Node/Electron access).
   tabs), Aurora Glass (translucent floating panels, blur, pill tabs), Sticker Press (2px ink
   borders, hard shadows, chunky labels), Cobalt 84 (mono/square on a cobalt surface ramp with no
   borders, amber transcript highlights) and Sequoia / Sequoia Dark (macOS material: translucent
-  sidebar over a wallpaper, soft 12px cards, rounded tabs, system blue; one rule set shared through
+  sidebar over a wallpaper, flat 12px cards, rounded tabs, system blue; one rule set shared through
   the `[data-theme^="macos"]` prefix). Each is a full block activated via `[data-theme="..."]` on
   `<html>`: tokens plus rules scoped `[data-theme="terminal"] .session-row { … }`, so a skin can change
   radii, borders, typography, shadows and control geometry without component changes. Ink painted on

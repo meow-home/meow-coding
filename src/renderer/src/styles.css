@@ -1814,10 +1814,12 @@
 [data-theme^="macos"] .chat-md .chat-cmd { border: 0; border-radius: 0.833333rem; background: var(--bg-code); }
 [data-theme^="macos"] .chat-md .chat-cmd-actions { border-left: 0; }
 
-/* Cards — 12px, hairline, soft shadow; the header strip is one step below white. */
+/* Cards — 12px and a hairline; the header strip is one step below white. The
+   feed cards sit flat: a soft shadow over a white canvas reads as a smudge
+   inside the card edge, so only floating surfaces keep one. */
 [data-theme^="macos"] .tool-call {
   background: var(--bg-panel); border: 0.083333rem solid var(--hairline);
-  border-radius: 0.916667rem; box-shadow: var(--shadow-1);
+  border-radius: 0.916667rem; box-shadow: none;
 }
 [data-theme^="macos"] .tool-call-header {
   background: var(--card-head); border-bottom: 0.083333rem solid var(--hairline);
@@ -1833,7 +1835,7 @@
 [data-theme^="macos"] .tool-call-input { border-top: 0; }
 [data-theme^="macos"] .chat-todo {
   background: var(--bg-panel); border: 0.083333rem solid var(--hairline);
-  border-radius: 0.916667rem; box-shadow: var(--shadow-1);
+  border-radius: 0.916667rem; box-shadow: none;
 }
 [data-theme^="macos"] .chat-todo-head {
   background: var(--card-head); border-bottom: 0.083333rem solid var(--hairline);

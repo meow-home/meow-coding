@@ -10,7 +10,7 @@
 <style>
   /* =========================================================================
      "Sequoia" — a macOS-flavoured skin: translucent sidebar material, white
-     content canvas, 12px cards with a soft shadow, rounded tabs,
+     content canvas, flat 12px cards, rounded tabs,
      Messages-style bubbles and the system blue accent. No ink borders except
      the hairline a macOS card really has.
      ========================================================================= */
@@ -264,7 +264,7 @@
   html[data-mode="dark"] .tok-num { color: #d9c97c; }
 
   /* cards — a real macOS card: white, 12px, hairline, soft shadow */
-  .tool-call { background: var(--bg-card); border: 0.083333rem solid var(--separator); border-radius: var(--radius-card); box-shadow: var(--shadow-card); overflow: hidden; }
+  .tool-call { background: var(--bg-card); border: 0.083333rem solid var(--separator); border-radius: var(--radius-card); overflow: hidden; }
   .tool-call-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.416667rem 0.75rem; background: var(--bg-card-head); border-bottom: 0.083333rem solid var(--separator); }
   .tool-call-head .chev { color: var(--text-faint); width: 12px; height: 12px; }
   .tool-badge {
@@ -291,7 +291,7 @@
   html[data-mode="dark"] .diff-del { color: #ff9f9a; }
   .tool-output .ctx { display: block; padding-left: 0.5rem; }
 
-  .chat-todo { background: var(--bg-card); border: 0.083333rem solid var(--separator); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+  .chat-todo { background: var(--bg-card); border: 0.083333rem solid var(--separator); border-radius: var(--radius-card); }
   .chat-todo-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.416667rem 0.75rem; background: var(--bg-card-head); border-bottom: 0.083333rem solid var(--separator); border-radius: 12px 12px 0 0; }
   .chat-todo-title { font-size: 0.791667rem; font-weight: 600; color: var(--text-strong); }
   .chat-todo-count { font-size: 0.6875rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 0.05rem 0.375rem; border-radius: 5px; }
@@ -754,7 +754,7 @@
     <h3>Rules</h3>
     <ul class="rules">
       <li><span class="n">01</span><span><b>Material, not colour.</b> The sidebar and status bar are a translucent pane over a soft wallpaper; the content is a plain white canvas. That contrast is what reads as macOS.</span></li>
-      <li><span class="n">02</span><span><b>Cards float.</b> 12px radius, a <code>0.5px</code> hairline and a two-layer soft shadow — no heavy frames, no hard shadows.</span></li>
+      <li><span class="n">02</span><span><b>Cards are flat.</b> 12px radius and a <code>1px</code> hairline, no shadow: over a white canvas a soft drop shadow reads as a smudge inside the card. Only the composer floats.</span></li>
       <li><span class="n">03</span><span><b>Tabs.</b> The app's own tab strip, only rounded to 8px; the active tab is the selected grey fill, and the strip starts exactly where the pane below starts.</span></li>
       <li><span class="n">04</span><span><b>Bubbles.</b> The user bubble is the system-blue gradient with white text (Messages); the assistant stays on the canvas.</span></li>
       <li><span class="n">05</span><span><b>Shape ladder.</b> 12px cards, 8px controls and rows, 6px chips, 18px bubbles, round send button, 3px focus ring.</span></li>
