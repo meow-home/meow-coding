@@ -366,6 +366,11 @@
 }
 [data-theme="terminal"] .chat-msg.user .chat-text::before { content: '> '; color: var(--text-faint); }
 [data-theme="terminal"] .chat-msg.assistant .chat-text { font-size: 0.833333rem; line-height: 1.6; }
+/* Status line: no font-size of its own in the base sheet, so it inherited the
+   13px root instead of the skin's ramp. */
+[data-theme="terminal"] .chat-running {
+  font-size: 0.75rem; font-style: normal; text-transform: uppercase; letter-spacing: 0.08em;
+}
 [data-theme="terminal"] .chat-md code {
   background: transparent; border: 0; border-radius: 0; color: var(--accent-strong); padding: 0 0.083333rem;
 }
