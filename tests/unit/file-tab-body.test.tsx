@@ -106,24 +106,28 @@ describe('FileTabBody', () => {
     expect(onBuffer).toHaveBeenLastCalledWith({ content: 'ab', saved: 'ab' })
   })
 
-  it('offers Rendered and Source for markdown only', async () => {
+  it('offers one markdown view toggle naming the other view', async () => {
     await render({ path: '/p/a.md', initial: { content: '# hi', saved: '# hi' }, initialView: 'rendered' })
     expect(container.querySelector('.md-stub')?.textContent).toBe('# hi')
     expect(container.querySelector('.cm-stub')).toBeNull()
-    const source = [...toolbar.querySelectorAll<HTMLButtonElement>('.pane-view-toggle button')].find(b => b.textContent === 'Source')!
-    await act(async () => { source.click() })
+    const toggle = () => toolbar.querySelector<HTMLButtonElement>('.viewer-view-toggle')!
+    expect(toggle().textContent).toBe('Source')
+    await act(async () => { toggle().click() })
     expect(container.querySelector('.cm-stub')).not.toBeNull()
     expect(container.querySelector('.md-stub')).toBeNull()
+    expect(toggle().textContent).toBe('Rendered')
+    await act(async () => { toggle().click() })
+    expect(container.querySelector('.md-stub')?.textContent).toBe('# hi')
   })
 
   it('has no view toggle for code and renders images as images', async () => {
     await render({ path: '/p/a.ts', initial: { content: 'x', saved: 'x' } })
-    expect(toolbar.querySelector('.pane-view-toggle')).toBeNull()
+    expect(toolbar.querySelector('.viewer-view-toggle')).toBeNull()
 
     await act(async () => { root.render(createElement(Harness, { path: '/p/pic.png' })) })
     expect(window.api.getFileImage).toHaveBeenCalledWith('/p/pic.png')
     expect(container.querySelector('img.viewer-image')).not.toBeNull()
-    expect(toolbar.querySelector('.pane-view-toggle')).toBeNull()
+    expect(toolbar.querySelector('.viewer-view-toggle')).toBeNull()
   })
 
   it('shows the project-relative path in the toolbar', async () => {

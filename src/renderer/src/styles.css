@@ -1814,7 +1814,6 @@
   background: var(--bg-code); border: 0; border-radius: 0.833333rem;
   padding: 0.75rem 0.916667rem;
 }
-[data-theme^="macos"] .chat-md a { color: var(--accent-strong); }
 [data-theme^="macos"] .chat-md blockquote { border-left: 0.25rem solid var(--accent-border); }
 [data-theme^="macos"] .chat-md .chat-cmd { border: 0; border-radius: 0.833333rem; background: var(--bg-code); }
 [data-theme^="macos"] .chat-md .chat-cmd-actions { border-left: 0; }
@@ -6184,8 +6183,8 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
   color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .pane-toolbar-slot .viewer-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 0.166667rem; }
-.pane-view-toggle { display: flex; gap: 0.166667rem; }
-.pane-view-toggle .btn.active { background: var(--bg-active); color: var(--text-strong); }
+/* One button naming the view it switches TO, so the toolbar keeps a single slot. */
+.viewer-view-toggle { min-width: 6.5rem; }
 .pane-tab-pin { flex: 0 0 auto; color: var(--text-dim); }
 .pane-body .viewer-body:not(:has(.cm-editor)) { padding: 0.833333rem 1rem; }
 /* One Dark paints its own editor and gutter backgrounds; inside the panel they

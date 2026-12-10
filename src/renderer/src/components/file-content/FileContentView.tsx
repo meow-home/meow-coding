@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Save, Check, FoldVertical, UnfoldVertical } from 'lucide-react'
+import { Save, Check, Code, Eye, FoldVertical, UnfoldVertical } from 'lucide-react'
 import CodeMirror, { Extension } from '@uiw/react-codemirror'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { foldAll, unfoldAll } from '@codemirror/language'
@@ -177,22 +177,23 @@ export default function FileContentView({
         <span className="viewer-path" title={filePath}>{relativePath(root, filePath)}</span>
         <div className="viewer-actions">
           {isMarkdown && (
-            <div className="pane-view-toggle" role="group" aria-label="File view">
-              <button
-                className={`btn small${view === 'rendered' ? ' active' : ''}`}
-                aria-pressed={view === 'rendered'}
-                onClick={() => onViewChange?.('rendered')}
-              >
-                Rendered
-              </button>
-              <button
-                className={`btn small${view === 'source' ? ' active' : ''}`}
-                aria-pressed={view === 'source'}
-                onClick={() => onViewChange?.('source')}
-              >
-                Source
-              </button>
-            </div>
+            <button
+              className="btn small viewer-view-toggle"
+              title={view === 'rendered' ? 'Show source' : 'Show rendered preview'}
+              onClick={() => onViewChange?.(view === 'rendered' ? 'source' : 'rendered')}
+            >
+              {view === 'rendered' ? (
+                <>
+                  <Code size={12} aria-hidden="true" />
+                  <span>Source</span>
+                </>
+              ) : (
+                <>
+                  <Eye size={12} aria-hidden="true" />
+                  <span>Rendered</span>
+                </>
+              )}
+            </button>
           )}
           {showsEditor && (
             <button

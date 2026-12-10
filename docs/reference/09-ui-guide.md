@@ -56,7 +56,8 @@ with the OS app) opens a permanent tab, and opening the same path again only act
 menu adds Pin/Unpin (a pinned tab is permanent, shows a pin icon and sorts first), Copy path, Reveal in
 folder and Open in editor.
 
-The file toolbar shows the project-relative path (UI face), a Rendered/Source toggle for Markdown, a single
+The file toolbar shows the project-relative path (UI face), one Markdown view toggle that names the view it
+switches to ("Source" while rendered, "Rendered" while editing the source), a single
 **Fold all** / **Unfold all** toggle (code files only) and Save. `?` before a filter searches file contents
 and lists `path:line` hits. Code files get a `+` gutter left of the line numbers: clicking it sends that line
 — or the selected lines — to the composer of the session's own project as a fenced block headed by the
@@ -230,7 +231,7 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 | `RightPanel.tsx` | Resizable panel with a fixed header; **both tabs stay mounted** for instant switching (**parked** — nothing renders it since the Files panel took its slot) |
 | `RightPanelTree.tsx` | Lazy directory tree; auto-expands the project root; background refresh (**parked**) |
 | `RightPanelArtifacts.tsx` | `.md` files agents created/edited (**parked**) |
-| `file-content/FileContentView.tsx` | Body of a file: CodeMirror editor (line numbers, live auto-indent), rendered Markdown, or an image. Controlled by `path`, `root`, `active`, `view` (`rendered` / `source`), `buffer` / `onBufferChange` (reads disk only when there is no buffer) and `extraExtensions`; its toolbar (path, Rendered/Source for Markdown, Fold all, Save) is portaled into the pane toolbar through `PaneToolbar`, and Ctrl/Cmd+S is bound only while `active`. |
+| `file-content/FileContentView.tsx` | Body of a file: CodeMirror editor (line numbers, live auto-indent), rendered Markdown, or an image. Controlled by `path`, `root`, `active`, `view` (`rendered` / `source`), `buffer` / `onBufferChange` (reads disk only when there is no buffer) and `extraExtensions`; its toolbar (path, the single Markdown view toggle that shows the other view's label, Fold all, Save) is portaled into the pane toolbar through `PaneToolbar`, and Ctrl/Cmd+S is bound only while `active`. |
 | `preview/open-preview.ts` | `openFilePreview(payload)` calls `window.api.openFile` (main classifies the path) and, for a `viewer` answer only, emits a `PreviewOpenRequest` (`{ path, root, agentId }`) on a small renderer bus that `App` subscribes to with `onPreviewOpen`. Every "open this file" caller uses it; no window is created |
 | `files/FileTabBody.tsx` | The body of a `file` tab: `FileContentView` plus the send-line gutter extension (built once, target read through a ref). |
 | `files/FilesSidebar.tsx` | The Files sidebar inside the pane: filter, Refresh, Collapse all and `FilesTree`; splitter persisted as `meow.pane.filesWidth`; stays mounted with `hidden`; `focusToken` focuses the filter. Exports `FILES_SIDE_MIN_WIDTH` / `FILES_MAIN_MIN_WIDTH`. |
