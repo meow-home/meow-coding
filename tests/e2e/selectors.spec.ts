@@ -74,7 +74,7 @@ test('selector triggers carry one shared caret that rotates while open', async (
       await openProject(window)
 
       // ModePicker (built on the shared Dropdown base)
-      const modeTrigger = window.getByRole('button', { name: 'Mode', exact: true })
+      const modeTrigger = window.getByRole('combobox', { name: 'Mode', exact: true })
       await expect(modeTrigger.locator('svg.dropdown-caret')).toHaveCount(1)
       await expect(modeTrigger).toHaveAttribute('aria-expanded', 'false')
       expect(await rotationDeg(window, '[aria-label="Mode"].dropdown-trigger .dropdown-caret')).toBe(0)
@@ -125,7 +125,7 @@ test('a selected row is bg-active with a trailing tick in a reserved column', as
       await openProject(window)
       const bgActive = await resolveVar(window, '--bg-active')
 
-      await window.getByRole('button', { name: 'Mode', exact: true }).click()
+      await window.getByRole('combobox', { name: 'Mode', exact: true }).click()
       await expect(window.locator('.mode-menu')).toBeVisible()
 
       // No blue left bar anywhere in this menu.

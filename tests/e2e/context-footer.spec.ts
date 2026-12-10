@@ -233,16 +233,16 @@ test('the context readout is an icon button that opens the request breakdown', a
       await expect(ring).toBeVisible()
       await expect(ring).toHaveAttribute('aria-expanded', 'false')
 
-      // Same box as the sidebar icon buttons (2rem at the 13px root font).
+      // A step smaller than the sidebar icon buttons (1.75rem at the 13px root font).
       const box = await ring.boundingBox()
-      expect(Math.round(box!.width)).toBe(26)
-      expect(Math.round(box!.height)).toBe(26)
+      expect(Math.round(box!.width)).toBe(23)
+      expect(Math.round(box!.height)).toBe(23)
       expect(await ring.evaluate(e => getComputedStyle(e).borderRadius)).toBe('3.25px')
 
       // The arc keeps its clearance inside the box (SIZE/STROKE in ContextFooter).
       const svg = await ring.locator('svg').boundingBox()
-      expect(Math.round(svg!.width)).toBe(16)
-      expect(Math.round(svg!.height)).toBe(16)
+      expect(Math.round(svg!.width)).toBe(14)
+      expect(Math.round(svg!.height)).toBe(14)
 
       // A button now: it opens the panel, and hover lifts its box.
       expect(await ring.evaluate(e => getComputedStyle(e).cursor)).toBe('pointer')

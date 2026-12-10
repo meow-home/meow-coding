@@ -1,10 +1,11 @@
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AgentMode, Command, FileSuggestion, ImageAttachment } from '@shared/types'
-import { ArrowRight, Check, FileText, Pencil, Square } from 'lucide-react'
+import { ArrowRight, Check, FileText, Pencil } from 'lucide-react'
 import AddMenu from './AddMenu'
 import MeowPet from './MeowPet'
 import type { MeowPetEvent } from './MeowPet'
+import ModePicker from './ModePicker'
 import ModelPicker from './ModelPicker'
 import VariantPicker from './VariantPicker'
 import { parseCommandInput } from './parseCommandInput'
@@ -35,6 +36,7 @@ interface Props {
   onEditCancel?(): void
   onStop(): void
   onVariantChange?(v: string): void
+  onModeChange?(m: AgentMode): void
   /** Send the first queued message now instead of waiting for the turn to end. */
   onSendQueuedNow?(): void
 }
@@ -73,7 +75,7 @@ const CommandMenuItem = memo(function CommandMenuItem({
 
 const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
   agentId, running, petEvent, phase, mode, commands, variant, variants, editTarget, queuedCount,
-  onSubmit, onEditSubmit, onEditCancel, onStop, onVariantChange, onSendQueuedNow
+  onSubmit, onEditSubmit, onEditCancel, onStop, onVariantChange, onModeChange, onSendQueuedNow
 }: Props, ref) {
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -489,10 +491,11 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
       <div className="chat-input-bar">
         <AddMenu onAddFiles={() => fileInputRef.current?.click()} />
         <ModelPicker agentId={agentId} />
+        {variants.length > 0 && (
+          <VariantPicker variants={variants} value={variant} onChange={v => onVariantChange?.(v)} />
+        )}
         <div className="chat-input-bar-right">
-          {variants.length > 0 && (
-            <VariantPicker variants={variants} value={variant} onChange={v => onVariantChange?.(v)} />
-          )}
+          <ModePicker value={mode} onChange={m => onModeChange?.(m)} />
           {showSend && (
             <button
               className="chat-input-send"
@@ -509,7 +512,7 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
           )}
           {showStop && (
             <button className="chat-input-stop" title="Stop" aria-label="Stop" onClick={onStop}>
-              <Square size={11} fill="currentColor" aria-hidden="true" />
+              <span className="chat-stop-glyph" aria-hidden="true" />
             </button>
           )}
         </div>

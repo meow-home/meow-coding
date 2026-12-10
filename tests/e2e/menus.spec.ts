@@ -92,7 +92,7 @@ test('every menu shares one metric set', async () => {
 
       // Mode picker (a metrics-only surface)
       await window.keyboard.press('Escape')
-      await window.getByRole('button', { name: 'Mode', exact: true }).click()
+      await window.getByRole('combobox', { name: 'Mode', exact: true }).click()
       await expect(window.locator('.mode-menu')).toBeVisible()
       const modeItems = await rows(window, '.mode-menu')
       expect(modeItems.length).toBe(2)
@@ -154,7 +154,7 @@ test('action menus carry icons, a divider and a path header; pickers do not', as
       // deliberate. A picker row is [label][trailing selection tick], never
       // [icon][label], so the leading-icon check is what this assertion guards.
       await window.keyboard.press('Escape')
-      await window.getByRole('button', { name: 'Mode', exact: true }).click()
+      await window.getByRole('combobox', { name: 'Mode', exact: true }).click()
       const modeMenu = window.locator('.mode-menu')
       await expect(modeMenu).toBeVisible()
       const labelFirst = await modeMenu.locator('.mode-item').evaluateAll(

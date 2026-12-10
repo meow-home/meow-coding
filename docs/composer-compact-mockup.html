@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meow Chat — compact composer options (mockup)</title>
+<style>
+  /* Repo tokens — src/renderer/src/styles.css (One Dark, default theme). */
+  :root {
+    --bg: #1e2227;
+    --bg-panel: #1e2227;
+    --bg-raised: #2c313a;
+    --bg-hover: #323842;
+    --bg-active: #3a4150;
+    --bg-input: #2c313a;
+    --bg-chat: #23272e;
+    --text: #bec5d2;
+    --text-strong: #e6e9ef;
+    --text-dim: #b0b8c6;
+    --text-faint: #9198a3;
+    --accent: #4d78cc;
+    --accent-strong: #61afef;
+    --accent-dim: rgba(97, 175, 239, 0.15);
+    --accent-border: rgba(97, 175, 239, 0.45);
+    --green: #98c379;
+    --red: #e06c75;
+    --hairline: rgba(255, 255, 255, 0.08);
+    --hairline-strong: rgba(255, 255, 255, 0.12);
+    --font-ui: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--font-ui); font-size: 13px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1160px; margin: 0 auto; padding: 2.25rem 1.5rem 5rem; }
+  h1 { font-size: 1.45rem; font-weight: 600; margin: 0 0 0.3rem; color: var(--text-strong); letter-spacing: -0.01em; }
+  .lede { color: var(--text-dim); margin: 0 0 0.75rem; max-width: 78ch; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 2rem; }
+  .legend span {
+    font-size: 11px; color: var(--text-dim); background: var(--bg-raised);
+    border: 1px solid var(--hairline); border-radius: 999px; padding: 2px 9px;
+  }
+  .legend b { color: var(--text-strong); font-weight: 600; }
+
+  .mock { padding: 1.5rem 0 2.25rem; border-top: 1px solid var(--hairline); }
+  .mock:first-of-type { border-top: 0; }
+  .mock-head { display: flex; align-items: baseline; gap: 0.65rem; margin-bottom: 0.9rem; max-width: 768px; }
+  .tag { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-faint); border: 1px solid var(--hairline); border-radius: 5px; padding: 1px 6px; }
+  .mock-head h2 { font-size: 0.95rem; font-weight: 600; margin: 0; color: var(--text-strong); }
+  .mock-head .h { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-faint); margin-left: auto; }
+  .mock-head .h b { color: var(--accent-strong); font-weight: 500; }
+
+  /* Chat stage — the app's panel surface, with the composer lane centered. */
+  .stage {
+    position: relative; background: var(--bg-chat); border: 1px solid var(--hairline);
+    border-radius: 10px; padding: 44px 16px 14px; min-height: 150px; max-width: 768px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .stage.dim { opacity: 0.55; }
+  .stage-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .stage-hint {
+    position: absolute; top: 10px; left: 14px; font-family: var(--font-mono);
+    font-size: 10px; color: var(--text-faint); letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .measure { position: relative; }
+
+  /* ── composer metrics (root 12px in the app → px here) ─────────────────── */
+  .card {
+    position: relative; display: flex; flex-direction: column;
+    border: 1px solid var(--hairline-strong); background: var(--bg-raised);
+    border-radius: 14px; padding: 5px 5px 4px;
+  }
+  .card.focus { border-color: var(--accent-border); box-shadow: 0 0 0 2px rgba(97, 175, 239, 0.14); }
+  .field {
+    padding: 5px 6px 6px; font-size: 13.2px; line-height: 1.5; color: var(--text-faint);
+    min-height: 31px;
+  }
+  .bar { display: flex; align-items: center; gap: 2px; min-width: 0; height: 28px; }
+  .bar .grow { margin-left: auto; }
+  .icon-btn {
+    width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+    border: 0; background: transparent; color: var(--text-dim); border-radius: 8px; cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--bg-hover); color: var(--text); }
+  .trig {
+    display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 6px;
+    border: 1px solid transparent; border-radius: 8px; background: transparent;
+    color: var(--text-dim); font: inherit; font-size: 11.2px; cursor: pointer; white-space: nowrap;
+  }
+  .trig:hover { background: var(--bg-hover); color: var(--text); }
+  .trig.model { max-width: 240px; }
+  .trig.model span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trig .caret { width: 12px; height: 12px; flex: 0 0 auto; opacity: 0.75; }
+  .trig.meta { color: var(--text-faint); font-size: 10.6px; padding: 0 5px; }
+  .trig.meta .mono { font-family: var(--font-mono); font-size: 10.2px; }
+  .trig.meta .dot { color: var(--text-faint); opacity: 0.6; padding: 0 1px; }
+  .send, .stop {
+    flex: 0 0 auto; width: 27px; height: 27px; margin-left: 2px; padding: 0; border: 0; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .send { background: var(--bg-active); color: var(--text-faint); }
+  .stop { background: var(--red); color: #fff; }
+  .ring { width: 16px; height: 16px; flex: 0 0 auto; }
+  .status {
+    display: inline-flex; align-items: center; gap: 7px; padding: 0 4px;
+    font-size: 11.2px; color: var(--text-dim); white-space: nowrap;
+  }
+  .status .pulse {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent-strong);
+    box-shadow: 0 0 0 0 rgba(97, 175, 239, 0.5); animation: pulse 1.6s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(97, 175, 239, 0.45); }
+    70% { box-shadow: 0 0 0 6px rgba(97, 175, 239, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(97, 175, 239, 0); }
+  }
+  .status .clock { font-family: var(--font-mono); font-size: 10.2px; color: var(--text-faint); }
+
+  .footer {
+    display: flex; align-items: center; gap: 2px; height: 20px; padding: 0 2px; margin-top: 6px;
+    font-size: 10.4px; color: var(--text-faint);
+  }
+  .footer .sep { width: 1px; height: 11px; background: var(--hairline); margin: 0 2px; }
+  .footer .mono { font-family: var(--font-mono); font-size: 10px; }
+  .footer .grow { margin-left: auto; }
+  .footer .chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; height: 20px; border-radius: 4px; }
+  .footer .mode { color: var(--green); font-weight: 500; }
+
+  .meta-line {
+    display: flex; align-items: center; gap: 6px; padding: 6px 4px 0;
+    font-size: 10.4px; color: var(--text-faint);
+  }
+  .meta-line .mono { font-family: var(--font-mono); font-size: 10px; }
+  .meta-line .sep { opacity: 0.45; }
+
+  .pet { position: absolute; top: -14px; right: 12%; width: 36px; height: 36px; pointer-events: none; }
+  .pet.small { width: 28px; height: 28px; top: -10px; }
+
+  /* Annotation column */
+  .notes { font-size: 11.5px; color: var(--text-dim); max-width: 768px; margin-top: 1rem; }
+  .notes h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); font-weight: 600; margin: 0 0 0.5rem; }
+  .notes ul { margin: 0 0 1rem; padding-left: 1rem; }
+  .notes li { margin-bottom: 0.35rem; }
+  .notes li b { color: var(--text-strong); font-weight: 600; }
+  .notes .good { color: var(--green); }
+  .notes .bad { color: var(--red); }
+  .notes .metric {
+    display: inline-block; font-family: var(--font-mono); font-size: 10.5px; color: var(--accent-strong);
+    background: var(--accent-dim); border-radius: 4px; padding: 0 5px;
+  }
+  .notes .kbd { font-family: var(--font-mono); font-size: 10px; border: 1px solid var(--hairline-strong); border-radius: 4px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Composer — compact options</h1>
+  <p class="lede">
+    Static mockup of the chat composer at the app's real metrics (One Dark tokens, 12px root).
+    The measured height under each title is the whole composer block: card + gap + footer,
+    excluding the transcript. The mascot overhangs the card and is not counted.
+  </p>
+  <div class="legend">
+    <span><b>01</b> Current</span>
+    <span><b>A</b> One card, merged meta row</span>
+    <span><b>A+C</b> Contextual bar (recommended)</span>
+    <span><b>B</b> Quiet composer</span>
+  </div>
+
+  <!-- ───────────────────────────── 01 · CURRENT ───────────────────────────── -->
+  <section class="mock">
+    <div class="mock-head">
+      <span class="tag">01</span>
+      <h2>Current — three stacked bands</h2>
+      <span class="h">composer <b data-h="cur">—</b></span>
+    </div>
+
+    <div class="stage">
+      <span class="stage-hint">idle</span>
+      <div class="measure" data-measure="cur">
+        <div class="pet">
+          <svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
+            <path d="M8 28 Q8 20 13 20 C14.1 15 16.1 11.4 17.9 10.7 C19.7 11.4 21.9 15 24.5 20 H39.5 C42.1 15 44.3 11.4 46.1 10.7 C47.9 11.4 49.9 15 50.5 20 Q56 20 56 28 V48 Q56 56 48 56 H16 Q8 56 8 48 Z" fill="#f3ead7" stroke="#1e2227" stroke-width="1.4"/>
+            <path d="M13 20 C14.1 15 16.1 11.4 17.9 10.7 C19.7 11.4 21.9 15 24.5 20 Z" fill="#3b8bf5"/>
+            <path d="M39.5 20 C42.1 15 44.3 11.4 46.1 10.7 C47.9 11.4 49.9 15 50.5 20 Z" fill="#f7941d"/>
+            <circle cx="24.5" cy="34" r="3.1" fill="#3b8bf5"/><circle cx="39.5" cy="34" r="3.1" fill="#3b8bf5"/>
+            <path d="M29 43 q3 2.4 6 0" stroke="#1e2227" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="card">
+          <div class="field">Processing…</div>
+          <div class="bar">
+            <button class="icon-btn" aria-label="Add">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button class="trig model">
+              <span>deepseek-v4.1-flash:1017</span>
+              <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <span class="grow"></span>
+            <button class="trig">Default
+              <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <button class="stop" aria-label="Stop">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="footer">
+          <span class="chip">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+            meow-coding
+          </span>
+          <span class="sep"></span>
+          <span class="chip mono">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+            master
+          </span>
+          <span class="grow"></span>
+          <svg class="ring" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="7" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+            <circle cx="8" cy="8" r="7" fill="none" stroke="#61afef" stroke-width="2" stroke-linecap="round" stroke-dasharray="43.98" stroke-dashoffset="16.7" transform="rotate(-90 8 8)"/>
+          </svg>
+          <button class="trig">Build
+            <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>Problems</h3>
+      <ul>
+        <li>Three bands: field, control row, footer → <b data-cur>—</b> before the transcript gets a pixel.</li>
+        <li>The footer repeats what the sidebar already says (project + branch).</li>
+        <li>Model label carries the provider prefix and account id — 24 chars of noise.</li>
+        <li><b>Default</b> is shown even when it is the default.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────── A · MERGED ───────────────────────────── -->
+  <section class="mock">
+    <div class="mock-head">
+      <span class="tag">A</span>
+      <h2>One card, one control row</h2>
+      <span class="h">composer <b data-h="a">—</b></span>
+    </div>
+
+    <div class="stage">
+      <span class="stage-hint">idle · meta visible</span>
+      <div class="measure" data-measure="a">
+        <div class="pet">
+          <svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
+            <path d="M8 28 Q8 20 13 20 C14.1 15 16.1 11.4 17.9 10.7 C19.7 11.4 21.9 15 24.5 20 H39.5 C42.1 15 44.3 11.4 46.1 10.7 C47.9 11.4 49.9 15 50.5 20 Q56 20 56 28 V48 Q56 56 48 56 H16 Q8 56 8 48 Z" fill="#f3ead7" stroke="#1e2227" stroke-width="1.4"/>
+            <path d="M13 20 C14.1 15 16.1 11.4 17.9 10.7 C19.7 11.4 21.9 15 24.5 20 Z" fill="#3b8bf5"/>
+            <path d="M39.5 20 C42.1 15 44.3 11.4 46.1 10.7 C47.9 11.4 49.9 15 50.5 20 Z" fill="#f7941d"/>
+            <circle cx="24.5" cy="34" r="3.1" fill="#3b8bf5"/><circle cx="39.5" cy="34" r="3.1" fill="#3b8bf5"/>
+            <path d="M29 43 q3 2.4 6 0" stroke="#1e2227" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="card">
+          <div class="field">Ask anything, @ to mention, / for actions</div>
+          <div class="bar">
+            <button class="icon-btn" aria-label="Add">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button class="trig model">
+              <span>deepseek-v4.1-flash</span>
+              <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <span class="grow"></span>
+            <button class="trig meta" title="meow-coding · master">
+              <span>meow-coding</span><span class="dot">·</span><span class="mono">master</span>
+            </button>
+            <svg class="ring" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="8" r="7" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+              <circle cx="8" cy="8" r="7" fill="none" stroke="#61afef" stroke-width="2" stroke-linecap="round" stroke-dasharray="43.98" stroke-dashoffset="16.7" transform="rotate(-90 8 8)"/>
+            </svg>
+            <button class="trig">Build
+              <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <button class="send" aria-label="Send">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>What changed</h3>
+      <ul>
+        <li>Footer row is gone; project · branch became a <b>quiet text chip</b> inside the bar (no icons, 10.6px).</li>
+        <li>Context ring + mode sit next to it, before the send button.</li>
+        <li>Model label drops the provider prefix and account id, ellipsis at ~16ch, full name in <span class="kbd">title</span>.</li>
+        <li>“Default” effort is <b>hidden while it is default</b>; it appears only when a non-default effort is picked.</li>
+        <li class="good"><b data-delta="a">—</b> vs current, still one card, nothing removed from reach.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────── A+C · CONTEXTUAL ───────────────────────────── -->
+  <section class="mock">
+    <div class="mock-head">
+      <span class="tag">A+C</span>
+      <h2>Contextual bar — running / idle</h2>
+      <span class="h">composer <b data-h="ac">—</b></span>
+    </div>
+
+    <div class="stage-col">
+    <div class="stage">
+      <span class="stage-hint">running — pickers out of the way</span>
+      <div class="measure" data-measure="ac">
+        <div class="pet small">
+          <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
+            <path d="M8 28 Q8 20 13 20 C14.1 15 16.1 11.4 17.9 10.7 C19.7 11.4 21.9 15 24.5 20 H39.5 C42.1 15 44.3 11.4 46.1 10.7 C47.9 11.4 49.9 15 50.5 20 Q56 20 56 28 V48 Q56 56 48 56 H16 Q8 56 8 48 Z" fill="#f3ead7" stroke="#1e2227" stroke-width="1.4"/>
+            <path d="M13 20 C14.1 15 16.1 11.4 17.9 10.7 C19.7 11.4 21.9 15 24.5 20 Z" fill="#3b8bf5"/>
+            <path d="M39.5 20 C42.1 15 44.3 11.4 46.1 10.7 C47.9 11.4 49.9 15 50.5 20 Z" fill="#f7941d"/>
+            <circle cx="24.5" cy="34" r="3.1" fill="#3b8bf5"/><circle cx="39.5" cy="34" r="3.1" fill="#3b8bf5"/>
+          </svg>
+        </div>
+        <div class="card">
+          <div class="field" style="color: var(--text-dim)">Processing…</div>
+          <div class="bar">
+            <span class="status"><span class="pulse"></span>Processing<span class="clock">0:12</span></span>
+            <span class="grow"></span>
+            <button class="trig">Build
+              <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <button class="stop" aria-label="Stop">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <span class="stage-hint">idle — meta fades in on focus / hover</span>
+      <div class="measure" data-measure="ac-idle">
+        <div class="card">
+          <div class="field">Ask anything, @ to mention, / for actions</div>
+          <div class="bar">
+            <button class="icon-btn" aria-label="Add">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button class="trig model">
+              <span>deepseek-v4.1-flash</span>
+              <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <span class="grow"></span>
+            <button class="trig meta">
+              <span>meow-coding</span><span class="dot">·</span><span class="mono">master</span>
+            </button>
+            <svg class="ring" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="8" r="7" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+              <circle cx="8" cy="8" r="7" fill="none" stroke="#61afef" stroke-width="2" stroke-linecap="round" stroke-dasharray="43.98" stroke-dashoffset="16.7" transform="rotate(-90 8 8)"/>
+            </svg>
+            <button class="trig">Build
+              <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <button class="send" aria-label="Send">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <div class="notes">
+      <h3>What changed</h3>
+      <ul>
+        <li>While a turn runs, <b>add / model / effort</b> collapse; the row becomes a status line plus <b>Stop</b>. The field stays editable for queueing.</li>
+        <li>Idle shows everything, but meta (project · branch) is faint and fades out while typing if the row gets tight.</li>
+        <li>Mascot shrinks 36 → 28px while running so it stops eating vertical air.</li>
+        <li class="good">Same height as A, quieter while it matters.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────── B · QUIET ───────────────────────────── -->
+  <section class="mock">
+    <div class="mock-head">
+      <span class="tag">B</span>
+      <h2>Quiet composer — idle is one line</h2>
+      <span class="h">composer <b data-h="b">—</b></span>
+    </div>
+
+    <div class="stage-col">
+    <div class="stage">
+      <span class="stage-hint">idle</span>
+      <div class="measure" data-measure="b">
+        <div class="pet">
+          <svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
+            <path d="M8 28 Q8 20 13 20 C14.1 15 16.1 11.4 17.9 10.7 C19.7 11.4 21.9 15 24.5 20 H39.5 C42.1 15 44.3 11.4 46.1 10.7 C47.9 11.4 49.9 15 50.5 20 Q56 20 56 28 V48 Q56 56 48 56 H16 Q8 56 8 48 Z" fill="#f3ead7" stroke="#1e2227" stroke-width="1.4"/>
+            <path d="M13 20 C14.1 15 16.1 11.4 17.9 10.7 C19.7 11.4 21.9 15 24.5 20 Z" fill="#3b8bf5"/>
+            <path d="M39.5 20 C42.1 15 44.3 11.4 46.1 10.7 C47.9 11.4 49.9 15 50.5 20 Z" fill="#f7941d"/>
+            <circle cx="24.5" cy="34" r="3.1" fill="#3b8bf5"/><circle cx="39.5" cy="34" r="3.1" fill="#3b8bf5"/>
+            <path d="M29 43 q3 2.4 6 0" stroke="#1e2227" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="card" style="border-radius: 999px; padding: 3px 4px 3px 12px;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <div class="field" style="padding: 0; min-height: 26px; display: flex; align-items: center; flex: 1;">Ask anything, @ to mention, / for actions</div>
+            <button class="send" aria-label="Send">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="meta-line">
+          <span>meow-coding</span><span class="sep">·</span><span class="mono">master</span>
+          <span class="sep">·</span><span>62% ctx</span><span class="sep">·</span><span>Build</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <span class="stage-hint">focused — bar unfolds</span>
+      <div class="card focus" style="margin-top: 6px;">
+        <div class="field">Ask anything, @ to mention, / for actions</div>
+        <div class="bar">
+          <button class="icon-btn" aria-label="Add">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button class="trig model">
+            <span>deepseek-v4.1-flash</span>
+            <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <span class="grow"></span>
+          <button class="trig meta"><span>meow-coding</span><span class="dot">·</span><span class="mono">master</span></button>
+          <svg class="ring" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="7" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+            <circle cx="8" cy="8" r="7" fill="none" stroke="#61afef" stroke-width="2" stroke-linecap="round" stroke-dasharray="43.98" stroke-dashoffset="16.7" transform="rotate(-90 8 8)"/>
+          </svg>
+          <button class="trig">Build
+            <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <button class="send" aria-label="Send">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <div class="notes">
+      <h3>What changed</h3>
+      <ul>
+        <li>Idle is a <b>pill</b>: one line, send button inside, no bar at all.</li>
+        <li>Focus (or any text) unfolds the full bar — the layout jumps ~28px, so the transcript must be allowed to shift.</li>
+        <li>Meta becomes one 10.4px line under the card, no icons, no chips.</li>
+        <li class="bad">Model / mode / attachments are invisible until you click the field — discoverability cost.</li>
+        <li class="good"><b data-delta="b">—</b> vs current, the tightest option.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+  const heights = {}
+  for (const el of document.querySelectorAll('[data-measure]')) {
+    const key = el.dataset.measure
+    heights[key] = Math.round(el.getBoundingClientRect().height)
+    const target = document.querySelector(`[data-h="${key}"]`)
+    if (target) target.textContent = `${heights[key]}px`
+  }
+  const base = heights.cur
+  document.querySelector('[data-cur]').textContent = `${base}px`
+  for (const el of document.querySelectorAll('[data-delta]')) {
+    const v = heights[el.dataset.delta]
+    if (v == null) continue
+    const d = v - base
+    el.textContent = `${d > 0 ? '+' : '−'}${Math.abs(d)}px`
+  }
+</script>
+</body>
+</html>

@@ -17,7 +17,6 @@ import TodoCard from './TodoCard'
 import MarkdownText from './MarkdownText'
 import { openFilePreview } from '../preview/open-preview'
 import { useBrowserOcclusion } from '../common/useBrowserOcclusion'
-import ModePicker from './ModePicker'
 import ContextFooter from './ContextFooter'
 import BaseDropdown from '../common/BaseDropdown'
 import { subagentChatLabel, type SubagentOverlayItem } from './SubagentOverlay'
@@ -1587,6 +1586,7 @@ if (e.type === 'usage') {
           onEditCancel={handleEditCancel}
           onStop={handleStop}
           onVariantChange={handleVariantChange}
+          onModeChange={switchMode}
           onSendQueuedNow={handleSendQueuedNow}
         />
         <div className="chat-footer">
@@ -1689,7 +1689,6 @@ if (e.type === 'usage') {
               sections={contextSections}
               onOpen={loadContextInfo}
             />
-            <ModePicker value={currentMode} onChange={switchMode} />
           </div>
         </div>
       </div>
