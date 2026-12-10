@@ -24,7 +24,7 @@ React renderer (no direct Node/Electron access).
   `FileTabBody`, `FilesSidebar`, `FilesTree`, `file-path`, `tree-filter`, `file-icon`, `git-decorations`,
   `line-send-gutter`),
   `processes/` (the Tasks tab body: `TasksPanel`),
-  `file-content/FileContentView`, `chat/`, `settings/`.
+  `file-content/FileContentView`, `chat/`, `settings/`, `terminal/` (terminal panel with `TerminalView` and `TerminalTabBody`).
 - `src/styles.css` — nine themes: One Dark Pro Darker (default; chrome `#1e2227`, work area `#23272e`,
   raised cards/menus `#2c313a`, accent `#4d78cc`/`#61afef`), Light+, and seven **structural skins** —
   Terminal 84 (mono, square, 1px frames, no shadows), Paper Ledger (serif, hairline rules, underlined

@@ -22,6 +22,7 @@ globalThis.ResizeObserver = MockResizeObserver as any
 
 const writtenChunks: string[] = []
 let mockSelection = ''
+let keyHandler: ((ev: KeyboardEvent) => boolean) | null = null
 
 const mockTerminalInstance = {
   open: vi.fn(),
@@ -31,6 +32,10 @@ const mockTerminalInstance = {
   }),
   onData: vi.fn(() => ({ dispose: vi.fn() })),
   onTitleChange: vi.fn(() => ({ dispose: vi.fn() })),
+  onKey: vi.fn(),
+  attachCustomKeyEventHandler: vi.fn((handler: (ev: KeyboardEvent) => boolean) => {
+    keyHandler = handler
+  }),
   getSelection: vi.fn(() => mockSelection),
   registerLinkProvider: vi.fn(() => ({ dispose: vi.fn() })),
   cols: 80,
@@ -82,6 +87,7 @@ describe('TerminalView & Pane shortcuts', () => {
   beforeEach(() => {
     writtenChunks.length = 0
     mockSelection = ''
+    keyHandler = null
     vi.clearAllMocks()
 
     container = document.createElement('div')
@@ -126,6 +132,14 @@ describe('TerminalView & Pane shortcuts', () => {
           }
         }),
         onBrowserShortcut: vi.fn(() => () => {})
+      }
+    })
+
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: vi.fn().mockResolvedValue(undefined),
+        readText: vi.fn().mockResolvedValue('')
       }
     })
   })
@@ -246,8 +260,7 @@ describe('TerminalView & Pane shortcuts', () => {
     expect(writtenChunks).toEqual(['SCROLLBACK-A', 'CHUNK-B'])
   })
 
-  it('dispatches meow:composer-insert event with fenced code block on send selection to chat', async () => {
-    mockSelection = 'npm test\nall passed'
+  it('dispatches meow:composer-insert event with fenced code block on send selection to chat', async () => {    mockSelection = 'npm test\nall passed'
     let dispatchedDetail: { agentId: string; text: string } | null = null
 
     const onInsert = (e: Event) => {
@@ -293,5 +306,40 @@ describe('TerminalView & Pane shortcuts', () => {
     } finally {
       window.removeEventListener('meow:composer-insert', onInsert)
     }
+  })
+
+  it('lets Ctrl+C reach xterm as 0x03 instead of writing a carriage return', async () => {
+    await act(async () => {
+      root?.render(createElement(TerminalView, { terminalId: 'term-1', agentId: 'agent-1' }))
+    })
+
+    const ctrlC = new KeyboardEvent('keydown', { key: 'c', code: 'KeyC', ctrlKey: true })
+    expect(keyHandler?.(ctrlC)).toBe(true)
+    expect(window.api.terminalWrite).not.toHaveBeenCalledWith('term-1', '\r')
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled()
+  })
+
+  it('copies the selection on Ctrl+C instead of interrupting the shell', async () => {
+    mockSelection = 'npm test'
+    await act(async () => {
+      root?.render(createElement(TerminalView, { terminalId: 'term-1', agentId: 'agent-1' }))
+    })
+
+    const ctrlC = new KeyboardEvent('keydown', { key: 'c', code: 'KeyC', ctrlKey: true })
+    expect(keyHandler?.(ctrlC)).toBe(false)
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('npm test')
+    expect(window.api.terminalWrite).not.toHaveBeenCalled()
+  })
+
+  it('leaves Ctrl+V and Ctrl+U to xterm so paste keeps bracketed mode and no newline is added', async () => {
+    await act(async () => {
+      root?.render(createElement(TerminalView, { terminalId: 'term-1', agentId: 'agent-1' }))
+    })
+
+    for (const key of ['v', 'u']) {
+      expect(keyHandler?.(new KeyboardEvent('keydown', { key, code: `Key${key.toUpperCase()}`, ctrlKey: true }))).toBe(true)
+    }
+    expect(navigator.clipboard.readText).not.toHaveBeenCalled()
+    expect(window.api.terminalWrite).not.toHaveBeenCalled()
   })
 })

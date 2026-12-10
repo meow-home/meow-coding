@@ -77,6 +77,27 @@ test('session terminal tab opens, executes commands, persists across session swi
         )
         .toEqual(expect.arrayContaining(['E2E_TERM']))
 
+      // Ctrl+C interrupts the running command: xterm sends 0x03 (SIGINT), so the prompt
+      // comes back and the next command runs at once instead of after `sleep` ends.
+      await window.keyboard.type('sleep 30')
+      await window.keyboard.press('Enter')
+      await window.waitForTimeout(500)
+      await window.keyboard.press('Control+c')
+      // Readline drops the typeahead when SIGINT lands, so wait for the prompt first.
+      await window.waitForTimeout(800)
+      await window.keyboard.type('echo E2E_AFTER_CTRL_C')
+      await window.keyboard.press('Enter')
+      await expect
+        .poll(
+          async () => {
+            return await window.locator('.terminal-view-container .xterm-rows > div').evaluateAll((divs) =>
+              divs.map((d) => (d.textContent || '').trim()).filter(Boolean)
+            )
+          },
+          { timeout: 15_000 }
+        )
+        .toEqual(expect.arrayContaining(['E2E_AFTER_CTRL_C']))
+
       // Switch to session-2
       await window.locator('.session-row').nth(1).click()
       await expect(window.locator('.session-row').nth(1)).toHaveClass(/active/)

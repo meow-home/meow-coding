@@ -60,6 +60,19 @@ export default function TerminalView({ terminalId, agentId, onOpenBrowser, onErr
     xtermRef.current = term
     fitAddonRef.current = fitAddon
 
+    // Ctrl+C copies while a selection exists (the Windows Terminal / VS Code rule) and
+    // otherwise falls through, so xterm sends 0x03 and the shell gets SIGINT. Ctrl+V and
+    // Ctrl+U are left to xterm: the browser paste event carries the clipboard through
+    // bracketed-paste mode, and xterm maps Ctrl+U to 0x15 by itself.
+    term.attachCustomKeyEventHandler((ev: KeyboardEvent) => {
+      if (ev.type !== 'keydown' || !ev.ctrlKey || ev.altKey || ev.metaKey) return true
+      if (ev.code !== 'KeyC' && ev.key.toLowerCase() !== 'c') return true
+      const selection = term.getSelection()
+      if (!selection) return true
+      void navigator.clipboard.writeText(selection).catch(() => {})
+      return false
+    })
+
     if (containerRef.current) {
       term.open(containerRef.current)
       try {
