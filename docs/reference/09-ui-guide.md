@@ -456,7 +456,10 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
 
 `src/renderer/src/styles.css` — one file, CSS variables only.
 
-- Root font size 13px; sizes `--fs-xs` 10px … `--fs-lg` 16px.
+- Root font size 13px; sizes `--fs-xs` 10px … `--fs-lg` 16px. `--fs-chat` (14.3px) is the
+  transcript/composer size, one step above `--fs-md` so the conversation reads larger than the chrome
+  around it (sidebar rows, tool headers and other labels stay on `--fs-md` and below); every theme's
+  `.chat-text` and `.chat-input-field` consume it.
 - `--fs-mono-scale` (0.9) compensates for the mono face reading ~10% larger than the UI face at
   equal px (taller x-height/cap height). Mono that shares a row with UI text multiplies its size by
   it — e.g. `.tool-call-summary` (the tool-call args line) is

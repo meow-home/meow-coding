@@ -15,6 +15,9 @@
   --fs-base: 0.9333rem;/* 0.933333rem */
   --fs-md: 1rem;       /* 1rem — body/default */
   --fs-lg: 1.2rem;     /* 1.2rem */
+  /* Transcript + composer size: one step above --fs-md so the conversation reads larger than
+     the chrome (sidebar rows, tool headers), which stays on the --fs-md ramp. */
+  --fs-chat: 1.1rem;
   /* Mono faces (JetBrains Mono / Nerd Font) carry a taller x-height and cap
      height than the UI face, so at equal px they read ~10% larger. Mono that
      sits on a line next to UI text is scaled by this factor to land at the same
@@ -364,7 +367,7 @@
   background: transparent; border: 0.083333rem solid var(--accent); border-radius: 0;
   color: var(--accent); padding: 0.5rem 0.833333rem;
 }
-[data-theme="terminal"] .chat-msg.assistant .chat-text { font-size: 0.833333rem; line-height: 1.6; }
+[data-theme="terminal"] .chat-msg.assistant .chat-text { font-size: var(--fs-chat); line-height: 1.6; }
 /* Status line: no font-size of its own in the base sheet, so it inherited the
    13px root instead of the skin's ramp. */
 [data-theme="terminal"] .chat-running {
@@ -430,7 +433,7 @@
   border-radius: 0; background: transparent; border-color: var(--accent);
 }
 [data-theme="terminal"] .chat-input-field {
-  font-size: 0.833333rem; line-height: 1.5;
+  font-size: var(--fs-chat); line-height: 1.5;
 }
 [data-theme="terminal"] .chat-input-bar .model-trigger,
 [data-theme="terminal"] .chat-input-bar .dropdown-trigger {
@@ -906,7 +909,7 @@
   background: linear-gradient(135deg, #b388ff, #8b5cf6); color: var(--on-accent);
   box-shadow: 0 0.666667rem 2.166667rem rgba(179, 136, 255, 0.30);
 }
-[data-theme="glass"] .chat-msg.assistant .chat-text { font-size: 1.041667rem; line-height: 1.6; }
+[data-theme="glass"] .chat-msg.assistant .chat-text { font-size: var(--fs-chat); line-height: 1.6; }
 [data-theme="glass"] .chat-md code {
   border-radius: 0.5rem; background: rgba(255, 255, 255, 0.07); border-color: transparent;
 }
@@ -1156,7 +1159,7 @@
   border-radius: 0.833333rem; box-shadow: 0.25rem 0.25rem 0 #14110f; font-weight: 600;
   padding: 0.666667rem 1rem;
 }
-[data-theme="sticker"] .chat-msg.assistant .chat-text { font-size: 1.041667rem; line-height: 1.55; }
+[data-theme="sticker"] .chat-msg.assistant .chat-text { font-size: var(--fs-chat); line-height: 1.55; }
 [data-theme="sticker"] .chat-md code {
   border-radius: 0.416667rem; border: 0.125rem solid var(--hairline); background: var(--bg-active);
   color: var(--text-strong); font-weight: 600;
@@ -1431,7 +1434,7 @@
   background: var(--bg-bubble-user); border: 0; border-radius: 0; color: #e8f1ff;
   padding: 0.5rem 0.833333rem;
 }
-[data-theme="cobalt"] .chat-msg.assistant .chat-text { font-size: 0.833333rem; line-height: 1.6; }
+[data-theme="cobalt"] .chat-msg.assistant .chat-text { font-size: var(--fs-chat); line-height: 1.6; }
 [data-theme="cobalt"] .chat-running {
   font-size: 0.75rem; font-style: normal; text-transform: uppercase; letter-spacing: 0.08em;
 }
@@ -1502,7 +1505,7 @@
 [data-theme="cobalt"] .chat-input:focus-within {
   background: var(--bg-input-hover); box-shadow: 0 0 0 0.125rem var(--focus-ring);
 }
-[data-theme="cobalt"] .chat-input-field { font-size: 0.833333rem; line-height: 1.5; }
+[data-theme="cobalt"] .chat-input-field { font-size: var(--fs-chat); line-height: 1.5; }
 [data-theme="cobalt"] .chat-input-editing {
   border-radius: 0; background: var(--amber-dim); color: var(--amber);
   text-transform: uppercase; letter-spacing: 0.08em;
@@ -1813,7 +1816,7 @@
   color: var(--on-accent); border: 0; border-radius: 1.166667rem;
   padding: 0.5rem 0.916667rem; box-shadow: 0 0.166667rem 0.833333rem var(--accent-dim);
 }
-/* The transcript keeps the base size (--fs-md): this skin does not shrink the
+/* The transcript keeps the base size (--fs-chat): this skin does not shrink the
    type ramp, so the assistant body must match the user bubble instead of
    reading a step smaller. */
 [data-theme^="macos"] .chat-msg.assistant .chat-text { line-height: 1.6; }
@@ -2992,7 +2995,7 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   padding: 0.666667rem 1rem; background: var(--bg-bubble); color: var(--chat-text);
   border: 0.083333rem solid var(--hairline);
   border-radius: var(--radius-lg);
-  user-select: text; line-height: 1.45; font-size: var(--fs-md);
+  user-select: text; line-height: 1.45; font-size: var(--fs-chat);
   box-shadow: var(--shadow-1);
 }
 .chat-msg.user .chat-text {
@@ -3563,10 +3566,10 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .chat-input-field {
   width: 100%; min-width: 0; resize: none; background: transparent; color: var(--text);
   border: none; padding: 0.416667rem 0.5rem 0.5rem;
-  font-family: var(--font-ui); font-size: 1rem; user-select: text; line-height: 1.5;
+  font-family: var(--font-ui); font-size: var(--fs-chat); user-select: text; line-height: 1.5;
   /* Grow with the content up to 8 lines, then scroll inside the card instead of
      pushing the transcript off screen. */
-  field-sizing: content; max-height: calc(8 * 1.5rem + 0.916667rem); overflow-y: auto;
+  field-sizing: content; max-height: calc(12 * var(--fs-chat) + 0.916667rem); overflow-y: auto;
 }
 .chat-input-field:focus, .chat-input-field:focus-visible { outline: none; }
 .chat-input-field::placeholder { color: var(--text-faint); }
