@@ -659,7 +659,8 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     (`--code-text`: `#b3140f` light, `#ff9585` dark, ≥4.5:1 on that well), a path inside code
     becomes a blue chip (`--accent-dim` + `--accent-hover` ink) with no underline, and links are
     underlined with `text-underline-offset: 0.2rem` in `--accent-hover` so the line clears the
-    descenders.
+    descenders. The well is reset inside `pre` — an inline background splits into one rounded band
+    per line, so a fenced block must stay a single panel as it is in One Dark.
   - **`macos-dark`** — *Sequoia Dark*: the same rules over dark tokens (window `#141416`, canvas
     `#1e1e20`, cards `#2c2c2e`, accent `#0077e6`, links `#0a84ff`). Both ids share one set of
     structural rules through the `[data-theme^="macos"]` prefix selector.

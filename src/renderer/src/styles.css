@@ -1817,6 +1817,12 @@
 [data-theme^="macos"] .chat-md code.chat-file-link {
   background: var(--accent-dim); color: var(--accent-hover); text-decoration: none;
 }
+/* A fenced block is one surface (as in One Dark): the inline well must not paint
+   inside <pre> — an inline background splits into a rounded band per line, so the
+   lines read as separate chips instead of a single code panel. */
+[data-theme^="macos"] .chat-md pre code {
+  background: transparent; border-radius: 0; padding: 0; color: inherit;
+}
 /* --accent-hover is the readable blue on both canvases (#005ec4 light,
    #3d9bff dark); --accent-strong drops under 4.5:1 on the dark surface. */
 [data-theme^="macos"] .chat-md a {
