@@ -1743,9 +1743,10 @@
   letter-spacing: -0.005em;
 }
 
-/* Title bar: content surface with no rule under it; the brand block continues the
-   sidebar material, so the two read as one pane, macOS-style. */
-[data-theme^="macos"] .title-bar { background: var(--bg-chat); border-bottom: 0; }
+/* Title bar: the content surface, closed off by the same hairline the rest of the
+   skin draws — without it the bar melts into the transcript and the tab strip
+   floats over the feed. The brand block continues the sidebar material. */
+[data-theme^="macos"] .title-bar { background: var(--bg-chat); border-bottom: 0.083333rem solid var(--hairline); }
 [data-theme^="macos"] .title-bar-brand {
   background: var(--material); backdrop-filter: blur(2rem) saturate(180%);
   border-right: 0; padding-right: 0.666667rem;

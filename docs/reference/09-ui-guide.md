@@ -651,9 +651,11 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
   - **`macos`** — *Sequoia*: macOS material. The sidebar, the title-bar brand and the status bar are a
     translucent fill over a soft wallpaper (`backdrop-filter`), the content is a plain white canvas,
     cards are 12px with a hairline (the feed cards sit flat — a soft shadow on white reads as a
-    smudge — and only the composer floats), pane tabs keep the app's shape with
-    the skin's 8px radius, the user bubble is the system-blue gradient and the composer is a 17px
-    card with a 4px blue focus ring. Accent fills use `#0068d9` (not `#007aff`) so white ink clears
+    smudge — and only the composer floats), the title bar keeps the skin's 1px `--hairline` rule
+    under it (without it the bar melts into the transcript and the tab strip floats over the
+    feed), pane tabs keep the app's shape with the skin's 8px radius, the user bubble is the
+    system-blue gradient and the composer is a 17px card with a 4px blue focus ring. Accent fills
+    use `#0068d9` (not `#007aff`) so white ink clears
     the 4.3 contrast guard; links use `#0066cc`. Inline formats are deliberately loud: inline code
     sits on a stronger well (`--inline-code-bg`, 22% / 14%) in the theme's own code ink
     (`--code-text`: `#b3140f` light, `#ff9585` dark, ≥4.5:1 on that well), a path inside code
