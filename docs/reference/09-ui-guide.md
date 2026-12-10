@@ -649,7 +649,10 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     `[data-theme="cobalt"]`. Focus lifts the composer surface plus a soft glow instead of drawing a
     ring.
   - **`macos`** — *Sequoia*: macOS material. The sidebar, the title-bar brand and the status bar are a
-    translucent fill over a soft wallpaper (`backdrop-filter`), the content is a plain white canvas,
+    translucent fill over a soft wallpaper (`backdrop-filter`); the title bar therefore leaves the
+    brand column transparent (a hard-stop gradient paints `--bg-chat` from the brand's right edge on,
+    `--title-brand-w` mirroring the sidebar width) so the brand composites over the same wallpaper as
+    the sidebar instead of over the chat surface, which read as two different tones. The content is a plain white canvas,
     cards are 12px with a hairline (the feed cards sit flat — a soft shadow on white reads as a
     smudge — and only the composer floats), the title bar keeps the skin's 1px `--hairline` rule
     under it (without it the bar melts into the transcript and the tab strip floats over the

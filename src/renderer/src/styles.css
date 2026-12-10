@@ -1745,23 +1745,33 @@
 
 /* Title bar: the content surface, closed off by the same hairline the rest of the
    skin draws — without it the bar melts into the transcript and the tab strip
-   floats over the feed. The brand block continues the sidebar material. */
-[data-theme^="macos"] .title-bar { background: var(--bg-chat); border-bottom: 0.083333rem solid var(--hairline); }
+   floats over the feed. The brand block continues the sidebar material, so the bar
+   must leave that column transparent: the material is translucent and has to
+   composite over the window wallpaper (what the sidebar sits on), not over the
+   chat surface, or the brand and the sidebar read as two different tones.
+   --title-brand-w mirrors the sidebar width. */
+[data-theme^="macos"] { --title-brand-w: 22.333333rem; }
+[data-theme^="macos"] .title-bar {
+  background: linear-gradient(to right, transparent 0 var(--title-brand-w), var(--bg-chat) var(--title-brand-w));
+  border-bottom: 0.083333rem solid var(--hairline);
+}
 [data-theme^="macos"] .title-bar-brand {
+  width: var(--title-brand-w);
   background: var(--material); backdrop-filter: blur(2rem) saturate(180%);
-  border-right: 0; padding-right: 0.666667rem;
+  border-right: 0.083333rem solid var(--hairline); padding-right: 0.666667rem;
 }
 [data-theme^="macos"] .title-bar-logo {
   width: 1.416667rem; height: 1.416667rem; border-radius: 0.375rem;
   filter: drop-shadow(0 0.083333rem 0.166667rem rgba(0, 0, 0, 0.18));
 }
+[data-theme^="macos"] .title-bar-session { background: var(--bg-chat); }
 [data-theme^="macos"] .title-bar-session-name { font-weight: 600; letter-spacing: -0.01em; }
 [data-theme^="macos"] .sidebar-toggle { border: 0; border-radius: 0.375rem; }
 /* The pane edge must run unbroken from the tab strip down: same 1px border as
    .workspace-pane, or the strip sits 1px off the pane below and the resize
    line stops at the title bar. */
 [data-theme^="macos"] .title-bar-pane {
-  border-left: 0.083333rem solid var(--hairline); background: transparent;
+  border-left: 0.083333rem solid var(--hairline); background: var(--bg-chat);
 }
 /* Tabs keep the app's shape (the tab strip must start where the pane starts);
    the skin only rounds them and gives the active one the selected fill. */

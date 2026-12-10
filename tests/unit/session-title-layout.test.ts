@@ -56,6 +56,19 @@ describe('session title in the title bar', () => {
     expect(body).toContain('width: auto')
   })
 
+  // Sequoia's brand block is the top of the sidebar: its translucent material must composite
+  // over the wallpaper the sidebar sits on, so the bar leaves that column transparent (the chat
+  // surface starts at the brand's right edge) instead of painting it with --bg-chat.
+  it('keeps the Sequoia brand column on the sidebar material', () => {
+    const bar = ruleBody('[data-theme^="macos"] .title-bar')
+    expect(bar).toContain(
+      'linear-gradient(to right, transparent 0 var(--title-brand-w), var(--bg-chat) var(--title-brand-w))'
+    )
+    const brand = ruleBody('[data-theme^="macos"] .title-bar-brand')
+    expect(brand).toContain('width: var(--title-brand-w)')
+    expect(brand).toContain('background: var(--material)')
+  })
+
   it('has no pane header row', () => {
     expect(stylesheetRules().some(r => r.selectors.includes('.pane-header'))).toBe(false)
   })
