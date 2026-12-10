@@ -1585,7 +1585,7 @@
   --bg-input: #f2f2f7;
   --bg-input-hover: #ebebf0;
   --bg-code: #f2f2f7;
-  --code-text: #c41a16;
+  --code-text: #b3140f;
   --bg-chat: #ffffff;
   --bg-bubble: #ffffff;
   --bg-bubble-user: #0068d9;
@@ -1646,7 +1646,7 @@
      well and the user bubble gradient. */
   --material: rgba(233, 233, 239, 0.78);
   --card-head: #fafafa;
-  --inline-code-bg: rgba(120, 120, 128, 0.16);
+  --inline-code-bg: rgba(120, 120, 128, 0.22);
   --bubble-from: #2b8cff;
   --bubble-to: #0068d9;
 }
@@ -1673,7 +1673,7 @@
   --bg-input: #2c2c2e;
   --bg-input-hover: #3a3a3c;
   --bg-code: #242426;
-  --code-text: #ff8170;
+  --code-text: #ff9585;
   --bg-chat: #1e1e20;
   --bg-bubble: #2c2c2e;
   --bg-bubble-user: #0077e6;
@@ -1732,7 +1732,7 @@
 
   --material: rgba(42, 42, 45, 0.74);
   --card-head: #323234;
-  --inline-code-bg: rgba(255, 255, 255, 0.12);
+  --inline-code-bg: rgba(255, 255, 255, 0.14);
   --bubble-from: #3d9bff;
   --bubble-to: #0077e6;
 }
@@ -1806,10 +1806,25 @@
    type ramp, so the assistant body must match the user bubble instead of
    reading a step smaller. */
 [data-theme^="macos"] .chat-msg.assistant .chat-text { line-height: 1.6; }
+/* Inline formats must read as formats, not as shaded prose: code gets its own
+   ink (the Xcode red / salmon) on a stronger well, a path inside code becomes a
+   blue chip, and a link is underlined clear of its descenders so it never reads
+   as body text. */
 [data-theme^="macos"] .chat-md code {
-  background: var(--inline-code-bg); border: 0; border-radius: 0.416667rem;
-  color: var(--text-strong); padding: 0.05rem 0.333333rem;
+  background: var(--inline-code-bg); border: 0; border-radius: 0.166667rem;
+  color: var(--code-text); padding: 0.1rem 0.333333rem;
 }
+[data-theme^="macos"] .chat-md code.chat-file-link {
+  background: var(--accent-dim); color: var(--accent-hover); text-decoration: none;
+}
+/* --accent-hover is the readable blue on both canvases (#005ec4 light,
+   #3d9bff dark); --accent-strong drops under 4.5:1 on the dark surface. */
+[data-theme^="macos"] .chat-md a {
+  color: var(--accent-hover); text-decoration: underline;
+  text-underline-offset: 0.2rem; text-decoration-thickness: 0.083333rem;
+  text-decoration-color: var(--accent-border);
+}
+[data-theme^="macos"] .chat-md a:hover { text-decoration-color: currentColor; }
 [data-theme^="macos"] .chat-md pre {
   background: var(--bg-code); border: 0; border-radius: 0.833333rem;
   padding: 0.75rem 0.916667rem;
@@ -5426,7 +5441,15 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   color: var(--red); text-align: center;
 }
 
-.chat-file-link { color: var(--accent); text-decoration: underline; cursor: pointer; }
+/* A path in the transcript is underlined. On an anchor the line must clear the
+   descenders (g, p, y, the slashes) — at the default offset it sat on the
+   glyphs. A path inside inline code keeps the plain chip underline: an offset
+   line there drops through the chip's 1px padding, and Sequoia drops the line
+   altogether in favour of the chip tint. */
+.chat-file-link {
+  color: var(--accent); text-decoration: underline; cursor: pointer;
+}
+a.chat-file-link { text-underline-offset: 0.2rem; text-decoration-thickness: 0.083333rem; }
 .chat-file-link:hover { text-decoration: none; }
 
 /* Right panel (directory tree + artifacts) */
