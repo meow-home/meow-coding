@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CheckCircle2, ChevronRight } from 'lucide-react'
+import { CheckCircle2, ChevronRight, GitBranch, PanelRight } from 'lucide-react'
 import type { GitFileChange, GitStatusDetail } from '@shared/types'
+import { FileIcon } from '../files/file-icon'
 import GitDiffView from './GitDiffView'
 
 interface Props {
@@ -8,8 +9,9 @@ interface Props {
   status: GitStatusDetail | null
 }
 
-interface OpenDiff {
+interface Selection {
   key: string
+  path: string
   staged: boolean
 }
 
@@ -33,51 +35,69 @@ export function splitChangePath(path: string): { name: string; dir: string } {
   return { name, dir: trimmed.slice(0, trimmed.length - name.length) }
 }
 
+const sideKey = (path: string, staged: boolean): string => `${staged ? 'staged' : 'work'}:${path}`
+
 /**
- * The Changes tab: the working tree as two flat lists (staged, then unstaged).
- * A file expands in place to its diff; the same path shows up in both lists when
- * it has staged and unstaged edits, and each row shows the diff of its own side.
+ * The Changes tab: a diff pane on the left and the working tree on the right
+ * (staged above unstaged). Selecting a file loads its diff in place, so the
+ * list never scrolls away from what is being read.
  */
 export default function GitChangesView({ projectPath, status }: Props) {
-  const [open, setOpen] = useState<OpenDiff | null>(null)
+  const [selected, setSelected] = useState<Selection | null>(null)
   const [diff, setDiff] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [listOpen, setListOpen] = useState(true)
   const loadToken = useRef(0)
 
-  // A refresh (or a new working tree) invalidates whatever row was expanded.
-  useEffect(() => {
-    loadToken.current++
-    setOpen(null)
-    setDiff(null)
-    setError(null)
-    setLoading(false)
-  }, [status])
-
-  const toggle = useCallback(async (file: GitFileChange, staged: boolean) => {
-    const key = `${staged ? 'staged' : 'work'}:${file.path}`
-    if (open?.key === key) {
-      loadToken.current++
-      setOpen(null)
-      setDiff(null)
-      setError(null)
-      setLoading(false)
-      return
-    }
+  const load = useCallback(async (next: Selection) => {
     const token = ++loadToken.current
-    setOpen({ key, staged })
     setDiff(null)
     setError(null)
     setLoading(true)
     try {
-      const raw = await window.api.gitGetDiff(projectPath, file.path, staged)
+      const raw = await window.api.gitGetDiff(projectPath, next.path, next.staged)
       if (token === loadToken.current) setDiff(raw)
     } catch (err) {
       if (token === loadToken.current) setError(err instanceof Error ? err.message : String(err))
     } finally {
       if (token === loadToken.current) setLoading(false)
     }
-  }, [open, projectPath])
+  }, [projectPath])
+
+  // A refresh (or a new working tree) keeps the selection only while that file
+  // still exists on the same side, and re-reads its diff.
+  useEffect(() => {
+    if (!selected) return
+    const stillThere = status?.files.some(f =>
+      f.path === selected.path && (selected.staged ? f.staged : f.unstaged))
+    if (!stillThere) {
+      loadToken.current++
+      setSelected(null)
+      setDiff(null)
+      setError(null)
+      setLoading(false)
+      return
+    }
+    void load(selected)
+    // Only a status change re-reads: selecting a file already loaded it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
+
+  const select = useCallback((file: GitFileChange, staged: boolean) => {
+    const key = sideKey(file.path, staged)
+    if (selected?.key === key) {
+      loadToken.current++
+      setSelected(null)
+      setDiff(null)
+      setError(null)
+      setLoading(false)
+      return
+    }
+    const next = { key, path: file.path, staged }
+    setSelected(next)
+    void load(next)
+  }, [selected, load])
 
   const files = status?.files ?? []
   const staged = files.filter(f => f.staged)
@@ -93,53 +113,115 @@ export default function GitChangesView({ projectPath, status }: Props) {
     )
   }
 
-  const renderGroup = (label: string, group: GitFileChange[], stagedGroup: boolean) => (
-    <>
-      <div className="git-group-label">
-        <span>{label}</span>
-        <span className="git-group-count">{group.length}</span>
-      </div>
-      {group.map(file => {
-        const badge = STATUS[file.status]
-        const key = `${stagedGroup ? 'staged' : 'work'}:${file.path}`
-        const isOpen = open?.key === key
-        const { name, dir } = splitChangePath(file.path)
-        return (
-          <div key={key}>
-            <button
-              className={`git-file-row${isOpen ? ' open' : ''}`}
-              onClick={() => void toggle(file, stagedGroup)}
-              aria-expanded={isOpen}
-              title={file.path}
-            >
-              <ChevronRight size={12} className="git-row-chevron" aria-hidden="true" />
-              <span className={`git-file-status ${badge.cls}`} title={badge.label}>{badge.char}</span>
-              <span className="git-file-name">
-                <span className="git-file-base">{name}</span>
-                {dir && <span className="git-file-dir"><bdi>{dir}</bdi></span>}
-              </span>
-            </button>
-            {isOpen && (
-              <div className="git-inline-diff">
-                {error ? (
-                  <div className="git-inline-error">{error}</div>
-                ) : loading || diff === null ? (
-                  <div className="git-inline-loading">Loading diff…</div>
-                ) : (
-                  <GitDiffView raw={diff} />
-                )}
-              </div>
-            )}
-          </div>
-        )
-      })}
-    </>
-  )
+  const statsOf = (key: string): { additions: number; deletions: number } | undefined => status?.stats?.[key]
+
+  const renderRow = (file: GitFileChange, stagedSide: boolean) => {
+    const badge = STATUS[file.status]
+    const key = sideKey(file.path, stagedSide)
+    const active = selected?.key === key
+    const { name, dir } = splitChangePath(file.path)
+    const stats = statsOf(key)
+    return (
+      <button
+        key={key}
+        className={`git-file-row${active ? ' open' : ''}`}
+        onClick={() => select(file, stagedSide)}
+        aria-pressed={active}
+        title={file.path}
+      >
+        <span className={`git-file-status ${badge.cls}`} title={badge.label}>{badge.char}</span>
+        <FileIcon name={name} size={14} className="git-file-icon" />
+        <span className="git-file-name">
+          <span className="git-file-base">{name}</span>
+          {dir && <span className="git-file-dir"><bdi>{dir}</bdi></span>}
+        </span>
+        {stats && (
+          <span className="git-file-stats">
+            <span className="git-stat-add">+{stats.additions.toLocaleString()}</span>
+            <span className="git-stat-del">−{stats.deletions.toLocaleString()}</span>
+          </span>
+        )}
+      </button>
+    )
+  }
+
+  const selectedStats = selected ? statsOf(selected.key) : undefined
+  const selectedName = selected ? splitChangePath(selected.path) : null
 
   return (
-    <div className="git-scroll">
-      {staged.length > 0 && renderGroup('Staged', staged, true)}
-      {unstaged.length > 0 && renderGroup('Changes', unstaged, false)}
+    <div className={`git-changes${listOpen ? '' : ' list-hidden'}`}>
+      <div className="git-changes-main">
+        <div className="git-changes-head">
+          <GitBranch size={13} aria-hidden="true" />
+          <span className="git-changes-branch">{status?.branch ?? 'HEAD'}</span>
+          <ChevronRight size={12} className="git-changes-arrow" aria-hidden="true" />
+          <span className="git-changes-target">working tree</span>
+          {selected && selectedName && (
+            <>
+              <span className="git-changes-sep" aria-hidden="true" />
+              <span className="git-changes-file" title={selected.path}>
+                <span className="git-changes-file-name">{selectedName.name}</span>
+                {selectedStats && (
+                  <span className="git-file-stats">
+                    <span className="git-stat-add">+{selectedStats.additions.toLocaleString()}</span>
+                    <span className="git-stat-del">−{selectedStats.deletions.toLocaleString()}</span>
+                  </span>
+                )}
+              </span>
+            </>
+          )}
+          <span className="git-changes-grow" />
+          <button
+            className={`icon-btn${listOpen ? ' active' : ''}`}
+            title={listOpen ? 'Hide changed files' : 'Show changed files'}
+            aria-label="Toggle changed files"
+            aria-pressed={listOpen}
+            onClick={() => setListOpen(open => !open)}
+          >
+            <PanelRight size={14} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="git-changes-diff">
+          {!selected ? (
+            <div className="git-diff-empty">
+              <div className="git-diff-empty-title">Select a file</div>
+              <p className="git-diff-empty-sub">Pick a changed file to read its diff here.</p>
+            </div>
+          ) : error ? (
+            <div className="git-inline-error">{error}</div>
+          ) : loading || diff === null ? (
+            <div className="git-inline-loading">Loading diff…</div>
+          ) : (
+            <div className="git-inline-diff">
+              <GitDiffView raw={diff} />
+            </div>
+          )}
+        </div>
+      </div>
+      {listOpen && (
+        <div className="git-changes-side">
+          <div className="git-side-scroll">
+            {staged.length > 0 && (
+              <>
+                <div className="git-group-label">
+                  <span>Staged</span>
+                  <span className="git-group-count">{staged.length}</span>
+                </div>
+                {staged.map(file => renderRow(file, true))}
+              </>
+            )}
+            {unstaged.length > 0 && (
+              <>
+                <div className="git-group-label">
+                  <span>Changes</span>
+                  <span className="git-group-count">{unstaged.length}</span>
+                </div>
+                {unstaged.map(file => renderRow(file, false))}
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

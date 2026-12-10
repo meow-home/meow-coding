@@ -56,6 +56,13 @@ export default function GitPanel({ projectPath }: Props) {
   const [gitError, setGitError] = useState<GitError | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
 
+  // The composer's diff stats ask for this view even when the pane is already
+  // mounted on History, so the shortcut always lands on the working tree.
+  useEffect(() => {
+    const showChanges = () => setTab('changes')
+    window.addEventListener('meow:git-changes', showChanges)
+    return () => window.removeEventListener('meow:git-changes', showChanges)
+  }, [])
   const dirtyCount = status?.files.length ?? 0
   // Last applied signature: a poll that changes nothing must not collapse an open
   // diff or commit, so state only moves when the repo actually moved.

@@ -3127,8 +3127,36 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .chat-msg-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Full-window image viewer, but it starts under the title bar: the overlay is fixed to the
    window, and covering the bar would swallow the min/max/close controls while an image is open. */
-.chat-lightbox { position: fixed; inset: 2.833333rem 0 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.8); cursor: zoom-out; }
-.chat-lightbox img { max-width: 90vw; max-height: 90%; border-radius: var(--radius-lg); }
+.chat-lightbox { position: fixed; inset: 2.833333rem 0 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.86); overflow: hidden; user-select: none; touch-action: none; }
+.chat-lightbox.zoomed { cursor: grab; }
+.chat-lightbox.dragging { cursor: grabbing; }
+/* The picture is laid out at its natural size and scaled by the transform, so `zoom` and `pan` are
+   the same numbers the zoom math works with; before load it falls back to the CSS fit. */
+.chat-lightbox-img { max-width: 90vw; max-height: 90%; border-radius: var(--radius-lg); transform-origin: center center; box-shadow: var(--shadow-3); -webkit-user-drag: none; }
+.chat-lightbox-close {
+  position: absolute; top: 1rem; right: 1rem; width: 2.25rem; height: 2.25rem;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; border: 0.083333rem solid var(--hairline);
+  background: var(--bg-elevated); color: var(--text-dim); cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.chat-lightbox-close:hover { background: var(--bg-elevated-hover); color: var(--text-strong); }
+.chat-lightbox-close:focus-visible { outline: none; box-shadow: 0 0 0 0.166667rem var(--focus-ring); }
+.chat-lightbox-bar {
+  position: absolute; bottom: 1.25rem; left: 50%; transform: translateX(-50%);
+  height: 2.5rem; display: flex; align-items: center; gap: 0.15rem; padding: 0 0.4rem;
+  background: var(--bg-elevated); border: 0.083333rem solid var(--hairline);
+  border-radius: 1.25rem; box-shadow: var(--shadow-2);
+}
+.chat-lightbox-bar .icon-btn { width: 1.9rem; height: 1.9rem; border-radius: 1rem; color: var(--text-dim); }
+.chat-lightbox-bar .icon-btn:hover { background: var(--bg-elevated-hover); color: var(--text-strong); }
+.chat-lightbox-zoom, .chat-lightbox-actual {
+  height: 1.9rem; padding: 0 0.35rem; border: none; border-radius: 1rem; background: transparent;
+  color: var(--text); font-family: var(--font-mono); font-size: var(--fs-xs); cursor: pointer;
+}
+.chat-lightbox-zoom { min-width: 3.1rem; }
+.chat-lightbox-zoom:hover, .chat-lightbox-actual:hover { background: var(--bg-elevated-hover); color: var(--text-strong); }
+.chat-lightbox-sep { width: 0.083333rem; height: 1.1rem; background: var(--hairline); margin: 0 0.2rem; }
 .chat-error-copy {
   flex: 0 0 auto;
   background: transparent;
@@ -3357,6 +3385,14 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   font-size: calc(var(--fs-md) * var(--fs-mono-scale)); font-variant-numeric: tabular-nums;
 }
 .tool-cluster-added, .tool-call-added { color: var(--green); }
+/* The diff stats are a shortcut to the Git Changes view: a quiet inline button that only
+   lights up on hover, so the collapsed line still reads as one sentence. */
+.tool-cluster-diff {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.25rem;
+  padding: 0.083333rem 0.25rem; margin: 0 -0.083333rem; border: 0; border-radius: var(--radius-xs);
+  background: none; cursor: pointer; transition: background 120ms ease;
+}
+.tool-cluster-diff:hover, .tool-cluster-diff:focus-visible { background: var(--menu-hover); outline: none; }
 .tool-cluster-removed, .tool-call-removed { color: var(--red); }
 .tool-cluster-failed { color: var(--red); font-family: var(--font-ui); font-size: var(--fs-md); }
 .tool-cluster-body {
@@ -5708,6 +5744,49 @@ a.chat-file-link { text-underline-offset: 0.2rem; text-decoration-thickness: 0.0
 .git-diff-empty { padding: 1rem 0.833333rem; text-align: center; color: var(--text-faint); font-size: var(--fs-sm); }
 .git-diff-empty-title { color: var(--text-dim); font-weight: var(--fw-semibold); margin-bottom: 0.166667rem; }
 .git-diff-empty-sub { font-size: var(--fs-xs); margin: 0; }
+
+/* Changes: a diff pane with the working tree beside it (master-detail), so the
+   list never scrolls away from the file being read. */
+.git-changes { flex: 1; min-height: 0; display: flex; }
+.git-changes-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.git-changes-head {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 0.333333rem;
+  padding: 0.333333rem 0.5rem 0.333333rem 0.666667rem;
+  border-bottom: 0.083333rem solid var(--hairline); color: var(--text-faint); font-size: var(--fs-sm);
+}
+.git-changes-head svg { flex: 0 0 auto; }
+.git-changes-branch { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-dim); }
+.git-changes-arrow { color: var(--text-faint); }
+.git-changes-target { color: var(--text-dim); }
+.git-changes-sep { flex: 0 0 auto; width: 0.083333rem; height: 0.833333rem; background: var(--hairline); margin: 0 0.25rem; }
+.git-changes-file { display: inline-flex; align-items: center; gap: 0.333333rem; min-width: 0; color: var(--text); }
+.git-changes-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-xs); }
+.git-changes-grow { margin-left: auto; }
+.git-changes-diff { flex: 1; min-height: 0; overflow: auto; }
+.git-changes-diff .git-inline-diff { padding: 0; border-bottom: 0; }
+.git-changes-side {
+  flex: 0 0 15rem; min-width: 0; display: flex; flex-direction: column;
+  border-left: 0.083333rem solid var(--hairline); background: var(--bg-panel);
+}
+.git-side-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0.166667rem; }
+.git-file-icon { flex: 0 0 auto; color: var(--text-faint); }
+.git-file-stats {
+  flex: 0 0 auto; display: inline-flex; gap: 0.25rem;
+  font-family: var(--font-mono); font-size: var(--fs-xs); font-variant-numeric: tabular-nums;
+}
+.git-stat-add { color: var(--green); }
+.git-stat-del { color: var(--red); }
+/* Lines between hunks are not in the diff: name the gap instead of jumping the numbers. */
+.git-diff-gap {
+  display: flex; align-items: center; padding: 0.166667rem 0.833333rem;
+  background: var(--menu-hover); color: var(--text-faint); font-size: var(--fs-xs);
+}
+.git-diff-more {
+  display: block; width: 100%; padding: 0.25rem 0.833333rem; text-align: left;
+  background: none; border: 0; color: var(--accent-strong); font: inherit; font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.git-diff-more:hover { background: var(--menu-hover); }
 
 /* History */
 .git-filter {

@@ -1,9 +1,13 @@
-import { useMemo } from 'react'
-import { parseUnifiedDiff, type DiffLine } from './parseDiff'
+import { useMemo, useState } from 'react'
+import { parseUnifiedDiff, type DiffHunk, type DiffLine } from './parseDiff'
 
 interface Props {
   raw: string
 }
+
+// A hunk longer than this starts folded: the first screen of a big change is
+// the useful part, and "Show N more lines" opens the rest on demand.
+const MAX_VISIBLE_LINES = 24
 
 function LineNumbers({ line }: { line: DiffLine }) {
   return (
@@ -11,6 +15,30 @@ function LineNumbers({ line }: { line: DiffLine }) {
       <span className="old-num">{line.oldLine ?? ''}</span>
       <span className="new-num">{line.newLine ?? ''}</span>
     </span>
+  )
+}
+
+function HunkBody({ hunk }: { hunk: DiffHunk }) {
+  const [expanded, setExpanded] = useState(false)
+  const visible = expanded ? hunk.lines : hunk.lines.slice(0, MAX_VISIBLE_LINES)
+  const hidden = hunk.lines.length - visible.length
+  return (
+    <div className="git-hunk-body">
+      {visible.map((line, li) => (
+        <div key={li} className={`git-diff-line ${line.type}`}>
+          <LineNumbers line={line} />
+          <span className="git-diff-sign" aria-hidden="true">
+            {line.type === 'add' ? '+' : line.type === 'del' ? '-' : line.type === 'meta' ? '\\' : ' '}
+          </span>
+          <span className="git-diff-text">{line.text || ' '}</span>
+        </div>
+      ))}
+      {hidden > 0 && (
+        <button type="button" className="git-diff-more" onClick={() => setExpanded(true)}>
+          Show {hidden} more {hidden === 1 ? 'line' : 'lines'}
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -28,25 +56,28 @@ export default function GitDiffView({ raw }: Props) {
 
   return (
     <div className="git-diff-view">
-      {hunks.map((hunk, hi) => (
-        <div className="git-hunk" key={hi}>
-          <div className="git-hunk-header">
-            <span className="git-hunk-tag">@@</span>
-            <span className="git-hunk-title">{hunk.header.replace(/^@@.*@@\s*/, '') || hunk.header}</span>
-          </div>
-          <div className="git-hunk-body">
-            {hunk.lines.map((line, li) => (
-              <div key={li} className={`git-diff-line ${line.type}`}>
-                <LineNumbers line={line} />
-                <span className="git-diff-sign" aria-hidden="true">
-                  {line.type === 'add' ? '+' : line.type === 'del' ? '-' : line.type === 'meta' ? '\\' : ' '}
-                </span>
-                <span className="git-diff-text">{line.text || ' '}</span>
+      {hunks.map((hunk, hi) => {
+        const prev = hunks[hi - 1]
+        // Lines between two hunks are unchanged and not in the diff: name the
+        // gap instead of silently jumping the line numbers.
+        const gap = prev ? hunk.oldStart - (prev.oldStart + prev.oldCount) : 0
+        return (
+          <div className="git-hunk-wrap" key={hi}>
+            {gap > 0 && (
+              <div className="git-diff-gap">
+                {gap.toLocaleString()} unmodified {gap === 1 ? 'line' : 'lines'}
               </div>
-            ))}
+            )}
+            <div className="git-hunk">
+              <div className="git-hunk-header">
+                <span className="git-hunk-tag">@@</span>
+                <span className="git-hunk-title">{hunk.header.replace(/^@@.*@@\s*/, '') || hunk.header}</span>
+              </div>
+              <HunkBody hunk={hunk} />
+            </div>
           </div>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }

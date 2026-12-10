@@ -212,6 +212,11 @@ test('pasted/attached image previews render in input, feed, and lightbox', async
       const lightboxImg = window.locator('.chat-lightbox img')
       await expect(lightboxImg).toBeVisible()
       await expect.poll(() => lightboxImg.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+      // The viewer carries its own controls: the round close button ends the preview.
+      await expect(window.locator('.chat-lightbox-close')).toBeVisible()
+      await expect(window.locator('.chat-lightbox-bar')).toBeVisible()
+      await window.locator('.chat-lightbox-close').click()
+      await expect(window.locator('.chat-lightbox')).toHaveCount(0)
     } finally {
       await app.close()
     }

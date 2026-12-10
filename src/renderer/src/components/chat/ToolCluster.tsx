@@ -17,6 +17,8 @@ interface Props {
   // The cluster is the newest feed row of a running turn: with no tool pending,
   // the agent is thinking, and the header says so instead of the past-tense summary.
   live?: boolean
+  /** Shortcut to the Git Changes view, wired to the diff stats in the header. */
+  onOpenChanges?: () => void
 }
 
 function ThoughtStep({ text }: { text: string }) {
@@ -38,7 +40,7 @@ function ThoughtStep({ text }: { text: string }) {
 // ToolCluster folds a run of tool calls — and the thinking between them — into
 // one collapsed, chrome-less line ("Read 2 files, ran a command  +12 −3"), so a
 // long run no longer stretches the feed. While a step runs, the line names it.
-export default memo(function ToolCluster({ steps, live }: Props) {
+export default memo(function ToolCluster({ steps, live, onOpenChanges }: Props) {
   const calls = steps.flatMap(s => (s.kind === 'tool' ? [s.call] : []))
   const running = calls.filter(c => c.permission === 'pending')
   const failed = calls.filter(c => c.permission === 'denied' || c.error !== undefined).length
@@ -57,8 +59,22 @@ export default memo(function ToolCluster({ steps, live }: Props) {
           {active ? `${describeRunning(active)}…` : thinking ? 'Thinking…' : summarizeCalls(calls)}
         </span>
         {active && <span className="tool-cluster-progress">{calls.length - running.length}/{calls.length}</span>}
-        {!busy && added > 0 && <span className="tool-cluster-added">+{added}</span>}
-        {!busy && removed > 0 && <span className="tool-cluster-removed">−{removed}</span>}
+        {!busy && (added > 0 || removed > 0) && (onOpenChanges ? (
+          <button
+            type="button"
+            className="tool-cluster-diff"
+            title="Open the Git changes"
+            onClick={e => { e.preventDefault(); e.stopPropagation(); onOpenChanges() }}
+          >
+            {added > 0 && <span className="tool-cluster-added">+{added}</span>}
+            {removed > 0 && <span className="tool-cluster-removed">−{removed}</span>}
+          </button>
+        ) : (
+          <>
+            {added > 0 && <span className="tool-cluster-added">+{added}</span>}
+            {removed > 0 && <span className="tool-cluster-removed">−{removed}</span>}
+          </>
+        ))}
         {failed > 0 && <span className="tool-cluster-failed">· {failed} failed</span>}
         <ChevronRight className="tool-cluster-chevron" aria-hidden="true" />
       </summary>

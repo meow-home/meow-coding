@@ -7,6 +7,7 @@ import { appendStreamDelta } from '@shared/text'
 import { contextTokens } from '@shared/usage'
 import BackgroundTasksCard from './BackgroundTasksCard'
 import ChatInput from './ChatInput'
+import ImageLightbox from './ImageLightbox'
 import type { ChatInputHandle } from './ChatInput'
 import type { MeowPetEvent } from './MeowPet'
 import { useChatScroll } from './useChatScroll'
@@ -353,8 +354,11 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
   const [todos, setTodos] = useState<TodoItem[]>([])
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
   // The native browser view paints above all renderer HTML, so the full-screen
-  // image lightbox would end up behind the pane while a browser tab is open.
-  useBrowserOcclusion(!!lightboxUrl, 'overlay')
+  // image lightbox would end up behind the pane while a browser tab is open. It is a
+  // 'cover' reason, not an 'overlay' one: the viewer covers the whole window, so the
+  // view can be hidden at once — an overlay reason captures the page first and the
+  // browser stays painted over the viewer for those frames (a visible beat on open).
+  useBrowserOcclusion(!!lightboxUrl, 'cover')
   const [queue, setQueue] = useState<QueuedMessage[]>([])
   const queueRef = useRef<QueuedMessage[]>([])
   const [editTarget, setEditTarget] = useState<QueuedMessage | null>(null)
@@ -1026,7 +1030,11 @@ if (e.type === 'usage') {
     void window.api.removeQueued(agentId, id)
   }, [agentId])
 
-  const openGitView = useCallback(() => onOpenGit?.(cwd), [cwd, onOpenGit])
+  const openGitView = useCallback(() => {
+    onOpenGit?.(cwd)
+    // The Git pane may already be mounted on its History tab; ask it to show Changes.
+    window.dispatchEvent(new CustomEvent('meow:git-changes'))
+  }, [cwd, onOpenGit])
 
   const handleEditSubmit = useCallback((id: string, text: string) => {
     void window.api.editQueued(agentId, id, text)
@@ -1231,9 +1239,7 @@ if (e.type === 'usage') {
     <div className="chat-panel" style={{ display: 'flex', flexDirection: 'row', flex: 1, minHeight: 0, position: 'relative' }}>
       <div className="chat-panel-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0, position: 'relative' }}>
         {lightboxUrl && (
-          <div className="chat-lightbox" onClick={() => setLightboxUrl(null)}>
-            <img src={lightboxUrl} alt="preview" />
-          </div>
+          <ImageLightbox key={lightboxUrl} url={lightboxUrl} onClose={() => setLightboxUrl(null)} />
         )}
         <div className="chat-history-actions">
         <button className="btn small" title="Undo last turn" onClick={handleUndo} disabled={running}>Undo</button>
@@ -1301,7 +1307,13 @@ if (e.type === 'usage') {
             return <ToolCallCard key={item.id} call={item.call} />
           }
           if (item.kind === 'cluster') {
-            return <ToolCluster key={item.id} firstId={item.id} steps={item.steps} live={running && index === feedRows.length - 1} />
+            return <ToolCluster
+              key={item.id}
+              firstId={item.id}
+              steps={item.steps}
+              live={running && index === feedRows.length - 1}
+              onOpenChanges={openGitView}
+            />
           }
           if (item.kind === 'subagent') {
             return (

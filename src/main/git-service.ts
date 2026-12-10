@@ -175,15 +175,54 @@ export class GitService {
     return { branch, headOid: null, upstream, ahead, behind, files }
   }
 
+  /**
+   * `git diff --numstat` as a path → counts map. Binary files report "-" and are
+   * skipped; renames report the new path only, which is the one the status lists.
+   */
+  static parseNumstat(stdout: string): Map<string, { additions: number; deletions: number }> {
+    const out = new Map<string, { additions: number; deletions: number }>()
+    for (const line of stdout.split('\n')) {
+      if (!line.trim()) continue
+      const parts = line.split('\t')
+      if (parts.length < 3) continue
+      const path = parts.slice(2).join('\t')
+      if (parts[0] === '-' || parts[1] === '-') continue
+      out.set(path, { additions: Number(parts[0]) || 0, deletions: Number(parts[1]) || 0 })
+    }
+    return out
+  }
+  private async numstat(projectPath: string, staged: boolean): Promise<Map<string, { additions: number; deletions: number }>> {
+    const args = ['diff', '--numstat']
+    if (staged) args.push('--cached')
+    try {
+      const { stdout } = await this.run(projectPath, args)
+      return GitService.parseNumstat(stdout)
+    } catch {
+      // A repo without an index (or a git too old for --numstat) still lists files;
+      // the stats are decoration, never a reason to fail the status.
+      return new Map()
+    }
+  }
   async getStatusDetail(projectPath: string): Promise<GitStatusDetail | null> {
     try {
       // --untracked-files=all: the default collapses a new directory into one
       // "dir/" entry, which the panel would list as an unnamed folder instead
       // of the files inside it.
-      const { stdout } = await this.run(projectPath, [
-        'status', '--porcelain', '-b', '--untracked-files=all'
+      const { stdout } = await this.run(projectPath, ['status', '--porcelain', '-b', '--untracked-files=all'])
+      const detail = GitService.parseStatus(stdout)
+      // Status first: a non-repo must not spawn the two numstat calls at all.
+      const [work, staged] = await Promise.all([
+        this.numstat(projectPath, false),
+        this.numstat(projectPath, true)
       ])
-      return GitService.parseStatus(stdout)
+      const stats: NonNullable<GitStatusDetail['stats']> = {}
+      for (const file of detail.files) {
+        const w = work.get(file.path)
+        const s = staged.get(file.path)
+        if (file.unstaged && w) stats[`work:${file.path}`] = w
+        if (file.staged && s) stats[`staged:${file.path}`] = s
+      }
+      return { ...detail, stats }
     } catch {
       return null
     }

@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react'
+import { useId, useLayoutEffect } from 'react'
 
 /**
  * Occlusion for the native browser panel.
@@ -237,7 +237,10 @@ export function overlapsBrowserViewport(rect: { left: number; top: number; right
 
 export function useBrowserOcclusion(active: boolean, kind: OcclusionKind = 'overlay'): void {
   const id = useId()
-  useEffect(() => {
+  // Layout effect on purpose: the reason must be registered before the overlay is
+  // painted, so main hides the native view in the same frame the overlay appears
+  // instead of a beat later (the view paints above HTML).
+  useLayoutEffect(() => {
     if (!active) return
     beginOcclusion(id, kind)
     return () => endOcclusion(id)

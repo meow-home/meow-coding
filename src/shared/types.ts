@@ -81,6 +81,11 @@ export interface GitStatusDetail {
   /** Commits the upstream has that the local branch does not. */
   behind: number
   files: GitFileChange[]
+  /**
+   * Per-side diff stats, keyed `work:<path>` / `staged:<path>`. Untracked files have no
+   * entry (there is no diff to count), so the list shows their status letter only.
+   */
+  stats?: Record<string, { additions: number; deletions: number }>
 }
 
 export interface GitCommit {

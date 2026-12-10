@@ -43,6 +43,14 @@ describe('GitService.parse', () => {
     })
   })
 
+  it('parseNumstat maps per-file counts and skips binary entries', () => {
+    const out = '12\t3\tsrc/a.ts\n-\t-\tassets/logo.png\n4\t0\tdir with space/b.ts\n'
+    const stats = GitService.parseNumstat(out)
+    expect(stats.get('src/a.ts')).toEqual({ additions: 12, deletions: 3 })
+    expect(stats.get('dir with space/b.ts')).toEqual({ additions: 4, deletions: 0 })
+    expect(stats.has('assets/logo.png')).toBe(false)
+  })
+
   it('parseStatus handles detached HEAD', () => {
     const st = GitService.parseStatus('## HEAD (no branch)\n?? x\n')
     expect(st.branch).toBeNull()

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<title>Meow — image viewer toolbar mockup</title>
+<style>
+  :root {
+    font-size: 12px;
+    --font-ui: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --bg: #1e2227; --bg-panel: #1e2227; --bg-raised: #2c313a; --bg-hover: #323842; --bg-active: #3a4150;
+    --bg-elevated: #3a4150; --bg-elevated-hover: #464e5e; --bg-sidebar: #1e2227; --bg-input: #2c313a;
+    --bg-chat: #23272e; --bg-bubble: #2c313a; --bg-bubble-user: #2f4a6b; --chat-text: #bec5d2;
+    --text: #bec5d2; --text-strong: #e6e9ef; --text-dim: #b0b8c6; --text-faint: #9198a3;
+    --accent: #4d78cc; --accent-strong: #61afef; --accent-dim: rgba(97,175,239,.15); --on-accent: #fff;
+    --hairline: rgba(255,255,255,.10); --hairline-strong: rgba(255,255,255,.16);
+    --radius-xs: .25rem; --radius-sm: .333333rem; --radius: .5rem; --radius-lg: .666667rem;
+    --shadow-1: 0 .083333rem .166667rem rgba(0,0,0,.4);
+    --shadow-2: 0 .333333rem 1.333333rem rgba(0,0,0,.45);
+    --shadow-3: 0 1rem 3.333333rem rgba(0,0,0,.55);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 2rem 2rem 3rem;
+    background: #14171b; color: var(--text); font-family: var(--font-ui); font-size: 1rem;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1 { font-size: 1.5rem; font-weight: 600; color: var(--text-strong); margin: 0 0 .25rem; letter-spacing: -.01em; }
+  .lede { color: var(--text-dim); margin: 0 0 1.5rem; font-size: 1.05rem; max-width: 70rem; line-height: 1.6; }
+  .lede code, .behavior code { font-family: var(--font-mono); font-size: .9em; color: var(--accent-strong); }
+  .variant { margin: 0 0 2.5rem; }
+  .variant-head { display: flex; align-items: baseline; gap: .75rem; margin: 0 0 .25rem; }
+  .variant-head h2 { font-size: 1.15rem; font-weight: 600; color: var(--text-strong); margin: 0; }
+  .tag { font-family: var(--font-mono); font-size: .78rem; letter-spacing: .04em; text-transform: uppercase;
+         color: var(--text-faint); border: .083333rem solid var(--hairline); border-radius: 1rem; padding: .083333rem .5rem; }
+  .tag.now { color: #e06c75; border-color: rgba(224,108,117,.4); }
+  .variant-note { color: var(--text-dim); font-size: .95rem; margin: 0 0 .6rem; max-width: 70rem; line-height: 1.55; }
+  .variant-note b { color: var(--text); font-weight: 500; }
+
+  .win { width: 1120px; border: .083333rem solid rgba(255,255,255,.08); border-radius: var(--radius-lg); overflow: hidden;
+         box-shadow: 0 1.5rem 3rem rgba(0,0,0,.5); background: var(--bg-chat); }
+  .titlebar { height: 2.833333rem; display: flex; align-items: center; gap: .5rem; padding: 0 .75rem;
+              background: var(--bg); border-bottom: .083333rem solid var(--hairline); color: var(--text-faint); font-size: .85rem; }
+  .tb-dot { width: .6rem; height: .6rem; border-radius: 50%; background: #2f353d; }
+  .tb-tabs { display: flex; gap: .25rem; margin-left: .5rem; }
+  .tb-tab { height: 1.9rem; display: flex; align-items: center; padding: 0 .6rem; border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+            font-size: .85rem; color: var(--text-dim); background: var(--bg-chat); }
+  .tb-tab.on { background: #2b3037; color: var(--text); }
+  .tb-right { margin-left: auto; display: flex; gap: .4rem; align-items: center; }
+
+  .stage { position: relative; height: 560px; background: var(--bg-chat); overflow: hidden; }
+  .fake-side { position: absolute; inset: 0 auto 0 0; width: 210px; background: var(--bg-sidebar);
+               border-right: .083333rem solid var(--hairline); padding: .75rem .6rem; display: flex; flex-direction: column; gap: .45rem; }
+  .fake-row { height: 1.6rem; border-radius: var(--radius-sm); background: rgba(255,255,255,.035); }
+  .fake-row.on { background: rgba(77,120,204,.28); }
+  .fake-feed { position: absolute; inset: 0 0 0 210px; padding: 1rem 1.5rem; display: flex; flex-direction: column; gap: .75rem; }
+  .fake-bubble { max-width: 62%; border-radius: var(--radius); background: var(--bg-bubble); height: 3.2rem; }
+  .fake-bubble.me { align-self: flex-end; background: var(--bg-bubble-user); width: 34%; }
+  .fake-thumb { width: 10rem; height: 7rem; border-radius: var(--radius); border: .083333rem solid var(--hairline); overflow: hidden; }
+  .fake-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .overlay { position: absolute; inset: 0; background: rgba(0,0,0,.82); display: flex; align-items: center; justify-content: center; }
+  .photo { width: 660px; height: 400px; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-3);
+           background: #101318; position: relative; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo .zoomcrop { position: absolute; inset: 0; overflow: hidden; }
+  .photo .zoomcrop img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.35); transform-origin: 30% 40%; }
+  .caption { position: absolute; left: 0; right: 0; bottom: -2.4rem; text-align: center; color: var(--text-faint);
+             font-family: var(--font-mono); font-size: .78rem; letter-spacing: .02em; }
+
+  .ctl { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; height: 1.85rem; min-width: 1.85rem;
+         padding: 0 .4rem; border-radius: var(--radius-sm); border: .083333rem solid transparent; background: transparent;
+         color: var(--text-dim); font: inherit; font-size: .85rem; cursor: pointer; }
+  .ctl:hover { background: var(--bg-hover); color: var(--text-strong); }
+  .ctl svg, .closeB svg, .clusterC .close svg { width: .95rem; height: .95rem; stroke: currentColor; fill: none;
+         stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .pct { font-family: var(--font-mono); font-size: .8rem; min-width: 3.1rem; text-align: center; color: var(--text); }
+  .sep { width: .083333rem; height: 1.1rem; background: var(--hairline); margin: 0 .2rem; }
+
+  .barA { position: absolute; top: 0; left: 0; right: 0; height: 2.833333rem; display: flex; align-items: center; gap: .35rem;
+          padding: 0 .6rem 0 .9rem; background: rgba(30,34,39,.94); border-bottom: .083333rem solid var(--hairline);
+          backdrop-filter: blur(8px); }
+  .barA .name { font-size: .9rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26rem; }
+  .barA .meta { font-family: var(--font-mono); font-size: .76rem; color: var(--text-faint); margin-left: .5rem; }
+  .barA .grow { flex: 1; }
+  .barA .close:hover { background: rgba(224,108,117,.16); color: #e06c75; }
+
+  .pillB { position: absolute; bottom: 1.25rem; left: 50%; transform: translateX(-50%);
+           height: 2.5rem; display: flex; align-items: center; gap: .15rem; padding: 0 .4rem;
+           background: var(--bg-elevated); border: .083333rem solid rgba(255,255,255,.08); border-radius: 1.25rem;
+           box-shadow: var(--shadow-2); }
+  .pillB .ctl { height: 1.9rem; border-radius: 1rem; }
+  .pillB .ctl:hover { background: var(--bg-elevated-hover); }
+  .closeB { position: absolute; top: 1rem; right: 1rem; width: 2.25rem; height: 2.25rem; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; background: rgba(30,34,39,.72);
+            border: .083333rem solid var(--hairline); color: var(--text-dim); cursor: pointer; }
+  .closeB:hover { background: var(--bg-elevated); color: var(--text-strong); }
+
+  .clusterC { position: absolute; top: 1rem; right: 1rem; display: flex; align-items: center; gap: .4rem; }
+  .clusterC .pill { height: 2.25rem; display: flex; align-items: center; gap: .1rem; padding: 0 .35rem;
+                    background: rgba(30,34,39,.82); border: .083333rem solid var(--hairline); border-radius: 1.125rem;
+                    backdrop-filter: blur(8px); }
+  .clusterC .close { width: 2.25rem; height: 2.25rem; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                     background: rgba(30,34,39,.82); border: .083333rem solid var(--hairline); color: var(--text-dim); cursor: pointer; }
+  .clusterC .close:hover { color: var(--text-strong); background: var(--bg-elevated); }
+
+  /* numbered callouts */
+  .n { position: absolute; top: -.45rem; right: -.45rem; width: 1.05rem; height: 1.05rem; border-radius: 50%;
+       background: var(--accent); color: #fff; font: 600 .68rem/1.05rem var(--font-mono); text-align: center;
+       box-shadow: 0 0 0 .12rem rgba(20,23,27,.9); pointer-events: none; }
+  .n.on-bar { top: -.3rem; right: -.3rem; }
+  .anno { position: relative; display: inline-flex; }
+  .legend { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; margin: .7rem 0 0; padding: 0; list-style: none;
+            color: var(--text-dim); font-size: .9rem; max-width: 70rem; }
+  .legend li { display: flex; align-items: center; gap: .4rem; }
+  .legend .d { width: 1.05rem; height: 1.05rem; border-radius: 50%; background: var(--accent); color: #fff;
+               font: 600 .68rem/1.05rem var(--font-mono); text-align: center; flex: 0 0 auto; }
+  .spec { display: flex; gap: 1.5rem; flex-wrap: wrap; margin: .55rem 0 0; padding: 0; list-style: none; color: var(--text-dim); font-size: .9rem; }
+  .spec .k { font-family: var(--font-mono); font-size: .76rem; color: var(--text-faint); }
+  .spec .v { font-family: var(--font-mono); font-size: .76rem; color: var(--text); }
+
+  .behavior { margin: 1rem 0 0; padding: .9rem 1.1rem; border: .083333rem solid var(--hairline); border-radius: var(--radius);
+              background: rgba(255,255,255,.02); color: var(--text-dim); font-size: .94rem; line-height: 1.65; max-width: 70rem; }
+  .behavior b { color: var(--text); font-weight: 500; }
+  .behavior ul { margin: .4rem 0 0; padding-left: 1.1rem; }
+  .behavior li { margin: .15rem 0; }
+  .now-note { position: absolute; left: 1rem; bottom: 1rem; display: flex; gap: .45rem; align-items: center;
+              padding: .45rem .7rem; border-radius: var(--radius); background: rgba(224,108,117,.14);
+              border: .083333rem solid rgba(224,108,117,.35); color: #f0a7ad; font-size: .85rem; }
+  .now-note svg { width: 1rem; height: 1rem; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; }
+</style>
+</head>
+<body>
+  <h1>Image viewer — zoom + close</h1>
+  <p class="lede">Click a chat thumbnail today → a bare overlay: the picture, nothing else. No zoom, no close button, only “click anywhere”.
+    Below: the current state, then three placements of the same control set. Every size is the real one from <code>styles.css</code> (1rem = 12px).</p>
+
+  <!-- ============ NOW ============ -->
+  <section class="variant">
+    <div class="variant-head"><h2>Now — bare overlay</h2><span class="tag now">no controls</span></div>
+    <p class="variant-note">`.chat-lightbox` is a fixed dark layer with one <code>&lt;img&gt;</code>. Closing is a guess; zoom does not exist.</p>
+    <div class="win">
+      <div class="titlebar">
+        <span class="tb-dot"></span><span class="tb-dot"></span><span class="tb-dot"></span>
+        <div class="tb-tabs"><span class="tb-tab on">Chat</span><span class="tb-tab">Git</span></div>
+        <div class="tb-right"><span>—</span><span>▢</span><span>✕</span></div>
+      </div>
+      <div class="stage">
+        <div class="fake-side">
+          <div class="fake-row on"></div><div class="fake-row"></div><div class="fake-row"></div><div class="fake-row"></div>
+          <div class="fake-row"></div><div class="fake-row"></div><div class="fake-row"></div>
+        </div>
+        <div class="fake-feed">
+          <div class="fake-bubble"></div>
+          <div class="fake-bubble me"></div>
+          <div class="fake-thumb"><img src="meow-app-screen-dark-mode.png" alt="" /></div>
+          <div class="fake-bubble"></div>
+        </div>
+        <div class="overlay">
+          <div class="photo"><img src="meow-app-screen-dark-mode.png" alt="screenshot.png" /></div>
+          <div class="now-note">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+            no zoom · no close · Esc does nothing
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ A ============ -->
+  <section class="variant">
+    <div class="variant-head"><h2>A — Top bar</h2><span class="tag">chrome-full</span></div>
+    <p class="variant-note">One strip pinned under the title bar: name + dimensions on the left, zoom group and close on the right.
+      Familiar viewer-window look, but it takes <b>2.833rem</b> off the image height.</p>
+    <div class="win">
+      <div class="titlebar">
+        <span class="tb-dot"></span><span class="tb-dot"></span><span class="tb-dot"></span>
+        <div class="tb-tabs"><span class="tb-tab on">Chat</span><span class="tb-tab">Git</span></div>
+        <div class="tb-right"><span>—</span><span>▢</span><span>✕</span></div>
+      </div>
+      <div class="stage">
+        <div class="fake-side">
+          <div class="fake-row on"></div><div class="fake-row"></div><div class="fake-row"></div><div class="fake-row"></div>
+          <div class="fake-row"></div><div class="fake-row"></div><div class="fake-row"></div>
+        </div>
+        <div class="fake-feed">
+          <div class="fake-bubble"></div>
+          <div class="fake-bubble me"></div>
+          <div class="fake-thumb"><img src="meow-app-screen-dark-mode.png" alt="" /></div>
+          <div class="fake-bubble"></div>
+        </div>
+        <div class="overlay">
+          <div class="photo" style="margin-top: 2.833333rem">
+            <div class="zoomcrop"><img src="meow-app-screen-dark-mode.png" alt="screenshot.png" /></div>
+            <div class="caption">140% · drag to pan · Esc to close</div>
+          </div>
+          <div class="barA">
+            <span class="name">screenshot.png</span><span class="meta">1440 × 900 · 240 KB</span>
+            <span class="grow"></span>
+            <span class="anno"><button class="ctl" title="Zoom out"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-3.6-3.6"/></svg></button><span class="n on-bar">1</span></span>
+            <span class="anno"><span class="pct">140%</span><span class="n on-bar">2</span></span>
+            <span class="anno"><button class="ctl" title="Zoom in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-3.6-3.6"/></svg></button><span class="n on-bar">3</span></span>
+            <span class="sep"></span>
+            <span class="anno"><button class="ctl" title="Fit to window"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><span class="n on-bar">4</span></span>
+            <span class="anno"><button class="ctl" title="Actual size (100%)"><svg viewBox="0 0 24 24"><path d="M4 8h4v8M14 8h4v8M12 16v-6"/></svg></button><span class="n on-bar">5</span></span>
+            <span class="sep"></span>
+            <span class="anno"><button class="ctl close" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="n on-bar">6</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><span class="d">1</span>Zoom out (also <code>−</code>)</li>
+      <li><span class="d">2</span>Zoom level — click resets to fit</li>
+      <li><span class="d">3</span>Zoom in (also <code>+</code>)</li>
+      <li><span class="d">4</span>Fit to window</li>
+      <li><span class="d">5</span>Actual size (100%)</li>
+      <li><span class="d">6</span>Close (also <code>Esc</code>)</li>
+    </ul>
+    <ul class="spec">
+      <li><span class="k">bar</span><span class="v">2.833rem · rgba(30,34,39,.94) + blur</span></li>
+      <li><span class="k">controls</span><span class="v">1.85rem (22px)</span></li>
+      <li><span class="k">image box</span><span class="v">100% × (100% − 2.833rem)</span></li>
+    </ul>
+  </section>
+
+  <!-- ============ B ============ -->
+  <section class="variant">
+    <div class="variant-head"><h2>B — Bottom pill + corner close</h2><span class="tag pick">recommended</span></div>
+    <p class="variant-note">Zoom sits in a floating capsule at the bottom center (photo-viewer habit, thumb-reachable);
+      close is a round button at the top right. The image keeps the full pane height, and both float over it instead of taking space.</p>
+    <div class="win">
+      <div class="titlebar">
+        <span class="tb-dot"></span><span class="tb-dot"></span><span class="tb-dot"></span>
+        <div class="tb-tabs"><span class="tb-tab on">Chat</span><span class="tb-tab">Git</span></div>
+        <div class="tb-right"><span>—</span><span>▢</span><span>✕</span></div>
+      </div>
+      <div class="stage">
+        <div class="fake-side">
+          <div class="fake-row on"></div><div class="fake-row"></div><div class="fake-row"></div><div class="fake-row"></div>
+          <div class="fake-row"></div><div class="fake-row"></div><div class="fake-row"></div>
+        </div>
+        <div class="fake-feed">
+          <div class="fake-bubble"></div>
+          <div class="fake-bubble me"></div>
+          <div class="fake-thumb"><img src="meow-app-screen-dark-mode.png" alt="" /></div>
+          <div class="fake-bubble"></div>
+        </div>
+        <div class="overlay">
+          <div class="photo">
+            <div class="zoomcrop"><img src="meow-app-screen-dark-mode.png" alt="screenshot.png" /></div>
+            <div class="caption">140% · drag to pan · Esc to close</div>
+          </div>
+          <span class="anno" style="position:absolute; top:1rem; right:1rem; display:block">
+            <button class="closeB" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <span class="n">6</span>
+          </span>
+          <div class="pillB">
+            <span class="anno"><button class="ctl" title="Zoom out"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-3.6-3.6"/></svg></button><span class="n">1</span></span>
+            <span class="anno"><span class="pct">140%</span><span class="n">2</span></span>
+            <span class="anno"><button class="ctl" title="Zoom in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-3.6-3.6"/></svg></button><span class="n">3</span></span>
+            <span class="sep"></span>
+            <span class="anno"><button class="ctl" title="Fit to window"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><span class="n">4</span></span>
+            <span class="anno"><button class="ctl" title="Actual size (100%)"><svg viewBox="0 0 24 24"><path d="M4 8h4v8M14 8h4v8M12 16v-6"/></svg></button><span class="n">5</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><span class="d">1</span>Zoom out</li>
+      <li><span class="d">2</span>Level — click resets to fit</li>
+      <li><span class="d">3</span>Zoom in</li>
+      <li><span class="d">4</span>Fit to window</li>
+      <li><span class="d">5</span>Actual size</li>
+      <li><span class="d">6</span>Close (Esc)</li>
+    </ul>
+    <ul class="spec">
+      <li><span class="k">pill</span><span class="v">2.5rem · radius 1.25rem · --bg-elevated</span></li>
+      <li><span class="k">close</span><span class="v">2.25rem circle · 1rem from edges</span></li>
+      <li><span class="k">image box</span><span class="v">100% × 100%</span></li>
+    </ul>
+  </section>
+
+  <!-- ============ C ============ -->
+  <section class="variant">
+    <div class="variant-head"><h2>C — Corner cluster</h2><span class="tag">quietest</span></div>
+    <p class="variant-note">Same controls, nothing at the bottom: a translucent capsule and a round close button, both floating top-right.
+      Smallest footprint, but the zoom group sits far from where the eye rests (image center).</p>
+    <div class="win">
+      <div class="titlebar">
+        <span class="tb-dot"></span><span class="tb-dot"></span><span class="tb-dot"></span>
+        <div class="tb-tabs"><span class="tb-tab on">Chat</span><span class="tb-tab">Git</span></div>
+        <div class="tb-right"><span>—</span><span>▢</span><span>✕</span></div>
+      </div>
+      <div class="stage">
+        <div class="fake-side">
+          <div class="fake-row on"></div><div class="fake-row"></div><div class="fake-row"></div><div class="fake-row"></div>
+          <div class="fake-row"></div><div class="fake-row"></div><div class="fake-row"></div>
+        </div>
+        <div class="fake-feed">
+          <div class="fake-bubble"></div>
+          <div class="fake-bubble me"></div>
+          <div class="fake-thumb"><img src="meow-app-screen-dark-mode.png" alt="" /></div>
+          <div class="fake-bubble"></div>
+        </div>
+        <div class="overlay">
+          <div class="photo">
+            <div class="zoomcrop"><img src="meow-app-screen-dark-mode.png" alt="screenshot.png" /></div>
+            <div class="caption">140% · drag to pan · Esc to close</div>
+          </div>
+          <div class="clusterC">
+            <div class="pill">
+              <span class="anno"><button class="ctl" title="Zoom out"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-3.6-3.6"/></svg></button><span class="n">1</span></span>
+              <span class="anno"><span class="pct">140%</span><span class="n">2</span></span>
+              <span class="anno"><button class="ctl" title="Zoom in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-3.6-3.6"/></svg></button><span class="n">3</span></span>
+              <span class="sep"></span>
+              <span class="anno"><button class="ctl" title="Fit to window"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><span class="n">4</span></span>
+              <span class="anno"><button class="ctl" title="Actual size (100%)"><svg viewBox="0 0 24 24"><path d="M4 8h4v8M14 8h4v8M12 16v-6"/></svg></button><span class="n">5</span></span>
+            </div>
+            <span class="anno"><button class="close" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="n">6</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><span class="d">1</span>Zoom out</li>
+      <li><span class="d">2</span>Level — click resets to fit</li>
+      <li><span class="d">3</span>Zoom in</li>
+      <li><span class="d">4</span>Fit to window</li>
+      <li><span class="d">5</span>Actual size</li>
+      <li><span class="d">6</span>Close (Esc)</li>
+    </ul>
+    <ul class="spec">
+      <li><span class="k">capsule</span><span class="v">2.25rem · radius 1.125rem</span></li>
+      <li><span class="k">close</span><span class="v">2.25rem circle · .4rem gap</span></li>
+      <li><span class="k">image box</span><span class="v">100% × 100%</span></li>
+    </ul>
+  </section>
+
+  <div class="behavior">
+    <b>Behavior, identical in A / B / C</b> — only the placement of the controls changes:
+    <ul>
+      <li>Wheel / trackpad pinch zooms at the pointer; range 10%–800%; one notch = ±10%, pinch = ×1.5.</li>
+      <li>Drag pans while zoomed past fit; the image never leaves the overlay.</li>
+      <li>Double-click toggles fit ⇄ 100%; the % label resets to fit when clicked.</li>
+      <li><code>+</code> / <code>−</code> / <code>0</code> / <code>Esc</code> work from the keyboard; <code>Esc</code> closes.</li>
+      <li>Click on the dark backdrop closes, click on the picture does not (today every click closes).</li>
+      <li>Overlay still starts under the title bar (2.833rem) and keeps the <code>useBrowserOcclusion</code> guard.</li>
+    </ul>
+  </div>
+</body>
+</html>
