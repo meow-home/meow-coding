@@ -182,6 +182,11 @@ Notes:
 
 Trigger: **`push` on tags matching `v*`**.
 
+The macOS leg runs on `macos-15-intel`, not `macos-latest`: the arm64 runner pool is
+capacity-constrained and a queued job can be cancelled after ~15 minutes without ever being
+assigned a runner ("The job was not acquired by Runner of type hosted"), which fails the whole
+release. The Intel image is a separate pool and electron-builder still builds both arches from it.
+
 ```
 test (ubuntu-latest)
   npm ci
@@ -190,9 +195,11 @@ test (ubuntu-latest)
   npm test
     │
     ▼
-build (matrix: windows-latest→win, macos-latest→mac, ubuntu-latest→linux)
+build (matrix: windows-latest→win, macos-15-intel→mac, ubuntu-latest→linux)
   npm ci
   npx @electron/rebuild -f -w @lydell/node-pty
+  [mac only] add the node-pty darwin binding for the arch the runner did not install
+    (the leg packages x64 + arm64; @lydell/node-pty resolves its binding at require time)
   npm run build
   [win only] azure/login for Trusted Signing
   npx electron-builder --<target> --publish never

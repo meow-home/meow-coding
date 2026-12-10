@@ -29,7 +29,11 @@ jobs:
         include:
           - os: windows-latest
             target: win
-          - os: macos-latest
+          # macOS arm64 runners are capacity-constrained: a queued job can be cancelled
+          # after 15 minutes without ever being assigned a runner, which fails the whole
+          # release. The Intel image is a separate pool and electron-builder builds both
+          # arches from it.
+          - os: macos-15-intel
             target: mac
           - os: ubuntu-latest
             target: linux
@@ -49,6 +53,30 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx @electron/rebuild -f -w @lydell/node-pty
+      # npm ci only installs the optional binding for the runner arch, but the macOS leg
+      # packages BOTH arches: @lydell/node-pty resolves `@lydell/node-pty-<platform>-<arch>`
+      # at require time, and an app without its own binding crashes on launch. Copy the
+      # missing one from its registry tarball (npm refuses a direct install of a package
+      # whose cpu/os fields do not match the host).
+      - name: Add the other macOS node-pty binding
+        if: matrix.target == 'mac'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./node_modules/@lydell/node-pty/package.json').version")
+          for arch in x64 arm64; do
+            dir="node_modules/@lydell/node-pty-darwin-${arch}"
+            if [[ -f "$dir/package.json" ]]; then
+              echo "node-pty darwin-${arch} already installed"
+              continue
+            fi
+            tmp=$(mktemp -d)
+            npm pack "@lydell/node-pty-darwin-${arch}@${version}" --pack-destination "$tmp" >/dev/null
+            tar -xzf "$tmp"/*.tgz -C "$tmp"
+            mv "$tmp/package" "$dir"
+            rm -rf "$tmp"
+            echo "added node-pty darwin-${arch} @ ${version}"
+          done
       - run: npm run build
       - name: Azure login for Windows code signing
         if: matrix.target == 'win' && env.AZURE_CLIENT_ID != '' && env.AZURE_TRUSTED_SIGNING_ENDPOINT != '' && env.AZURE_TRUSTED_SIGNING_ACCOUNT_NAME != '' && env.AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE != ''
