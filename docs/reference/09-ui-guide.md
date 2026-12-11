@@ -491,10 +491,11 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
 - Spacing on a 4px scale; controls use Tailwind default sizes.
 - Radii: `--radius-xs` 3px (`.icon-btn` — the sidebar `+`/`...` and the session title `...` — and the chat context readout), `--radius-sm` 4px, `--radius` 6px (the global
   `*` default), `--radius-lg` 8px.
-- Menus share one metric set (tokens in `:root`): `--menu-radius` 10px (container corner),
-  `--menu-pad` 6px (container padding), `--menu-item-h` 32px, `--menu-item-pad-x` 10px,
-  `--menu-icon` 16px. Rows are **contiguous** (`gap: 0`) and each is `min-height: 32px` with
-  `padding: 0 10px`. `.menu-sep` is an inset hairline between groups; `.menu-head` is a muted
+- Menus share one metric set (tokens in `:root`, px at the 12px CSS root): `--menu-radius` 8px
+  (container corner), `--menu-pad` 4px (container padding), `--menu-item-h` 24px,
+  `--menu-item-pad-x` 8px, `--menu-icon` 16px, and `--menu-fs` = `--fs-base` — menu rows sit one
+  step below body text, which is what keeps the compact row from looking cramped. Rows are
+  **contiguous** (`gap: 0`) and each is `min-height: 24px` with `padding: 0 8px`. `.menu-sep` is an inset hairline between groups; `.menu-head` is a muted
   non-interactive context row. A floating menu paints `--bg-menu` — a surface that sits above
   `--bg`/`--bg-chat` in both themes — separates from the page with `--shadow-3`, and draws one faint
   rim: `border: 1px solid var(--menu-border)`, a token a step *below* `--hairline` (white 6% dark /
@@ -526,7 +527,7 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
   lucide icon and separate groups with `.menu-sep`. The pickers (mode, variant, model, git branch)
   take the shared metrics but deliberately have no icons or dividers: the model picker is a
   searchable, sectioned list where an icon column is noise. `.command-item` is excluded from the
-  family — it stacks a name + description and would clip at 32px.
+  family — it stacks a name + description and would clip at the 24px row.
 - **The chat context readout is a button that opens the context panel.** `ContextFooter`'s ring sits at the
   right end of the composer footer, after the project + branch group. It is a
   1.75rem (23px at the 13px root) box with `--radius-xs`, transparent at rest and `--bg-hover` while

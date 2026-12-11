@@ -90,7 +90,8 @@ Lessons learned from the Git panel screen (don't repeat them):
   and the old pane header's `...` 31 × 21 with the `.btn` 6px radius before the dedicated class existed).
 - **The title bar paints `var(--bg-chat)`** — `.title-bar`, `.title-bar-right` and the Linux window-control buttons share the chat surface, so the header and the conversation read as one panel. On Windows the OS paints the caption strip ~0.5px narrower than the reserved `11.5rem`, so a transparent bar exposed `body`'s radial gradient as a 1px line beside the min/max/close buttons. Don't reintroduce a transparent title bar, and keep `TITLE_BAR_COLORS` on the same token (`window-chrome.test.ts` parses this rule). `.title-bar-brand` (when expanded) and `.sidebar` draw a `--hairline` right border; when collapsed (`.title-bar-brand.collapsed`), it has `background: var(--bg-chat)` to match the chat pane background and `border-right: none`.
 - **Dropdowns share the `--menu-*` metric tokens** (`--menu-radius`, `--menu-pad`, `--menu-item-h`,
-  `--menu-item-pad-x`, `--menu-icon`). New menu surfaces must consume them, not hardcode padding.
+  `--menu-item-pad-x`, `--menu-icon`, `--menu-fs` — the last one is the row's text size, `--fs-base`,
+  one step below body text). New menu surfaces must consume them, not hardcode padding.
 - **Floating menus carry one faint rim, never an outline.** They paint `--bg-menu` (a step above
   `--bg`/`--bg-chat` in BOTH themes), separate from the page by `--shadow-3`, and draw
   `border: 1px solid var(--menu-border)` — a token a step *below* `--hairline` (white 6% dark / black 7%

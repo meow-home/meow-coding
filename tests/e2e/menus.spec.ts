@@ -42,9 +42,11 @@ async function openProject(window: Page): Promise<void> {
   await expect(window.locator('.chat-panel')).toBeVisible()
 }
 
-/** Computed + box metrics of a menu's rows, for geometry assertions. */
+/** Computed + box metrics of a menu's rows, for geometry assertions. Every metric is
+ *  rem-derived (the root font-size is user-configurable), so the numbers come back
+ *  unresolved and each assertion scales them by the live root font-size. */
 async function rows(window: Page, containerSel: string): Promise<{
-  h: number; padding: string; radius: string
+  h: number; padX: number; radius: number
 }[]> {
   return window.evaluate((sel: string) => {
     const el = document.querySelector(sel)
@@ -52,18 +54,23 @@ async function rows(window: Page, containerSel: string): Promise<{
     return Array.from(el.querySelectorAll('button')).map(b => {
       const r = b.getBoundingClientRect()
       const cs = getComputedStyle(b)
-      return { h: Math.round(r.height), padding: cs.padding, radius: cs.borderRadius }
+      return { h: Math.round(r.height), padX: parseFloat(cs.paddingLeft), radius: parseFloat(cs.borderRadius) }
     })
   }, containerSel)
 }
 
-async function containerStyle(window: Page, sel: string): Promise<{ radius: string; padding: string; gap: string }> {
+async function containerStyle(window: Page, sel: string): Promise<{ radius: number; padding: number; gap: number }> {
   return window.evaluate((s: string) => {
     const el = document.querySelector(s)
     if (!el) throw new Error('menu not found: ' + s)
     const cs = getComputedStyle(el)
-    return { radius: cs.borderRadius, padding: cs.padding, gap: cs.gap }
+    return { radius: parseFloat(cs.borderRadius), padding: parseFloat(cs.paddingTop), gap: parseFloat(cs.rowGap) }
   }, sel)
+}
+
+/** The live root font-size: `--menu-*` are rem values, so the px numbers move with it. */
+async function rootFontSize(window: Page): Promise<number> {
+  return window.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))
 }
 
 test('every menu shares one metric set', async () => {
@@ -75,20 +82,22 @@ test('every menu shares one metric set', async () => {
     try {
       await openProject(window)
 
+      const root = await rootFontSize(window)
+
       // Project menu (a sidebar dropdown)
       await window.getByRole('button', { name: 'menu E2E Project', exact: true }).click()
       await expect(window.locator('.project-menu-dropdown')).toBeVisible()
       const projectItems = await rows(window, '.project-menu-dropdown')
       expect(projectItems.length).toBe(6)
       for (const item of projectItems) {
-        expect(item.h).toBe(32)
-        expect(item.padding).toBe('0px 10px')
-        expect(item.radius).toBe('6px')
+        expect(item.h).toBeCloseTo(2 * root, 0)          // --menu-item-h
+        expect(item.padX).toBeCloseTo(0.666667 * root, 0) // --menu-item-pad-x
+        expect(item.radius).toBeCloseTo(0.5 * root, 0)    // --radius
       }
       const projectBox = await containerStyle(window, '.project-menu-dropdown')
-      expect(projectBox.radius).toBe('10px')
-      expect(projectBox.padding).toBe('6px')
-      expect(projectBox.gap).toBe('0px')
+      expect(projectBox.radius).toBeCloseTo(0.666667 * root, 0)  // --menu-radius
+      expect(projectBox.padding).toBeCloseTo(0.333333 * root, 0) // --menu-pad
+      expect(projectBox.gap).toBe(0)
 
       // Mode picker (a metrics-only surface)
       await window.keyboard.press('Escape')
@@ -97,13 +106,13 @@ test('every menu shares one metric set', async () => {
       const modeItems = await rows(window, '.mode-menu')
       expect(modeItems.length).toBe(2)
       for (const item of modeItems) {
-        expect(item.h).toBe(32)
-        expect(item.radius).toBe('6px')
+        expect(item.h).toBeCloseTo(2 * root, 0)
+        expect(item.radius).toBeCloseTo(0.5 * root, 0)
       }
       const modeBox = await containerStyle(window, '.mode-menu')
-      expect(modeBox.radius).toBe('10px')
-      expect(modeBox.padding).toBe('6px')
-      expect(modeBox.gap).toBe('0px')
+      expect(modeBox.radius).toBeCloseTo(0.666667 * root, 0)
+      expect(modeBox.padding).toBeCloseTo(0.333333 * root, 0)
+      expect(modeBox.gap).toBe(0)
     } finally {
       await app.close()
     }

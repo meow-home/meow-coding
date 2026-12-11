@@ -233,9 +233,9 @@ test('model picker ticks sit at the right edge like the other selectors', async 
         root: parseFloat(getComputedStyle(document.documentElement).fontSize)
       }))
       // The tick sits flush against the row's own padding edge, which is rem-derived
-      // (`--menu-item-pad-x`), so assert against the live value instead of the 10px
+      // (`--menu-item-pad-x`), so assert against the live value instead of the 8px
       // that only holds at the 12px root the CSS defaults to.
-      expect(padX).toBeCloseTo(0.833333 * root, 0)
+      expect(padX).toBeCloseTo(0.666667 * root, 0)
       expect(rowRight - tickRight).toBeCloseTo(padX, 0)
       await expect(activeRow.locator('.menu-item-check svg')).toHaveCount(1)
     } finally {
