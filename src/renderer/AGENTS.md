@@ -112,7 +112,8 @@ Lessons learned from the Git panel screen (don't repeat them):
   `Dropdown.tsx` does it for `ModePicker`/`VariantPicker`, the other two set it themselves). The check
   column is fixed-width and present on unselected rows too — dropping it there makes labels shift.
   Action menus (project / session / footer / pane / file context) carry a 16px `aria-hidden` icon per
-  item plus `.menu-sep` dividers; pickers stay icon-free by design. `Sidebar.tsx`'s `MENU_WIDTH`
+  item plus `.menu-sep` dividers where they separate groups (the session row menu is one group, so it
+  has none); pickers stay icon-free by design. `Sidebar.tsx`'s `MENU_WIDTH`
   constant must stay in sync with the `.project-menu-dropdown` / `.sidebar-footer-dropdown` CSS
   `min-width` — those menus are positioned from the trigger rect and clamp to it.
 - Edit CSS with python when the file uses CRLF (the edit tool won't match strings) — see `tests/*.test.ts`,

@@ -524,7 +524,8 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
   the left-bar idiom.
 - **Action menus get icons and dividers; pickers get metrics only.** The action menus (project,
   session row, sidebar footer, session title, right-panel file context, Files sidebar) lead every item with a 16px
-  lucide icon and separate groups with `.menu-sep`. The pickers (mode, variant, model, git branch)
+  lucide icon and separate groups with `.menu-sep`; the session row menu is one group (Rename / Stop /
+  Delete), so it carries no divider. The pickers (mode, variant, model, git branch)
   take the shared metrics but deliberately have no icons or dividers: the model picker is a
   searchable, sectioned list where an icon column is noise. `.command-item` is excluded from the
   family — it stacks a name + description and would clip at the 24px row.

@@ -476,7 +476,6 @@ function SessionRowMenu({ running, onRename, onDelete, onStop }: {
             Stop
           </button>
         )}
-        <div className="menu-sep" aria-hidden="true" />
         <button className="menu-item danger" onClick={() => { setOpen(false); setConfirmDelete(true) }}>
           <Trash2 size={16} aria-hidden="true" />
           Delete

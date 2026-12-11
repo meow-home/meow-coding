@@ -149,7 +149,8 @@ test('action menus carry icons, a divider and a path header; pickers do not', as
       expect(new Set(iconWidths).size).toBe(1)
       expect(iconWidths[0]).toBe(16)
 
-      // Session menu: icons + divider, no header.
+      // Session menu: icons, no header, and no divider — it is a single group
+      // (Rename / Stop / Delete), so a rule between the rows only added noise.
       await window.keyboard.press('Escape')
       const row = window.locator('.session-list .session-row').first()
       await row.hover()
@@ -157,7 +158,7 @@ test('action menus carry icons, a divider and a path header; pickers do not', as
       const sessionMenu = window.locator('.session-menu-dropdown')
       await expect(sessionMenu).toBeVisible()
       await expect(sessionMenu.locator('.menu-item svg')).toHaveCount(2)
-      await expect(sessionMenu.locator('.menu-sep')).toHaveCount(1)
+      await expect(sessionMenu.locator('.menu-sep')).toHaveCount(0)
 
       // A picker stays leading-icon-free and separator-free — the scope split is
       // deliberate. A picker row is [label][trailing selection tick], never
