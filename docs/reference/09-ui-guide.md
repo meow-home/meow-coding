@@ -440,7 +440,9 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
 - `GitChangesView.tsx` — a master-detail working tree: a diff pane on the left and the changed
   files on the right (`Staged` above `Changes`, each group a sticky header with a count pill). The
   left pane's header names the comparison (`branch → working tree`), repeats the selected file and
-  its `+N −N`, and carries the toggle that hides the file list for a narrow pane. Rows are
+  its `+N −N`, and carries the toggle that hides the file list for a narrow pane. The file column
+  drags from its left edge like the Files sidebar (180px column / 240px diff minimums, double-click
+  resets) and remembers the width in `localStorage` (`meow.pane.gitChangesWidth`). Rows are
   `status badge + file-type icon + name + dimmed directory + +N −N` (the badge is a small hairline
   square holding `M`/`A`/`D`/`R`/`?` in its status colour; the counts come from the status call's
   `--numstat` side maps, so untracked files — which have no diff — show the badge only). Selecting a

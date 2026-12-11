@@ -110,6 +110,18 @@ test('the Git tab expands a changed file and a commit in place', async () => {
     })
     expect(rowStyle).toEqual({ border: '0px', bg: 'rgba(0, 0, 0, 0)', align: 'left' })
 
+    // The changed-files column drags from its left edge, like the Files sidebar.
+    const side = panel.locator('.git-changes-side')
+    const sideWidth = () => side.evaluate(el => el.getBoundingClientRect().width)
+    const beforeDrag = await sideWidth()
+    const grip = await panel.locator('.git-side-resizer').boundingBox()
+    if (!grip) throw new Error('no git side resizer')
+    await window.mouse.move(grip.x + grip.width / 2, grip.y + 40)
+    await window.mouse.down()
+    await window.mouse.move(grip.x - 80, grip.y + 40)
+    await window.mouse.up()
+    expect(await sideWidth()).toBeGreaterThan(beforeDrag + 40)
+
     // A file row expands to its diff right under itself.
     await panel.locator('.git-file-row', { hasText: 'committed.txt' }).click()
     await expect(panel.locator('.git-file-row.open')).toHaveCount(1)

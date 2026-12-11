@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCircle2, ChevronRight, GitBranch, PanelRight } from 'lucide-react'
 import type { GitFileChange, GitStatusDetail } from '@shared/types'
+import { beginOcclusion, endOcclusion } from '../common/useBrowserOcclusion'
 import { FileIcon } from '../files/file-icon'
 import GitDiffView from './GitDiffView'
+import {
+  GIT_MAIN_MIN_WIDTH, GIT_SIDE_MIN_WIDTH, GIT_SIDE_WIDTH_KEY, clampGitSideWidth
+} from './git-side-width'
 
 interface Props {
   projectPath: string
@@ -37,6 +41,22 @@ export function splitChangePath(path: string): { name: string; dir: string } {
 
 const sideKey = (path: string, staged: boolean): string => `${staged ? 'staged' : 'work'}:${path}`
 
+function loadWidth(): number | null {
+  try {
+    const v = Number(localStorage.getItem(GIT_SIDE_WIDTH_KEY))
+    return Number.isFinite(v) && v >= GIT_SIDE_MIN_WIDTH ? v : null
+  } catch {
+    return null
+  }
+}
+
+function saveWidth(width: number | null): void {
+  try {
+    if (width === null) localStorage.removeItem(GIT_SIDE_WIDTH_KEY)
+    else localStorage.setItem(GIT_SIDE_WIDTH_KEY, String(Math.round(width)))
+  } catch {}
+}
+
 /**
  * The Changes tab: a diff pane on the left and the working tree on the right
  * (staged above unstaged). Selecting a file loads its diff in place, so the
@@ -48,7 +68,37 @@ export default function GitChangesView({ projectPath, status }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [listOpen, setListOpen] = useState(true)
+  // null = the CSS default width until the user drags the splitter.
+  const [width, setWidth] = useState<number | null>(loadWidth)
+  const sideRef = useRef<HTMLDivElement>(null)
   const loadToken = useRef(0)
+
+  const startDrag = useCallback((e: React.MouseEvent) => {
+    const side = sideRef.current
+    const body = side?.parentElement
+    if (!side || !body) return
+    e.preventDefault()
+    const startX = e.clientX
+    const startWidth = side.getBoundingClientRect().width
+    let latest: number | null = null
+    const onMove = (ev: MouseEvent) => {
+      latest = clampGitSideWidth({
+        startWidth, startX, clientX: ev.clientX, bodyWidth: body.getBoundingClientRect().width
+      })
+      setWidth(latest)
+    }
+    const onUp = () => {
+      endOcclusion('git-splitter')
+      document.removeEventListener('mousemove', onMove)
+      document.removeEventListener('mouseup', onUp)
+      document.body.classList.remove('col-resizing')
+      if (latest !== null) saveWidth(latest)
+    }
+    beginOcclusion('git-splitter', 'overlay')
+    document.body.classList.add('col-resizing')
+    document.addEventListener('mousemove', onMove)
+    document.addEventListener('mouseup', onUp)
+  }, [])
 
   const load = useCallback(async (next: Selection) => {
     const token = ++loadToken.current
@@ -199,7 +249,23 @@ export default function GitChangesView({ projectPath, status }: Props) {
         </div>
       </div>
       {listOpen && (
-        <div className="git-changes-side">
+        <div
+          className="git-changes-side"
+          ref={sideRef}
+          style={width !== null ? { flexBasis: width, maxWidth: `calc(100% - ${GIT_MAIN_MIN_WIDTH}px)` } : undefined}
+        >
+          <div
+            className="git-side-resizer"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize changed files"
+            title="Drag to resize, double-click to reset"
+            onMouseDown={startDrag}
+            onDoubleClick={() => {
+              setWidth(null)
+              saveWidth(null)
+            }}
+          />
           <div className="git-side-scroll">
             {staged.length > 0 && (
               <>
