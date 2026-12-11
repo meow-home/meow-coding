@@ -368,7 +368,7 @@
 [data-theme="terminal"] .chat-feed-content > * + * { margin-top: 0.75rem; }
 [data-theme="terminal"] .chat-msg.user .chat-text {
   background: transparent; border: 0.083333rem solid var(--accent); border-radius: 0;
-  color: var(--accent); padding: 0.5rem 0.833333rem;
+  color: var(--accent); --chat-pad-x: 0.833333rem; --chat-pad-y: 0.5rem;
 }
 [data-theme="terminal"] .chat-msg.assistant .chat-text { font-size: var(--fs-chat); line-height: 1.6; }
 /* Status line: no font-size of its own in the base sheet, so it inherited the
@@ -631,7 +631,8 @@
 [data-theme="paper"] .chat-feed-content > * + * { margin-top: 1.333333rem; }
 [data-theme="paper"] .chat-msg.user .chat-text {
   max-width: 84%; background: transparent; border: 0; border-left: 0.166667rem solid var(--accent);
-  border-radius: 0; padding: 0 0 0 1rem; color: var(--text);
+  border-radius: 0; --chat-pad-x: 1rem; --chat-pad-y: 0rem;
+  padding: var(--chat-pad-y) 0 var(--chat-pad-y) var(--chat-pad-x); color: var(--text);
   font-family: var(--font-display); font-size: 1.125rem; line-height: 1.6; font-style: italic;
 }
 [data-theme="paper"] .chat-msg.user .chat-text::before {
@@ -639,6 +640,9 @@
   font-size: 0.708333rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
   color: var(--accent); margin-bottom: 0.333333rem;
 }
+/* Paper's quoted block has no right/bottom padding, so the footer must not bleed past it. */
+[data-theme="paper"] .chat-msg-footer { margin-right: 0; }
+[data-theme="paper"] .chat-msg-toggle-btn { padding-right: 0; }
 [data-theme="paper"] .chat-msg.assistant .chat-text {
   font-family: var(--font-display); font-size: 1.125rem; line-height: 1.68;
 }
@@ -909,7 +913,8 @@
 [data-theme="glass"] .files-side { background: transparent; }
 [data-theme="glass"] .chat-feed-content > * + * { margin-top: 0.833333rem; }
 [data-theme="glass"] .chat-msg.user .chat-text {
-  border-radius: 1.333333rem 1.333333rem 0.333333rem 1.333333rem; padding: 0.75rem 1.166667rem;
+  border-radius: 1.333333rem 1.333333rem 0.333333rem 1.333333rem;
+  --chat-pad-x: 1.166667rem; --chat-pad-y: 0.75rem;
   background: linear-gradient(135deg, #b388ff, #8b5cf6); color: var(--on-accent);
   box-shadow: 0 0.666667rem 2.166667rem rgba(179, 136, 255, 0.30);
 }
@@ -1161,7 +1166,7 @@
 [data-theme="sticker"] .chat-msg.user .chat-text {
   background: var(--accent); color: var(--on-accent); border: 0.166667rem solid var(--hairline);
   border-radius: 0.833333rem; box-shadow: 0.25rem 0.25rem 0 #14110f; font-weight: 600;
-  padding: 0.666667rem 1rem;
+  --chat-pad-x: 1rem; --chat-pad-y: 0.666667rem;
 }
 [data-theme="sticker"] .chat-msg.assistant .chat-text { font-size: var(--fs-chat); line-height: 1.55; }
 [data-theme="sticker"] .chat-md code {
@@ -1436,7 +1441,7 @@
 [data-theme="cobalt"] .chat-feed-content > * + * { margin-top: 0.75rem; }
 [data-theme="cobalt"] .chat-msg.user .chat-text {
   background: var(--bg-bubble-user); border: 0; border-radius: 0; color: #e8f1ff;
-  padding: 0.5rem 0.833333rem;
+  --chat-pad-x: 0.833333rem; --chat-pad-y: 0.5rem;
 }
 [data-theme="cobalt"] .chat-msg.assistant .chat-text { font-size: var(--fs-chat); line-height: 1.6; }
 [data-theme="cobalt"] .chat-running {
@@ -1818,7 +1823,8 @@
 [data-theme^="macos"] .chat-msg.user .chat-text {
   background: linear-gradient(180deg, var(--bubble-from), var(--bubble-to));
   color: var(--on-accent); border: 0; border-radius: 1.166667rem;
-  padding: 0.5rem 0.916667rem; box-shadow: 0 0.166667rem 0.833333rem var(--accent-dim);
+  --chat-pad-x: 0.916667rem; --chat-pad-y: 0.5rem;
+  box-shadow: 0 0.166667rem 0.833333rem var(--accent-dim);
 }
 /* The transcript keeps the base size (--fs-chat): this skin does not shrink the
    type ramp, so the assistant body must match the user bubble instead of
@@ -2995,8 +3001,14 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .chat-msg.user { align-items: flex-end; }
 .chat-msg.assistant { align-items: flex-start; width: 100%; }
 .chat-text {
+  /* The collapse footer bleeds back out to the bubble edges with negative margins,
+     so it has to read the same insets as the bubble padding. Themes override these
+     two variables instead of the padding shorthand. */
+  --chat-pad-x: 1rem;
+  --chat-pad-y: 0.666667rem;
   max-width: 92%; white-space: pre-wrap; word-break: break-word;
-  padding: 0.666667rem 1rem; background: var(--bg-bubble); color: var(--chat-text);
+  padding: var(--chat-pad-y) var(--chat-pad-x);
+  background: var(--bg-bubble); color: var(--chat-text);
   border: 0.083333rem solid var(--hairline);
   border-radius: var(--radius-lg);
   user-select: text; line-height: 1.45; font-size: var(--fs-chat);
@@ -3009,6 +3021,8 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   box-shadow: none;
   display: flex;
   flex-direction: column;
+  /* The full-bleed collapse footer must be clipped by the bubble's rounded corners. */
+  overflow: hidden;
 }
 /* A delegated task rendered in the target session: a normal user bubble with a
    source label, so it is distinguishable from input the human typed. */
@@ -3074,52 +3088,46 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .chat-slash { color: var(--accent); font-family: var(--font-mono); font-size: 0.92em; }
 .chat-msg.user .chat-slash,
 .chat-msg.user .chat-mention { color: #ffd700; font-weight: var(--fw-semibold); }
+/* Collapsed long user message: five whole lines, whatever the theme's line-height
+   (1lh) — a fixed max-height cut mid-line. The text itself is faded with a mask
+   rather than covered by a bubble-coloured gradient: the overlay could only match
+   themes whose bubble is one flat colour (glass is a gradient, paper/terminal are
+   transparent, cobalt's bubble is not --accent). */
 .chat-text-body.collapsed {
-  max-height: 8rem;
+  max-height: calc(5 * 1lh);
   overflow: hidden;
-  position: relative;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2lh), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2lh), transparent);
 }
-.chat-text-body.collapsed::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 3rem;
-  background: linear-gradient(to bottom, transparent, var(--accent));
-  pointer-events: none;
-}
-.chat-msg.user.delegation .chat-text-body.collapsed::after {
-  background: linear-gradient(to bottom, transparent, var(--accent-dim));
-}
+/* The bar runs edge to edge at the bottom of the bubble, so the fade meets it
+   instead of stopping short inside the padding, and its hover fill is not clipped. */
 .chat-msg-footer {
-  margin-top: 0.5rem;
-  padding-top: 0.416667rem;
-  border-top: 0.083333rem solid rgba(255, 255, 255, 0.2);
   display: flex;
-  justify-content: flex-start;
+  margin: 0 calc(-1 * var(--chat-pad-x)) calc(-1 * var(--chat-pad-y));
 }
-.chat-msg.user.delegation .chat-msg-footer {
-  border-top-color: var(--accent-border);
+.chat-text-body:not(.collapsed) + .chat-msg-footer {
+  margin-top: 0.5rem;
 }
 .chat-msg-toggle-btn {
+  width: 100%;
   background: none;
   border: none;
   color: inherit;
   font-family: var(--font-ui);
   font-size: var(--fs-xs);
   font-weight: var(--fw-semibold);
+  text-align: left;
   cursor: pointer;
-  padding: 0;
+  padding: 0.5rem var(--chat-pad-x);
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  opacity: 0.85;
-  transition: opacity 0.15s;
+  gap: 0.333333rem;
+  opacity: 0.8;
+  transition: background 0.15s, opacity 0.15s;
 }
 .chat-msg-toggle-btn:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
   opacity: 1;
-  text-decoration: underline;
 }
 .chat-msg-images { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .chat-thumb { width: 10rem; height: 10rem; object-fit: cover; display: block; border-radius: var(--radius); cursor: zoom-in; border: 0.083333rem solid var(--hairline); }
