@@ -109,7 +109,7 @@ export default function PersonalizeTab() {
                     className={`font-preset-btn ${isActive ? 'active' : ''}`}
                     onClick={() => applyFont(p.size)}
                   >
-                    {isActive && <Check size={13} style={{ strokeWidth: 2.5 }} />}
+                    {isActive && <Check size={13} />}
                     <span>{p.size}px — {p.label}</span>
                   </button>
                 )

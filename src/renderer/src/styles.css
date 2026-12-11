@@ -1957,10 +1957,12 @@
 }
 [data-theme^="macos"] .sb-item { border-radius: 0.375rem; }
 
-/* Fine-tune icon stroke weight across the app (default 2px feels heavy at 14-16px) */
+/* Icon stroke weight across the app. Lucide's viewBox is 24, so the drawn stroke is
+   scaled by size / 24: 3 here renders ~1.5px at 12px, ~1.75px at 14px, ~2px at 16px.
+   The old 1.5 landed under 1px at the sizes the UI actually uses and read as hairline. */
 svg.lucide,
 .lucide {
-  stroke-width: 1.5;
+  stroke-width: 3;
 }
 
 * { box-sizing: border-box; }
