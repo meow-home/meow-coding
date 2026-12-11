@@ -189,14 +189,16 @@ release. The Intel image is a separate pool and electron-builder still builds bo
 
 ```
 test (ubuntu-latest)
-  npm ci
+  actions/cache: electron + electron-builder binaries (key: electron-<os>-<lock hash>)
+  npm ci (retried up to 3×, 20s apart)
   npx @electron/rebuild -f -w @lydell/node-pty
   npm run typecheck
   npm test
     │
     ▼
 build (matrix: windows-latest→win, macos-15-intel→mac, ubuntu-latest→linux)
-  npm ci
+  actions/cache: electron + electron-builder binaries (same key as the test leg)
+  npm ci (retried up to 3×, 20s apart)
   npx @electron/rebuild -f -w @lydell/node-pty
   [mac only] add the node-pty darwin binding for the arch the runner did not install
     (the leg packages x64 + arm64; @lydell/node-pty resolves its binding at require time)
@@ -221,6 +223,15 @@ notify (ubuntu-latest, always — even when an earlier job failed)
 ```
 
 `fail-fast: false` on the matrix, so one platform failing still produces the others.
+
+**Electron's postinstall is the flakiest step of a release.** It fetches the Electron binary from
+GitHub releases, and a hosted runner occasionally loses DNS for a moment
+(`RequestError: getaddrinfo ENOTFOUND github.com` from `node_modules/electron/install.js`), which
+failed a whole release. Both jobs therefore restore `~/.cache/electron` / `~/Library/Caches/electron` /
+`~/AppData/Local/electron/Cache` (and the electron-builder equivalents, which hold the Windows signing
+tools) keyed by `runner.os` + `package-lock.json`, and the install itself is a 3-attempt loop. The
+cache also shortens every run; a corrupt download is re-fetched because `@electron/get` checks the
+archive against its checksum.
 
 Telegram notification secrets: `TELEGRAM_BOT_TOKEN` (from @BotFather) and `TELEGRAM_CHAT_ID` (the
 chat, group or channel the bot posts to; the bot must be a member and, for a private chat, the user

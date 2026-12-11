@@ -13,7 +13,30 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - run: npm ci
+      # Electron's postinstall downloads its binary from GitHub releases, and a transient
+      # DNS failure on a hosted runner ("getaddrinfo ENOTFOUND github.com") fails the whole
+      # release. Cache the binaries (electron + electron-builder's tool downloads) between
+      # runs and retry the install.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/electron
+            ~/Library/Caches/electron
+            ~/AppData/Local/electron/Cache
+            ~/.cache/electron-builder
+            ~/Library/Caches/electron-builder
+            ~/AppData/Local/electron-builder/Cache
+          key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install dependencies
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if npm ci; then exit 0; fi
+            echo "npm ci failed (attempt ${attempt}/3), retrying in 20s"
+            sleep 20
+          done
+          echo "npm ci failed after 3 attempts"
+          exit 1
       - run: npx @electron/rebuild -f -w @lydell/node-pty
       - run: npm run typecheck
       - run: npm test
@@ -51,7 +74,30 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - run: npm ci
+      # Electron's postinstall downloads its binary from GitHub releases, and a transient
+      # DNS failure on a hosted runner ("getaddrinfo ENOTFOUND github.com") fails the whole
+      # release. Cache the binaries (electron + electron-builder's tool downloads) between
+      # runs and retry the install.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/electron
+            ~/Library/Caches/electron
+            ~/AppData/Local/electron/Cache
+            ~/.cache/electron-builder
+            ~/Library/Caches/electron-builder
+            ~/AppData/Local/electron-builder/Cache
+          key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install dependencies
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if npm ci; then exit 0; fi
+            echo "npm ci failed (attempt ${attempt}/3), retrying in 20s"
+            sleep 20
+          done
+          echo "npm ci failed after 3 attempts"
+          exit 1
       - run: npx @electron/rebuild -f -w @lydell/node-pty
       # npm ci only installs the optional binding for the runner arch, but the macOS leg
       # packages BOTH arches: @lydell/node-pty resolves `@lydell/node-pty-<platform>-<arch>`
