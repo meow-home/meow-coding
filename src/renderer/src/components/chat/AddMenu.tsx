@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, ImagePlus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import Dropdown from './Dropdown'
 
 interface AddMenuProps {
@@ -28,7 +28,6 @@ export default function AddMenu({ onAddFiles }: AddMenuProps) {
             className="menu-item"
             onClick={() => { onAddFiles(); setOpen(false) }}
           >
-            <ImagePlus size={16} aria-hidden="true" />
             <span className="menu-item-label">Add files or photos</span>
           </button>
         </div>

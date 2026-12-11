@@ -495,10 +495,12 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
   `*` default), `--radius-lg` 8px.
 - Menus share one metric set (tokens in `:root`, px at the 12px CSS root): `--menu-radius` 8px
   (container corner), `--menu-pad` 4px (container padding), `--menu-item-h` 24px,
-  `--menu-item-pad-x` 8px, `--menu-icon` 16px, and `--menu-fs` = `--fs-base` — menu rows sit one
-  step below body text, which is what keeps the compact row from looking cramped. Rows are
+  `--menu-item-pad-x` 8px, `--menu-icon` 16px, and `--menu-fs` = `--fs-sm` — menu rows sit two
+  steps below body text, which is what keeps the compact row from looking cramped. Rows are
   **contiguous** (`gap: 0`) and each is `min-height: 24px` with `padding: 0 8px`. `.menu-sep` is an inset hairline between groups; `.menu-head` is a muted
-  non-interactive context row. A floating menu paints `--bg-menu` — a surface that sits above
+  non-interactive context row (it ellipsizes, `min-width: 0`, so a long project path never stretches
+  the menu). Every menu container is 12rem wide with an 18rem ceiling (`min-width` / `max-width`):
+  the rows are label-only, so the width follows the longest label instead of the trigger. A floating menu paints `--bg-menu` — a surface that sits above
   `--bg`/`--bg-chat` in both themes — separates from the page with `--shadow-3`, and draws one faint
   rim: `border: 1px solid var(--menu-border)`, a token a step *below* `--hairline` (white 6% dark /
   black 7% light). The rim is there to give the menu edge definition against whatever it floats over,
@@ -524,13 +526,12 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
   unselected) so labels do not shift when selection moves. The slash-command palette
   (`.command-item.selected`) and the settings nav (`.settings-nav-item`) are not selectors and still use
   the left-bar idiom.
-- **Action menus get icons and dividers; pickers get metrics only.** The action menus (project,
-  session row, sidebar footer, session title, right-panel file context, Files sidebar) lead every item with a 16px
-  lucide icon and separate groups with `.menu-sep`; the session row menu is one group (Rename / Stop /
-  Delete), so it carries no divider. The pickers (mode, variant, model, git branch)
-  take the shared metrics but deliberately have no icons or dividers: the model picker is a
-  searchable, sectioned list where an icon column is noise. `.command-item` is excluded from the
-  family — it stacks a name + description and would clip at the 24px row.
+- **Menus are label-only; the trailing check is the only graphic.** No menu row carries a leading
+  icon: it cost a 16px column plus the gap in every popup, and the labels read on their own. Groups
+  are separated with `.menu-sep` where a menu has more than one (the session row menu is a single
+  group, so it carries none). The pickers (mode, variant, model, git branch) add the fixed-width
+  `.menu-item-check` column, rendered on every row so labels never shift. `.command-item` is excluded
+  from the family — it stacks a name + description and would clip at the 24px row.
 - **The chat context readout is a button that opens the context panel.** `ContextFooter`'s ring sits at the
   right end of the composer footer, after the project + branch group. It is a
   1.75rem (23px at the 13px root) box with `--radius-xs`, transparent at rest and `--bg-hover` while

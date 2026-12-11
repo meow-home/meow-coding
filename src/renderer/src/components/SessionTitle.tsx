@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Code, FolderSymlink, MoreVertical, Trash2 } from 'lucide-react'
+import { MoreVertical } from 'lucide-react'
 import type { AgentState } from '@shared/types'
 import BaseDropdown from './common/BaseDropdown'
 import ConfirmDialog from './ConfirmDialog'
@@ -55,18 +55,15 @@ export default function SessionTitle({ name, state, cwd, onRemove }: Props) {
         {cwd && (
           <>
             <button className="menu-item" onClick={() => { close(); void window.api.openFolder(cwd) }}>
-              <FolderSymlink size={16} aria-hidden="true" />
               Open Folder
             </button>
             <button className="menu-item" onClick={() => { close(); void window.api.openInEditor(cwd) }}>
-              <Code size={16} aria-hidden="true" />
               Open in VS Code
             </button>
             <div className="menu-sep" aria-hidden="true" />
           </>
         )}
         <button className="menu-item danger" onClick={() => { close(); setConfirmRemove(true) }}>
-          <Trash2 size={16} aria-hidden="true" />
           Delete session
         </button>
       </BaseDropdown>

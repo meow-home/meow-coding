@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
-import { Activity, Copy, ExternalLink, GitBranch, FolderOpen, Globe, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, Pin, RotateCw, SquareTerminal, X, Code } from 'lucide-react'
+import { Activity, GitBranch, Globe, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, SquareTerminal, X } from 'lucide-react'
 import type { TerminalInfo } from '@shared/types'
 import type { BrowserTabInfo } from '@shared/browser-types'
 import { SubagentStatusIcon, subagentTabLabel, type SubagentOverlayItem } from '../chat/SubagentOverlay'
@@ -209,13 +209,11 @@ export default function WorkspacePane({
         {
           id: 'reload',
           label: 'Reload',
-          icon: <RotateCw size={16} aria-hidden="true" />,
           onSelect: () => void window.api.browserTabHistory(tab.id, 'reload').catch(fail)
         },
         {
           id: 'external',
           label: 'Open in default browser',
-          icon: <ExternalLink size={16} aria-hidden="true" />,
           disabled: !info || !/^https?:/i.test(info.url),
           onSelect: () => { if (info) void window.api.browserOpenExternal(info.url).catch(fail) }
         }
@@ -227,25 +225,21 @@ export default function WorkspacePane({
         {
           id: 'pin',
           label: tab.pinned ? 'Unpin' : 'Pin',
-          icon: <Pin size={16} aria-hidden="true" />,
           onSelect: () => onChange(s => togglePinned(s, tab.path))
         },
         {
           id: 'copy',
           label: 'Copy path',
-          icon: <Copy size={16} aria-hidden="true" />,
           onSelect: () => void navigator.clipboard.writeText(tab.path).catch(fail)
         },
         {
           id: 'reveal',
           label: 'Reveal in folder',
-          icon: <FolderOpen size={16} aria-hidden="true" />,
           onSelect: () => void window.api.showFileInFolder(tab.path)
         },
         {
           id: 'editor',
           label: 'Open in editor',
-          icon: <Code size={16} aria-hidden="true" />,
           onSelect: () => void window.api.openFileInEditor(tab.path)
         }
       ]

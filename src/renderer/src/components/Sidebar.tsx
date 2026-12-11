@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Check, ChevronDown, ChevronRight, Code, CornerDownRight, FolderOpen, FolderSymlink, GitBranch, Moon,
-  MoreVertical, Palette, PanelLeft, Pencil, Plus, Settings, Square, Sun, Terminal, Trash2, X, Zap
+  Check, ChevronDown, ChevronRight, CornerDownRight, MoreVertical, Palette, PanelLeft, Plus, Settings
 } from 'lucide-react'
 import BaseDropdown from './common/BaseDropdown'
 import ConfirmDialog from './ConfirmDialog'
@@ -37,10 +36,6 @@ interface Props {
   onStopSession: (id: string) => void
   onReorder?: (newPaths: string[]) => void
 }
-
-// Must match the .project-menu-dropdown / .sidebar-footer-dropdown CSS min-width;
-// these menus are positioned from the trigger's rect and clamp to this width.
-const MENU_WIDTH = 200
 
 export default function Sidebar({
   collapsed = false,
@@ -293,35 +288,30 @@ export default function Sidebar({
                     className="menu-item"
                     onClick={() => { setOpenProjectMenu(null); onOpen(ws.projectPath) }}
                   >
-                    <FolderOpen size={16} aria-hidden="true" />
                     Open
                   </button>
                   <button
                     className="menu-item"
                     onClick={() => { setOpenProjectMenu(null); void window.api.openInEditor(ws.projectPath) }}
                   >
-                    <Code size={16} aria-hidden="true" />
                     Open in VS Code
                   </button>
                   <button
                     className="menu-item"
                     onClick={() => { setOpenProjectMenu(null); onOpenGit(ws.projectPath) }}
                   >
-                    <GitBranch size={16} aria-hidden="true" />
                     Git
                   </button>
                   <button
                     className="menu-item"
                     onClick={() => { setOpenProjectMenu(null); void window.api.openFolder(ws.projectPath) }}
                   >
-                    <FolderSymlink size={16} aria-hidden="true" />
                     Open Folder
                   </button>
                   <button
                     className="menu-item"
                     onClick={() => { setOpenProjectMenu(null); void window.api.openSystemTerminal(ws.projectPath) }}
                   >
-                    <Terminal size={16} aria-hidden="true" />
                     Open Terminal
                   </button>
                   <div className="menu-sep" aria-hidden="true" />
@@ -329,7 +319,6 @@ export default function Sidebar({
                     className="menu-item danger"
                     onClick={() => { setOpenProjectMenu(null); setConfirmRemovePath(ws.projectPath) }}
                   >
-                    <X size={16} aria-hidden="true" />
                     Remove
                   </button>
                 </BaseDropdown>
@@ -399,14 +388,12 @@ export default function Sidebar({
           )}
         >
           {THEME_OPTIONS.map(option => {
-            const Icon = option.kind === 'light' ? Sun : option.id === 'dark' ? Moon : Zap
             return (
               <button
                 key={option.id}
                 className="menu-item"
                 onClick={() => { setTheme(option.id); setThemeMenuOpen(false) }}
               >
-                <Icon size={16} aria-hidden="true" />
                 <span className="menu-item-label">{option.label}</span>
                 <span className="menu-item-check">
                   {theme === option.id && <Check size={14} aria-hidden="true" />}
@@ -467,17 +454,14 @@ function SessionRowMenu({ running, onRename, onDelete, onStop }: {
         )}
       >
         <button className="menu-item" onClick={() => { setOpen(false); setRenaming(true) }}>
-          <Pencil size={16} aria-hidden="true" />
           Rename
         </button>
         {running && (
           <button className="menu-item" onClick={() => { setOpen(false); onStop() }}>
-            <Square size={16} aria-hidden="true" />
-            Stop
+              Stop
           </button>
         )}
         <button className="menu-item danger" onClick={() => { setOpen(false); setConfirmDelete(true) }}>
-          <Trash2 size={16} aria-hidden="true" />
           Delete
         </button>
       </BaseDropdown>

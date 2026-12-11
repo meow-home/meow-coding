@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Code, FolderSymlink, MoreHorizontal, PanelRight } from 'lucide-react'
+import { MoreHorizontal, PanelRight } from 'lucide-react'
 import BaseDropdown from './common/BaseDropdown'
 
 interface Props {
@@ -52,7 +52,6 @@ export default function PanelToolbar({
             if (projectPath) void window.api.openFolder(projectPath)
           }}
         >
-          <FolderSymlink size={16} aria-hidden="true" />
           Open Folder
         </button>
         <button
@@ -62,7 +61,6 @@ export default function PanelToolbar({
             if (projectPath) void window.api.openInEditor(projectPath)
           }}
         >
-          <Code size={16} aria-hidden="true" />
           Open in VS Code
         </button>
       </BaseDropdown>

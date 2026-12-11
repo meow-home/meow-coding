@@ -90,8 +90,9 @@ Lessons learned from the Git panel screen (don't repeat them):
   and the old pane header's `...` 31 × 21 with the `.btn` 6px radius before the dedicated class existed).
 - **The title bar paints `var(--bg-chat)`** — `.title-bar`, `.title-bar-right` and the Linux window-control buttons share the chat surface, so the header and the conversation read as one panel. On Windows the OS paints the caption strip ~0.5px narrower than the reserved `11.5rem`, so a transparent bar exposed `body`'s radial gradient as a 1px line beside the min/max/close buttons. Don't reintroduce a transparent title bar, and keep `TITLE_BAR_COLORS` on the same token (`window-chrome.test.ts` parses this rule). `.title-bar-brand` (when expanded) and `.sidebar` draw a `--hairline` right border; when collapsed (`.title-bar-brand.collapsed`), it has `background: var(--bg-chat)` to match the chat pane background and `border-right: none`.
 - **Dropdowns share the `--menu-*` metric tokens** (`--menu-radius`, `--menu-pad`, `--menu-item-h`,
-  `--menu-item-pad-x`, `--menu-icon`, `--menu-fs` — the last one is the row's text size, `--fs-base`,
-  one step below body text). New menu surfaces must consume them, not hardcode padding.
+  `--menu-item-pad-x`, `--menu-icon`, `--menu-fs` — the last one is the row's text size, `--fs-sm`,
+  two steps below body text). New menu surfaces must consume them, not hardcode padding, and cap
+  their width (`min-width` 12rem / `max-width` 18rem) so a long label cannot stretch a popup.
 - **Floating menus carry one faint rim, never an outline.** They paint `--bg-menu` (a step above
   `--bg`/`--bg-chat` in BOTH themes), separate from the page by `--shadow-3`, and draw
   `border: 1px solid var(--menu-border)` — a token a step *below* `--hairline` (white 6% dark / black 7%
@@ -111,11 +112,9 @@ Lessons learned from the Git panel screen (don't repeat them):
   A selector trigger must set `aria-expanded={open}` (the caret's rotation is CSS off that attribute;
   `Dropdown.tsx` does it for `ModePicker`/`VariantPicker`, the other two set it themselves). The check
   column is fixed-width and present on unselected rows too — dropping it there makes labels shift.
-  Action menus (project / session / footer / pane / file context) carry a 16px `aria-hidden` icon per
-  item plus `.menu-sep` dividers where they separate groups (the session row menu is one group, so it
-  has none); pickers stay icon-free by design. `Sidebar.tsx`'s `MENU_WIDTH`
-  constant must stay in sync with the `.project-menu-dropdown` / `.sidebar-footer-dropdown` CSS
-  `min-width` — those menus are positioned from the trigger rect and clamp to it.
+  Menu rows are label-only — no leading icons — with `.menu-sep` dividers where a menu has more than
+  one group (the session row menu is a single group, so it has none); a picker adds the trailing
+  `.menu-item-check` column instead.
 - Edit CSS with python when the file uses CRLF (the edit tool won't match strings) — see `tests/*.test.ts`,
   `styles.css` are all CRLF.
 

@@ -122,7 +122,7 @@ test('every menu shares one metric set', async () => {
   }
 })
 
-test('action menus carry icons, a divider and a path header; pickers do not', async () => {
+test('menus are label-only: no leading icons, a path header and dividers between groups', async () => {
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
   try {
@@ -134,22 +134,22 @@ test('action menus carry icons, a divider and a path header; pickers do not', as
       await window.getByRole('button', { name: 'menu E2E Project', exact: true }).click()
       await expect(window.locator('.project-menu-dropdown')).toBeVisible()
       const projectMenu = window.locator('.project-menu-dropdown')
-      // Every row renders exactly one icon; it is decorative, so the accessible
-      // name stays the label the other suites click.
+      // Rows are label-only: a leading icon was decoration that cost a column, so
+      // the accessible name is the label the other suites click.
       await expect(projectMenu.locator('.menu-item')).toHaveCount(6)
-      await expect(projectMenu.locator('.menu-item svg')).toHaveCount(6)
-      await expect(projectMenu.locator('.menu-item svg').first()).toHaveAttribute('aria-hidden', 'true')
+      await expect(projectMenu.locator('.menu-item svg')).toHaveCount(0)
       await expect(projectMenu.locator('.menu-sep')).toHaveCount(1)
       await expect(projectMenu.locator('.menu-head')).toHaveCount(1)
       await expect(projectMenu.locator('.menu-head')).toHaveAttribute('title', project)
-      // The icon column is a fixed width, so labels line up across rows.
-      const iconWidths = await projectMenu.locator('.menu-item svg').evaluateAll(
-        els => els.map(e => Math.round(e.getBoundingClientRect().width))
-      )
-      expect(new Set(iconWidths).size).toBe(1)
-      expect(iconWidths[0]).toBe(16)
+      // The container has a ceiling: a long project path ellipsizes instead of
+      // stretching the menu across the sidebar.
+      const projectBox = await projectMenu.evaluate(el => ({
+        w: el.getBoundingClientRect().width,
+        max: parseFloat(getComputedStyle(el).maxWidth)
+      }))
+      expect(projectBox.w).toBeLessThanOrEqual(projectBox.max + 1)
 
-      // Session menu: icons, no header, and no divider — it is a single group
+      // Session menu: no header and no divider — it is a single group
       // (Rename / Stop / Delete), so a rule between the rows only added noise.
       await window.keyboard.press('Escape')
       const row = window.locator('.session-list .session-row').first()
@@ -157,7 +157,7 @@ test('action menus carry icons, a divider and a path header; pickers do not', as
       await row.getByRole('button', { name: 'Session menu', exact: true }).click()
       const sessionMenu = window.locator('.session-menu-dropdown')
       await expect(sessionMenu).toBeVisible()
-      await expect(sessionMenu.locator('.menu-item svg')).toHaveCount(2)
+      await expect(sessionMenu.locator('.menu-item svg')).toHaveCount(0)
       await expect(sessionMenu.locator('.menu-sep')).toHaveCount(0)
 
       // A picker stays leading-icon-free and separator-free — the scope split is

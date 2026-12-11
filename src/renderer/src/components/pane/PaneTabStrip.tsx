@@ -20,7 +20,6 @@ export interface PaneStripTab {
 export interface PaneContextAction {
   id: string
   label: string
-  icon?: ReactNode
   disabled?: boolean
   danger?: boolean
   onSelect: () => void
@@ -278,7 +277,6 @@ export default function PaneTabStrip({
                   action.onSelect()
                 }}
               >
-                {action.icon}
                 {action.label}
               </button>
             ))}

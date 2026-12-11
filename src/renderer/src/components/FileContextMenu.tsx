@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUpRight, Code, Copy } from 'lucide-react'
 import { overlapsBrowserViewport, useBrowserOcclusion } from './common/useBrowserOcclusion'
 
 export interface FileMenuState {
@@ -53,16 +52,13 @@ export default function FileContextMenu({ menu, onClose, showCopyPath = false }:
     <div ref={ref} className="right-panel-menu" style={{ position: 'fixed', left: x, top: y, zIndex: 1000 }}>
       {showCopyPath && (
         <button className="menu-item" onClick={() => { void navigator.clipboard.writeText(menu.absPath); onClose() }}>
-          <Copy size={16} aria-hidden="true" />
           Copy path
         </button>
       )}
       <button className="menu-item" onClick={() => { void window.api.openFileInEditor(menu.absPath); onClose() }}>
-        <Code size={16} aria-hidden="true" />
         Open in VS Code
       </button>
       <button className="menu-item" onClick={() => { void window.api.showFileInFolder(menu.absPath); onClose() }}>
-        <ArrowUpRight size={16} aria-hidden="true" />
         Reveal in Folder
       </button>
     </div>,
