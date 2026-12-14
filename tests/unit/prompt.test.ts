@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSystemPrompt, buildTurnReminder, PRECEDENCE_NOTE } from '../../src/main/agent/prompt'
+import { buildSystemPrompt, buildTurnReminder, PRECEDENCE_NOTE, type BrowserReminderState } from '../../src/main/agent/prompt'
 import type { EnvSnapshot } from '../../src/main/agent/env'
 import type { MemoryIndex } from '../../src/main/agent/memory'
 
@@ -65,5 +65,33 @@ describe('buildTurnReminder', () => {
 
   it('omits the memory block when the index is empty', () => {
     expect(buildTurnReminder(env(), index)).not.toContain('Memory index')
+  })
+
+  const browser = (over: Partial<BrowserReminderState> = {}): BrowserReminderState => ({
+    current: 'builtin', selected: false, defaultTarget: 'builtin', chromePaired: false, builtinAvailable: true, ...over
+  })
+
+  it('omits the browser block when no browser state is given', () => {
+    expect(buildTurnReminder(env(), index)).not.toContain('Browsers:')
+    expect(buildTurnReminder(env(), index, null)).not.toContain('Browsers:')
+  })
+
+  it('describes both backends, the selection rules and the current state', () => {
+    const out = buildTurnReminder(env(), index, browser())
+    expect(out).toContain('browser_start({ target })')
+    expect(out).toContain('Status: not paired')
+    expect(out).toContain('Now: built-in browser (settings default); settings default is built-in browser.')
+    expect(out).toContain('localhost, dev servers')
+    expect(out.endsWith('</system-reminder>')).toBe(true)
+  })
+
+  it('reports a session switch to a paired Chrome', () => {
+    const out = buildTurnReminder(env(), index, browser({ current: 'chrome', selected: true, chromePaired: true }))
+    expect(out).toContain('Status: paired.')
+    expect(out).toContain('Now: Chrome (switched this session)')
+  })
+
+  it('flags a missing built-in backend', () => {
+    expect(buildTurnReminder(env(), index, browser({ builtinAvailable: false }))).toContain('Not available in this build.')
   })
 })

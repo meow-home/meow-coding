@@ -33,7 +33,7 @@ import { loadUserTools } from './agent/plugin'
 import { instructionsText, loadInstructions } from './agent/instructions'
 import { snapshotEnvironment } from './agent/env'
 import { loadMemoryIndex, memoryDir, memoryRulesText } from './agent/memory'
-import { buildSystemPrompt, buildTurnReminder, systemPromptSections } from './agent/prompt'
+import { buildSystemPrompt, buildTurnReminder, systemPromptSections, type BrowserReminderState } from './agent/prompt'
 import { buildContextSections, sumTokens, type ToolLike } from './agent/context-report'
 import { toLlmMessages } from './agent/message'
 import { estimateUsage } from './agent/token'
@@ -132,6 +132,8 @@ export interface MeowAgentManagerDeps {
   /** Fired for every user message sent to an agent (typed or slash command). */
   onUserMessage?: (agentId: string, message: ChatMessage) => void
   onArtifact?: (entry: Omit<ArtifactEntry, 'id' | 'ts'>) => void
+  /** Per-session browser backend state for the turn reminder; omitted when no browser is wired. */
+  browserState?: (ownerId: string) => BrowserReminderState | null
   notifications?: NotificationsSettings
   /** Runtime adapter for durable session-to-session delegation (composed in main). */
   delegation?: {
@@ -1959,7 +1961,8 @@ ${content}` : content
             ? loadMemoryIndex(agent.cwd)
             : Promise.resolve({ path: memoryDir(agent.cwd), lines: [] as string[], truncated: false })
         ])
-        return buildTurnReminder(env, memory)
+        const browser = runnerTools.has('browser_start') ? this.deps.browserState?.(agent.id) ?? null : null
+        return buildTurnReminder(env, memory, browser)
       },
       runContext: () => this.activeRunCtx(agent.id),
       memoryDir: agentMemoryDir,

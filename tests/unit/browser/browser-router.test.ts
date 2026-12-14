@@ -26,6 +26,20 @@ describe('BrowserRouter', () => {
     expect(router.backendFor('a')).toBe(chrome)
   })
 
+  it('reports the target an owner resolves to and whether it was selected', () => {
+    const router = new BrowserRouter({ backends: { chrome: backend('chrome'), builtin: backend('builtin') }, defaultBackend: () => 'builtin' })
+    expect(router.targetFor('a')).toEqual({ target: 'builtin', selected: false, defaultTarget: 'builtin' })
+    router.select('a', 'chrome')
+    expect(router.targetFor('a')).toEqual({ target: 'chrome', selected: true, defaultTarget: 'builtin' })
+    router.forget('a')
+    expect(router.targetFor('a')).toEqual({ target: 'builtin', selected: false, defaultTarget: 'builtin' })
+  })
+
+  it('reports chrome as the default target while the built-in backend is absent', () => {
+    const router = new BrowserRouter({ backends: { chrome: backend('chrome') }, defaultBackend: () => 'builtin' })
+    expect(router.targetFor('a')).toEqual({ target: 'chrome', selected: false, defaultTarget: 'chrome' })
+  })
+
   it('keeps the selection sticky per owner', () => {
     const chrome = backend('chrome')
     const builtin = backend('builtin')

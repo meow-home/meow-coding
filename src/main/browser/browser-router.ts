@@ -25,6 +25,15 @@ export class BrowserRouter implements BrowserRouterLike {
     return this.default()
   }
 
+  /** Which backend an owner resolves to now, and whether the session chose it or got the default. */
+  targetFor(ownerId: string): { target: BrowserTarget; selected: boolean; defaultTarget: BrowserTarget } {
+    const configured = this.deps.defaultBackend()
+    const defaultTarget: BrowserTarget = this.deps.backends[configured] ? configured : 'chrome'
+    const selected = this.selections.get(ownerId)
+    if (selected && this.deps.backends[selected]) return { target: selected, selected: true, defaultTarget }
+    return { target: defaultTarget, selected: false, defaultTarget }
+  }
+
   /** Drop a removed session's sticky choice. */
   forget(ownerId: string): void {
     this.selections.delete(ownerId)

@@ -116,7 +116,7 @@ export class BrowserBridge {
     timeoutMs = DEFAULT_TIMEOUT_MS
   ): Promise<BrowserCommandResult> {
     if (!this.isPaired || !this.socket) {
-      return Promise.resolve({ ok: false, error: 'browser not connected — run browser_start first' })
+      return Promise.resolve({ ok: false, error: "Chrome is not connected — run browser_start, or browser_start({ target: 'builtin' }) when the task does not need the user's Chrome sign-ins" })
     }
     const id = randomUUID()
     return new Promise<BrowserCommandResult>(resolve => {

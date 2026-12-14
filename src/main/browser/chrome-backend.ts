@@ -20,7 +20,7 @@ export class ChromeBackend implements BrowserBackend {
     await this.deps.launcher.openChrome()
     await this.deps.launcher.showInstallGuide()
     const paired = await this.deps.bridge.waitForPaired(60_000)
-    if (!paired) return { error: 'browser not paired after 60s — approve the extension in Meow → Browser Bridge' }
+    if (!paired) return { error: "Chrome not paired after 60s — the user can approve the extension in Meow → Browser Bridge; meanwhile browser_start({ target: 'builtin' }) uses the built-in browser if the task does not need the user's Chrome sign-ins" }
     return { output: `browser paired: Chrome (port ${this.deps.bridge.getStatus().port})` }
   }
 

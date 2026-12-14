@@ -233,6 +233,16 @@ export class MainApp {
       getUserDataDir: () => app.getPath('userData'),
       browser: { router: this.browserRouter }
     }),
+    browserState: (ownerId) => {
+      const { target, selected, defaultTarget } = this.browserRouter.targetFor(ownerId)
+      return {
+        current: target,
+        selected,
+        defaultTarget,
+        chromePaired: this.browserBridge.getStatus().paired,
+        builtinAvailable: true
+      }
+    },
     userSkillsDir: path.join(app.getPath('userData'), 'skills'),
     userAgentsDir: path.join(app.getPath('userData'), 'agents'),
     userToolsDir: path.join(app.getPath('userData'), 'tools'),

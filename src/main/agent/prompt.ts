@@ -46,9 +46,43 @@ export function buildSystemPrompt(a: BuildSystemPromptArgs): string {
   return `${body}\n\n${PRECEDENCE_NOTE}`
 }
 
+export type BrowserTargetName = 'builtin' | 'chrome'
+
+export interface BrowserReminderState {
+  /** The backend this session's browser_* calls go to right now. */
+  current: BrowserTargetName
+  /** The session switched with browser_start({ target }) rather than using the settings default. */
+  selected: boolean
+  defaultTarget: BrowserTargetName
+  /** The Chrome extension is paired with Meow. */
+  chromePaired: boolean
+  /** The built-in backend exists in this build. */
+  builtinAvailable: boolean
+}
+
+const BROWSER_LABEL: Record<BrowserTargetName, string> = { builtin: 'built-in browser', chrome: 'Chrome' }
+
+// Kept in the turn reminder rather than the cached system prompt: the pairing
+// state and the session's current backend change between turns.
+export function browserReminderLines(b: BrowserReminderState): string[] {
+  const current = `${BROWSER_LABEL[b.current]}${b.selected ? ' (switched this session)' : ' (settings default)'}`
+  const chrome = b.chromePaired ? 'paired' : 'not paired (browser_start opens Chrome and waits up to 60s for the user)'
+  return [
+    'Browsers: two backends drive the same browser_* tools; browser_start({ target }) switches this session between them.',
+    `- builtin: the Browser panel inside Meow, with its own sign-ins (not the user's Chrome profile).${b.builtinAvailable ? '' : ' Not available in this build.'}`,
+    `- chrome: the user's real Chrome through the Meow extension, with their own sign-ins. Status: ${chrome}.`,
+    `Now: ${current}; settings default is ${BROWSER_LABEL[b.defaultTarget]}.`,
+    'Pick per task: localhost, dev servers, file previews and public pages → builtin; pages that need the user\'s own ' +
+      'accounts or Chrome sign-ins → chrome; if the user names a browser, use that one. Switch back when the next task fits the other.',
+    'A backend is unavailable only when browser_start for it fails; then say so in one line and continue in the other. ' +
+      'A blocked site, a declined approval or a sign-in page is not a reason to switch. ' +
+      'Treat Chrome sign-ins as the user\'s: never sign out or change account settings beyond what the task needs.'
+  ]
+}
+
 // Dynamic context: a <system-reminder> user message prepended at turn start,
 // recomputed every run so it is always fresh. Not written to the store.
-export function buildTurnReminder(env: EnvSnapshot, memory: MemoryIndex): string {
+export function buildTurnReminder(env: EnvSnapshot, memory: MemoryIndex, browser?: BrowserReminderState | null): string {
   const lines = [
     '<system-reminder>',
     `Environment: platform=${env.platform}, shell=${env.shell}, cwd=${env.cwd}, date=${env.date}`
@@ -62,6 +96,7 @@ export function buildTurnReminder(env: EnvSnapshot, memory: MemoryIndex): string
     lines.push(...memory.lines)
     if (memory.truncated) lines.push('(index truncated)')
   }
+  if (browser) lines.push('', ...browserReminderLines(browser))
   lines.push('</system-reminder>')
   return lines.join('\n')
 }

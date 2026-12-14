@@ -87,7 +87,8 @@ Behavior:
 Lets the agent drive the user's **real** Chrome profile — logged-in sessions, real extensions, real
 cookies — instead of a throwaway automation profile. This is the **opt-in** backend now
 (`browser_start({ target: 'chrome' })` or `browser.backend: "chrome"` in `meow.json`); the built-in
-browser below is the default.
+browser below is the default. The agent also switches to Chrome by itself for tasks that need the user's own
+sign-ins, and back to the built-in browser for local or public pages, following the turn reminder's browser block.
 
 ```
 BrowserBridge (main)                    Meow Browser Bridge (Chrome MV3 extension)

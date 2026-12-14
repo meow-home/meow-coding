@@ -339,6 +339,7 @@ All default to `allow` via the `browser_*` wildcard rule. The router picks a bac
 **built-in browser** by default ([08 — Built-in browser](08-integrations.md#83b-built-in-browser-default-backend)),
 or Chrome after `browser_start({ target: 'chrome' })` / `browser.backend: "chrome"` in `meow.json`
 ([08 — Chrome browser bridge](08-integrations.md#83-chrome-browser-bridge), needs a paired extension).
+The agent switches between the two per task on its own: the turn reminder lists both backends, the current one, Chrome pairing and the selection rules ([03 — prompt](03-agent-runtime.md)); `BrowserRouter.targetFor(ownerId)` reports the resolved backend for it.
 A call with no session identity (`snapshotAgentId ?? agentId`) returns `browser: no session context`.
 
 | Tool | Input | Behavior |
@@ -366,7 +367,7 @@ timeout); a `tabId` from another session is rejected with `no such tab`. On the 
 (`Allow once` / `Allow this site for the session` / `Deny`; `browser.siteApproval: 'off'` disables the
 prompt — see 8.3b; a tool-level `allow` for `browser_*` skips it too), and `browser_type`/`browser_select` refuse password and payment fields, pointing at
 `browser_handoff`. Chrome commands time out after 30 s at the bridge level; when the Chrome backend is
-not paired, every command returns `browser not connected — run browser_start first`.
+not paired, every command returns `Chrome is not connected — run browser_start, or browser_start({ target: 'builtin' }) …`, and a `browser_start` that waits 60 s without pairing points at the built-in browser the same way.
 
 `browser_evaluate` acts with the page's signed-in session, so it has its own prompt on **every** call, on
 both backends, on every origin (loopback included) and whatever `browser.siteApproval` says: "Run a script
