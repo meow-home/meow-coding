@@ -28,7 +28,9 @@ export function getTitleBarOverlay(theme: TitleBarTheme): { color: string; symbo
 }
 
 // The renderer's title bar height follows the root font size, so the OS strip is sized from what it
-// actually renders; a theme change must keep that height, not fall back to the default.
+// actually renders; a theme change must keep that height, not fall back to the default. The value
+// already carries the renderer's clearance above the hairline (TitleBar subtracts the border and
+// one more pixel) — rounding it up here would paint the strip over that line.
 const overlayHeights = new WeakMap<BrowserWindow, number>()
 
 export function applyTitleBarTheme(win: BrowserWindow | null, theme: TitleBarTheme): void {

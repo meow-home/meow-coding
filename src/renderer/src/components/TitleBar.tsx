@@ -42,14 +42,17 @@ export default function TitleBar({
   const [maximized, setMaximized] = useState(false)
   const barRef = useRef<HTMLDivElement>(null)
 
-  // Windows draws min/max/close in an OS strip of a fixed height: keep it equal to the bar as
-  // rendered (it scales with the root font size), minus the hairline under it.
+  // Windows draws min/max/close in an OS strip whose height we set: keep it equal to the bar as
+  // rendered (it scales with the root font size) and stop clear of the hairline under it. The strip
+  // is painted over the page and rounded up to a whole device pixel, so a height ending exactly at
+  // the hairline still swallows it under the buttons — one extra pixel of clearance keeps the line
+  // whole (the sliver left behind shows the bar's own surface, which is the strip's color).
   useEffect(() => {
     const bar = barRef.current
     if (platform !== 'win32' || !bar) return
     const report = () => {
       const border = parseFloat(getComputedStyle(bar).borderBottomWidth) || 0
-      void window.api.setTitleBarHeight(bar.getBoundingClientRect().height - border)
+      void window.api.setTitleBarHeight(Math.floor(bar.getBoundingClientRect().height - border) - 1)
     }
     report()
     const ro = new ResizeObserver(report)

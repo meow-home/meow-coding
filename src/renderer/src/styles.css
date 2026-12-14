@@ -2025,7 +2025,9 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
      gradient as a 1px line; paint the same surface as the strip instead. */
   /* The bar takes the chat surface so the header and the conversation read as one
      panel. On Windows the OS-painted caption strip (TITLE_BAR_COLORS) must match
-     this token — window-chrome.test.ts parses this rule. */
+     this token — window-chrome.test.ts parses this rule. The strip covers this
+     element's bottom edge, so TitleBar keeps the overlay a pixel clear of the
+     hairline; a height that reaches it hides the line under the buttons. */
   background: var(--bg-chat);
   border-bottom: 0.083333rem solid var(--hairline);
   border-radius: 0; /* flush against the window edge */
