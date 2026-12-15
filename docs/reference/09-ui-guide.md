@@ -746,9 +746,10 @@ runtime: `t(key, params?)` and the `useT()` hook; the Vietnamese dictionary live
 - **Agent replies:** `languageNote()` in `src/main/agent/prompt.ts` adds the `Language` section to
   the system prompt for non-English languages (empty for English, so the cached prefix is unchanged).
   It asks for translated prose while code, paths and repository files stay English.
-- **Outside the renderer:** the tray menu goes through `src/main/i18n.ts` (`setMainLanguage` + `t`),
-  fed from the same `meow.json` value at boot and on every settings save. `[meow]`-prefixed system
-  notices, logs and agent-facing text stay English by convention.
+- **Outside the renderer:** the tray menu and the OS notifications go through `src/main/i18n.ts`
+  (`setMainLanguage` + `t(key, params?)`), fed from the same `meow.json` value at boot and on every
+  settings save. The `[meow]` marker stays, its text is translated; logs and agent-facing text stay
+  English.
 - **Coverage check:** `npm run check:i18n` scans `src/renderer/src` for `t('…')` literals and fails on
   a key with no translation (unless it is listed in `scripts/i18n-ignore.txt` as an identical
   technical term), on an empty value, on a mismatched `{placeholder}`, or on a key with two different

@@ -19,6 +19,15 @@ describe('main-process i18n', () => {
     expect(t('Show Meow Coding')).toBe('Mở Meow Coding')
   })
 
+  it('translates notifications and fills their placeholders', () => {
+    setMainLanguage('vi')
+    expect(t('[meow] Done')).toBe('[meow] Xong')
+    expect(t('[meow] Input needed')).toBe('[meow] Cần bạn phản hồi')
+    expect(t('{name} needs you: {reason}', { name: 'meow', reason: 'bash' })).toBe('meow cần bạn: bash')
+    expect(t('[meow] File not found: {path}', { path: 'a.ts' })).toBe('[meow] Không tìm thấy tệp: a.ts')
+    expect(t('code {code}', { code: 2 })).toBe('mã 2')
+  })
+
   it('treats an unknown or missing language as English', () => {
     setMainLanguage('vi')
     setMainLanguage(undefined)

@@ -2,13 +2,13 @@
 const viFiles: Record<string, string> = {
   'Send line to chat': 'Gửi dòng vào chat',
   // Files sidebar
-  'Resize file tree': 'Thay đổi kích thước cây file',
+  'Resize file tree': 'Đổi kích thước cây tệp',
   'Drag to resize, double-click to reset': 'Kéo để thay đổi kích thước, nhấn đúp để đặt lại',
-  'Filter, or ? to search in files': 'Lọc, hoặc gõ ? để tìm trong nội dung file',
+  'Filter, or ? to search in files': 'Lọc, hoặc gõ ? để tìm trong nội dung tệp',
   Refresh: 'Làm mới',
-  'Refresh files': 'Làm mới danh sách file',
+  'Refresh files': 'Làm mới danh sách tệp',
   'Collapse all': 'Thu gọn tất cả',
-  'Collapse all folders': 'Thu gọn tất cả folder',
+  'Collapse all folders': 'Thu gọn tất cả thư mục',
 
   // File tree
   'Loading…': 'Đang tải…',
@@ -17,7 +17,7 @@ const viFiles: Record<string, string> = {
   'No matches': 'Không có kết quả',
 
   // File content viewer
-  'Failed to save file': 'Lưu file thất bại',
+  'Failed to save file': 'Lưu tệp thất bại',
   'Show source': 'Xem mã nguồn',
   'Show rendered preview': 'Xem bản đã hiển thị',
   Source: 'Mã nguồn',

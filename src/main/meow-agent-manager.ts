@@ -34,6 +34,7 @@ import { instructionsText, loadInstructions } from './agent/instructions'
 import { snapshotEnvironment } from './agent/env'
 import { loadMemoryIndex, memoryDir, memoryRulesText } from './agent/memory'
 import { buildSystemPrompt, buildTurnReminder, languageNote, systemPromptSections, type BrowserReminderState } from './agent/prompt'
+import { t } from './i18n'
 import { buildContextSections, sumTokens, type ToolLike } from './agent/context-report'
 import { toLlmMessages } from './agent/message'
 import { estimateUsage } from './agent/token'
@@ -289,7 +290,7 @@ export class MeowAgentManager {
       if (e.type === 'done' && this.deps.notifications?.onDone !== false) {
         const cost = e.cost !== undefined ? ` · ${e.cost.toFixed(4)}` : ''
         this.deps.notify?.notify({
-          title: '[meow] Done',
+          title: t('[meow] Done'),
           body: `${this.agents.get(e.agentId)?.name ?? e.agentId}${e.reason ? ` (${e.reason})` : ''}${cost}`,
           agentId: e.agentId,
           kind: 'done',
@@ -297,7 +298,7 @@ export class MeowAgentManager {
         })
       } else if (e.type === 'error' && this.deps.notifications?.onDone !== false) {
         this.deps.notify?.notify({
-          title: '[meow] Error',
+          title: t('[meow] Error'),
           body: `${this.agents.get(e.agentId)?.name ?? e.agentId}: ${e.message}`,
           agentId: e.agentId,
           kind: 'error',
@@ -685,7 +686,7 @@ export class MeowAgentManager {
       notify: (i) => {
         if (this.deps.notifications?.onDone === false) return
         this.deps.notify?.notify({
-          title: '[meow] Monitor resolved',
+          title: t('[meow] Monitor resolved'),
           body: `${this.agents.get(i.agentId)?.name ?? i.agentId}: ${i.reason} — ${i.detail}`,
           agentId: i.agentId,
           kind: 'done',
@@ -710,9 +711,9 @@ export class MeowAgentManager {
       }),
       notify: (i) => {
         if (this.deps.notifications?.onDone === false) return
-        const status = i.exitCode === null ? 'stopped' : `code ${i.exitCode}`
+        const status = i.exitCode === null ? t('stopped') : t('code {code}', { code: i.exitCode })
         this.deps.notify?.notify({
-          title: '[meow] Background task finished',
+          title: t('[meow] Background task finished'),
           body: `${this.agents.get(i.agentId)?.name ?? i.agentId}: ${i.command} (${status})`,
           agentId: i.agentId,
           kind: 'done',
@@ -2049,8 +2050,8 @@ ${content}` : content
     if (this.deps.notifications?.needsInput === false) return
     const name = this.agents.get(agentId)?.name ?? agentId
     this.deps.notify?.notify({
-      title: '[meow] Input needed',
-      body: reason ? `${name} needs you: ${reason}` : `${name} is waiting...`,
+      title: t('[meow] Input needed'),
+      body: reason ? t('{name} needs you: {reason}', { name, reason }) : t('{name} is waiting...', { name }),
       agentId,
       kind: 'input',
       onActivate: () => this.deps.onActivateAgent?.(agentId)

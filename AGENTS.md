@@ -59,8 +59,9 @@ Alias `@shared` → `src/shared` (configured in electron.vite.config.ts, vitest.
   `ipcRenderer` to the window.
 - Language: source code, specs, implementation plans, and any project documentation (README, docs/,
   AGENTS.md, changelogs) are English. UI labels are written in English in the source and rendered
-  through `t()` from `src/renderer/src/i18n` (English source + Tiếng Việt dictionary); system-style
-  notifications (prefixed `[meow]`) stay English.
+  through `t()` from `src/renderer/src/i18n` (English source + Tiếng Việt dictionary). The tray menu
+  and OS notifications go through `src/main/i18n.ts`; the `[meow]` marker stays, its text is
+  translated. Logs and agent-facing text stay English.
 - Do not add unnecessary comments; only comment when explaining a complex decision (e.g. Windows shim, tree-kill).
 - Git commits: **do not** add a `Co-Authored-By` trailer to commit messages.
 - Agent exits must be handled: kill the entire process tree (`tree-kill`), no orphan processes.

@@ -67,10 +67,10 @@ const viBrowser: Record<string, string> = {
   'Active Connection': 'Kết nối đang hoạt động',
   'Chrome Extension is connected and ready for browser automation.':
     'Chrome Extension đã kết nối và sẵn sàng cho tự động hóa trình duyệt.',
-  'Bridge Ready': 'Cầu nối sẵn sàng',
+  'Bridge Ready': 'Bridge sẵn sàng',
   'Connected via local loopback on port {port}.': 'Kết nối qua loopback cục bộ trên cổng {port}.',
   'Extension Folder': 'Thư mục extension',
-  'Extension Setup': 'Cài đặt extension',
+  'Extension Setup': 'Thiết lập extension',
   'Install the Meow extension in Chrome. It asks for approval here the first time it connects.':
     'Cài extension Meow trong Chrome. Extension sẽ yêu cầu phê duyệt ở đây trong lần kết nối đầu tiên.',
   'Open Install Guide': 'Mở hướng dẫn cài đặt',

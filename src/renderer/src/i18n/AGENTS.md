@@ -33,3 +33,28 @@ Renderer localization: English (source language) + Tiếng Việt. No dependenci
 - Never translate brand/product names, provider/model/CLI/theme names, paths, code identifiers, shortcuts, log lines, values compared in logic, or strings sent to main. Language names are self-labelled.
 - The persisted setting is `meow.json`'s `language`; `localStorage` (`meow.language`) is only a first-paint mirror (`main.tsx` applies it before render, `App.tsx` syncs it from `getSettings()`).
 - `npm run check:i18n` (`scripts/check-i18n.mjs`) fails on a `t('…')` key without a translation (or listed in `scripts/i18n-ignore.txt`), an empty value, a placeholder mismatch, or a key with two different translations.
+
+## Glossary (Tiếng Việt)
+
+Keep the technical nouns English so the UI reads like a dev tool; translate everything around them.
+
+| English | Tiếng Việt |
+|---|---|
+| session | `session` (the UI term — never `phiên`; `phiên bản` = version, `phiên đăng nhập` = sign-in session) |
+| agent, sub-agent | `agent`, `sub-agent` |
+| model, provider | `model`, `provider` |
+| tool | `công cụ` in prose (`{tool}` stays the identifier) |
+| context | `ngữ cảnh` |
+| prompt | `prompt` |
+| token | `token` |
+| file, folder, path | `tệp`, `thư mục`, `đường dẫn` |
+| project, workspace | `dự án`, `workspace` |
+| browser | `trình duyệt` in prose; `Browser Bridge` / `panel Browser` keep the product name |
+| pane, tab, terminal | `pane`, `tab`, `terminal` |
+| Git terms | `commit`, `branch`, `stage`, `push`, `pull`, `diff`, `working tree`, `upstream` stay English |
+| theme | `theme` |
+| skill | `skill` |
+| click, type, hover | `nhấn`, `nhập`, `rê chuột` |
+| settings | `cài đặt`; `setup` is `thiết lập` |
+
+Spelling follows the modern tone placement: `xóa`, `hủy`, `tùy`, `ủy`, `hóa` (never `xoá`/`huỷ`/`tuỳ`/`uỷ`/`hoá`).

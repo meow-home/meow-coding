@@ -50,13 +50,13 @@ const viChat: Record<string, string> = {
   'The model hit its output limit, so this answer is cut off. Ask it to continue where it stopped.': 'Model đã chạm giới hạn output nên câu trả lời này bị cắt. Hãy yêu cầu model viết tiếp từ chỗ đã dừng.',
   'The model declined to answer.': 'Model đã từ chối trả lời.',
   'Stopped: the model kept repeating itself after automatic recovery.': 'Đã dừng: model vẫn lặp lại nội dung cũ sau khi tự động khôi phục.',
-  'Stopped: the model kept repeating the same tool after automatic recovery.': 'Đã dừng: model vẫn lặp lại cùng một tool sau khi tự động khôi phục.',
-  'Stopped: the model kept repeating the {tool} tool after automatic recovery.': 'Đã dừng: model vẫn lặp lại tool {tool} sau khi tự động khôi phục.',
+  'Stopped: the model kept repeating the same tool after automatic recovery.': 'Đã dừng: model vẫn lặp lại cùng một công cụ sau khi tự động khôi phục.',
+  'Stopped: the model kept repeating the {tool} tool after automatic recovery.': 'Đã dừng: model vẫn lặp lại công cụ {tool} sau khi tự động khôi phục.',
   'The model could not make progress and the turn was stopped. Try rewording your request or sending a new message.': 'Model không tiến triển được nên lượt này đã dừng. Hãy diễn đạt lại yêu cầu hoặc gửi tin nhắn mới.',
   'Loading earlier messages…': 'Đang tải tin nhắn cũ hơn…',
-  'Compacting context…': 'Đang nén context…',
-  'Context compaction failed': 'Nén context thất bại',
-  'Context compacted': 'Đã nén context',
+  'Compacting context…': 'Đang nén ngữ cảnh…',
+  'Context compaction failed': 'Nén ngữ cảnh thất bại',
+  'Context compacted': 'Đã nén ngữ cảnh',
   'Open sub-agent details': 'Mở chi tiết sub-agent',
   'Something went wrong': 'Đã xảy ra lỗi',
   'Ask the agent to continue from where it stopped': 'Yêu cầu agent viết tiếp từ chỗ đã dừng',
@@ -77,8 +77,8 @@ const viChat: Record<string, string> = {
   'Permission Request': 'Yêu cầu quyền',
   'Agent Question': 'Agent hỏi',
   Expand: 'Mở rộng',
-  'Expand prompt': 'Mở rộng hộp nhắc',
-  'Collapse prompt': 'Thu gọn hộp nhắc',
+  'Expand prompt': 'Mở rộng khung yêu cầu',
+  'Collapse prompt': 'Thu gọn khung yêu cầu',
   '{label} — ends the turn': '{label} — kết thúc lượt',
   'Skip question': 'Bỏ qua câu hỏi',
   'Meow wants to run {tool}': 'Meow muốn chạy {tool}',
@@ -115,7 +115,7 @@ const viChat: Record<string, string> = {
   'Choose folder…': 'Chọn thư mục…',
   '{cwd} — choose the project for this new session': '{cwd} — chọn dự án cho session mới này',
   'Choose project for this new session': 'Chọn dự án cho session mới này',
-  'On {branch} — open the Git view': 'Trên nhánh {branch} — mở Git'
+  'On {branch} — open the Git view': 'Trên branch {branch} — mở Git'
 }
 
 export default viChat

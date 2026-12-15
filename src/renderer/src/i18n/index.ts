@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { AppLanguage } from '@shared/types'
+import { interpolate } from '@shared/text'
 import vi from './vi'
 
 export type { AppLanguage }
@@ -26,12 +27,7 @@ export function parseLanguage(raw: string | null): AppLanguage {
   return raw === 'vi' ? 'vi' : 'en'
 }
 
-export function interpolate(template: string, params?: TranslationParams): string {
-  if (!params) return template
-  return template.replace(/\{(\w+)\}/g, (match, key: string) => (
-    params[key] === undefined ? match : String(params[key])
-  ))
-}
+export { interpolate }
 
 function read(): AppLanguage {
   if (typeof localStorage === 'undefined') return 'en'

@@ -13,7 +13,7 @@ const viTasksTerminal: Record<string, string> = {
   running: 'đang chạy',
   'waiting for you': 'đang chờ bạn',
   error: 'lỗi',
-  'stopped · exit {code}': 'đã dừng · exit {code}',
+  'stopped · exit {code}': 'đã dừng · mã thoát {code}',
   stopped: 'đã dừng',
   'exited · {code}': 'đã thoát · {code}',
   exited: 'đã thoát',

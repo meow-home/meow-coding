@@ -9,7 +9,7 @@ const viSettingsTabs: Record<string, string> = {
   'Max steps per turn': 'Số bước tối đa mỗi lượt',
   unlimited: 'không giới hạn',
   'Empty = unlimited; loops are stopped by the stuck detector.':
-    'Để trống = không giới hạn; vòng lặp sẽ bị bộ phát hiện kẹt dừng lại.',
+    'Để trống = không giới hạn; bộ phát hiện kẹt sẽ dừng các vòng lặp.',
   'MCP output max tokens': 'Token tối đa cho đầu ra MCP',
   'Tool results above limit write to file preview. Empty = 25000.':
     'Kết quả công cụ vượt ngưỡng sẽ được ghi ra tệp xem trước. Để trống = 25000.',
@@ -49,7 +49,7 @@ const viSettingsTabs: Record<string, string> = {
 
   // Permissions tab
   'Configure safety rules for agent tools. Plan mode is strictly read-only; these policies apply during build execution mode.':
-    'Thiết lập quy tắc an toàn cho các công cụ của agent. Chế độ Plan chỉ đọc tuyệt đối; các quy tắc này áp dụng khi chạy ở chế độ build.',
+    'Thiết lập quy tắc an toàn cho các công cụ của agent. Chế độ Plan chỉ đọc tuyệt đối; các quy tắc này áp dụng khi chạy ở chế độ Build.',
   '{n} Allowed': '{n} cho phép',
   '{n} Prompt': '{n} hỏi xác nhận',
   '{n} Denied': '{n} từ chối',
@@ -71,8 +71,8 @@ const viSettingsTabs: Record<string, string> = {
   'Search web for documentation and answers': 'Tìm trên web tài liệu và câu trả lời',
   'Execute shell commands in terminal': 'Chạy lệnh shell trong terminal',
   'Load reusable subagent skill instructions': 'Nạp hướng dẫn skill tái sử dụng cho subagent',
-  'Execute git version control commands': 'Chạy lệnh quản lý phiên bản git',
-  'Spawn background subagent execution tasks': 'Khởi chạy tác vụ subagent chạy nền',
+  'Execute git version control commands': 'Chạy lệnh quản lý phiên bản Git',
+  'Spawn background subagent execution tasks': 'Chạy tác vụ subagent ở chế độ nền',
   'Undo session file changes': 'Hoàn tác thay đổi tệp của session',
 
   // Updates tab
@@ -83,7 +83,7 @@ const viSettingsTabs: Record<string, string> = {
   'Running version v{version}.': 'Đang chạy phiên bản v{version}.',
   'No updates pending.': 'Không có bản cập nhật nào đang chờ.',
   'Checking for updates…': 'Đang kiểm tra cập nhật…',
-  'Querying GitHub Releases for new updates.': 'Đang hỏi GitHub Releases xem có bản mới không.',
+  'Querying GitHub Releases for new updates.': 'Đang truy vấn GitHub Releases để tìm bản mới.',
   'Version v{version} is available': 'Đã có phiên bản v{version}',
   'Downloading in the background — it installs when you quit Meow.':
     'Đang tải trong nền — bản cập nhật sẽ được cài khi bạn thoát Meow.',
@@ -149,10 +149,10 @@ const viSettingsTabs: Record<string, string> = {
   '{version} (needs {min} or newer)': '{version} (cần {min} trở lên)',
   'Needs {min} or newer.': 'Cần {min} trở lên.',
   'Test run': 'Chạy thử',
-  'Running a one-line prompt…': 'Đang chạy một prompt một dòng…',
+  'Running a one-line prompt…': 'Đang chạy prompt một dòng…',
   'Not run yet. It confirms that agy is signed in and can answer.':
     'Chưa chạy. Bước này xác nhận agy đã đăng nhập và có thể trả lời.',
-  'Passed in {seconds}s': 'Đạt sau {seconds}s',
+  'Passed in {seconds}s': 'Thành công sau {seconds}s',
   'Failed. See the output below.': 'Thất bại. Xem kết quả bên dưới.',
   'Uses the agy install and sign-in already on this machine':
     'Dùng bản cài và phiên đăng nhập agy có sẵn trên máy này',
@@ -169,7 +169,7 @@ const viSettingsTabs: Record<string, string> = {
   Copied: 'Đã sao chép',
   Copy: 'Sao chép',
   'Meow can hand a task to the Antigravity CLI with the {tool} tool, the same way it delegates to another session: just ask for it in chat. There is nothing to configure here. This page only checks that this machine is ready.':
-    'Meow có thể giao việc cho Antigravity CLI bằng tool {tool}, giống như khi ủy thác cho một session khác: chỉ cần yêu cầu trong chat. Không có gì cần thiết lập ở đây. Trang này chỉ kiểm tra xem máy đã sẵn sàng chưa.'
+    'Meow có thể giao việc cho Antigravity CLI bằng công cụ {tool}, giống như khi ủy thác cho một session khác: chỉ cần yêu cầu trong chat. Không có gì cần thiết lập ở đây. Trang này chỉ kiểm tra xem máy đã sẵn sàng chưa.'
 }
 
 export default viSettingsTabs

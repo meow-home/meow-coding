@@ -72,10 +72,10 @@ const viShell: Record<string, string> = {
   '{count} active session(s)': '{count} session đang hoạt động',
   '0 active': '0 hoạt động',
   '{count} running': '{count} đang chạy',
-  'Open browser settings, status and extension approval': 'Mở cài đặt browser, trạng thái và phê duyệt tiện ích',
+  'Open browser settings, status and extension approval': 'Mở cài đặt trình duyệt, trạng thái và phê duyệt tiện ích',
   'browser: built-in': 'browser: tích hợp',
   'browser: approval needed': 'browser: cần phê duyệt',
-  'browser: paired': 'browser: đã ghép nối',
+  'browser: paired': 'browser: đã kết nối',
   'browser: waiting': 'browser: đang chờ',
   'browser: off': 'browser: tắt',
 

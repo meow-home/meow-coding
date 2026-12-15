@@ -29,7 +29,7 @@ const viToolSummary: Record<string, string> = {
   'ran {n} git commands': 'đã chạy {n} lệnh Git',
   'used {name}': 'đã dùng {name}',
   'used {name} ×{n}': 'đã dùng {name} ×{n}',
-  'used {n} other tools': 'đã dùng {n} tool khác',
+  'used {n} other tools': 'đã dùng {n} công cụ khác',
 
   // ── Running step (describeRunning): present progressive ────────────────────
   Reading: 'Đang đọc',
@@ -48,7 +48,7 @@ const viToolSummary: Record<string, string> = {
   'Using the browser': 'Đang dùng browser',
   'Running a sub-agent': 'Đang chạy một sub-agent',
   'Updating todos': 'Đang cập nhật todo',
-  'Running git': 'Đang chạy git',
+  'Running git': 'Đang chạy Git',
   'Running {tool}': 'Đang chạy {tool}',
 
   // ── Context breakdown rows (labels come from the main process) ─────────────
@@ -57,8 +57,8 @@ const viToolSummary: Record<string, string> = {
   Memory: 'Bộ nhớ',
   Skills: 'Skill',
   'Memory index': 'Chỉ mục bộ nhớ',
-  Tools: 'Tool',
-  'MCP tools': 'Tool MCP',
+  Tools: 'Công cụ',
+  'MCP tools': 'Công cụ MCP',
   Messages: 'Tin nhắn'
 }
 

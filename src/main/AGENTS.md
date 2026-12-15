@@ -126,9 +126,9 @@ handlers and the app lifecycle.
   dirty count, the upstream (`# branch.upstream`) and the ahead/behind counts (`# branch.ab +N -M`).
   `--untracked-files=all` counts each file inside a new directory instead of collapsing it into one entry.
 - `alert-service.ts` — emits `idle` after a threshold (default 5 minutes) and `exit` (based on exit code).
-- `i18n.ts` — `setMainLanguage(language)` + `t(key)` for main-process chrome the user reads outside the
-  renderer (the tray menu). Fed from `meow.json`'s `language` at boot and on every settings save; `[meow]`
-  system notices, logs and agent-facing text stay English.
+- `i18n.ts` — `setMainLanguage(language)` + `t(key, params?)` for main-process chrome the user reads outside
+  the renderer (the tray menu and the OS notifications). Fed from `meow.json`'s `language` at boot and on every
+  settings save; the `[meow]` marker stays, its text is translated. Logs and agent-facing text stay English.
 - `notification-service.ts` — native Electron `Notification` for events that need input/done. Throttles
   per (agent × `kind`) — a fresh "needs input" is never suppressed by a recent "done" for the same agent.
   The "Input needed" notification click is wired in `index.ts` (`onActivateAgent`) to focus the window and

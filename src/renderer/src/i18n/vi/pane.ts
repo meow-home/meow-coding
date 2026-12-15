@@ -4,7 +4,7 @@ const viPane: Record<string, string> = {
   Files: 'Tệp',
   // PaneTabStrip: new-tab menu, tab strip, overflow list and context menu
   'New terminal': 'Terminal mới',
-  'New browser tab': 'Tab browser mới',
+  'New browser tab': 'Tab trình duyệt mới',
   'Pane tabs': 'Các tab của pane',
   Pinned: 'Đã ghim',
   'Close {name}': 'Đóng {name}',

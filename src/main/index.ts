@@ -51,7 +51,7 @@ import { CodexProxyManager } from './connections/codex-proxy-manager'
 import { ConnectionStore } from './connections/connection-store'
 import { E2EConnectionFixtures } from './connections/e2e-fixtures'
 import { TrayManager } from './tray-manager'
-import { setMainLanguage } from './i18n'
+import { setMainLanguage, t } from './i18n'
 import { BrowserBridge } from './browser/bridge'
 import { createChromeLauncher, ensureExtensionInstalled } from './browser/chrome-launcher'
 import { ChromeBackend } from './browser/chrome-backend'
@@ -513,7 +513,9 @@ export class MainApp {
           if (!win || !win.isFocused()) {
             const n = new Notification({
               title: 'Meow Coding',
-              body: `[meow] v${e.version} is ready and will install when you quit. Click to restart now.`
+              body: t('[meow] v{version} is ready and will install when you quit. Click to restart now.', {
+                version: e.version
+              })
             })
             n.on('click', () => this.updater.install())
             n.show()
@@ -1018,7 +1020,10 @@ export function registerIpcHandlers(): void {
       const st = await stat(abs)
       if (!st.isFile()) throw new Error('not a file')
     } catch {
-      new Notification({ title: 'Meow Coding', body: `[meow] File not found: ${payload.path}` }).show()
+      new Notification({
+        title: 'Meow Coding',
+        body: t('[meow] File not found: {path}', { path: payload.path })
+      }).show()
       return { kind: 'missing' }
     }
     // Images render in the panel; the other binaries keep the OS app.

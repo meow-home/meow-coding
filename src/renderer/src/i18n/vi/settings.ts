@@ -1,7 +1,7 @@
 /** Settings dialog: shell, navigation groups, Personalize tab and theme descriptions. */
 const viSettings: Record<string, string> = {
   Settings: 'Cài đặt',
-  Intelligence: 'Trí tuệ',
+  Intelligence: 'AI',
   'Controls & Context': 'Điều khiển & Ngữ cảnh',
   Preferences: 'Tùy chọn',
   System: 'Hệ thống',
@@ -10,7 +10,7 @@ const viSettings: Record<string, string> = {
   Commands: 'Lệnh',
   Context: 'Ngữ cảnh',
   'External delegation': 'Ủy thác bên ngoài',
-  Personalize: 'Cá nhân hoá',
+  Personalize: 'Cá nhân hóa',
   Updates: 'Cập nhật',
   'Saving…': 'Đang lưu…',
   'Saved ✓': 'Đã lưu ✓',
@@ -26,7 +26,7 @@ const viSettings: Record<string, string> = {
 
   'Color Theme & Appearance': 'Giao diện & Màu sắc',
   'Nine themes: the two original palettes plus seven structural skins — mono, editorial, glass, sticker, cobalt and the two macOS materials.':
-    'Chín theme: hai bảng màu gốc cộng bảy skin cấu trúc — mono, editorial, glass, sticker, cobalt và hai chất liệu macOS.',
+    'Chín theme: hai bảng màu gốc cộng bảy biến thể giao diện — mono, editorial, glass, sticker, cobalt và hai chất liệu macOS.',
   'Font Size & Typography': 'Cỡ chữ & Kiểu chữ',
   'Select base text sizing across the editor, chat feeds, overlay panels, and dialogs.':
     'Chọn cỡ chữ nền cho editor, khung chat, panel nổi và hộp thoại.',

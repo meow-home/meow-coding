@@ -3,7 +3,7 @@ const viCommon: Record<string, string> = {
   // App-level dialogs and the shared modal shell
   'Discard unsaved changes': 'Bỏ thay đổi chưa lưu',
   'This session has files with unsaved changes. Delete it and discard them?':
-    'Session này có tệp chưa lưu thay đổi. Xóa session và bỏ các thay đổi đó?',
+    'Session này có tệp còn thay đổi chưa lưu. Xóa session và bỏ các thay đổi đó?',
   'Some open files have unsaved changes. Close them and discard the changes?':
     'Một số tệp đang mở có thay đổi chưa lưu. Đóng chúng và bỏ các thay đổi đó?',
   Discard: 'Bỏ thay đổi',
@@ -42,7 +42,7 @@ const viCommon: Record<string, string> = {
   'A workspace is open but has no sessions yet. Use "+" in the sidebar to add one.':
     'Workspace đang mở nhưng chưa có session nào. Dùng "+" ở thanh bên để thêm session.',
   'Select a project in the sidebar, or add a new project to get started.':
-    'Chọn một project ở thanh bên, hoặc thêm project mới để bắt đầu.',
+    'Chọn một dự án ở thanh bên, hoặc thêm dự án mới để bắt đầu.',
 
   // File context menu
   'Copy path': 'Sao chép đường dẫn',
@@ -56,10 +56,10 @@ const viCommon: Record<string, string> = {
   'Open Chrome Extensions Page': 'Mở trang tiện ích của Chrome',
   'Click {action} below or navigate to {url} in Chrome.':
     'Nhấn {action} bên dưới, hoặc mở {url} trong Chrome.',
-  'Enable Developer Mode': 'Bật Developer Mode',
+  'Enable Developer Mode': 'Bật Developer mode',
   "Toggle on {mode} using the switch in the top-right corner of Chrome's Extensions page.":
     'Bật {mode} bằng công tắc ở góc trên bên phải trang Extensions của Chrome.',
-  'Load Unpacked Extension': 'Tải tiện ích đã giải nén',
+  'Load Unpacked Extension': 'Tải tiện ích chưa đóng gói',
   'Click {action} in the top toolbar and select the directory below:':
     'Nhấn {action} trên thanh công cụ phía trên và chọn thư mục bên dưới:',
   'Approve Extension': 'Phê duyệt tiện ích',
@@ -83,7 +83,7 @@ const viCommon: Record<string, string> = {
   'No artifacts yet': 'Chưa có artifact nào',
 
   // Directory tree
-  'No project open': 'Chưa mở project nào',
+  'No project open': 'Chưa mở dự án nào',
   'Loading…': 'Đang tải…',
   Explorer: 'Explorer',
   Refresh: 'Làm mới',
