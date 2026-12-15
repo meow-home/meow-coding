@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs'
+import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   applyLanguage,
@@ -17,7 +19,19 @@ import chat from '../../src/renderer/src/i18n/vi/chat'
 import chatCards from '../../src/renderer/src/i18n/vi/chat-cards'
 import common from '../../src/renderer/src/i18n/vi/common'
 import browser from '../../src/renderer/src/i18n/vi/browser'
+import pane from '../../src/renderer/src/i18n/vi/pane'
+import files from '../../src/renderer/src/i18n/vi/files'
+import git from '../../src/renderer/src/i18n/vi/git'
+import tasksTerminal from '../../src/renderer/src/i18n/vi/tasks-terminal'
+import toolSummary from '../../src/renderer/src/i18n/vi/tool-summary'
 import { richParts } from '../../src/renderer/src/i18n/rich'
+
+// Every `vi/*.ts` fragment must be listed here: a new surface added without
+// updating this list would silently escape the integrity checks below.
+const FRAGMENT_FILES = readdirSync(path.resolve(__dirname, '../../src/renderer/src/i18n/vi'))
+  .filter(name => name.endsWith('.ts') && name !== 'index.ts')
+  .map(name => name.replace(/\.ts$/, ''))
+  .sort()
 
 const FRAGMENTS: [string, Record<string, string>][] = [
   ['settings', settings],
@@ -27,7 +41,12 @@ const FRAGMENTS: [string, Record<string, string>][] = [
   ['chat', chat],
   ['chat-cards', chatCards],
   ['common', common],
-  ['browser', browser]
+  ['browser', browser],
+  ['pane', pane],
+  ['files', files],
+  ['git', git],
+  ['tasks-terminal', tasksTerminal],
+  ['tool-summary', toolSummary]
 ]
 
 function placeholders(text: string): string[] {
@@ -107,6 +126,10 @@ describe('rich text', () => {
 })
 
 describe('Vietnamese dictionary', () => {
+  it('covers every fragment file', () => {
+    expect(FRAGMENTS.map(([name]) => name).sort()).toEqual(FRAGMENT_FILES)
+  })
+
   it('has no empty translations or whitespace-padded keys', () => {
     for (const [name, fragment] of FRAGMENTS) {
       for (const [key, value] of Object.entries(fragment)) {

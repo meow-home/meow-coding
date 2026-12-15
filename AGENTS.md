@@ -78,6 +78,7 @@ Alias `@shared` → `src/shared` (configured in electron.vite.config.ts, vitest.
 
 - `npm run typecheck` passes.
 - `npm test` passes.
+- `npm run check:i18n` passes when the change touches UI text.
 - If affecting e2e: `npm run build && npm run e2e`.
 
 ## Docs
