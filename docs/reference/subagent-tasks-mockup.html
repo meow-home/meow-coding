@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sub-agent &amp; Tác vụ nền — mockup (chat feed · tasks pane · sub-agent pane)</title>
+<style>
+  /* Root scale matches the app (12px), so rem values are the real ones. */
+  html { font-size: 12px; }
+  * { box-sizing: border-box; }
+
+  body {
+    /* ── theme tokens, copied from src/renderer/src/styles.css ─────────── */
+    --font-ui: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+    --fs-chat: 1.1rem;
+
+    --page: #14171c;
+    --card: #1b1f25;
+    --card-border: rgba(255, 255, 255, 0.08);
+
+    --bg: #1e2227;
+    --bg-chat: #23272e;
+    --bg-raised: #2c313a;
+    --bg-hover: #323842;
+    --bg-active: #3a4150;
+    --bg-bubble-user: #2f4a6b;
+
+    --text: #bec5d2;
+    --text-strong: #e6e9ef;
+    --text-dim: #b0b8c6;
+    --text-faint: #9198a3;
+
+    --accent: #4d78cc;
+    --accent-strong: #61afef;
+    --accent-dim: rgba(97, 175, 239, 0.15);
+    --accent-border: rgba(97, 175, 239, 0.45);
+    --green: #98c379;
+    --yellow: #e5c07b;
+    --orange: #d19a66;
+    --red: #e06c75;
+
+    --hairline: rgba(255, 255, 255, 0.10);
+    --hairline-strong: rgba(255, 255, 255, 0.16);
+    --radius: 0.5rem;
+
+    margin: 0;
+    padding: 2rem 2.5rem 3rem;
+    background: var(--page);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 1rem;
+  }
+
+  h1 { margin: 0 0 0.5rem; font-size: 1.5rem; color: var(--text-strong); letter-spacing: -0.01em; }
+  .lede { margin: 0 0 1.5rem; max-width: 70rem; color: var(--text-faint); font-size: 1rem; line-height: 1.55; }
+  .lede code, .notes code { font-family: var(--font-mono); font-size: 0.9em; color: var(--text-dim); }
+
+  .i { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .i.fill { fill: currentColor; stroke: none; }
+
+  /* ── sheet of frames ─────────────────────────────────────────────────── */
+  .sheet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+  @media (max-width: 1400px) { .sheet { grid-template-columns: 1fr; } }
+
+  .col { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+  .col-head { display: flex; align-items: baseline; gap: 0.5rem; }
+  .col-tag {
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 0.1rem 0.4rem; border-radius: 0.25rem;
+    background: rgba(97, 175, 239, 0.16); color: var(--accent-strong);
+  }
+  .col-tag.warn { background: rgba(229, 192, 123, 0.16); color: var(--yellow); }
+  .col-title { font-size: 1rem; font-weight: 600; color: var(--text-strong); }
+  .col-desc { margin: 0 0 0.35rem; font-size: 0.9rem; line-height: 1.45; color: var(--text-faint); }
+
+  .frame {
+    display: flex; flex-direction: column;
+    background: var(--bg); border: 0.083333rem solid var(--card-border); border-radius: 0.75rem;
+    overflow: hidden; height: 46rem;
+  }
+  .frame-bar {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.5rem 0.75rem; border-bottom: 0.083333rem solid var(--hairline);
+    font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint);
+  }
+  .frame-bar .spacer { margin-left: auto; }
+
+  /* ── chat feed surface ──────────────────────────────────────────────── */
+  .feed {
+    flex: 1; min-height: 0; overflow-y: auto;
+    background: var(--bg-chat);
+    padding: 1rem 1.1rem 1.25rem;
+    display: flex; flex-direction: column; gap: 1rem;
+  }
+  .feed::-webkit-scrollbar { width: 0.5rem; }
+  .feed::-webkit-scrollbar-thumb { background: rgba(160, 170, 188, 0.35); border-radius: 999px; }
+
+  .msg { display: flex; flex-direction: column; gap: 0.3rem; }
+  .msg.user { align-items: flex-end; }
+  .msg .who { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-faint); }
+  .bubble {
+    max-width: 88%;
+    background: var(--bg-bubble-user); color: var(--text-strong);
+    padding: 0.55rem 0.85rem; border-radius: 0.666667rem;
+    font-size: var(--fs-chat); line-height: 1.45;
+  }
+  .say { font-size: var(--fs-chat); line-height: 1.55; color: var(--text); }
+
+  /* ── 1. sub-agent card in the chat feed ─────────────────────────────── */
+  .sa {
+    display: flex; align-items: center; gap: 0.55rem;
+    width: 100%;
+    padding: 0.45rem 0.7rem;
+    background: var(--bg-raised);
+    border: 0.083333rem solid var(--hairline);
+    border-radius: 0.5rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 120ms ease, border-color 120ms ease;
+  }
+  .sa:hover { background: var(--bg-hover); border-color: var(--hairline-strong); }
+  .sa:focus-visible { outline: 0.083333rem solid var(--accent-border); outline-offset: 0.083333rem; }
+  .sa-state { display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; }
+  .sa-state.run { color: var(--accent-strong); }
+  .sa-state.done { color: var(--green); }
+  .sa-state.err { color: var(--red); }
+  .sa-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .sa-name { color: var(--text-strong); font-weight: 600; }
+  .sa-model { color: var(--text-faint); font-size: 0.8rem; }
+  .sa-time { margin-left: auto; font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-faint); white-space: nowrap; }
+  .sa-time.done { color: var(--green); }
+  .sa-time.err { color: var(--red); }
+  .sa-go { color: var(--text-faint); display: inline-flex; }
+
+  /* ── 2. background tasks block / list ──────────────────────────────── */
+  .tasks {
+    border: 0.083333rem solid var(--hairline);
+    border-radius: 0.6rem;
+    background: var(--bg-raised);
+    overflow: hidden;
+  }
+  .tasks-head {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.85rem;
+  }
+  .tasks-title { color: var(--text-strong); font-weight: 600; }
+  .tasks-n { color: var(--text-faint); font-family: var(--font-mono); font-size: 0.8rem; }
+  .tasks-head .link {
+    margin-left: auto;
+    border: 0; background: transparent; padding: 0;
+    font: inherit; font-size: 0.8rem; color: var(--text-dim); cursor: pointer;
+  }
+  .tasks-head .link:hover { color: var(--text-strong); text-decoration: underline; }
+
+  .tcard { border-top: 0.083333rem solid var(--hairline); }
+  .tcard-row {
+    display: flex; align-items: center; gap: 0.45rem;
+    padding: 0.5rem 0.8rem;
+    cursor: pointer;
+  }
+  .tcard-row:hover { background: var(--bg-hover); }
+  .tcard-label {
+    min-width: 0; flex: 1 1 auto;
+    color: var(--text-strong); font-size: 0.9rem;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .tcard-caret { color: var(--text-faint); display: inline-flex; transition: transform 120ms ease; }
+  .tcard.open .tcard-caret { transform: rotate(180deg); }
+  .tcard-time { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-faint); white-space: nowrap; }
+  .tcard-stop {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.4rem; height: 1.4rem; padding: 0;
+    border: 0; border-radius: 0.25rem;
+    background: transparent; color: var(--text-faint); cursor: pointer;
+  }
+  .tcard-stop:hover { background: rgba(224, 108, 117, 0.14); color: var(--red); }
+
+  .tcard-body { padding: 0 0.8rem 0.55rem 1.55rem; display: flex; flex-direction: column; gap: 0.35rem; }
+  .tcard-link {
+    align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    border: 0; background: transparent; padding: 0.1rem 0;
+    font: inherit; font-size: 0.85rem; color: var(--accent-strong); cursor: pointer;
+  }
+  .tcard-link:hover { text-decoration: underline; }
+
+  .subrow {
+    display: flex; align-items: center; gap: 0.4rem;
+    padding: 0.1rem 0;
+    font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-dim);
+  }
+  .subrow .cmd { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .subrow .go { color: var(--text-faint); display: inline-flex; }
+  .subrow .tcard-time { font-size: 0.74rem; }
+
+  .subgroup {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    align-self: flex-start;
+    border: 0; background: transparent; padding: 0.1rem 0;
+    font: inherit; font-size: 0.8rem; color: var(--text-faint); cursor: pointer;
+  }
+  .subgroup:hover { color: var(--text-dim); }
+
+  .done-row {
+    display: flex; align-items: center; gap: 0.45rem;
+    padding: 0.5rem 0.8rem;
+    border-top: 0.083333rem solid var(--hairline);
+    font-size: 0.85rem; color: var(--text-faint); cursor: pointer;
+  }
+  .done-row:hover { background: var(--bg-hover); color: var(--text-dim); }
+  .done-row .n { font-family: var(--font-mono); font-size: 0.8rem; }
+
+  /* tasks pane shell */
+  .pane-tabs {
+    display: flex; align-items: center; gap: 0.25rem;
+    padding: 0.35rem 0.5rem;
+    border-bottom: 0.083333rem solid var(--hairline);
+    background: var(--bg);
+  }
+  .ptab {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    height: 1.9rem; padding: 0 0.6rem;
+    border-radius: 0.4rem;
+    background: var(--bg-active); color: var(--text-strong);
+    font-size: 0.85rem;
+  }
+  .ptab .x { color: var(--text-faint); display: inline-flex; }
+  .ptab-add {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.9rem; height: 1.9rem; border: 0; border-radius: 0.4rem;
+    background: transparent; color: var(--text-faint);
+  }
+  .pane-body { flex: 1; min-height: 0; overflow-y: auto; background: var(--bg); padding: 0.75rem 0.85rem 1rem; }
+  .pane-body::-webkit-scrollbar { width: 0.5rem; }
+  .pane-body::-webkit-scrollbar-thumb { background: rgba(160, 170, 188, 0.35); border-radius: 999px; }
+
+  .group-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.15rem 0.55rem; }
+  .group-label { font-size: 0.85rem; color: var(--text-dim); }
+  .group-label b { color: var(--text-strong); font-weight: 600; }
+  .group-head .link {
+    margin-left: auto; border: 0; background: transparent; padding: 0;
+    font: inherit; font-size: 0.8rem; color: var(--text-faint); cursor: pointer;
+  }
+  .group-head .link:hover { color: var(--red); }
+
+  .pane-body .tasks { background: transparent; border: 0; }
+  .pane-body .tcard {
+    border: 0.083333rem solid var(--hairline);
+    border-radius: 0.55rem;
+    background: var(--bg-raised);
+    margin-bottom: 0.5rem;
+    overflow: hidden;
+  }
+  .pane-body .tcard-row { padding: 0.6rem 0.8rem; }
+  .pane-body .tcard-body { padding-left: 1.6rem; }
+  .pane-body .done-row {
+    border: 0.083333rem solid var(--hairline); border-radius: 0.55rem;
+    background: transparent;
+  }
+
+  /* ── 3. sub-agent pane (streaming chat frame) ──────────────────────── */
+  .sap { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .sap-head {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.65rem 0.9rem;
+    border-bottom: 0.083333rem solid var(--hairline);
+    background: var(--bg);
+  }
+  .sap-back {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.6rem; height: 1.6rem; border: 0; border-radius: 0.35rem;
+    background: transparent; color: var(--text-dim);
+  }
+  .sap-title { font-size: 1rem; font-weight: 600; color: var(--text-strong); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sap-head .chip { margin-left: auto; }
+
+  .sap-body {
+    flex: 1; min-height: 0; overflow-y: auto;
+    background: var(--bg-chat);
+    padding: 1rem 1rem 1.25rem;
+    display: flex; flex-direction: column; gap: 0.9rem;
+  }
+  .sap-body::-webkit-scrollbar { width: 0.5rem; }
+  .sap-body::-webkit-scrollbar-thumb { background: rgba(160, 170, 188, 0.35); border-radius: 999px; }
+
+  .prompt-card {
+    background: var(--bg-raised);
+    border: 0.083333rem solid var(--hairline);
+    border-radius: 0.6rem;
+    padding: 0.75rem 0.9rem;
+    font-size: 0.98rem; line-height: 1.55; color: var(--text);
+    user-select: text;
+  }
+  .prompt-card p { margin: 0 0 0.5rem; }
+  .prompt-card p:last-of-type { margin-bottom: 0; }
+  .prompt-card code {
+    font-family: var(--font-mono); font-size: 0.86em;
+    background: var(--bg-code, #1d1f23); padding: 0.05rem 0.25rem; border-radius: 0.25rem;
+    color: var(--code-text, #e5c07b);
+  }
+  .prompt-card .more {
+    margin-top: 0.6rem; padding: 0;
+    border: 0; background: transparent;
+    font: inherit; font-size: 0.85rem; color: var(--text-faint); cursor: pointer;
+  }
+  .prompt-card .more:hover { color: var(--text-dim); }
+
+  .meta-line { font-size: 0.85rem; color: var(--text-faint); }
+  .meta-line b { color: var(--text-dim); font-weight: 500; }
+
+  .run-line {
+    display: flex; align-items: center; gap: 0.35rem;
+    font-family: var(--font-mono); font-size: 0.86rem; color: var(--text-dim);
+  }
+  .run-line .go { color: var(--text-faint); display: inline-flex; }
+  .run-line.done { color: var(--green); }
+
+  .dots { display: inline-flex; gap: 0.22rem; padding: 0.15rem 0 0 0.1rem; }
+  .dots i { width: 0.3rem; height: 0.3rem; border-radius: 50%; background: var(--orange); animation: pulse 1.3s ease-in-out infinite; }
+  .dots i:nth-child(2) { animation-delay: 0.2s; }
+  .dots i:nth-child(3) { animation-delay: 0.4s; }
+
+  .sap-say { font-size: var(--fs-chat); line-height: 1.6; color: var(--text); user-select: text; }
+  .sap-say p { margin: 0 0 0.5rem; }
+  .sap-say p:last-child { margin-bottom: 0; }
+  .sap-say code { font-family: var(--font-mono); font-size: 0.86em; color: var(--code-text, #e5c07b); }
+
+  .sap-composer {
+    margin: 0 0.85rem 0.85rem;
+    display: flex; align-items: center; gap: 0.6rem;
+    padding: 0.6rem 0.75rem 0.6rem 0.9rem;
+    background: var(--bg-raised);
+    border: 0.083333rem solid var(--hairline);
+    border-radius: 0.6rem;
+    color: var(--text-faint); font-size: 0.98rem;
+  }
+  .sap-composer .send {
+    margin-left: auto;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.6rem; height: 1.6rem;
+    color: var(--text-faint);
+  }
+
+  .chips { display: inline-flex; gap: 0.35rem; }
+  .chip {
+    font: inherit; font-size: 0.78rem;
+    padding: 0.2rem 0.55rem; border-radius: 999px;
+    border: 0.083333rem solid var(--hairline); background: transparent; color: var(--text-faint);
+    cursor: pointer;
+  }
+  .chip:hover { color: var(--text-dim); }
+  .chip.active { background: var(--accent-dim); border-color: var(--accent-border); color: var(--accent-strong); }
+
+  /* ── notes ──────────────────────────────────────────────────────────── */
+  .notes { margin: 2rem 0 0; max-width: 80rem; font-size: 0.95rem; line-height: 1.6; color: var(--text-faint); }
+  .notes h2 { font-size: 1rem; color: var(--text-strong); margin: 0 0 0.5rem; }
+  .notes ul { margin: 0 0 1rem; padding-left: 1.15rem; }
+  .notes li { margin: 0.3rem 0; }
+  .notes b { color: var(--text-strong); font-weight: 600; }
+  .notes .bad { color: var(--red); }
+  .notes .good { color: var(--green); }
+  .notes table { border-collapse: collapse; margin: 0.25rem 0 1rem; font-size: 0.9rem; }
+  .notes th, .notes td { text-align: left; padding: 0.3rem 0.9rem 0.3rem 0; border-bottom: 0.083333rem solid var(--hairline); vertical-align: top; }
+  .notes th { color: var(--text-dim); font-weight: 600; }
+</style>
+</head>
+<body>
+  <h1>Sub-agent &amp; Tác vụ nền</h1>
+  <p class="lede">
+    Ba chỗ hiển thị, một mô hình chung: <b>card nhỏ = trạng thái</b>, <b>pane = chi tiết</b>.
+    Card sub-agent trong chat feed chỉ báo đang chạy / đã xong (không in output), bấm vào mở pane.
+    Danh sách Tác vụ nền phẳng hoá như ảnh: nhóm “Đang chạy N” + card phẳng + nhóm “Đã hoàn tất N” thu gọn.
+    Pane sub-agent đọc như một khung chat đang streaming (prompt card → model → dòng lệnh đang chạy → composer).
+  </p>
+
+  <div class="sheet">
+
+    <!-- ══ 1. chat feed ═════════════════════════════════════════════════ -->
+    <div class="col">
+      <div class="col-head">
+        <span class="col-tag">1</span>
+        <span class="col-title">Chat feed</span>
+      </div>
+      <p class="col-desc">
+        Card sub-agent <b>một dòng</b> tại đúng vị trí trong transcript. Hết chạy thì giữ nguyên chỗ, chỉ đổi icon + thời gian.
+        Khối Tác vụ nền phía dưới là bản thu gọn của pane.
+      </p>
+
+      <div class="frame">
+        <div class="frame-bar"><span>Chat</span><span class="spacer"></span><span>Meow</span></div>
+        <div class="feed">
+
+          <div class="msg user">
+            <span class="who">Bạn</span>
+            <div class="bubble">Sửa phần API lưu bản vẽ, thêm test và cập nhật docs/api.md</div>
+          </div>
+
+          <div class="msg">
+            <span class="who">Meow</span>
+            <div class="say">Tôi giao việc này cho một sub-agent chạy nền và tiếp tục ở đây.</div>
+          </div>
+
+          <!-- running -->
+          <div class="sa" tabindex="0" title="Mở pane sub-agent">
+            <span class="sa-state run"><span class="sa-dot"></span></span>
+            <span class="sa-name">sub-agent</span>
+            <span class="sa-model">Sonnet 5.5</span>
+            <span class="sa-time">0:42</span>
+            <span class="sa-go"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+          </div>
+
+          <!-- completed -->
+          <div class="sa" tabindex="0" title="Mở pane sub-agent">
+            <span class="sa-state done"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span class="sa-name">sub-agent</span>
+            <span class="sa-model">Sonnet 5.5</span>
+            <span class="sa-time done">xong · 1:12</span>
+            <span class="sa-go"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+          </div>
+
+          <!-- failed -->
+          <div class="sa" tabindex="0" title="Mở pane sub-agent">
+            <span class="sa-state err"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></span>
+            <span class="sa-name">sub-agent</span>
+            <span class="sa-model">Gemini 3 Pro</span>
+            <span class="sa-time err">lỗi · 0:31</span>
+            <span class="sa-go"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+          </div>
+
+          <div class="msg">
+            <span class="who">Meow</span>
+            <div class="say">Xong phần API. Ba việc nền vẫn đang chạy:</div>
+          </div>
+
+          <!-- background tasks (compact) -->
+          <div class="tasks">
+            <div class="tasks-head">
+              <span class="tasks-title">Đang chạy</span>
+              <span class="tasks-n">3</span>
+              <button class="link">Dừng tất cả</button>
+            </div>
+
+            <div class="tcard">
+              <div class="tcard-row">
+                <span class="tcard-label">Backend API lưu bản vẽ</span>
+                <span class="tcard-caret"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+                <span class="tcard-time">3 phút 26 giây</span>
+                <button class="tcard-stop" title="Dừng tác vụ"><svg class="i fill" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+              </div>
+            </div>
+
+            <div class="tcard">
+              <div class="tcard-row">
+                <span class="tcard-label">Lỗi hình học và chuyển đổi</span>
+                <span class="tcard-caret"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+                <span class="tcard-time">3 phút 26 giây</span>
+                <button class="tcard-stop" title="Dừng tác vụ"><svg class="i fill" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+              </div>
+            </div>
+
+            <div class="tcard">
+              <div class="tcard-row">
+                <span class="tcard-label">Dựng 3D từ bản vẽ đã sửa</span>
+                <span class="tcard-caret"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+                <span class="tcard-time">3 phút 26 giây</span>
+                <button class="tcard-stop" title="Dừng tác vụ"><svg class="i fill" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+              </div>
+            </div>
+
+            <div class="done-row">
+              <span>Đã hoàn tất</span>
+              <span class="n">1</span>
+              <span class="sa-go"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ 2. tasks pane ════════════════════════════════════════════════ -->
+    <div class="col">
+      <div class="col-head">
+        <span class="col-tag warn">2</span>
+        <span class="col-title">Pane Tác vụ nền</span>
+      </div>
+      <p class="col-desc">
+        Cùng một danh sách, bản đầy đủ. Bấm card để mở tại chỗ: thấy các lệnh nó đã chạy và
+        <b>“Xem bản ghi →”</b> mở pane sub-agent. Không còn lưới/badge/khung lồng nhau.
+      </p>
+
+      <div class="frame">
+        <div class="pane-tabs">
+          <span class="ptab">
+            <svg class="i" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            Tác vụ nền
+            <span class="x"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
+          </span>
+          <button class="ptab-add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+
+        <div class="pane-body">
+
+          <div class="group-head">
+            <span class="group-label">Đang chạy <b>3</b></span>
+            <button class="link">Dừng tất cả tác vụ</button>
+          </div>
+
+          <!-- expanded sub-agent card -->
+          <div class="tcard open">
+            <div class="tcard-row">
+              <span class="tcard-label">Backend API lưu bản vẽ</span>
+              <span class="tcard-caret"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span class="tcard-time">3 phút 26 giây</span>
+              <button class="tcard-stop" title="Dừng tác vụ"><svg class="i fill" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+            </div>
+            <div class="tcard-body">
+              <button class="tcard-link">
+                Xem bản ghi
+                <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </button>
+
+              <div class="subrow">
+                <span class="cmd">cd /e/Git/VNPT/3d.vnptsi/floor_3d/web/backend &amp;&amp; .venv/Scripts/python -...</span>
+                <span class="go"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+                <span class="tcard-time">25 giây</span>
+                <button class="tcard-stop" title="Dừng lệnh"><svg class="i fill" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+              </div>
+
+              <button class="subgroup">
+                2 đã kết thúc
+                <svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+
+              <div class="subrow">
+                <span class="cmd">cd /e/Git/VNPT/3d.vnptsi/floor_3d &amp;&amp; python - &lt;&lt;'EOF' p='docs/api.md' s=open(...</span>
+                <span class="go"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+                <span class="tcard-time">45 giây</span>
+                <button class="tcard-stop" title="Xem lệnh"><svg class="i fill" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+              </div>
+              <div class="subrow">
+                <span class="cmd">cd /e/Git/VNPT/3d.vnptsi/floor_3d/web/backend &amp;&amp; cat tests/test_designs.py &lt;...</span>
+                <span class="go"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+                <span class="tcard-time">37 giây</span>
+                <button class="tcard-stop" title="Xem lệnh"><svg class="i fill" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tcard">
+            <div class="tcard-row">
+              <span class="tcard-label">Lỗi hình học và chuyển đổi</span>
+              <span class="tcard-caret"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span class="tcard-time">3 phút 26 giây</span>
+              <button class="tcard-stop" title="Dừng tác vụ"><svg class="i fill" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+            </div>
+          </div>
+
+          <div class="tcard">
+            <div class="tcard-row">
+              <span class="tcard-label">Dựng 3D từ bản vẽ đã sửa</span>
+              <span class="tcard-caret"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span class="tcard-time">3 phút 26 giây</span>
+              <button class="tcard-stop" title="Dừng tác vụ"><svg class="i fill" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+            </div>
+          </div>
+
+          <div class="done-row">
+            <span>Đã hoàn tất</span>
+            <span class="n">1</span>
+            <span class="sa-go"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ 3. sub-agent pane ════════════════════════════════════════════ -->
+    <div class="col">
+      <div class="col-head">
+        <span class="col-tag">3</span>
+        <span class="col-title">Pane sub-agent</span>
+      </div>
+      <p class="col-desc">
+        Mở từ card trong feed hoặc “Xem bản ghi →”. Đọc như một khung chat: prompt card → model →
+        dòng lệnh đang chạy (streaming) → composer. Bấm chip để xem trạng thái đã xong.
+      </p>
+
+      <div class="frame">
+        <div class="pane-tabs">
+          <span class="ptab">
+            <svg class="i" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            sub-agent 269204
+            <span class="x"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
+          </span>
+          <button class="ptab-add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+
+        <div class="sap">
+          <div class="sap-head">
+            <button class="sap-back" title="Quay lại danh sách"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+            <span class="sap-title">Backend API lưu bản vẽ</span>
+            <span class="chips">
+              <button class="chip active" data-sap="run">Đang chạy</button>
+              <button class="chip" data-sap="done">Đã xong</button>
+            </span>
+          </div>
+
+          <div class="sap-body">
+            <div class="prompt-card">
+              <p>
+                Read <code>C:\Users\THANHDP\AppData\Local\Temp\claude\s\269204589891\scratchpad\design-brief.md</code>
+                first and follow its rules. Then implement the HTTP part (“## HTTP”) in the FastAPI backend at
+                <code>E:\Git\VNPT\3d.vnptsi\floor_3d\web\backend</code>.
+              </p>
+              <p>
+                Files you own: new package <code>app/designs/</code> (<code>__init__.py</code>, <code>models.py</code>,
+                <code>store.py</code>, <code>router.py</code>, styled like <code>app/quotes/</code> and <code>app/jobs/</code>),
+                a new migration appended to the END of <code>APP_MIGRATIONS</code> in <code>app/migrations.py</code>,
+                wiring in <code>app/main.py</code>, new <code>tests/test_designs.py</code>, and a short section in
+                <code>docs/api.md</code> at the repo root (same unaccented Vietnamese style). If an existing test
+                hardcodes the schema version, update it.
+              </p>
+              <button class="more">Hiện thêm</button>
+            </div>
+
+            <div class="meta-line">Mô hình <b>Sonnet 5.5</b></div>
+
+            <!-- running state -->
+            <div data-sap-panel="run">
+              <div class="run-line">
+                Đang chạy .venv/Scripts/python
+                <span class="go"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+              </div>
+              <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            </div>
+
+            <!-- completed state -->
+            <div data-sap-panel="done" hidden>
+              <div class="run-line done">
+                <svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+                Đã chạy xong · 1 phút 12 giây
+              </div>
+              <div class="sap-say" style="margin-top:0.7rem">
+                <p>Đã thêm package <code>app/designs/</code> (models, store, router), migration mới, wiring trong
+                <code>app/main.py</code>, <code>tests/test_designs.py</code> (12 test, pass) và mục HTTP trong
+                <code>docs/api.md</code>.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="sap-composer">
+            Nhắn tin cho tác nhân này
+            <span class="send"><svg class="i" viewBox="0 0 24 24"><path d="M9 10 4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="notes">
+    <h2>Ý định triển khai (chốt xong mới code)</h2>
+    <ul>
+      <li><b>Card sub-agent trong feed</b>: một dòng — icon trạng thái (chấm nhấp nháy khi chạy / ✓ khi xong / ! khi lỗi),
+        tên <code>sub-agent</code>, model, thời gian chạy. <span class="bad">Bỏ</span> danh sách tool, text stream và
+        response khi xong; <span class="good">thay bằng</span> click mở pane sub-agent. Card giữ nguyên vị trí trong
+        transcript, chỉ đổi trạng thái tại chỗ.</li>
+      <li><b>Tác vụ nền (feed + pane)</b>: phẳng hoá như ảnh — nhóm “Đang chạy N”, mỗi tác vụ là một card phẳng
+        (label + ⌄ + thời gian + nút dừng), bấm card mở tại chỗ để thấy các lệnh con, nhóm “Đã hoàn tất N” gập lại.
+        Bỏ badge avatar, dòng kind · id, chip trạng thái và footer “Updates live · …”.</li>
+      <li><b>Sub-agent là một item của danh sách</b>, mở rộng ra thấy các shell nó đã chạy (đang chạy / đã kết thúc) và
+        link <b>“Xem bản ghi →”</b> mở pane sub-agent. Shell rời (không thuộc sub-agent) vẫn là card cùng cấp.</li>
+      <li><b>Pane sub-agent</b> thay bố cục 2 cột (metadata | output) bằng khung chat: prompt card gập được, model,
+        dòng lệnh đang chạy + dots, transcript stream, composer “Nhắn tin cho tác nhân này”. Tab pane giữ icon trạng thái.</li>
+      <li><b>Quy ước mở</b>: click card feed hoặc “Xem bản ghi →” → pane sub-agent; click card trong Tác vụ nền → mở rộng
+        tại chỗ; “Dừng tất cả tác vụ” chỉ dừng các tác vụ đang chạy của session.</li>
+    </ul>
+
+    <h2>Trạng thái card — một dòng, không output</h2>
+    <table>
+      <tr><th>Trạng thái</th><th>Icon</th><th>Bên phải</th><th>Click</th></tr>
+      <tr><td>đang chạy</td><td>chấm accent nhấp nháy</td><td><code>0:42</code></td><td>mở pane</td></tr>
+      <tr><td>đã xong</td><td>✓ xanh</td><td><code>xong · 1:12</code> (xanh)</td><td>mở pane</td></tr>
+      <tr><td>lỗi / huỷ</td><td>! đỏ / ✕</td><td><code>lỗi · 0:31</code> (đỏ)</td><td>mở pane</td></tr>
+    </table>
+
+    <p>
+      Ghi chú: mockup chỉ dùng theme mặc định (One Dark) và các token thật trong
+      <code>src/renderer/src/styles.css</code>; kích thước frame chỉ để xem, khi vào app card nằm trong lane chat
+      <code>64rem</code>.
+    </p>
+  </div>
+
+  <script>
+    // expand/collapse a task card
+    document.querySelectorAll('.tcard-row').forEach(row => {
+      row.addEventListener('click', e => {
+        if (e.target.closest('.tcard-stop')) return
+        const card = row.closest('.tcard')
+        if (card.querySelector('.tcard-body')) card.classList.toggle('open')
+      })
+    })
+
+    // sub-agent pane: running / done
+    document.querySelectorAll('[data-sap]').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('[data-sap]').forEach(c => c.classList.toggle('active', c === chip))
+        const mode = chip.dataset.sap
+        document.querySelectorAll('[data-sap-panel]').forEach(panel => {
+          panel.hidden = panel.dataset.sapPanel !== mode
+        })
+      })
+    })
+  </script>
+</body>
+</html>

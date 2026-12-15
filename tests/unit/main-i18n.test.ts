@@ -26,6 +26,8 @@ describe('main-process i18n', () => {
     expect(t('{name} needs you: {reason}', { name: 'meow', reason: 'bash' })).toBe('meow cần bạn: bash')
     expect(t('[meow] File not found: {path}', { path: 'a.ts' })).toBe('[meow] Không tìm thấy tệp: a.ts')
     expect(t('code {code}', { code: 2 })).toBe('mã 2')
+    expect(t('[meow] Command "{name}" not found.', { name: 'lint' })).toBe('[meow] Không tìm thấy lệnh "lint".')
+    expect(t('[meow] Nothing to compact yet.')).toBe('[meow] Chưa có gì để nén.')
   })
 
   it('treats an unknown or missing language as English', () => {

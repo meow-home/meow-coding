@@ -731,7 +731,7 @@ export class MeowAgentManager {
   private enqueueMessage(agentId: string, text: string, images?: ImageAttachment[], displayText?: string, delegation?: ChatDelegationMeta): void {
     const q = this.queues.get(agentId) ?? []
     if (q.length >= this.MAX_QUEUE) {
-      this.emit({ type: 'error', agentId, message: '[meow] Queue is full (max 5 messages). Wait for the current turn to finish or remove a queued message.' })
+      this.emit({ type: 'error', agentId, message: t('[meow] Queue is full (max 5 messages). Wait for the current turn to finish or remove a queued message.') })
       return
     }
     const id = randomUUID()
@@ -1493,7 +1493,7 @@ ${content}` : content
     const all = this.listCommands(agent.cwd)
     const command = all.find(c => c.name === name || `/${c.name}` === name)
     if (!command) {
-      this.emit({ type: 'error', agentId, message: `[meow] Command "${name}" not found.` })
+      this.emit({ type: 'error', agentId, message: t('[meow] Command "{name}" not found.', { name }) })
       return
     }
     // System commands act on state (e.g. creating a session) instead of
@@ -1525,7 +1525,7 @@ ${content}` : content
     }
     if (!runner) return
     if (this.compacting.has(agentId)) {
-      this.emit({ type: 'notice', agentId, text: COMPACTION_IN_PROGRESS })
+      this.emit({ type: 'notice', agentId, text: t(COMPACTION_IN_PROGRESS) })
       return
     }
     if (this.running.has(agentId)) {

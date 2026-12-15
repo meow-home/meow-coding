@@ -2,9 +2,11 @@ import type { AppLanguage } from '../shared/types'
 import { interpolate } from '../shared/text'
 
 /**
- * Main-process localization: everything the user reads outside the renderer —
- * the tray menu and the native OS notifications. The `[meow]` prefix stays as
- * the system marker, its text is translated.
+ * Main-process localization: everything the user reads that main produces — the
+ * tray menu, the native OS notifications and the `[meow]` notices/errors shown in
+ * the chat feed. The `[meow]` prefix stays as the system marker, its text is
+ * translated; logs, agent-facing text and technical diagnostics (provider/API
+ * errors) stay English.
  *
  * The renderer keeps its own runtime (`src/renderer/src/i18n`); both read the
  * same `meow.json` `language` value, so they never disagree.
@@ -29,6 +31,13 @@ const DICTIONARIES: Record<AppLanguage, Record<string, string>> = {
     '[meow] v{version} is ready and will install when you quit. Click to restart now.':
       '[meow] v{version} đã sẵn sàng và sẽ được cài khi bạn thoát. Bấm để khởi động lại ngay.',
     '[meow] File not found: {path}': '[meow] Không tìm thấy tệp: {path}',
+    '[meow] Queue is full (max 5 messages). Wait for the current turn to finish or remove a queued message.':
+      '[meow] Hàng đợi đã đầy (tối đa 5 tin nhắn). Hãy chờ lượt hiện tại xong hoặc xóa bớt tin nhắn trong hàng đợi.',
+    '[meow] Command "{name}" not found.': '[meow] Không tìm thấy lệnh "{name}".',
+    '[meow] Nothing to compact yet.': '[meow] Chưa có gì để nén.',
+    '[meow] Compaction saved little context — the recent steps are most of it.':
+      '[meow] Nén không tiết kiệm được nhiều ngữ cảnh — phần lớn nội dung nằm ở các bước gần đây.',
+    '[meow] Compaction already in progress.': '[meow] Đang nén ngữ cảnh rồi.',
     stopped: 'đã dừng',
     'code {code}': 'mã {code}'
   }

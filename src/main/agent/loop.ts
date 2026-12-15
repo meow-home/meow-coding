@@ -3,6 +3,7 @@ import type { ArtifactEntry, ChatEvent, ChatMessage, MessageTokens, PendingPromp
 import { appendStreamDelta } from '../../shared/text'
 import type { LlmClient, LlmStreamPart } from './llm'
 import type { AgentRunContext } from './run-context'
+import { t } from '../i18n'
 import { formatLlmError } from './llm'
 import { toLlmMessages } from './message'
 import type { ToLlmOptions, TranscriptItem } from './message'
@@ -985,7 +986,7 @@ export class SessionRunner {
     const plan = planCompaction(items, compaction.keepTokens, compaction.tailTurns)
     if (!plan) {
       const outcome = shrink()
-      if (manual && outcome.kind === 'nothing') this.deps.onEvent({ type: 'notice', agentId, text: NOTHING_TO_COMPACT })
+      if (manual && outcome.kind === 'nothing') this.deps.onEvent({ type: 'notice', agentId, text: t(NOTHING_TO_COMPACT) })
       return outcome
     }
     if (!manual && (this.compactionStalled || this.compactedThisRun >= MAX_COMPACT_PER_RUN)) return shrink()
@@ -1026,7 +1027,7 @@ export class SessionRunner {
 
     const gain = before > 0 ? (before - measure(next)) / before : 0
     if (gain >= MIN_COMPACTION_GAIN) this.compactionStalled = false
-    else if (manual) this.deps.onEvent({ type: 'notice', agentId, text: LOW_GAIN_COMPACT })
+    else if (manual) this.deps.onEvent({ type: 'notice', agentId, text: t(LOW_GAIN_COMPACT) })
     else this.compactionStalled = true
     return { kind: 'summarized', gain }
   }
