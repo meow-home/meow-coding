@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
-import { Activity, GitBranch, Globe, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, SquareTerminal, X } from 'lucide-react'
+import { Activity, GitBranch, Globe, PanelRightClose, PanelRightOpen, SquareTerminal, X } from 'lucide-react'
 import type { TerminalInfo } from '@shared/types'
 import type { BrowserTabInfo } from '@shared/browser-types'
-import { SubagentStatusIcon, subagentTabLabel, type SubagentOverlayItem } from '../chat/SubagentOverlay'
+import { SubagentStatusIcon, subagentTabLabel } from '../chat/SubagentOverlay'
+import { useSubagents } from '../chat/subagentStore'
 import { browserTabTitle } from '../browser/BrowserTabBody'
 import { beginOcclusion, endOcclusion } from '../common/useBrowserOcclusion'
 import FileIcon from '../files/file-icon'
@@ -43,10 +44,8 @@ interface Props {
   state: PaneState
   onChange: (update: (state: PaneState) => PaneState) => void
   maximized: boolean
-  onToggleMaximize: () => void
   terminals: TerminalInfo[]
   browserTabs: BrowserTabInfo[]
-  subagents: SubagentOverlayItem[]
   /** The Tasks tab body; null when the active tab is not Tasks. */
   tasks: ReactNode
   /** Unsaved-edit buffers of this pane's project, by absolute path. */
@@ -68,10 +67,13 @@ interface Props {
 }
 
 export default function WorkspacePane({
-  agentId, projectPath, state, onChange, maximized, onToggleMaximize, terminals, browserTabs, subagents, tasks, fileBuffers, onBufferChange, error, onDismissError, onError,
+  agentId, projectPath, state, onChange, maximized, terminals, browserTabs, tasks, fileBuffers, onBufferChange, error, onDismissError, onError,
   onNew, onCloseTabs, onOpenBrowser, filesFocusToken = 0, stripHost
 }: Props) {
   const t = useT()
+  // Live sub-agent records (status icons and tab labels) come from the store,
+  // so a running sub-agent's tab keeps updating without the app re-rendering.
+  const subagents = useSubagents(agentId)
   const rootRef = useRef<HTMLElement>(null)
   const [toolbarHost, setToolbarHost] = useState<HTMLElement | null>(null)
   const [width, setWidth] = useState(readWidth)
@@ -115,6 +117,9 @@ export default function WorkspacePane({
   }, [syncStripHost])
 
   const activeTab = state.tabs.find(tab => tabKey(tab) === state.active) ?? null
+  // Only file / browser / git bodies fill the toolbar slot; terminal, Tasks and
+  // sub-agent tabs used to leave an empty header row above their content.
+  const toolbarVisible = Boolean(activeTab && (activeTab.kind === 'file' || activeTab.kind === 'browser' || activeTab.kind === 'git'))
   const minWidth = activeTab?.kind === 'browser' ? PANE_BROWSER_MIN_WIDTH : PANE_MIN_WIDTH
   const keys = useMemo(() => state.tabs.map(tabKey), [state.tabs])
 
@@ -185,7 +190,7 @@ export default function WorkspacePane({
         }
       }
       case 'tasks':
-        return { key, kind: 'tasks', title: t('Tasks'), label: t('Tasks'), icon: <Activity size={14} aria-hidden="true" /> }
+        return { key, kind: 'tasks', title: t('Background tasks'), label: t('Background tasks'), icon: <Activity size={14} aria-hidden="true" /> }
       case 'git':
         return { key, kind: 'git', title: 'Git', label: 'Git', icon: <GitBranch size={14} aria-hidden="true" /> }
       case 'subagent': {
@@ -333,7 +338,6 @@ export default function WorkspacePane({
         projectPath={projectPath}
         terminals={terminals}
         browserTabs={browserTabs}
-        subagents={subagents}
         tasks={tasks}
         fileBuffers={fileBuffers}
         onBufferChange={handleBufferChange}
@@ -413,7 +417,7 @@ export default function WorkspacePane({
         </>,
         stripHost
       )}
-      <div className="pane-toolbar" hidden={!activeTab}>
+      <div className="pane-toolbar" hidden={!toolbarVisible}>
         <div className="pane-toolbar-slot" ref={setToolbarHost} />
         <div className="pane-toolbar-actions">
           {activeTab?.kind === 'file' && <button
@@ -427,14 +431,6 @@ export default function WorkspacePane({
               ? <PanelRightClose size={14} aria-hidden="true" />
               : <PanelRightOpen size={14} aria-hidden="true" />}
           </button>}
-          <button
-            className="icon-btn"
-            title={maximized ? t('Restore size') : t('Maximize')}
-            aria-label={maximized ? t('Restore size') : t('Maximize pane')}
-            onClick={onToggleMaximize}
-          >
-            {maximized ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
-          </button>
         </div>
       </div>
       {error && (

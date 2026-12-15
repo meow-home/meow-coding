@@ -53,6 +53,20 @@ function renderOutput(input: { id: string; description: string; text: string; in
   return [`<task id="${input.id}" ${state}>`, input.text, `</task>`].join('\n')
 }
 
+// One line for the sub-agent's step rows (tasks list, pane): the most telling
+// string of the call's input, collapsed to a single line and capped so a long
+// heredoc or prompt cannot flood the list.
+const DETAIL_KEYS = ['command', 'cmd', 'path', 'file_path', 'pattern', 'query', 'url', 'name', 'description', 'prompt']
+function toolCallDetail(call: ToolCallData): string | undefined {
+  for (const key of DETAIL_KEYS) {
+    const value = call.input?.[key]
+    if (typeof value !== 'string') continue
+    const line = value.replace(/\s+/g, ' ').trim()
+    if (line) return line.length > 160 ? `${line.slice(0, 159)}…` : line
+  }
+  return undefined
+}
+
 interface SubagentResult {
   text: string
   error?: string
@@ -220,8 +234,16 @@ export function createTaskTool(opts: {
           ctx.emitSubagent?.(id, { sub: 'delta', text: e.delta, parentTaskId: ctx.taskId })
         } else if (e.type === 'reasoning-delta') {
           ctx.emitSubagent?.(id, { sub: 'delta', reasoning: e.delta, parentTaskId: ctx.taskId })
-        } else if (e.type === 'tool-start' || e.type === 'tool-result') {
-          ctx.emitSubagent?.(id, { sub: 'tool', tool: e.call.tool, parentTaskId: ctx.taskId })
+        } else if (e.type === 'tool-start') {
+          ctx.emitSubagent?.(id, {
+            sub: 'tool',
+            tool: e.call.tool,
+            toolId: e.call.id,
+            toolDetail: toolCallDetail(e.call),
+            parentTaskId: ctx.taskId
+          })
+        } else if (e.type === 'tool-result') {
+          ctx.emitSubagent?.(id, { sub: 'tool-end', toolId: e.call.id, parentTaskId: ctx.taskId })
         } else if (e.type === 'done') {
           stopReason = e.reason
           ctx.emitSubagent?.(id, {
@@ -335,7 +357,8 @@ export function createTaskTool(opts: {
         ctx.signal?.addEventListener('abort', onParentAbort, { once: true })
         opts.onBackgroundStart?.(id, () => controller.abort())
         ctx.emitSubagent?.(id, {
-          sub: 'start', subagentType: role.name, ...modelEvent, background: true, parentTaskId: ctx.taskId
+          sub: 'start', subagentType: role.name, description, prompt,
+          ...modelEvent, background: true, parentTaskId: ctx.taskId
         })
         void runSubagent({ description, prompt, role, model: sub }, ctx, id, items, true, controller.signal)
           .then(
@@ -357,7 +380,7 @@ export function createTaskTool(opts: {
         return { output: `Subagent ${id} (${role.name}) running in background.`, background: true }
       }
 
-      ctx.emitSubagent?.(id, { sub: 'start', subagentType: role.name, ...modelEvent })
+      ctx.emitSubagent?.(id, { sub: 'start', subagentType: role.name, description, prompt, ...modelEvent })
       const result = await runSubagent({ description, prompt, role, model: sub }, ctx, id, items, false, ctx.signal)
       if (!result.text) return { error: result.error ?? 'task: subagent produced no answer' }
       return { output: renderOutput({ id, description: description ?? role.name, text: result.text, incomplete: result.incomplete }) }

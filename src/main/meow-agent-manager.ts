@@ -644,10 +644,22 @@ export class MeowAgentManager {
     return [...this.monitors.snapshot(agentId), ...this.pollMonitors.snapshot(agentId)]
   }
 
-  /** Stops a watching monitor, or dismisses a resolved one from the task card. */
+  /** Stops a watching monitor, or dismisses a resolved monitor from the task card. */
   monitorsCancel(id: string): void {
     if (this.monitors.cancel(id)) return
     this.pollMonitors.cancel(id)
+  }
+
+  /**
+   * Stops one background subagent from the tasks list. A foreground subagent is
+   * part of the parent's turn, so it is not in `backgroundTasks` and only the
+   * turn's own Stop can end it — the caller gets `false` for those.
+   */
+  cancelBackgroundSubagent(agentId: string, taskId: string): boolean {
+    const entry = this.backgroundTasks.get(agentId)?.get(taskId)
+    if (!entry) return false
+    entry.cancel()
+    return true
   }
 
   killBackgroundProc(id: string): void {

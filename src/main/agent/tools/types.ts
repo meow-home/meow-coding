@@ -59,12 +59,20 @@ export interface ToolContext {
 }
 
 export interface SubagentToolEvent {
-  sub: 'start' | 'delta' | 'tool' | 'done'
+  sub: 'start' | 'delta' | 'tool' | 'tool-end' | 'done'
   parentTaskId?: string
   subagentType?: string
   model?: string
   text?: string
   tool?: string
+  /** The task description the parent asked for — the sub-agent's title. */
+  description?: string
+  /** The full task prompt, shown as the pane's first card. */
+  prompt?: string
+  /** The tool call a `tool` / `tool-end` event belongs to. */
+  toolId?: string
+  /** One-line summary of the tool input (command, path, pattern, …). */
+  toolDetail?: string
   reasoning?: string
   background?: boolean
   result?: string

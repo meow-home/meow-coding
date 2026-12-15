@@ -60,8 +60,8 @@
   .i.fill { fill: currentColor; stroke: none; }
 
   /* ── sheet of frames ─────────────────────────────────────────────────── */
-  .sheet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
-  @media (max-width: 1400px) { .sheet { grid-template-columns: 1fr; } }
+  .sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1.25rem; align-items: start; }
+  @media (max-width: 1080px) { .sheet { grid-template-columns: 1fr; } .col { max-width: 30rem; } }
 
   .col { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
   .col-head { display: flex; align-items: baseline; gap: 0.5rem; }
@@ -77,7 +77,7 @@
   .frame {
     display: flex; flex-direction: column;
     background: var(--bg); border: 0.083333rem solid var(--card-border); border-radius: 0.75rem;
-    overflow: hidden; height: 46rem;
+    overflow: hidden; height: 50rem;
   }
   .frame-bar {
     display: flex; align-items: center; gap: 0.5rem;

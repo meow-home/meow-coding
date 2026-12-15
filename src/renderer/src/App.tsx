@@ -16,6 +16,7 @@ import { onPreviewOpen } from './components/preview/open-preview'
 import { dirtyPaths, dropBuffer, dropProject, markSaved, setBuffer, type FileBuffer, type FileBuffers } from './components/pane/file-buffers'
 import TasksPanel, { type TasksPanelSession } from './components/processes/TasksPanel'
 import type { SubagentOverlayItem } from './components/chat/SubagentOverlay'
+import { clearSubagents } from './components/chat/subagentStore'
 import WorkspacePane from './components/pane/WorkspacePane'
 import { EMPTY_PANE, closeTabs as closePaneTabsState, openTab as openPaneTabState, reconcile, showFiles, setOpen as setPaneOpen, tabKey, type OpenTabOptions, type PaneState, type PaneTabInput } from './components/pane/pane-tabs'
 import type { PaneNewKind } from './components/pane/PaneTabStrip'
@@ -76,7 +77,7 @@ function WorkspaceView({
   onToggleBrowser: (id: string) => void
   onRunCommand: (id: string, command: string) => void
   onOpenSubagent: (item: SubagentOverlayItem) => void
-  onOpenTasks: (id: string, monitorId?: string) => void
+  onOpenTasks: (id: string, monitorId?: string, subagentId?: string) => void
   onOpenGit: (path: string) => void
   projects: { path: string; name: string; scratch?: boolean }[]
   onSelectProject: (path: string) => void
@@ -259,8 +260,7 @@ export default function App() {
   // A request from the chat's background tasks card to open one watch in the Tasks tab.
   // `seq` is monotonic so the same monitor id re-focuses.
   const monitorsFocusSeq = useRef(0)
-  const [monitorsFocus, setMonitorsFocus] = useState<{ monitorId?: string; seq: number } | null>(null)
-  const [openSubagents, setOpenSubagents] = useState<SubagentOverlayItem[]>([])
+  const [monitorsFocus, setMonitorsFocus] = useState<{ monitorId?: string; subagentId?: string; seq: number } | null>(null)
   // The pane: one tab strip per session (a draft is keyed by its cwd). Terminals and
   // browser pages are owned by main; the strip follows them through `reconcile`.
   const [paneBySession, setPaneBySession] = useState<Record<string, PaneState>>({})
@@ -428,14 +428,12 @@ export default function App() {
     const terminalIds = state.tabs.flatMap(tab => (tab.kind === 'terminal' && keys.includes(tabKey(tab)) ? [tab.id] : []))
     const browserIds = state.tabs.flatMap(tab => (tab.kind === 'browser' && keys.includes(tabKey(tab)) ? [tab.id] : []))
     const filePaths = state.tabs.flatMap(tab => (tab.kind === 'file' && keys.includes(tabKey(tab)) ? [tab.path] : []))
-    const subagentIds = state.tabs.flatMap(tab => (tab.kind === 'subagent' && keys.includes(tabKey(tab)) ? [tab.taskId] : []))
     // Terminals and pages are owned by main: their tabs leave the strip when main's list says so.
     updatePane(key, current => closePaneTabsState(current, keys.filter(k => !k.startsWith('terminal:') && !k.startsWith('browser:'))))
     const project = projectOfPaneKey(key)
     if (project && filePaths.length > 0) {
       setFileBuffers(prev => filePaths.reduce((acc, path) => dropBuffer(acc, project, path), prev))
     }
-    if (subagentIds.length > 0) setOpenSubagents(prev => prev.filter(i => !subagentIds.includes(i.taskId)))
     for (const id of terminalIds) {
       try {
         await window.api.terminalKill(id)
@@ -476,32 +474,18 @@ export default function App() {
   const paneState = (activePaneKey ? paneBySession[activePaneKey] : undefined) ?? EMPTY_PANE
   const paneOpen = paneState.open && !!activePath
 
-  // A sub-agent opens as a tab of the session that spawned it.
+  // A sub-agent opens as a tab of the session that spawned it. The pane reads
+  // the live record from `subagentStore`, so opening only files the tab.
   const handleOpenSubagent = useCallback((item: SubagentOverlayItem) => {
-    const path = (item.agentId && projectOfSession(item.agentId)) || activePathRef.current
-    const entry = { ...item, projectPath: path ?? undefined }
-    setOpenSubagents(prev => {
-      const idx = prev.findIndex(i => i.taskId === item.taskId)
-      if (idx >= 0) {
-        const arr = [...prev]
-        arr[idx] = { ...arr[idx], ...entry }
-        return arr
-      }
-      return [...prev, entry]
-    })
     openPaneTab(item.agentId ?? activePaneKeyRef.current, { kind: 'subagent', taskId: item.taskId })
-  }, [openPaneTab, projectOfSession])
+  }, [openPaneTab])
 
-  const handleOpenTasks = useCallback((agentId: string, monitorId?: string) => {
+  const handleOpenTasks = useCallback((agentId: string, monitorId?: string, subagentId?: string) => {
     monitorsFocusSeq.current += 1
-    setMonitorsFocus({ monitorId, seq: monitorsFocusSeq.current })
+    setMonitorsFocus({ monitorId, subagentId, seq: monitorsFocusSeq.current })
     openPaneTab(agentId, { kind: 'tasks' })
   }, [openPaneTab])
   const handleMonitorsFocusApplied = useCallback(() => setMonitorsFocus(null), [])
-  const paneSubagents = useMemo(
-    () => openSubagents.filter(i => i.agentId === activePaneAgentId),
-    [openSubagents, activePaneAgentId]
-  )
 
   // Project path -> agent ids currently waiting on a permission/question
   // prompt (needs user reply/approval). Drives the sidebar badges.
@@ -855,28 +839,6 @@ export default function App() {
         runningAgentsRef.current.delete(e.agentId)
         evictIfNeeded()
       }
-      if (e.type === 'subagent-event') {
-        setOpenSubagents(prev => {
-          const idx = prev.findIndex(item => item.taskId === e.taskId)
-          if (idx < 0) return prev
-          const base = prev[idx]
-          const next = { ...base }
-          if (e.sub === 'delta' && e.text) next.text += e.text
-          if (e.sub === 'delta' && e.reasoning) next.reasoning = (next.reasoning ?? '') + e.reasoning
-          if (e.sub === 'tool' && e.tool && !next.tools.includes(e.tool)) next.tools = [...next.tools, e.tool]
-          if (e.sub === 'start' && e.subagentType) next.subagentType = e.subagentType
-          if (e.sub === 'start' && e.model) next.model = e.model
-          if (e.sub === 'start' && e.background) next.background = true
-          if (e.sub === 'done') {
-            next.state = e.state ?? 'completed'
-            if (e.result) next.result = e.result
-            if (e.state === 'error' && e.text) next.text = e.text
-          }
-          const arr = [...prev]
-          arr[idx] = next
-          return arr
-        })
-      }
     })
   }, [evictIfNeeded])
 
@@ -900,7 +862,6 @@ export default function App() {
       return next
     })
     setFileBuffers(prev => dropProject(prev, path))
-    setOpenSubagents(prev => prev.filter(i => i.projectPath !== path))
     const dropPreview = <T,>(prev: Record<string, T>): Record<string, T> => {
       const rt = runtimesRef.current[path]
       if (!rt) return prev
@@ -927,7 +888,7 @@ export default function App() {
     if (closingFiles.length > 0) {
       setFileBuffers(prev => closingFiles.reduce((acc, file) => dropBuffer(acc, path, file), prev))
     }
-    setOpenSubagents(prev => prev.filter(i => i.agentId !== agentId))
+    clearSubagents(agentId)
     setPaneBySession(prev => {
       if (!(agentId in prev)) return prev
       const next = { ...prev }
@@ -1144,6 +1105,7 @@ export default function App() {
       onRemoveSession={id => {
         if (tasksRuntime) handleRemovePane(tasksRuntime.workspace.projectPath, id)
       }}
+      onOpenSubagent={handleOpenSubagent}
     />
   ) : null
 
@@ -1177,6 +1139,8 @@ export default function App() {
         ) : undefined}
         tools={(
           <PanelToolbar
+            paneMaximized={paneMaximized}
+            onTogglePaneMaximize={() => setPaneMaximized(v => !v)}
             projectPath={activePath}
             paneOpen={paneOpen}
             paneAvailable={!!activePath && !!activeRuntime}
@@ -1304,10 +1268,8 @@ export default function App() {
               state={paneState}
               onChange={update => updatePane(activePaneKey, update)}
               maximized={paneMaximized}
-              onToggleMaximize={() => setPaneMaximized(v => !v)}
               terminals={activePaneAgentId ? (terminalsBySession[activePaneAgentId] ?? []) : []}
               browserTabs={activePaneAgentId ? (browserTabsBySession[activePaneAgentId] ?? []) : []}
-              subagents={paneSubagents}
               tasks={tasksPanel}
               error={paneError}
               onDismissError={() => setPaneError(null)}

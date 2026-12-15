@@ -44,7 +44,7 @@ const NEW_ITEMS: Array<{ kind: PaneNewKind | 'files'; label: string; icon: React
   { kind: 'terminal', label: 'New terminal', icon: <SquareTerminal size={15} aria-hidden="true" /> },
   { kind: 'browser', label: 'New browser tab', icon: <Globe size={15} aria-hidden="true" /> },
   { kind: 'files', label: 'Files', icon: <Folder size={15} aria-hidden="true" /> },
-  { kind: 'tasks', label: 'Tasks', icon: <Activity size={15} aria-hidden="true" /> },
+  { kind: 'tasks', label: 'Background tasks', icon: <Activity size={15} aria-hidden="true" /> },
   { kind: 'git', label: 'Git', icon: <Diff size={15} aria-hidden="true" /> }
 ]
 

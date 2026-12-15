@@ -16,7 +16,7 @@ interface Props {
   onToggleBrowser?: (id: string) => void
   onRunCommand?: (id: string, command: string) => void
   onOpenSubagent?: (item: SubagentOverlayItem) => void
-  onOpenTasks?: (id: string, monitorId?: string) => void
+  onOpenTasks?: (id: string, monitorId?: string, subagentId?: string) => void
   onOpenGit?: (path: string) => void
   projects: { path: string; name: string; scratch?: boolean }[]
   onSelectProject: (path: string) => void
@@ -52,7 +52,7 @@ export default function SessionPanes({ panes, activeId, onActiveChange, backgrou
             onToggleBrowser={onToggleBrowser ? () => onToggleBrowser(pane.agent.id) : undefined}
             onRunCommand={onRunCommand ? (command: string) => onRunCommand(pane.agent.id, command) : undefined}
             onOpenSubagent={onOpenSubagent}
-            onOpenTasks={onOpenTasks ? (monitorId?: string) => onOpenTasks(pane.agent.id, monitorId) : undefined}
+            onOpenTasks={onOpenTasks ? (monitorId?: string, subagentId?: string) => onOpenTasks(pane.agent.id, monitorId, subagentId) : undefined}
             onOpenGit={onOpenGit}
             projects={projects}
             onSelectProject={onSelectProject}

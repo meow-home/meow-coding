@@ -18,7 +18,7 @@ interface Props {
   onToggleBrowser?: () => void
   onRunCommand?: (command: string) => void
   onOpenSubagent?: (item: SubagentOverlayItem) => void
-  onOpenTasks?: (monitorId?: string) => void
+  onOpenTasks?: (monitorId?: string, subagentId?: string) => void
   onOpenGit?: (path: string) => void
   projects: { path: string; name: string; scratch?: boolean }[]
   onSelectProject: (path: string) => void
@@ -41,8 +41,8 @@ export default function Pane({ pane, background, active, gitBranch, onFocus, onS
   const handleToggleBrowser = useCallback(() => {
     if (!isDraft) onToggleBrowser?.()
   }, [isDraft, onToggleBrowser])
-  const handleOpenTasks = useCallback((monitorId?: string) => {
-    if (!isDraft) onOpenTasks?.(monitorId)
+  const handleOpenTasks = useCallback((monitorId?: string, subagentId?: string) => {
+    if (!isDraft) onOpenTasks?.(monitorId, subagentId)
   }, [isDraft, onOpenTasks])
   const handleRunCommand = useCallback((command: string) => {
     if (!isDraft) onRunCommand?.(command)

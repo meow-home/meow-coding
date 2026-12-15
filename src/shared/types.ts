@@ -339,8 +339,16 @@ export type ChatEvent =
   | { type: 'queue-updated'; agentId: string; queue: QueuedMessage[] }
   | { type: 'subagent-event'; agentId: string; taskId: string
       parentTaskId?: string
-      sub: 'start' | 'delta' | 'tool' | 'done'
+      sub: 'start' | 'delta' | 'tool' | 'tool-end' | 'done'
       subagentType?: string; model?: string; text?: string; tool?: string
+      /** Task description the parent asked for — the sub-agent's title. */
+      description?: string
+      /** Full task prompt, shown as the first card of the sub-agent pane. */
+      prompt?: string
+      /** Tool call the step belongs to, so start/end upsert one step row. */
+      toolId?: string
+      /** One-line summary of the tool input (command, path, pattern, …). */
+      toolDetail?: string
       reasoning?: string; background?: boolean; result?: string
       state?: 'running' | 'completed' | 'cancelled' | 'error' }
   | { type: 'user-message'; agentId: string; message: ChatMessage }

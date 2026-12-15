@@ -40,6 +40,9 @@ handlers and the app lifecycle.
   completion works before the session exists.
   `notifyInputNeeded(agentId, reason?)` raises the same "input needed" notification a pending prompt uses
   (browser handoff reuses it).
+  `cancelBackgroundSubagent(agentId, taskId)` (the `agent:subagent-cancel` IPC) aborts one background
+  sub-agent through the handle `onBackgroundStart` stored; a foreground sub-agent belongs to the parent's
+  turn and returns `false`, so only the turn's Stop ends it.
   Failed turns are persisted: `emitError(agentId, message, retryable)` appends an `error` transcript item
   and emits the `error` `ChatEvent` with `errorId`/`retryable`; `retryTurn(agentId, errorId)` (the
   `chat:retry` IPC) removes that item, emits `error-removed`, and starts a new turn with

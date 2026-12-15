@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MoreHorizontal, PanelRight } from 'lucide-react'
+import { Maximize2, Minimize2, MoreHorizontal, PanelRight } from 'lucide-react'
 import BaseDropdown from './common/BaseDropdown'
 import { useT } from '../i18n'
 
@@ -11,12 +11,15 @@ interface Props {
   paneAvailable: boolean
   /** The agent is using a browser tab; the dot shows on the pane toggle while the pane is hidden. */
   browserAgentActive: boolean
+  /** The pane fills the window; the toggle sits next to the pane button. */
+  paneMaximized: boolean
   onTogglePane: () => void
+  onTogglePaneMaximize: () => void
 }
 
 /** The title bar's pane toggle and More menu. */
 export default function PanelToolbar({
-  projectPath, paneOpen, paneAvailable, browserAgentActive, onTogglePane
+  projectPath, paneOpen, paneAvailable, browserAgentActive, paneMaximized, onTogglePane, onTogglePaneMaximize
 }: Props) {
   const t = useT()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -25,6 +28,17 @@ export default function PanelToolbar({
 
   return (
     <div className="title-bar-tools" onDoubleClick={e => e.stopPropagation()}>
+      {paneOpen && (
+        <button
+          className="icon-btn"
+          title={paneMaximized ? t('Restore size') : t('Maximize')}
+          aria-label={paneMaximized ? t('Restore size') : t('Maximize pane')}
+          aria-pressed={paneMaximized}
+          onClick={onTogglePaneMaximize}
+        >
+          {paneMaximized ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
+        </button>
+      )}
       <button
         className={`icon-btn pane-browser-toggle ${paneOpen ? 'active' : ''}`}
         title={t('Toggle pane ({mod}+\\)', { mod })}

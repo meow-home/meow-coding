@@ -671,9 +671,12 @@ differs from the parent's, `maxOutputTokensWire` is the `DEFAULT_OUTPUT_WIRE_CAP
 - Usage is reported with the subagent's *own* model so tokens are priced correctly, and it does
   **not** overwrite `lastUsageByAgent` (that drives the parent's overflow check, and the subagent
   runs in a separate context).
-- Progress is surfaced as `subagent-event` (`start` / `delta` / `tool` / `done`) with
+- Progress is surfaced as `subagent-event` (`start` / `delta` / `tool` / `tool-end` / `done`) with
   `parentTaskId`, so the UI can draw a subagent tree; `start` also carries `model` when the
-  subagent runs on a model other than the parent's.
+  subagent runs on a model other than the parent's, plus the task `description` and `prompt` the
+  UI shows as the sub-agent's title and first card. Each `tool` event carries the call's `toolId`
+  and a one-line `toolDetail` (command, path, pattern, …), and its matching `tool-end` closes that
+  step — the sub-agent pane's running pill names the step in flight.
 - Sessions are resumable via `task_id` and bounded at `DEFAULT_MAX_SESSIONS = 20` (LRU).
 - Result rendering: `<task id="..." state="completed|incomplete" reason="max-steps|length">…</task>`,
   where the text is the last non-empty assistant message.

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TerminalInfo } from '@shared/types'
 import type { BrowserTabInfo } from '@shared/browser-types'
 import type { SubagentOverlayItem } from '../../src/renderer/src/components/chat/SubagentOverlay'
+import { resetSubagents, upsertSubagent } from '../../src/renderer/src/components/chat/subagentStore'
 import WorkspacePane from '../../src/renderer/src/components/pane/WorkspacePane'
 import {
   EMPTY_PANE, closeTabs, openTab, reconcile, setOpen, type PaneState
@@ -53,6 +54,7 @@ let container: HTMLDivElement
 let root: Root
 
 beforeEach(() => {
+  resetSubagents()
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -86,11 +88,10 @@ afterEach(() => {
 })
 
 // Mirrors App: one PaneState per session, terminals reconciled from main's list.
-function Harness({ initial, terminals, onCloseTabs, onNew, stripHost, browserTabs = [], subagents = [] }: {
+function Harness({ initial, terminals, onCloseTabs, onNew, stripHost, browserTabs = [] }: {
   initial: Record<string, PaneState>
   terminals: Record<string, TerminalInfo[]>
   browserTabs?: BrowserTabInfo[]
-  subagents?: SubagentOverlayItem[]
   onCloseTabs?: (keys: string[]) => void
   onNew?: (kind: string) => void
   stripHost?: HTMLElement | null
@@ -109,10 +110,8 @@ function Harness({ initial, terminals, onCloseTabs, onNew, stripHost, browserTab
       state,
       onChange: (update: (s: PaneState) => PaneState) => setPanes(p => ({ ...p, [session]: update(p[session] ?? EMPTY_PANE) })),
       maximized: false,
-      onToggleMaximize: vi.fn(),
       terminals: terminals[session] ?? [],
       browserTabs,
-      subagents,
       tasks: createElement('div', { className: 'tasks-stub' }, 'tasks body'),
       fileBuffers: buffers['/p'] ?? {},
       onBufferChange: (path: string, buffer: { content: string; saved: string }) =>
@@ -344,12 +343,13 @@ describe('WorkspacePane', () => {
 
   it('hosts Tasks, Git and sub-agent tabs as header-less bodies', async () => {
     const item: SubagentOverlayItem = { taskId: 'abcdef123', agentId: 'a1', state: 'running', tools: ['bash'], text: 'working' }
+    upsertSubagent(item)
     let state = openTab(openTab(openTab(EMPTY_PANE, { kind: 'tasks' }), { kind: 'git' }), { kind: 'subagent', taskId: 'abcdef123' })
     state = setOpen(state, true)
-    act(() => root.render(createElement(Harness, { initial: { a1: state }, terminals: {}, subagents: [item] })))
+    act(() => root.render(createElement(Harness, { initial: { a1: state }, terminals: {} })))
     await act(async () => {})
-    expect(labels()).toEqual(['Tasks', 'Git', 'sub-agent abcdef'])
-    expect(container.querySelector('.subagent-hero-card')).not.toBeNull()
+    expect(labels()).toEqual(['Background tasks', 'Git', 'Sub Agent abcdef'])
+    expect(container.querySelector('.sa-pane')).not.toBeNull()
     expect(container.querySelector('.panel-head')).toBeNull()
     await act(async () => { container.querySelectorAll<HTMLElement>('.pane-tab')[1].click() })
     expect(window.api.gitGetStatusDetail).toHaveBeenCalledWith('/p')

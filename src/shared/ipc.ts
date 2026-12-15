@@ -117,6 +117,7 @@ export const Channels = {
   BackgroundProcsList: 'procs:list',
   MonitorsList: 'procs:monitors',
   MonitorsCancel: 'procs:monitors-cancel',
+  SubagentCancel: 'agent:subagent-cancel',
   EventMonitorsChanged: 'procs:monitors-changed',
   BackgroundProcKill: 'procs:kill',
   BackgroundProcSubscribe: 'procs:subscribe',
@@ -336,6 +337,8 @@ export interface AgentApi {
   monitorsList(agentId: string): Promise<MonitorInfo[]>
   /** Stops a watching monitor, or dismisses a resolved one from the task list. */
   monitorsCancel(id: string): Promise<void>
+  /** Stops one background sub-agent; false when it is part of the parent's turn. */
+  subagentCancel(agentId: string, taskId: string): Promise<boolean>
   onMonitorsChanged(cb: (e: { agentId: string }) => void): () => void
   backgroundProcKill(id: string): Promise<void>
   backgroundProcSubscribe(id: string): Promise<{ backlog: string; status: 'running' | 'exited'; exitCode: number | null } | null>

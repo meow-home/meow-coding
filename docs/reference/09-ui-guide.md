@@ -45,7 +45,7 @@ separate Files or Preview panel. On a file tab, the pane's toolbar `FolderTree` 
 splitter (min 160px, never squeezing the body below 160px, persisted in `localStorage` as
 `meow.pane.filesWidth`), and it is hidden rather than unmounted so its expanded folders survive the toggle.
 The sidebar belongs to the file viewer: it shows only beside a file tab or in an empty pane (`filesSidebarVisible`), never beside a
-terminal, browser, Tasks, Git or sub-agent tab, which have no tree toggle. The sidebar starts hidden; the launcher's **Files** entry
+terminal, browser, Background tasks, Git or sub-agent tab, which have no tree toggle. The sidebar starts hidden; the launcher's **Files** entry
 toggles it, and `Ctrl/Cmd+Shift+F` (`showFiles`) shows it, brings up the latest file tab (or no tab when none is open) and focuses
 the filter.
 
@@ -83,62 +83,67 @@ sessions shows *that* session's tabs and coming back restores what was open. The
 project switch. Nothing is persisted, so a restart starts every session with an empty pane and never
 restores a shell or a browser view.
 
-A **sub-agent** tab (`SubagentDetails`, header-less) opens in the pane of the session that spawned it
-when the user clicks the sub-agent row in the chat; `App` keeps the snapshots in `openSubagents`, the tab's
-label and status icon come from them, and closing the tab drops the item. A tab reads
-`sub-agent <id6>` for the built-in type (`subagent`) and `<name> <id6>` for a custom agent; the profile
-card shows the same name plus ` · <model>` when the call requested one. The chat feed row follows the
-same rule — `sub-agent`, `sub-agent (<name>)`, then ` · <model>` — and the model comes from the
+A **sub-agent** tab (`SubagentDetails`) opens in the pane of the session that spawned it when the user
+clicks the sub-agent card in the chat, the row in the Background tasks tab, or that row's `View transcript` link. The live
+record — description, prompt, model, state, steps, streamed text — lives in `chat/subagentStore.ts`, a
+module-level registry fed by the `subagent-event`s of every mounted `ChatPanel` and read through
+`useSubagent` / `useSubagents`, so the tab label, its status icon, the Tasks list and the pane all keep
+updating while the run is in flight (the pane used to be a snapshot taken when it was opened). A tab reads
+`sub-agent <id6>` for the built-in type (`subagent`) and `<name> <id6>` for a custom agent. The chat feed card
+follows the same rule — `sub-agent`, `sub-agent (<name>)`, then ` · <model>` — and the model comes from the
 `subagent-event` `start` event.
+
+The pane has **no header of its own** — its title-bar tab already names it (and carries the close button), so
+the body starts right under the strip: the task prompt as a folded card (`Show more` past a few lines), a
+`Model <name> · Background/Foreground` line, the run state as one quiet line — `Running <current
+step>` with pulsing dots, or `Finished in` / `Failed after` / `Cancelled after <time>` — then the transcript as
+prose (markdown, no bubble: the pane strips `.chat-text`'s chat-bubble chrome). A background sub-agent repeats
+its answer as `result`; that block only renders when nothing streamed, so the answer never appears twice. The
+composer is **read-only**, because a sub-agent takes no messages and the field says so.
 
 The previous `RightPanel` (directory tree + artifacts) is parked in the source — its components, CSS, state and
 the artifact store/IPC remain, but nothing renders it.
 
-### Tasks tab
+### Background tasks tab
 
-The **Tasks** tab (the pane's `+` menu, or a click on the chat's background tasks card) holds the session's
-tasks as a header-less body whose count sits in the pane toolbar. It replaces the old Processes overlay (one tab per
-shell plus a `Monitors` tab) and the background-session strip with **one list**: background sessions,
-background shells, polled commands and delegations. Every task is a **card**, grouped `Active` /
-`Finished` under a plain caption (label + count, no rule under it): an **identity badge** that says what
-is running, a title line that wraps, a secondary `kind · id` line, and on the right the state chip above
-the elapsed/age. The badge is the Meow mark for a native session, `Users` for a sub-session or a
-sub-session delegation, `Terminal` for a background shell, `RefreshCw` for a polled command and the
-Antigravity logo for a CLI delegation (the watch's `cliAgentId`, shown as `antigravity · <id>`). It
-carries **identity, not state** — there is no state dot on the card; the chip is the state. A live card
-also carries a **stop icon button** that runs the same action as its open card's stop action, so a task
-can be stopped without expanding it. The panel header is minimal — `Tasks`, the total count,
-maximize and close; the cards carry the state. There are no tabs: the list itself is the navigation, so
-eight shells no longer mean eight tabs.
+The **Background tasks** tab (the pane's `+` menu, or a click on the chat's background tasks card) holds the session's
+background work as **one flat list** (`processes/TasksPanel.tsx`, no toolbar of its own): background
+**sub-agents** (from the live sub-agent store), background **sessions**, background **shells**, polled commands
+and delegations. The header is the group caption — `Running <n>` with a `Stop all` action — and finished rows
+fold into a single collapsed `Done <n>` group that expands on click.
 
-Clicking a card expands it in place (multi-open) to its facts — mode/model/cwd/session id for a session,
-command/cwd/started/exit for a shell, kind/until/started/session/finished for a watch — then its content:
-the last two messages (`listChatMessages`) for a session, the live output box for a shell
-(`backgroundProcSubscribe` on expand, `backgroundProcUnsubscribe` on collapse — never consuming the
-agent's `bash_output` read offset), or the tinted result box for a resolved watch. The action row follows
-the kind: Open session / Stop / Delete (behind a confirm), Kill process (a labelled button, never a tab ×),
-Stop watching / Dismiss (`monitorsCancel`), and Open session for a delegation watch whose sub-session is
-in the project. Stop/kill actions are red (`.tasks-act.stop`). Cards never use a left accent rule: state
-is the dot, the chip and the surface tint.
+Every task is one flat **card** (`tcard`): the label (a sub-agent's task description, the session name, the
+shell command or the watch's label), a caret, how long it has run, and a square stop button while it is live.
+There is no badge, no state chip and no secondary `kind · id` line — the list is read at a glance and the detail
+is one click deeper. Clicking a card expands it in place (multi-open):
 
-`Esc` collapses the open rows, the pane's maximize button covers the pane area, and the lists
-poll `backgroundProcsList`/`monitorsList` every ~1.5s while open. A `focus` prop (`{ monitorId?, seq }`)
-from the chat's background tasks card expands that watch once and reports back through `onFocusApplied`.
+- **sub-agent** — a `View transcript` link that opens its pane (its steps live there, not in the card).
+- **session** — mode/model/cwd/id, the last two messages (`listChatMessages`), and Open session / Stop / Delete
+  (behind a confirm).
+- **shell** — command/cwd/started/exit, the live output box (`backgroundProcSubscribe` on expand,
+  `backgroundProcUnsubscribe` on collapse — never consuming the agent's `bash_output` read offset), and Kill.
+- **monitor** — kind/until/started/session/finished, the tinted result box once resolved, and
+  Stop watching / Dismiss (`monitorsCancel`) plus Open session for a delegation watch in the project.
+
+A foreground sub-agent is part of the parent's turn, so it shows no stop button; a background one stops through
+`subagentCancel` (the Tasks card's square, or `Stop all`). `Esc` collapses the open rows, and the lists poll
+`backgroundProcsList`/`monitorsList` every ~1.5s while the tab is open. A `focus` prop
+(`{ monitorId?, subagentId?, seq }`) from the chat's background tasks card expands that row once and reports
+back through `onFocusApplied`.
 
 ### Background tasks card
 
-A session with at least one watch shows a **Background tasks** card at the **bottom of its chat feed, right
-above the todo list** (`chat/BackgroundTasksCard.tsx`, `chat-tasks-*` classes). It is inline, not sticky: it
-scrolls with the transcript (so it is never pinned over the composer) and keeps one stable position, so a watch
-starting or resolving never appends a row or moves the reader. The header reads `Background tasks` with `N running · M done`, one dot per watch (pulsing accent while
-watching, green resolved, yellow on timeout), **Open pane** and a collapse caret; each row shows the kind icon
-(shell/poll/delegation), its label, the target (`proc <id>` or the `until` condition), `waiting <elapsed>` or the
-reason plus how long ago, and a `✕` that calls `monitorsCancel` without opening the pane. A row click opens the
-Tasks tab with that watch expanded. The card refetches on the `procs:monitors-changed`
-push event (plus a 1s tick for the elapsed times) instead of polling, and renders nothing as soon as **no watch is
-running** — it only exists while the session has something in flight. A row that resolves keeps its `completed` /
-`timeout` line only while another watch is still running; once the last one resolves the card disappears, and the
-resolved watch stays reachable in the Tasks tab until dismissed.
+A session with at least one running task shows a **Background tasks** card at the **bottom of its chat feed,
+right above the todo list** (`chat/BackgroundTasksCard.tsx`, `chat-tasks-*` classes). It is inline, not sticky:
+it scrolls with the transcript (so it is never pinned over the composer) and keeps one stable position, so a
+task starting or resolving never appends a row or moves the reader. The header reads `Running <n>` with a
+`Stop all` action; each row is one flat line — the label (a sub-agent's description or a watch's label), how
+long it has run, and a square stop button on hover — and a single `Done <n>` row at the bottom opens the Tasks
+tab. A row click opens the Background tasks tab focused on that task (monitor id or sub-agent id). The card lists the live
+**sub-agents** (from `subagentStore`) and the session's **watches**, refetches on the
+`procs:monitors-changed` push event (plus a 1s tick for the elapsed times) instead of polling, and renders
+nothing as soon as **nothing is running** — it only exists while the session has something in flight. Resolved
+tasks stay reachable in the Background tasks tab.
 
 ### Session terminal tabs
 
@@ -188,18 +193,18 @@ Event subscriptions set up in `App`: `onAgentState`, `onGitStatus`,
 `onAgentBackground`, `onAgentConfig`, `onBrowserStatus`, `onBrowserOpenInstallGuide`,
 `onUpdaterStatus`, `onArtifactsChanged`, plus the renderer-only `onPreviewOpen` bus (`preview/open-preview.ts`)
 that opens a file main classified as viewable as a pane file tab. Every one returns an unsubscribe function
-that must be called in the effect cleanup. (The Tasks tab subscribes to
+that must be called in the effect cleanup. (The Background tasks tab subscribes to
 `onBackgroundProcData` itself, per expanded shell row, so the app hub does not.)
 
-## 9.3.1 `App.tsx` — the Tasks tab state
+## 9.3.1 `App.tsx` — the Background tasks tab state
 
-The Tasks tab is a singleton `{ kind: 'tasks' }` in a session's `PaneState`, so it is keyed by **agent id**,
+The Background tasks tab is a singleton `{ kind: 'tasks' }` in a session's `PaneState`, so it is keyed by **agent id**,
 not project path. `App` builds the `TasksPanel` element only while that tab is the active one of the shown
 pane and passes it to `WorkspacePane` as the `tasks` prop (it needs the project's runtimes). The background
 sessions in its rows come from the pane's project runtime (`workspace.agents` + the `agents` state +
 `backgrounds`); opening a row clears that session's background flag and switches to it, and deleting it goes
-through the same pane-removal guard. `handleOpenTasks(agentId, monitorId?)` (the chat's background tasks
-card) opens the tab and bumps `monitorsFocus.seq` so the watch is expanded once.
+through the same pane-removal guard. `handleOpenTasks(agentId, monitorId?, subagentId?)` (the chat's background
+tasks card) opens the tab and bumps `monitorsFocus.seq` so that watch or sub-agent row is expanded once.
 
 Update-dialog policy: `update-available`, `downloaded` and `download-progress` open the dialog **only
 for a manual check** (`manualCheckRef`); `error` and `not-supported` close it; `up-to-date` only opens
@@ -239,7 +244,7 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 | `files/FilesSidebar.tsx` | The Files sidebar inside the pane: filter, Refresh, Collapse all and `FilesTree`; splitter persisted as `meow.pane.filesWidth`; stays mounted with `hidden`; `focusToken` focuses the filter. Exports `FILES_SIDE_MIN_WIDTH` / `FILES_MAIN_MIN_WIDTH`. |
 | `pane/file-buffers.ts` | Pure per-project unsaved-text store: `bufferFor`, `setBuffer`, `markSaved`, `dropBuffer`, `dropProject`, `isDirty`, `dirtyPaths`. |
 | `files/FilesTree.tsx` | Lazily loaded tree of the overlay; lists dotfiles and `node_modules`; `?`-prefixed filter searches file contents and lists `path:line` hits; refreshes on context changes. A directory row is its chevron plus the name (no folder icon) and a file row puts the typed `file-icon` in the same slot; rows are tall rounded pills (`--menu-hover`/`--menu-active`, `--radius`, 1rem indent per level); in a git repository a changed file tints its name and shows its status letter at the row's right edge, a changed directory shows a dot, and the status comes from `git-decorations` (one `gitGetStatusDetail` call per debounce, on mount, on `reloadToken` and on context changes). A row click opens a preview; a file row double click opens permanent |
-| `processes/TasksPanel.tsx` | The Tasks tab body (`TasksPanel` default export): **one expandable list of cards** — background sessions, background shells, polled commands and delegations, grouped `Active` / `Finished` under a rule-less caption. A card is a wrapping title line (state dot + kind icon + label), a `kind · id` line, the state chip above the elapsed/age on the right, and — while live — a stop icon button that runs the card's stop action without expanding it; clicking the card expands it in place (multi-open) to facts (mono kv), content (last two messages via `listChatMessages`, the live output box via `backgroundProcSubscribe`/`backgroundProcUnsubscribe`, or the resolved watch's result) and the kind's actions (`Open session`/`Stop`/`Delete` with a confirm, `Kill process`, `Stop watching`/`Dismiss` via `monitorsCancel`, `Open session` for a delegation watch; stop/kill are red). It has no header: the total count is portaled into the pane toolbar through `PaneToolbar`, and Esc collapses the open cards. Polls `backgroundProcsList`/`monitorsList` every ~1.5s; its optional `focus` prop (`{ monitorId?, seq }`, applied once then dropped through `onFocusApplied`) lets the chat's background tasks card expand one watch. |
+| `processes/TasksPanel.tsx` | The Background tasks tab body (`TasksPanel` default export): **one flat list of cards** — background sub-agents (from `chat/subagentStore`), background sessions, background shells, polled commands and delegations. The group caption is the header (`Running <n>` + `Stop all`), finished rows fold into a collapsed `Done <n>` group. A card is `label · caret · run time · square stop` (`tcard`; no badge, no state chip, no `kind · id` line); clicking it expands it in place (multi-open) to its detail: a sub-agent's `View transcript` (opens its pane) plus its steps (`toolDetail` + each step's time), a session's facts / last two messages (`listChatMessages`) / `Open session`·`Stop`·`Delete`, a shell's command/cwd/started/exit plus the live output box (`backgroundProcSubscribe` on expand, `backgroundProcUnsubscribe` on collapse) and `Kill process`, or a watch's facts, resolved result, `Stop watching`/`Dismiss` (`monitorsCancel`) and `Open session`. A foreground sub-agent shows no stop (only the turn's Stop ends it); a background one stops through `subagentCancel`. It has no header of its own and Esc collapses the open cards. Polls `backgroundProcsList`/`monitorsList` every ~1.5s; its optional `focus` prop (`{ monitorId?, subagentId?, seq }`, applied once then dropped through `onFocusApplied`) lets the chat's background tasks card expand one row. |
 | `files/line-send-gutter.ts` | `buildSendText` / `languageLabel` / `lineSendGutter`: a gutter before the line numbers with a `+` on the hovered line; sends the line or the selected lines to the composer via `meow:composer-insert`, fenced with a run longer than any backticks in the code |
 | `files/file-icon.tsx` | `fileIconKind` / `fileIconFor` / `FileIcon`: a file name → lucide icon + colour class (code, JSON, Markdown, image, styles, config, `.gitignore`, generic); colours are theme tokens in `styles.css` |
 | `files/git-decorations.ts` | Pure git status helpers: `buildGitDecorations` (porcelain path → `{ letter, kind }` plus ancestor directories; `M`/`A`/`D`/`R`/`T`/`U`, untracked-directory prefixes, quote stripping), `decorationFor`, `directoryDecoration`, `projectRelativePath` |
@@ -252,7 +257,8 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 | Component | Responsibility |
 |---|---|
 | `pane-tabs.ts` | Pure tab model of the unified right-hand pane: `PaneTabRef` (`terminal` / `browser` / `file` / `tasks` / `git` / `subagent`), `PaneState { tabs, active, open, filesSidebar }`, `tabKey`. Transitions `openTab` (focus when present, else insert after the active tab; a preview file tab is replaced in place, `permanent` promotes it), `closeTabs` (active falls to the right neighbour, else the left; `open` unchanged), `activate`, `move`, `promote`, `togglePinned` (pinned file tabs first among file tabs), `setFileView`, `reconcile(kind, liveIds)` (append ids main reports, drop gone ones, other kinds untouched), `setOpen`, `setFilesSidebar`, `filesSidebarVisible` (tree only beside a file tab or in an empty pane), `showFiles`. `tasks` and `git` are singletons. |
-| `WorkspacePane.tsx` | The pane of one session (`App` renders it only for the active session while `PaneState.open`): left-edge width splitter (`meow.pane.width`, min 320 px, 640 px while the active tab is a browser tab; the drag counts as an `overlay` occlusion reason; it continues through the title bar, and hovering or dragging either part lights one accent line from top to bottom), the tab strip (portalled into the title bar's `.title-bar-pane` slot through `stripHost`, inline when no host is given), a toolbar row (a slot the active body fills through `PaneToolbar`, plus Maximize/Restore), a dismissible error row, the active tab's body, and, with no tab open, the launcher (`PaneLauncher`: Changes `Ctrl/Cmd+Shift+D`, Browser `Ctrl/Cmd+Shift+B`, Files `Ctrl/Cmd+Shift+F`, Terminal `` Ctrl/Cmd+` ``, Background tasks; terminal, browser and tasks are disabled in a draft). The toolbar row is hidden while no tab is open. `App` handles `Ctrl/Cmd+Shift+D` (open the Git tab) and `Ctrl/Cmd+Shift+F` (show the pane and the Files sidebar, focus its filter) at window level, outside text fields. Maximized, it is `position: absolute` over `.main` (it is always a direct child of `.main`, so toggling never remounts). Keyboard with focus inside it: `Ctrl/Cmd+W` closes the active tab, `Ctrl/Cmd+Tab` / `Shift+Tab` step tabs. Owns terminal tab renaming and the terminal tab menu (Rename, Restart, Kill). |
+| `WorkspacePane.tsx` | The pane of one session (`App` renders it only for the active session while `PaneState.open`): left-edge width splitter (`meow.pane.width`, min 320 px, 640 px while the active tab is a browser tab; the drag counts as an `overlay` occlusion reason; it continues through the title bar, and hovering or dragging either part lights one accent line from top to bottom), the tab strip (portalled into the title bar's `.title-bar-pane` slot through `stripHost`, inline when no host is given), a toolbar row (only for the tabs whose body fills the slot through `PaneToolbar` — file, browser and git; terminal, Tasks and sub-agent tabs have none), a dismissible error row, the active tab's body, and, with no tab open, the launcher (`PaneLauncher`: Changes `Ctrl/Cmd+Shift+D`, Browser `Ctrl/Cmd+Shift+B`, Files `Ctrl/Cmd+Shift+F`, Terminal `` Ctrl/Cmd+` ``, Background tasks; terminal, browser and tasks are disabled in a draft). The toolbar row is hidden while no tab is open. Maximize/Restore lives in the title bar next to the pane
+toggle (`PanelToolbar`), so the pane keeps no header row of its own. `App` handles `Ctrl/Cmd+Shift+D` (open the Git tab) and `Ctrl/Cmd+Shift+F` (show the pane and the Files sidebar, focus its filter) at window level, outside text fields. Maximized, it is `position: absolute` over `.main` (it is always a direct child of `.main`, so toggling never remounts). Keyboard with focus inside it: `Ctrl/Cmd+W` closes the active tab, `Ctrl/Cmd+Tab` / `Shift+Tab` step tabs. Owns terminal tab renaming and the terminal tab menu (Rename, Restart, Kill). |
 | `PaneTabBody.tsx` | Switches on the active tab's kind and renders one body (`TerminalTabBody`, `BrowserTabBody`, `FileTabBody`, `GitPanel`, `SubagentDetails`, the `tasks` node); inactive tabs are unmounted. |
 | `PaneToolbar.tsx` | `PaneToolbarContext` + `PaneToolbar`: a body portals its toolbar content into the pane's single toolbar row. |
 | `PaneTabStrip.tsx` | The pane's one tab strip: horizontally scrolling `.pane-tab` row (icon, label, close; a dirty tab shows a dot until hovered, a preview file tab is italic; middle click closes, drag reorders, the active tab scrolls into view), a `+` `BaseDropdown` (each item with an icon: New terminal, New browser tab, Files — `onOpenFiles`, shows the tree rather than opening a tab —, Tasks, Git; `newDisabled` greys an item with its reason as tooltip), a `⌄` overflow `BaseDropdown` listing every tab (shown only while the strip overflows) and a per-tab context `BaseDropdown` (Close, Close others, Close to the right, then the caller's `contextActions(key)`). Arrow keys and `Ctrl/Cmd+Tab` step tabs; `stepTabKey` is the pure wrap-around helper. Tab styles are `.pane-tab*` (the old `.panel-tab*` stay until the grid is removed). |
@@ -285,7 +291,7 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 | Component | Responsibility |
 |---|---|
 | `ChatPanel.tsx` | The container: subscribes to chat events, owns feed state (items / todos / queue / pendingPrompt), rAF-batches stream deltas, and merges transcript loads with live rows by stable id. Tool start/result events upsert the same row, and a result recreates a missing start row, so an in-flight transcript-load race cannot hide tool output. At render time the feed map folds **every** `tool` item into a `cluster` row via `clusterToolRows` (a pure helper that walks `items`) — so the agent's back-to-back tool bursts read as one tight group, and even a lone tool call renders as a 1-tool cluster with the same chrome. The helper also drops empty assistant messages (no text / reasoning / images) entirely from the feed; the agent's loop persists these between tool batches, so without that drop otherwise-consecutive tools would scatter across 1-tool clusters on reload. State stays flat, so paging and live upserts are unchanged. Renders feed (`FeedMessage` with hover copy action bar for assistant messages) + composer + context footer. A long user message (over 6 lines or 350 characters) collapses to five whole lines (`max-height: 5lh`) behind a full-bleed `Xem thêm` bar at the bubble's bottom edge; the fade is a CSS mask on the text, not a bubble-coloured gradient, so it also holds on the gradient and transparent bubbles. The todo list is a feed row (`TodoCard`) rendered after the transcript rows and right above the pending prompt, so it scrolls with the feed (not sticky): a neutral hairline card headed `Tasks` + `done/total`, one row per todo with a status mark (check / spinner / circle / x); the in-progress task spins and pulses (off under `prefers-reduced-motion`). The header toggles it collapsed, where it keeps naming the active task. It disappears when the list is empty. An incoming delegated message renders as a user bubble with a `delegation` badge and a `From session: <name>` label (`.chat-delegation-label`); the metadata travels on `FeedItem`/`toFeedItem` so a reload reproduces it, and `direction: 'result'` rows stay unlabelled. The permission/question prompt with type badge tag is the **last row of the chat feed** (the meow-chatui `PromptCard` placement), not a composer child: it scrolls with the transcript it interrupts, and a prompt that arrives while the user is reading history is scrolled into view, since the agent stays blocked until it is answered. Answering a `question` prompt also lands the answer in the feed as a user bubble (the loop's `user-message` event, right after the tool row), so the transcript reads as a conversation. The composer is two stacked blocks — the **queued-messages card** (`.chat-queue`, rendered only while the queue is non-empty: a header with the count and a caret that collapses it, then one row per message with always-present send-now / edit / remove actions) directly above the **input card** (`ChatInput`) — plus a one-line **footer** (`chat-footer-project-group` on the left: project folder name and a git branch chip that opens the Git view; `chat-footer-controls` on the right: the context readout — `ModePicker` moved into the input card's control row). In a **new session** (the draft, before the first message) the folder name is a `BaseDropdown` project picker — `Start from scratch` on top (chat without a project folder: the session runs in the shared `userData/scratch` directory, registered once as the `Scratch` project and hidden from the list below; the footer then reads `Start from scratch` with a chat icon), the known projects (current one checked) plus `Choose folder…`, which adds the picked folder as a project and starts the session there; once the session has started its cwd is fixed and the footer shows plain text. Memoized. |
-| `chat/BackgroundTasksCard.tsx` | The chat feed's last item (above the todo list) while the session has watches: `Background tasks` header (`N running · M done`, one dot per watch — pulsing while watching, green resolved, yellow on timeout — Open pane, collapse caret) and one row per watch (kind icon, label, `proc <id>` or the `until`, `waiting <elapsed>` / reason + ago, `✕` → `monitorsCancel`). Inline and stable: it scrolls with the transcript, never appends a row per update, and renders `null` when empty. Refetches on `procs:monitors-changed` with a 1s tick for elapsed times; a row click opens the Tasks tab with that watch expanded |
+| `chat/BackgroundTasksCard.tsx` | The chat feed's last item (above the todo list) while the session has running work: header `Running <n>` + `Stop all`, one flat row per live task (label — a sub-agent's description or a watch's label — run time, square stop) and a `Done <n>` row that opens the Background tasks tab. Rows come from the live sub-agent store plus `monitorsList`, and a row click opens the tab focused on that task (monitor id or sub-agent id). Inline and stable: it scrolls with the transcript, never appends a row per update, and renders `null` when nothing runs. Refetches on `procs:monitors-changed` with a 1s tick for elapsed times |
 | `ChatInput.tsx` | Composer, **one rounded card** with everything inside it: a 36px mascot (`MeowPet`) perched on the card's top border (absolutely positioned, so it costs no layout), an optional edit banner (`.chat-input-editing`), image/mention chips, the auto-growing field (`rows=1`, `field-sizing: content`, capped at 8 lines and then scrolling) and, on its own bottom row (`chat-input-bar`), the `+` add menu, the model picker, then the right group — variant picker + one round 2rem button: Send (arrow) at rest, disabled while empty, Stop while a turn runs, and Send again (check, `Save edit`) while a queued message is edited. Enter sends, Shift+Enter inserts a newline, Esc cancels an edit when no menu is open, and Alt+Enter sends the head of the queue now. Placeholder: `Ask anything, @ to mention, / for actions`, or `Processing...` while running. Paste/drop/pick attachment chips (≤20 per message; images ≤5MB inline as data URLs, any other file — PDF, Office, … — by path, with a file icon; sent bubbles list them as clickable file chips), `@` file-mention dropdown + chips, `/` command menu, edit-queued flow. Leaving edit mode without saving (the queued message was removed, or it drained into its own turn) drops the text that edit loaded into the field — the field is uncontrolled, so otherwise that text would sit there and a later Enter would submit it as a brand-new message; anything the user typed after it stays. Memoized, **uncontrolled**. |
 | `ImageLightbox.tsx` | Full-window viewer for a chat image attachment (opened by clicking a `.chat-thumb`): the picture is laid out at its natural size and moved with `translate`/`scale`, so zoom (10–800%) and pan are plain numbers. Wheel zooms at the pointer (one notch ×1.1, trackpad pinch ×1.5), drag pans within the picture edges, double-click toggles fit ⇄ actual size, `+` / `−` / `0` / `Esc` work from the keyboard. Controls are a bottom-centre pill (zoom out, % that resets to fit, zoom in, fit, 1:1) and a round close button top-right; only a click on the backdrop closes — a click on the picture does not. It starts under the title bar and counts as a `cover` occlusion reason (no page capture, so the native browser view cannot flash over it while it opens). The pure math (`fitZoom`, `panLimits`, `clampView`, `zoomAt`) lives in the same file and is unit-tested in `tests/unit/image-lightbox.test.tsx`. |
 | `useChatScroll.ts` | Feed scroll controller: follow / anchored / manual modes, turn-top anchoring, jump-to-end button. Detach is gesture-driven: only wheel, touch, keyboard nav, or a scrollbar drag leaves follow mode — a `scroll` event observed off the bottom while the DOM itself grows (streamed deltas, `content-visibility` rows resolving their height, history paging) must NOT detach it, so `scrollEventAction()` classifies each scroll event into none/follow/detach instead of trusting the position alone. After the user scrolls away (manual mode) following only resumes at the literal bottom — re-arming from the loose 80px follow zone would make a slight upward nudge on a long, still-streaming turn snap the viewport back down next delta (up/down jitter). Pure geometry helpers live in `chat-scroll-geometry.ts`. |
@@ -482,7 +488,7 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
   `box-shadow`: a card's edge stays the same `--hairline` in every state and the state reads from the
   dot, the chip, the icon or a surface tint (the Tasks panel cards are the reference). Do not reintroduce
   the pattern when building or restyling a card list; the older surfaces that still carry one
-  (`.tool-call.status-*`, `.subagent`, `.chat-error-card`, `.command-item.selected`) are grandfathered,
+  (`.tool-call.status-*`, `.chat-error-card`, `.command-item.selected`) are grandfathered,
   not a template.
 - Two hairline weights: `--hairline` (the default 1px edge — card borders, separators) and
   `--hairline-strong` (one step up, for rules that must read as a *deliberate* edge:

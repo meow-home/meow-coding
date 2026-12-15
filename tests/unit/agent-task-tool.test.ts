@@ -77,6 +77,27 @@ describe('task tool (subagent)', () => {
     expect(r.output).toMatch(/<task id=/)
   })
 
+  it('reports the task title, prompt and its tool steps', async () => {
+    const tools = new Map<string, ToolDefinition>([['bash', stubTool('bash')]])
+    const task = createTaskTool({
+      llm: new ToolCallingLlm('bash', { command: 'npm test -- --run' }),
+      model: 'm', tools, permission: allowAll()
+    })
+    const events: Array<{ sub: string; description?: string; prompt?: string; tool?: string; toolId?: string; toolDetail?: string }> = []
+    await task.run(
+      { prompt: 'Implement the HTTP part', description: 'Backend API' },
+      { cwd: '/proj', ask: async () => null, emitSubagent: (_id, e) => events.push(e) }
+    )
+    const start = events.find(e => e.sub === 'start')
+    expect(start?.description).toBe('Backend API')
+    expect(start?.prompt).toBe('Implement the HTTP part')
+    const tool = events.find(e => e.sub === 'tool')
+    expect(tool?.tool).toBe('bash')
+    expect(tool?.toolId).toBe('t1')
+    expect(tool?.toolDetail).toBe('npm test -- --run')
+    expect(events.some(e => e.sub === 'tool-end' && e.toolId === 't1')).toBe(true)
+  })
+
   it('only exposes the tools a role declares', async () => {
     const llm = new StubLlm()
     const tools = new Map<string, ToolDefinition>([

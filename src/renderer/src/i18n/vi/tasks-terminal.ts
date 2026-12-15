@@ -65,6 +65,17 @@ const viTasksTerminal: Record<string, string> = {
   'No tasks — background shells, polls, delegations and background sessions show up here.':
     'Chưa có tác vụ — shell nền, poll, ủy thác và session chạy nền sẽ hiện ở đây.',
   Active: 'Đang hoạt động',
+  'Running': 'Đang chạy',
+  'Done': 'Đã hoàn tất',
+  'Stop all': 'Dừng tất cả',
+  'Stop {label}': 'Dừng {label}',
+  'Stop sub-agent': 'Dừng sub-agent',
+  'View transcript': 'Xem bản ghi',
+  '{m}m {s}s': '{m} phút {s} giây',
+  '{s}s': '{s} giây',
+  '{h}h {m}m': '{h} giờ {m} phút',
+  'Nothing runs in the background — sub-agents, shells, polls and sessions show up here.':
+    'Không có gì chạy nền — sub-agent, shell, poll và phiên nền sẽ hiện ở đây.',
   'Delete session': 'Xóa session',
   'Delete session "{name}"? This cannot be undone.': 'Xóa session "{name}"? Không thể hoàn tác.',
 

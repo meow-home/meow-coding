@@ -20,7 +20,9 @@ import { openFilePreview } from '../preview/open-preview'
 import { useBrowserOcclusion } from '../common/useBrowserOcclusion'
 import ContextFooter from './ContextFooter'
 import BaseDropdown from '../common/BaseDropdown'
-import { subagentChatLabel, type SubagentOverlayItem } from './SubagentOverlay'
+import { SubagentFeedCard, type SubagentOverlayItem } from './SubagentOverlay'
+import { clearSubagents, upsertSubagent } from './subagentStore'
+import type { SubagentState, SubagentStep } from './subagent-model'
 import { countWords } from './reasoning'
 import { useT } from '../../i18n'
 import { useRichT } from '../../i18n/rich'
@@ -33,7 +35,9 @@ type FeedItem =
   | { kind: 'compaction'; id: string; running?: boolean; failed?: boolean }
   | { kind: 'retry'; id: string; attempt: number; maxAttempts: number; delayMs: number; unbounded?: boolean }
   | { kind: 'notice'; id: string; text: string }
-  | { kind: 'subagent'; taskId: string; subagentType?: string; model?: string; text: string; reasoning?: string; result?: string; background?: boolean; tools: string[]; state: 'running' | 'completed' | 'cancelled' | 'error' }
+  | { kind: 'subagent'; taskId: string; subagentType?: string; model?: string; description?: string; prompt?: string; text: string; reasoning?: string; result?: string; background?: boolean; tools: string[]; steps?: SubagentStep[]; startedAt: number; endedAt?: number; state: SubagentState }
+
+type SubagentFeedItem = Extract<FeedItem, { kind: 'subagent' }>
 
 // Transcript items (message/tool from the windowed IPC read) share a common
 // shape with the row-level FeedItem so paging and live events merge cleanly.
@@ -292,7 +296,7 @@ interface Props {
   onSendDraftMessage?: (textAndImages: { text: string; images?: ImageAttachment[] }) => void
   onOpenSubagent?: (item: SubagentOverlayItem) => void
   /** Opens the Monitors pane (optionally focused on one watch) from the background tasks card. */
-  onOpenTasks?: (monitorId?: string) => void
+  onOpenTasks?: (monitorId?: string, subagentId?: string) => void
   /** Runs a command from a chat command box in this session's terminal panel. */
   onRunCommand?: (command: string) => void
   onOpenGit?: (path: string) => void
@@ -375,10 +379,13 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
   useBrowserOcclusion(!!lightboxUrl, 'cover')
   const [queue, setQueue] = useState<QueuedMessage[]>([])
   const queueRef = useRef<QueuedMessage[]>([])
+  // Live sub-agent cards by task id: sub-agent events are the only source (they
+  // are never part of the persisted transcript), so each event folds into this
+  // map and the feed, the tasks list and the pane all read the same object.
+  const subagentItemsRef = useRef(new Map<string, SubagentFeedItem>())
   const [editTarget, setEditTarget] = useState<QueuedMessage | null>(null)
   const [queueCollapsed, setQueueCollapsed] = useState(false)
   const [projectMenuOpen, setProjectMenuOpen] = useState(false)
-  const [liveTaskId, setLiveTaskId] = useState<string | null>(null)
   const promptRef = useRef<HTMLDivElement>(null)
   const chatInputRef = useRef<ChatInputHandle>(null)
   const scroll = useChatScroll()
@@ -569,10 +576,11 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
     setQueue([])
     queueRef.current = []
     setEditTarget(null)
-    setLiveTaskId(null)
+    subagentItemsRef.current.clear()
+    clearSubagents(agentId)
     loadTranscript()
     loadTodos()
-  }, [loadTranscript, loadTodos, loadContextInfo])
+  }, [agentId, loadTranscript, loadTodos, loadContextInfo])
 
   useEffect(() => {
     if (agentId === DRAFT_SESSION_ID) {
@@ -680,16 +688,6 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
     scroll.reconcile()
   }, [items, running, queue, scroll.reconcile])
 
-  // Close the subagent live popup on Escape only (backdrop click no longer closes).
-  useEffect(() => {
-    if (!liveTaskId) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLiveTaskId(null)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [liveTaskId])
-
   const applyEvent = useCallback((e: ChatEvent) => {
     if (e.agentId !== agentId) return
     // Retry đã kết thúc (attempt sinh output hoặc turn chết) → bỏ dòng tạm.
@@ -705,26 +703,48 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
       setItems(prev => prev.filter(i => !(i.kind === 'notice' && i.id === id)))
     }
     if (e.type === 'subagent-event') {
+      // The sub-agent card is a live object shared by the feed, the tasks list
+      // and its pane; the ref is the source of truth so the next event can be
+      // folded without reading React state (an updater must stay pure).
+      const at = Date.now()
+      const base: SubagentFeedItem = subagentItemsRef.current.get(e.taskId) ?? {
+        kind: 'subagent', taskId: e.taskId, text: '', tools: [], steps: [], startedAt: at, state: 'running'
+      }
+      const next: SubagentFeedItem = { ...base }
+      if (e.sub === 'delta' && e.text) next.text += e.text
+      if (e.sub === 'delta' && e.reasoning) next.reasoning = (next.reasoning ?? '') + e.reasoning
+      if (e.sub === 'start') {
+        if (e.subagentType) next.subagentType = e.subagentType
+        if (e.model) next.model = e.model
+        if (e.background) next.background = true
+        if (e.description) next.description = e.description
+        if (e.prompt) next.prompt = e.prompt
+      }
+      if (e.sub === 'tool' && e.tool) {
+        if (!next.tools.includes(e.tool)) next.tools = [...next.tools, e.tool]
+        const stepId = e.toolId ?? `${e.tool}:${at}`
+        const steps = next.steps ?? []
+        if (!steps.some(step => step.id === stepId)) {
+          next.steps = [...steps, { id: stepId, name: e.tool, detail: e.toolDetail, startedAt: at }]
+        }
+      }
+      if (e.sub === 'tool-end' && e.toolId) {
+        next.steps = (next.steps ?? []).map(step =>
+          step.id === e.toolId && step.endedAt === undefined ? { ...step, endedAt: at } : step)
+      }
+      if (e.sub === 'done') {
+        next.state = e.state ?? 'completed'
+        next.endedAt = at
+        if (e.result) next.result = e.result
+        // A failed subagent carries the real reason on the done event; show it
+        // in place of any partial text so the card and the pane surface the
+        // cause instead of a bare "error".
+        if (e.state === 'error' && e.text) next.text = e.text
+      }
+      subagentItemsRef.current.set(e.taskId, next)
+      upsertSubagent({ ...next, agentId })
       setItems(prev => {
         const idx = prev.findIndex(i => i.kind === 'subagent' && i.taskId === e.taskId)
-        const base: FeedItem & { kind: 'subagent' } = idx >= 0
-          ? prev[idx] as FeedItem & { kind: 'subagent' }
-          : { kind: 'subagent', taskId: e.taskId, text: '', tools: [], state: 'running' }
-        const next = { ...base }
-        if (e.sub === 'delta' && e.text) next.text += e.text
-        if (e.sub === 'delta' && e.reasoning) next.reasoning = (next.reasoning ?? '') + e.reasoning
-        if (e.sub === 'tool' && e.tool && !next.tools.includes(e.tool)) next.tools = [...next.tools, e.tool]
-        if (e.sub === 'start' && e.subagentType) next.subagentType = e.subagentType
-        if (e.sub === 'start' && e.model) next.model = e.model
-        if (e.sub === 'start' && e.background) next.background = true
-        if (e.sub === 'done') {
-          next.state = e.state ?? 'completed'
-          if (e.result) next.result = e.result
-          // A failed subagent carries the real reason on the done event; show
-          // it in place of any partial text so both the feed card and the live
-          // dialog surface the cause instead of a bare "error".
-          if (e.state === 'error' && e.text) next.text = e.text
-        }
         const arr = [...prev]
         if (idx >= 0) arr[idx] = next
         else arr.push(next)
@@ -1333,25 +1353,11 @@ if (e.type === 'usage') {
           }
           if (item.kind === 'subagent') {
             return (
-              <div
+              <SubagentFeedCard
                 key={item.taskId}
-                className={`subagent ${item.state === 'running' ? 'running' : ''} ${item.background ? 'background' : ''}`}
-                onClick={() => onOpenSubagent?.({ ...item, agentId })}
-                title={t('Open sub-agent details')}
-              >
-                <div className="subagent-head">
-                  <span className="subagent-name">{subagentChatLabel(item)}</span>
-                  {item.background && <span className="subagent-bg">bg</span>}
-                  <span className={`subagent-state state-${item.state}`}>{item.state}</span>
-                </div>
-                {item.tools.length > 0 && (
-                  <div className="subagent-tools">
-                    {item.tools.map(t => <code key={t}>{t}</code>)}
-                  </div>
-                )}
-                {item.text && <div className="subagent-text">{item.text}</div>}
-                {item.state === 'running' && <div className="subagent-running">…</div>}
-              </div>
+                item={{ ...item, agentId }}
+                onOpen={target => onOpenSubagent?.(target)}
+              />
             )
           }
           return (
