@@ -124,10 +124,8 @@ const viSettingsTabs: Record<string, string> = {
   'Installed to': 'Đã cài vào',
 
   // Commands tab
-  'Slash commands expand into a prompt sent to the session. Template variables:':
-    'Lệnh slash được mở rộng thành prompt gửi cho session. Các biến mẫu:',
-  'file refs, and': 'tham chiếu tệp, và',
-  'shell output.': 'kết quả shell.',
+  'Slash commands expand into a prompt sent to the session. Template variables: {range}, {arguments}, {path} file refs, and {cmd} shell output.':
+    'Lệnh slash được mở rộng thành prompt gửi cho session. Các biến mẫu: {range}, {arguments}, {path} tham chiếu tệp, và {cmd} kết quả shell.',
   '+ Add command': '+ Thêm lệnh',
   Edit: 'Sửa',
   Remove: 'Xóa',
@@ -160,9 +158,8 @@ const viSettingsTabs: Record<string, string> = {
     'Dùng bản cài và phiên đăng nhập agy có sẵn trên máy này',
   Ready: 'Sẵn sàng',
   'Not ready': 'Chưa sẵn sàng',
-  'If the output mentions signing in, run': 'Nếu kết quả nhắc đến việc đăng nhập, hãy chạy',
-  'once in a terminal, sign in there, then run the test again.':
-    'một lần trong terminal, đăng nhập ở đó rồi chạy lại bài kiểm tra.',
+  'If the output mentions signing in, run {command} once in a terminal, sign in there, then run the test again.':
+    'Nếu kết quả nhắc đến việc đăng nhập, hãy chạy {command} một lần trong terminal, đăng nhập ở đó rồi chạy lại bài kiểm tra.',
   'Check again': 'Kiểm tra lại',
   'Testing…': 'Đang chạy thử…',
   'Run test': 'Chạy thử',
@@ -171,10 +168,8 @@ const viSettingsTabs: Record<string, string> = {
     'Cài đặt bằng cách chạy lệnh này trong terminal, rồi bấm Kiểm tra lại:',
   Copied: 'Đã sao chép',
   Copy: 'Sao chép',
-  'Meow can hand a task to the Antigravity CLI with the':
-    'Meow có thể giao việc cho Antigravity CLI bằng công cụ',
-  'tool, the same way it delegates to another session: just ask for it in chat. There is nothing to configure here. This page only checks that this machine is ready.':
-    'giống như khi ủy thác cho một session khác: chỉ cần yêu cầu trong chat. Không có gì cần thiết lập ở đây. Trang này chỉ kiểm tra xem máy đã sẵn sàng chưa.'
+  'Meow can hand a task to the Antigravity CLI with the {tool} tool, the same way it delegates to another session: just ask for it in chat. There is nothing to configure here. This page only checks that this machine is ready.':
+    'Meow có thể giao việc cho Antigravity CLI bằng tool {tool}, giống như khi ủy thác cho một session khác: chỉ cần yêu cầu trong chat. Không có gì cần thiết lập ở đây. Trang này chỉ kiểm tra xem máy đã sẵn sàng chưa.'
 }
 
 export default viSettingsTabs

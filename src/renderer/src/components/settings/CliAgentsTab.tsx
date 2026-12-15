@@ -3,6 +3,7 @@ import { Check, Copy, ExternalLink, Play, RefreshCw } from 'lucide-react'
 import type { CliCheckResult, CliTestResult } from '@shared/types'
 import antigravityLogo from '../../assets/antigravity-logo.svg'
 import { t, useT } from '../../i18n'
+import { useRichT } from '../../i18n/rich'
 
 type RowState = 'ok' | 'err' | 'pending'
 
@@ -80,6 +81,7 @@ export function CliStatusCard({
   check, test, checking, testing, copied, onCheck, onTest, onCopyInstall, onOpenDocs
 }: CliStatusCardProps) {
   const t = useT()
+  const rich = useRichT()
   const ready = Boolean(check?.ready)
   return (
     <div className="cli-runtime-card">
@@ -113,8 +115,9 @@ export function CliStatusCard({
       )}
       {test && !test.ok && !testing && (
         <p className="settings-hint">
-          {t('If the output mentions signing in, run')} <code>agy</code>{' '}
-          {t('once in a terminal, sign in there, then run the test again.')}
+          {rich('If the output mentions signing in, run {command} once in a terminal, sign in there, then run the test again.', {
+            command: <code>agy</code>
+          })}
         </p>
       )}
 
@@ -150,6 +153,8 @@ export function CliStatusCard({
 const DOCS_URL = 'https://antigravity.google/docs'
 
 export default function CliAgentsTab() {
+  const t = useT()
+  const rich = useRichT()
   const [check, setCheck] = useState<CliCheckResult | null>(null)
   const [test, setTest] = useState<CliTestResult | null>(null)
   const [checking, setChecking] = useState(false)
@@ -182,8 +187,9 @@ export default function CliAgentsTab() {
   return (
     <div className="cli-agents-tab">
       <p className="settings-hint">
-        {t('Meow can hand a task to the Antigravity CLI with the')} <code>delegate_cli</code>{' '}
-        {t('tool, the same way it delegates to another session: just ask for it in chat. There is nothing to configure here. This page only checks that this machine is ready.')}
+        {rich('Meow can hand a task to the Antigravity CLI with the {tool} tool, the same way it delegates to another session: just ask for it in chat. There is nothing to configure here. This page only checks that this machine is ready.', {
+          tool: <code>delegate_cli</code>
+        })}
       </p>
       <CliStatusCard
         check={check}

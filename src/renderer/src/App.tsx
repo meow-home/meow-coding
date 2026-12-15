@@ -30,7 +30,7 @@ import UpdateToast from './components/UpdateToast'
 import { overlapsBrowserViewport, useBrowserOcclusion } from './components/common/useBrowserOcclusion'
 import BaseModal from './components/common/BaseModal'
 import { isLastSession } from './session-guard'
-import { setLanguage } from './i18n'
+import { setLanguage, useT } from './i18n'
 
 export interface PaneModel {
   agent: AgentConfig
@@ -134,6 +134,7 @@ function WorkspaceView({
 }
 
 export default function App() {
+  const t = useT()
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([])
   const [showSettings, setShowSettings] = useState(false)
   const [settingsTab, setSettingsTab] = useState<TabId>('providers')
@@ -1336,11 +1337,11 @@ export default function App() {
       />
       {pendingDiscard && (
         <ConfirmDialog
-          title="Discard unsaved changes"
+          title={t('Discard unsaved changes')}
           message={pendingDiscard.kind === 'session'
-            ? 'This session has files with unsaved changes. Delete it and discard them?'
-            : 'Some open files have unsaved changes. Close them and discard the changes?'}
-          confirmLabel="Discard"
+            ? t('This session has files with unsaved changes. Delete it and discard them?')
+            : t('Some open files have unsaved changes. Close them and discard the changes?')}
+          confirmLabel={t('Discard')}
           onConfirm={() => {
             const pending = pendingDiscard
             setPendingDiscard(null)
@@ -1391,15 +1392,16 @@ export default function App() {
 }
 
 function UpToDateDialog({ version, onClose }: { version?: string; onClose: () => void }) {
+  const t = useT()
   return (
     <BaseModal
-      title="Update"
+      title={t('Update')}
       onClose={onClose}
       size="sm"
-      actions={<button className="btn" onClick={onClose}>Close</button>}
+      actions={<button className="btn" onClick={onClose}>{t('Close')}</button>}
     >
       <p className="settings-hint">
-        This is the latest version{version ? ` (v${version})` : ''}.
+        {t('This is the latest version{version}.', { version: version ? ` (v${version})` : '' })}
       </p>
     </BaseModal>
   )

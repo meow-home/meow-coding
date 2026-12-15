@@ -1,5 +1,7 @@
 /** Pane: tab strip, workspace pane, launcher and tab body. */
 const viPane: Record<string, string> = {
+  // Tab and launcher labels for the built-in panes
+  Files: 'Tệp',
   // PaneTabStrip: new-tab menu, tab strip, overflow list and context menu
   'New terminal': 'Terminal mới',
   'New browser tab': 'Tab browser mới',

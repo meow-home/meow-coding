@@ -23,6 +23,7 @@ import BaseDropdown from '../common/BaseDropdown'
 import { subagentChatLabel, type SubagentOverlayItem } from './SubagentOverlay'
 import { countWords } from './reasoning'
 import { useT } from '../../i18n'
+import { useRichT } from '../../i18n/rich'
 
 type FeedItem =
   | { kind: 'message'; id: string; role: ChatMessage['role']; text: string; reasoning?: string; images?: ImageAttachment[]; delegation?: ChatDelegationMeta }
@@ -324,6 +325,7 @@ function RetryCountdown({ id, attempt, maxAttempts, delayMs, unbounded }: { id: 
 
 function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeChange, onVariantChange, onSendDraftMessage, onOpenSubagent, onOpenTasks, onRunCommand, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
   const t = useT()
+  const rich = useRichT()
   const [items, setItems] = useState<FeedItem[]>([])
   const [running, setRunning] = useState(false)
   // One-shot reaction for the composer mascot: a finished turn bounces, a failed one shakes.
@@ -1417,14 +1419,16 @@ if (e.type === 'usage') {
               )}
             </div>
             {promptCollapsed && (pendingPrompt.promptType === 'permission' ? (
-              <div className="chat-prompt-collapsed-text">{t('Meow wants to run')} <code>{pendingPrompt.call?.tool}</code></div>
+              <div className="chat-prompt-collapsed-text">
+                {rich('Meow wants to run {tool}', { tool: <code>{pendingPrompt.call?.tool}</code> })}
+              </div>
             ) : (
               <div className="chat-prompt-collapsed-text"><MarkdownText text={pendingPrompt.question ?? ''} /></div>
             ))}
             {!promptCollapsed && (pendingPrompt.promptType === 'permission' ? (
               <>
                 <div className="chat-prompt-text">
-                  {t('Meow wants to run')} <code>{pendingPrompt.call?.tool}</code>:
+                  {rich('Meow wants to run {tool}:', { tool: <code>{pendingPrompt.call?.tool}</code> })}
                 </div>
                 <div className="chat-prompt-actions">
                   {permissionActions.map((a, i) => (

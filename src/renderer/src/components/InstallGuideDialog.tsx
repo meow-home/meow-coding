@@ -10,6 +10,7 @@ import {
 import type { BrowserInstallGuideEvent } from '@shared/ipc'
 import BaseModal from './common/BaseModal'
 import { useT } from '../i18n'
+import { useRichT } from '../i18n/rich'
 
 interface Props {
   guide: BrowserInstallGuideEvent | null
@@ -18,6 +19,7 @@ interface Props {
 
 export default function InstallGuideDialog({ guide, onClose }: Props) {
   const t = useT()
+  const rich = useRichT()
   const [extensionDir, setExtensionDir] = useState<string | null>(guide?.extensionDir ?? null)
   const [copiedDir, setCopiedDir] = useState(false)
 
@@ -74,9 +76,9 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
             <div className="browser-step-content">
               <span className="browser-step-title">{t('Open Chrome Extensions Page')}</span>
               <span className="browser-step-desc">
-                {t('Click {action} below or navigate to {url} in Chrome.', {
-                  action: t('Open chrome://extensions'),
-                  url: 'chrome://extensions'
+                {rich('Click {action} below or navigate to {url} in Chrome.', {
+                  action: <strong>{t('Open chrome://extensions')}</strong>,
+                  url: <code>chrome://extensions</code>
                 })}
               </span>
             </div>
@@ -88,8 +90,8 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
             <div className="browser-step-content">
               <span className="browser-step-title">{t('Enable Developer Mode')}</span>
               <span className="browser-step-desc">
-                {t("Toggle on {mode} using the switch in the top-right corner of Chrome's Extensions page.", {
-                  mode: 'Developer mode'
+                {rich("Toggle on {mode} using the switch in the top-right corner of Chrome's Extensions page.", {
+                  mode: <strong>Developer mode</strong>
                 })}
               </span>
             </div>
@@ -101,7 +103,9 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
             <div className="browser-step-content">
               <span className="browser-step-title">{t('Load Unpacked Extension')}</span>
               <span className="browser-step-desc">
-                {t('Click {action} in the top toolbar and select the directory below:', { action: 'Load unpacked' })}
+                {rich('Click {action} in the top toolbar and select the directory below:', {
+                  action: <strong>Load unpacked</strong>
+                })}
               </span>
               {extensionDir && (
                 <div className="browser-dir-box">
@@ -125,8 +129,8 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
             <div className="browser-step-content">
               <span className="browser-step-title">{t('Approve Extension')}</span>
               <span className="browser-step-desc">
-                {t('Open the Browser Bridge dialog in Meow. When the extension connects it asks once — click {action}. Later connections from that extension are trusted automatically.', {
-                  action: 'Allow'
+                {rich('Open the Browser Bridge dialog in Meow. When the extension connects it asks once — click {action}. Later connections from that extension are trusted automatically.', {
+                  action: <strong>Allow</strong>
                 })}
               </span>
             </div>
@@ -137,8 +141,8 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
         <div className="browser-info-banner">
           <ShieldCheck size={16} style={{ color: 'var(--accent)', flexShrink: 0 }} />
           <span>
-            {t('The extension only connects to Meow on this machine ({host}) and must be approved in Meow before it can drive Chrome.', {
-              host: '127.0.0.1'
+            {rich('The extension only connects to Meow on this machine ({host}) and must be approved in Meow before it can drive Chrome.', {
+              host: <code>127.0.0.1</code>
             })}
           </span>
         </div>

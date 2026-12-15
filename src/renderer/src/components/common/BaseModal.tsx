@@ -1,6 +1,7 @@
 import React, { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useBrowserOcclusion } from './useBrowserOcclusion'
+import { useT } from '../../i18n'
 
 // Only the topmost modal reacts to Escape: a confirm dialog over another modal
 // must not close both.
@@ -46,13 +47,14 @@ function ModalHeader({
   className = '',
   children
 }: HeaderProps) {
+  const t = useT()
   const titleId = title ? 'base-modal-title' : undefined
   return (
     <header className={`dialog-header ${className}`.trim()}>
       {title && <h3 id={titleId}>{title}</h3>}
       {children}
       {showCloseButton && onClose && (
-        <button className="dialog-close" aria-label="Close" onClick={onClose}>✕</button>
+        <button className="dialog-close" aria-label={t('Close')} onClick={onClose}>✕</button>
       )}
     </header>
   )

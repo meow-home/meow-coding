@@ -3,6 +3,7 @@ import type { Command } from '@shared/types'
 import Modal from './Modal'
 import ConfirmDialog from '../ConfirmDialog'
 import { useT } from '../../i18n'
+import { useRichT } from '../../i18n/rich'
 
 interface Props {
   projectPath?: string
@@ -12,6 +13,7 @@ type ModalState = { mode: 'add' } | { mode: 'edit'; command: Command } | null
 
 export default function CommandsTab({ projectPath }: Props) {
   const t = useT()
+  const rich = useRichT()
   const [commands, setCommands] = useState<Command[]>([])
   const [modal, setModal] = useState<ModalState>(null)
   const [confirmRemoveName, setConfirmRemoveName] = useState<string | null>(null)
@@ -72,9 +74,12 @@ export default function CommandsTab({ projectPath }: Props) {
     <div className="settings-tab commands-tab">
       <div className="agents-head">
         <p className="settings-hint">
-          {t('Slash commands expand into a prompt sent to the session. Template variables:')}{' '}
-          <code>$1</code>…<code>$N</code>, <code>$ARGUMENTS</code>, <code>@path</code> {t('file refs, and')}{' '}
-          <code>{'!`cmd`'}</code> {t('shell output.')}
+          {rich('Slash commands expand into a prompt sent to the session. Template variables: {range}, {arguments}, {path} file refs, and {cmd} shell output.', {
+            range: <><code>$1</code>…<code>$N</code></>,
+            arguments: <code>$ARGUMENTS</code>,
+            path: <code>@path</code>,
+            cmd: <code>{'!`cmd`'}</code>
+          })}
         </p>
         <button className="btn primary small" onClick={openAdd}>{t('+ Add command')}</button>
       </div>

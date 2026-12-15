@@ -1,5 +1,6 @@
 import { GutterMarker, gutter } from '@codemirror/view'
 import { Prec, type Extension } from '@codemirror/state'
+import { t } from '../../i18n'
 
 export interface SendTextInput {
   /** Project-relative, forward-slash path shown in the composer. */
@@ -63,7 +64,7 @@ class SendMarker extends GutterMarker {
   toDOM(): Node {
     const marker = document.createElement('span')
     marker.className = 'cm-line-send'
-    marker.title = 'Send line to chat'
+    marker.title = t('Send line to chat')
     marker.textContent = '+'
     return marker
   }

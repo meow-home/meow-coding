@@ -17,6 +17,7 @@ import chat from '../../src/renderer/src/i18n/vi/chat'
 import chatCards from '../../src/renderer/src/i18n/vi/chat-cards'
 import common from '../../src/renderer/src/i18n/vi/common'
 import browser from '../../src/renderer/src/i18n/vi/browser'
+import { richParts } from '../../src/renderer/src/i18n/rich'
 
 const FRAGMENTS: [string, Record<string, string>][] = [
   ['settings', settings],
@@ -86,6 +87,22 @@ describe('i18n core', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('rich text', () => {
+  it('keeps one sentence and swaps {placeholders} for nodes', () => {
+    const parts = richParts('Click {action} below or open {url} in Chrome.', {
+      action: 'ACTION',
+      url: 'URL'
+    })
+    expect(parts).toEqual(['Click ', 'ACTION', ' below or open ', 'URL', ' in Chrome.'])
+  })
+
+  it('leaves unknown placeholders as text and handles edges', () => {
+    expect(richParts('{missing} only', {})).toEqual(['{missing}', ' only'])
+    expect(richParts('{a}', { a: 'A' })).toEqual(['A'])
+    expect(richParts('plain text', {})).toEqual(['plain text'])
   })
 })
 

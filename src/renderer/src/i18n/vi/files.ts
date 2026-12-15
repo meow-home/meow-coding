@@ -1,5 +1,6 @@
 /** Files panel, file tree and the file-content viewer. */
 const viFiles: Record<string, string> = {
+  'Send line to chat': 'Gửi dòng vào chat',
   // Files sidebar
   'Resize file tree': 'Thay đổi kích thước cây file',
   'Drag to resize, double-click to reset': 'Kéo để thay đổi kích thước, nhấn đúp để đặt lại',

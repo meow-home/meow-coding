@@ -731,7 +731,8 @@ runtime: `t(key, params?)` and the `useT()` hook; the Vietnamese dictionary live
 - **`useT()` subscribes.** A component that renders text calls `const t = useT()` once; a language
   switch re-renders every subscriber. Pure helpers outside components import `t` instead of the hook.
 - **Interpolation is `{name}`** — `t('{n} files', { n })`. Never concatenate translated fragments
-  into a sentence.
+  into a sentence; when a sentence contains inline markup, translate it whole with `useRichT()` from
+  `i18n/rich.ts` and pass the elements as placeholders (`rich('Click {action} below.', { action: <strong>…</strong> })`).
 - **One fragment per surface** (`settings`, `settings-tabs`, `mcp-providers`, `shell`, `chat`,
   `chat-cards`, `common`, `browser`), merged in `vi/index.ts`, so two surfaces never edit the same
   file. `tests/unit/i18n.test.ts` fails on an empty value, a mismatched `{placeholder}` or the same

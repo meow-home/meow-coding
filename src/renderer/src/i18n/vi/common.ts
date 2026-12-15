@@ -1,5 +1,15 @@
 /** Shared dialogs and panels: confirm/update/install dialogs, empty state, menus, right panel. */
 const viCommon: Record<string, string> = {
+  // App-level dialogs and the shared modal shell
+  'Discard unsaved changes': 'Bỏ thay đổi chưa lưu',
+  'This session has files with unsaved changes. Delete it and discard them?':
+    'Session này có tệp chưa lưu thay đổi. Xóa session và bỏ các thay đổi đó?',
+  'Some open files have unsaved changes. Close them and discard the changes?':
+    'Một số tệp đang mở có thay đổi chưa lưu. Đóng chúng và bỏ các thay đổi đó?',
+  Discard: 'Bỏ thay đổi',
+  Update: 'Cập nhật',
+  'This is the latest version{version}.': 'Đây là phiên bản mới nhất{version}.',
+  Close: 'Đóng',
   // Confirm dialog
   Confirm: 'Xác nhận',
   Cancel: 'Hủy',
