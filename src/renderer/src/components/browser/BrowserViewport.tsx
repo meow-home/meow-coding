@@ -9,6 +9,7 @@ import {
   subscribeFrozenImage,
   useBrowserOcclusion
 } from '../common/useBrowserOcclusion'
+import { useT } from '../../i18n'
 
 interface Props {
   agentId: string
@@ -30,6 +31,7 @@ function sameRect(a: Rect | null, b: Rect): boolean {
 }
 
 export default function BrowserViewport({ agentId, tab, onNewTab, onReloadCrash, onError }: Props) {
+  const t = useT()
   const hostRef = useRef<HTMLDivElement>(null)
   const lastRect = useRef<Rect | null>(null)
   const frame = useRef(0)
@@ -134,19 +136,19 @@ export default function BrowserViewport({ agentId, tab, onNewTab, onReloadCrash,
       )}
       {tab?.crashed && (
         <div className="browser-empty" role="alert">
-          <div className="browser-empty-title">This tab crashed.</div>
+          <div className="browser-empty-title">{t('This tab crashed.')}</div>
           <button className="btn" onClick={onReloadCrash}>
             <RotateCw size={14} aria-hidden="true" />
-            <span>Reload</span>
+            <span>{t('Reload')}</span>
           </button>
         </div>
       )}
       {!tab && (
         <div className="browser-empty">
-          <div className="browser-empty-title">No open tabs</div>
+          <div className="browser-empty-title">{t('No open tabs')}</div>
           <button className="btn" onClick={onNewTab}>
             <Plus size={14} aria-hidden="true" />
-            <span>New tab</span>
+            <span>{t('New tab')}</span>
           </button>
         </div>
       )}

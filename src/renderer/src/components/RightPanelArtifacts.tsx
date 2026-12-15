@@ -4,6 +4,7 @@ import type { ArtifactEntry } from '@shared/types'
 import FileContextMenu, { type FileMenuState } from './FileContextMenu'
 import { truncatePath } from './truncatePath'
 import { openFilePreview } from './preview/open-preview'
+import { t, useT } from '../i18n'
 
 interface Props {
   root: string | null
@@ -21,10 +22,10 @@ function EditIcon() {
 
 function relativeTime(ts: number): string {
   const diff = Date.now() - ts
-  if (diff < 60_000) return 'just now'
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`
-  return `${Math.floor(diff / 86_400_000)}d ago`
+  if (diff < 60_000) return t('just now')
+  if (diff < 3_600_000) return t('{n}m ago', { n: Math.floor(diff / 60_000) })
+  if (diff < 86_400_000) return t('{n}h ago', { n: Math.floor(diff / 3_600_000) })
+  return t('{n}d ago', { n: Math.floor(diff / 86_400_000) })
 }
 
 // Shows the tail of a long path (…/file.md) by measuring the real text
@@ -51,6 +52,7 @@ function TruncatedPath({ text, className }: { text: string; className?: string }
 }
 
 export default function RightPanelArtifacts({ root, artifacts, onClear }: Props) {
+  const t = useT()
   const [menu, setMenu] = useState<FileMenuState | null>(null)
 
   // Only surface markdown files in the artifacts panel.
@@ -72,13 +74,13 @@ export default function RightPanelArtifacts({ root, artifacts, onClear }: Props)
   return (
     <div className="right-panel-body">
       <div className="right-panel-header">
-        <span className="right-panel-title">Artifacts</span>
+        <span className="right-panel-title">{t('Artifacts')}</span>
         {mdArtifacts.length > 0 && (
-          <button className="btn small" title="Clear artifacts" onClick={onClear}>Clear</button>
+          <button className="btn small" title={t('Clear artifacts')} onClick={onClear}>{t('Clear')}</button>
         )}
       </div>
       {groups.length === 0 ? (
-        <div className="right-panel-empty">No artifacts yet</div>
+        <div className="right-panel-empty">{t('No artifacts yet')}</div>
       ) : (
         <div className="artifacts">
           {groups.map(group => (

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { UpdaterStatusEvent } from '@shared/types'
 import MarkdownText from './chat/MarkdownText'
 import BaseModal from './common/BaseModal'
+import { useT } from '../i18n'
 
 interface Props {
   status: UpdaterStatusEvent | null
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function UpdateDialog({ status, onClose, onInstall, onCancelInstall }: Props) {
+  const t = useT()
   const [meta, setMeta] = useState<{ version: string; currentVersion?: string; releaseNotes?: string } | null>(null)
 
   useEffect(() => {
@@ -32,21 +34,21 @@ export default function UpdateDialog({ status, onClose, onInstall, onCancelInsta
 
   const actionsNode = restartWhenReady ? (
     <>
-      <button className="btn" onClick={onCancelInstall}>Keep working</button>
-      <button className="btn primary" disabled>Restarting when ready…</button>
+      <button className="btn" onClick={onCancelInstall}>{t('Keep working')}</button>
+      <button className="btn primary" disabled>{t('Restarting when ready…')}</button>
     </>
   ) : (
     <>
-      <button className="btn" onClick={onClose}>Later</button>
+      <button className="btn" onClick={onClose}>{t('Later')}</button>
       <button className="btn primary" onClick={onInstall}>
-        {ready ? 'Restart now' : 'Update & Restart'}
+        {ready ? t('Restart now') : t('Update & Restart')}
       </button>
     </>
   )
 
   return (
     <BaseModal
-      title={ready ? 'Update ready' : downloading ? 'Downloading update' : 'Update available'}
+      title={ready ? t('Update ready') : downloading ? t('Downloading update') : t('Update available')}
       onClose={onClose}
       actions={actionsNode}
       size="lg"
@@ -68,21 +70,20 @@ export default function UpdateDialog({ status, onClose, onInstall, onCancelInsta
             <div className="update-progress-fill" style={{ width: `${status.percent}%` }} />
           </div>
           <div className="update-progress-label">
-            {status.percent}% — {restartWhenReady
-              ? 'restarting as soon as the download finishes.'
-              : 'downloading in the background, it installs when you quit.'}
+            {restartWhenReady
+              ? t('{percent}% — restarting as soon as the download finishes.', { percent: status.percent })
+              : t('{percent}% — downloading in the background, it installs when you quit.', { percent: status.percent })}
           </div>
         </>
       )}
       {status.type === 'update-available' && (
         <p className="settings-hint">
-          Downloading in the background — it installs when you quit. Restart when it is ready to
-          apply it sooner.
+          {t('Downloading in the background — it installs when you quit. Restart when it is ready to apply it sooner.')}
         </p>
       )}
       {ready && (
         <p className="settings-hint">
-          Downloaded and ready — it installs when you quit. Restart now to apply it immediately.
+          {t('Downloaded and ready — it installs when you quit. Restart now to apply it immediately.')}
         </p>
       )}
     </BaseModal>

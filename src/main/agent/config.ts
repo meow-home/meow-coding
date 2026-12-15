@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import type { AgentSettings, CompactionSettings, MeowSettings, ModelRef, NotificationsSettings, PermissionRule } from '../../shared/types'
+import type { AgentSettings, AppLanguage, CompactionSettings, MeowSettings, ModelRef, NotificationsSettings, PermissionRule } from '../../shared/types'
 import type { McpServerConfig } from './mcp/manager'
 import { normalizeHooks } from './hooks'
 import type { HooksConfig } from './hooks'
@@ -64,6 +64,8 @@ export interface MeowConfig {
   sampling?: SamplingOverrides
   terminal?: { shell?: string; args?: string[] }
   browser?: { backend?: 'builtin' | 'chrome'; siteApproval?: 'ask' | 'off' }
+  /** Interface + agent reply language; unset = English. */
+  language?: AppLanguage
 }
 
 export interface BrowserConfig {
@@ -152,6 +154,7 @@ export const DEFAULT_BROWSER_CONFIG: BrowserConfig = {
   backend: 'builtin',
   siteApproval: 'ask'
 }
+export const DEFAULT_LANGUAGE: AppLanguage = 'en'
 
 export const DEFAULT_MEOW_CONFIG: MeowConfig = {
   provider: {},
@@ -328,6 +331,10 @@ export function normalizeBrowser(raw: { backend?: unknown; siteApproval?: unknow
   return { backend, siteApproval }
 }
 
+export function normalizeLanguage(raw: unknown): AppLanguage {
+  return raw === 'vi' || raw === 'en' ? raw : DEFAULT_LANGUAGE
+}
+
 function normalizeMcp(raw: Record<string, McpServerConfig> | undefined): Record<string, McpServerConfig> {
   const out: Record<string, McpServerConfig> = {}
   for (const [name, cfg] of Object.entries(raw ?? {})) {
@@ -393,7 +400,8 @@ function mergeDefaults(raw: Partial<MeowConfig>): MeowConfig {
     hooks: normalizeHooks(raw.hooks),
     sampling: normalizeSampling(raw.sampling),
     terminal: normalizeTerminal(raw.terminal),
-    browser: normalizeBrowser(raw.browser)
+    browser: normalizeBrowser(raw.browser),
+    language: normalizeLanguage(raw.language)
   }
 }
 
@@ -527,7 +535,8 @@ export function configToSettings(cfg: MeowConfig): MeowSettings {
     lsp: cfg.lsp,
     notifications: cfg.notifications ? normalizeNotifications(cfg.notifications) : DEFAULT_NOTIFICATIONS,
     ...(cfg.lastUsedModel ? { lastUsedModel: cfg.lastUsedModel } : {}),
-    browser: normalizeBrowser(cfg.browser)
+    browser: normalizeBrowser(cfg.browser),
+    language: normalizeLanguage(cfg.language)
   }
 }
 
@@ -585,6 +594,9 @@ export function settingsToConfig(settings: MeowSettings, base: MeowConfig = DEFA
     // settingsToConfig drops every key it does not list, so a settings save must
     // carry the browser choice through or it would erase it.
     browser: normalizeBrowser(settings.browser ?? base.browser),
+    // Same rule as browser: settingsToConfig drops unlisted keys, so the language
+    // choice must be carried through or a settings save would reset it to English.
+    language: normalizeLanguage(settings.language ?? base.language),
     ...(settings.lastUsedModel ?? base.lastUsedModel
       ? { lastUsedModel: settings.lastUsedModel ?? base.lastUsedModel }
       : {})

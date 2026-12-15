@@ -1,6 +1,7 @@
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
 import { formatConsoleArgs } from '@shared/log-helpers'
+import { t } from '../../i18n'
 
 interface Props {
   agentId: string
@@ -46,11 +47,11 @@ class ChatErrorBoundary extends Component<Props, State> {
       const detail = this.state.error.stack ?? this.state.error.message ?? String(this.state.error)
       return (
         <div className="chat-error-boundary">
-          <div className="chat-error-boundary-title">The chat view hit an unexpected error.</div>
+          <div className="chat-error-boundary-title">{t('The chat view hit an unexpected error.')}</div>
           <div className="chat-error-boundary-detail">{detail}</div>
           <div className="chat-error-boundary-actions">
-            <button className="btn small" onClick={this.handleRetry}>Reload chat view</button>
-            <button className="btn small" onClick={this.copyError}>Copy error</button>
+            <button className="btn small" onClick={this.handleRetry}>{t('Reload chat view')}</button>
+            <button className="btn small" onClick={this.copyError}>{t('Copy error')}</button>
           </div>
         </div>
       )

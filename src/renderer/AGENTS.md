@@ -64,7 +64,8 @@ React renderer (no direct Node/Electron access).
 - Cross-project keep-alive: kept-alive projects stay mounted under `.workspace-hidden`
   (`display: none`) for the same reason — hidden `ChatPanel`s keep consuming ChatEvents.
 - Functional components + hooks; declare the `Props` interface in the same file.
-- UI labels in English. Use tabular-nums figures when displaying numbers.
+- UI labels go through `t()` / `useT()` from `src/renderer/src/i18n`: the English text is the key,
+  other languages come from the `vi` dictionary. Use tabular-nums figures when displaying numbers.
 
 ## CSS — border-radius & style scope
 

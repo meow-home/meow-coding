@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Gauge, Bell, Sliders, ChevronDown, ChevronRight, Zap, FileText, Cpu, BellRing } from 'lucide-react'
 import type { CompactionSettings, NotificationsSettings, ToolOutputSettings } from '@shared/types'
+import { useT } from '../../i18n'
 
 interface Props {
   maxSteps: number
@@ -48,6 +49,7 @@ export default function ContextTab({
   resolvedContextTokens,
   onChange
 }: Props) {
+  const t = useT()
   const [advancedOpen, setAdvancedOpen] = useState(false)
 
   const setMaxSteps = (value: string) =>
@@ -62,12 +64,13 @@ export default function ContextTab({
     onChange({ maxSteps, compaction, toolOutput, notifications, mcpOutput: { ...mcpOutput, ...patch } })
 
   const ctx = typeof resolvedContextTokens === 'number' && resolvedContextTokens > 0 ? resolvedContextTokens : null
-  const auto = (key: keyof typeof RATIO) => (ctx ? `auto ≈ ${Math.round(ctx * RATIO[key])} tokens` : 'auto')
+  const auto = (key: keyof typeof RATIO) =>
+    ctx ? t('auto ≈ {n} tokens', { n: Math.round(ctx * RATIO[key]) }) : t('auto')
 
   return (
     <div className="settings-tab context-tab">
       <p className="settings-hint">
-        Manage agent context limits, auto-compaction boundaries, tool result previews, and desktop notifications.
+        {t('Manage agent context limits, auto-compaction boundaries, tool result previews, and desktop notifications.')}
       </p>
 
       {/* Card 1: Primary Limits */}
@@ -77,28 +80,28 @@ export default function ContextTab({
             <Gauge size={16} aria-hidden="true" />
           </div>
           <div className="context-title-group">
-            <h4 className="context-card-title">Session & Compaction Limits</h4>
-            <p className="context-card-desc">Configure tool execution steps and token thresholds for active sessions.</p>
+            <h4 className="context-card-title">{t('Session & Compaction Limits')}</h4>
+            <p className="context-card-desc">{t('Configure tool execution steps and token thresholds for active sessions.')}</p>
           </div>
         </div>
 
         <div className="context-card-body">
           <div className="context-fields-grid">
             <div className="context-field-item">
-              <label className="context-field-label">Max steps per turn</label>
+              <label className="context-field-label">{t('Max steps per turn')}</label>
               <input
                 className="input"
                 type="number"
                 min={1}
                 value={displaySteps(maxSteps)}
-                placeholder="unlimited"
+                placeholder={t('unlimited')}
                 onChange={e => setMaxSteps(e.target.value)}
               />
-              <span className="context-field-hint">Empty = unlimited; loops are stopped by the stuck detector.</span>
+              <span className="context-field-hint">{t('Empty = unlimited; loops are stopped by the stuck detector.')}</span>
             </div>
 
             <div className="context-field-item">
-              <label className="context-field-label">MCP output max tokens</label>
+              <label className="context-field-label">{t('MCP output max tokens')}</label>
               <input
                 className="input"
                 type="number"
@@ -107,14 +110,14 @@ export default function ContextTab({
                 placeholder="25000"
                 onChange={e => setMcpOutput({ maxTokens: numOrUndefined(e.target.value) })}
               />
-              <span className="context-field-hint">Tool results above limit write to file preview. Empty = 25000.</span>
+              <span className="context-field-hint">{t('Tool results above limit write to file preview. Empty = 25000.')}</span>
             </div>
           </div>
 
           <div className="context-check-row" onClick={() => setComp({ auto: !compaction.auto })}>
             <div className="context-check-info">
-              <span className="context-check-title">Auto-compact context</span>
-              <span className="context-check-desc">Automatically summarize older context when the context limit is approached.</span>
+              <span className="context-check-title">{t('Auto-compact context')}</span>
+              <span className="context-check-desc">{t('Automatically summarize older context when the context limit is approached.')}</span>
             </div>
             <input
               type="checkbox"
@@ -133,8 +136,8 @@ export default function ContextTab({
             <Bell size={16} aria-hidden="true" />
           </div>
           <div className="context-title-group">
-            <h4 className="context-card-title">Notifications</h4>
-            <p className="context-card-desc">Choose when desktop alerts appear for background agent activity.</p>
+            <h4 className="context-card-title">{t('Notifications')}</h4>
+            <p className="context-card-desc">{t('Choose when desktop alerts appear for background agent activity.')}</p>
           </div>
         </div>
 
@@ -144,8 +147,8 @@ export default function ContextTab({
             onClick={() => setNotifications({ needsInput: !notifications.needsInput })}
           >
             <div className="context-check-info">
-              <span className="context-check-title">Notify when input is required</span>
-              <span className="context-check-desc">Trigger notification when an agent pauses for user confirmation or input.</span>
+              <span className="context-check-title">{t('Notify when input is required')}</span>
+              <span className="context-check-desc">{t('Trigger notification when an agent pauses for user confirmation or input.')}</span>
             </div>
             <input
               type="checkbox"
@@ -160,8 +163,8 @@ export default function ContextTab({
             onClick={() => setNotifications({ onDone: !notifications.onDone })}
           >
             <div className="context-check-info">
-              <span className="context-check-title">Notify on completion or error</span>
-              <span className="context-check-desc">Send alert when an agent finishes running or encounters an unhandled error.</span>
+              <span className="context-check-title">{t('Notify on completion or error')}</span>
+              <span className="context-check-desc">{t('Send alert when an agent finishes running or encounters an unhandled error.')}</span>
             </div>
             <input
               type="checkbox"
@@ -184,12 +187,12 @@ export default function ContextTab({
           </div>
           <div className="context-title-group">
             <div className="context-title-row">
-              <h4 className="context-card-title">Advanced Compaction Tuning</h4>
-              <span className="context-tag">Optional</span>
+              <h4 className="context-card-title">{t('Advanced Compaction Tuning')}</h4>
+              <span className="context-tag">{t('Optional')}</span>
             </div>
-            <p className="context-card-desc">Fine-tune buffer allocations, tail turns, and tool result truncations (empty = auto).</p>
+            <p className="context-card-desc">{t('Fine-tune buffer allocations, tail turns, and tool result truncations (empty = auto).')}</p>
           </div>
-          <button type="button" className="icon-btn" aria-label="Toggle advanced settings">
+          <button type="button" className="icon-btn" aria-label={t('Toggle advanced settings')}>
             {advancedOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
           </button>
         </div>
@@ -198,7 +201,7 @@ export default function ContextTab({
           <div className="context-card-body border-top">
             <div className="context-fields-grid">
               <div className="context-field-item">
-                <label className="context-field-label">Buffer (tokens)</label>
+                <label className="context-field-label">{t('Buffer (tokens)')}</label>
                 <input
                   className="input"
                   type="number"
@@ -207,11 +210,11 @@ export default function ContextTab({
                   placeholder={auto('buffer')}
                   onChange={e => setComp({ buffer: numOrUndefined(e.target.value) })}
                 />
-                <span className="context-field-hint">Tokens reserved before compaction triggers.</span>
+                <span className="context-field-hint">{t('Tokens reserved before compaction triggers.')}</span>
               </div>
 
               <div className="context-field-item">
-                <label className="context-field-label">Keep recent tokens</label>
+                <label className="context-field-label">{t('Keep recent tokens')}</label>
                 <input
                   className="input"
                   type="number"
@@ -220,11 +223,11 @@ export default function ContextTab({
                   placeholder={auto('keepTokens')}
                   onChange={e => setComp({ keepTokens: numOrUndefined(e.target.value) })}
                 />
-                <span className="context-field-hint">Recent tokens kept verbatim during compaction.</span>
+                <span className="context-field-hint">{t('Recent tokens kept verbatim during compaction.')}</span>
               </div>
 
               <div className="context-field-item">
-                <label className="context-field-label">Tail turns</label>
+                <label className="context-field-label">{t('Tail turns')}</label>
                 <input
                   className="input"
                   type="number"
@@ -232,11 +235,11 @@ export default function ContextTab({
                   value={compaction.tailTurns}
                   onChange={e => setComp({ tailTurns: num(e.target.value, compaction.tailTurns) })}
                 />
-                <span className="context-field-hint">Recent turns kept verbatim during compaction.</span>
+                <span className="context-field-hint">{t('Recent turns kept verbatim during compaction.')}</span>
               </div>
 
               <div className="context-field-item">
-                <label className="context-field-label">Tool output max chars</label>
+                <label className="context-field-label">{t('Tool output max chars')}</label>
                 <input
                   className="input"
                   type="number"
@@ -245,11 +248,11 @@ export default function ContextTab({
                   placeholder={auto('toolOutputMaxChars')}
                   onChange={e => setComp({ toolOutputMaxChars: numOrUndefined(e.target.value) })}
                 />
-                <span className="context-field-hint">Tool results sent to model truncated to chars.</span>
+                <span className="context-field-hint">{t('Tool results sent to model truncated to chars.')}</span>
               </div>
 
               <div className="context-field-item">
-                <label className="context-field-label">Tool output max bytes</label>
+                <label className="context-field-label">{t('Tool output max bytes')}</label>
                 <input
                   className="input"
                   type="number"
@@ -257,11 +260,11 @@ export default function ContextTab({
                   value={toolOutput.maxBytes}
                   onChange={e => setToolOutput({ maxBytes: num(e.target.value, toolOutput.maxBytes) })}
                 />
-                <span className="context-field-hint">Threshold for writing tool output preview file.</span>
+                <span className="context-field-hint">{t('Threshold for writing tool output preview file.')}</span>
               </div>
 
               <div className="context-field-item">
-                <label className="context-field-label">Tool output max lines</label>
+                <label className="context-field-label">{t('Tool output max lines')}</label>
                 <input
                   className="input"
                   type="number"
@@ -269,7 +272,7 @@ export default function ContextTab({
                   value={toolOutput.maxLines}
                   onChange={e => setToolOutput({ maxLines: num(e.target.value, toolOutput.maxLines) })}
                 />
-                <span className="context-field-hint">Maximum lines kept in tool-result preview.</span>
+                <span className="context-field-hint">{t('Maximum lines kept in tool-result preview.')}</span>
               </div>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { useT } from '../../i18n'
 
 interface Size { w: number; h: number }
 interface Offset { x: number; y: number }
@@ -52,6 +53,7 @@ interface Props {
 // double-click toggles fit ⇄ actual size; the pill holds the zoom controls and the round button
 // closes. Only the backdrop closes on click — the picture itself no longer swallows a stray click.
 export default function ImageLightbox({ url, onClose }: Props) {
+  const t = useT()
   const hostRef = useRef<HTMLDivElement | null>(null)
   const closeRef = useRef<HTMLButtonElement | null>(null)
   const [natural, setNatural] = useState<Size | null>(null)
@@ -173,13 +175,13 @@ export default function ImageLightbox({ url, onClose }: Props) {
       className={`chat-lightbox${zoomed ? ' zoomed' : ''}${dragging ? ' dragging' : ''}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Image preview"
+      aria-label={t('Image preview')}
       onPointerDown={onPointerDown}
     >
       <img
         className="chat-lightbox-img"
         src={url}
-        alt="Image preview"
+        alt={t('Image preview')}
         draggable={false}
         onLoad={e => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
         onDoubleClick={toggle}
@@ -198,18 +200,18 @@ export default function ImageLightbox({ url, onClose }: Props) {
         ref={closeRef}
         type="button"
         className="chat-lightbox-close"
-        title="Close (Esc)"
-        aria-label="Close image"
+        title={t('Close (Esc)')}
+        aria-label={t('Close image')}
         onClick={onClose}
       >
         <X size={16} aria-hidden="true" />
       </button>
-      <div className="chat-lightbox-bar" role="toolbar" aria-label="Image zoom">
+      <div className="chat-lightbox-bar" role="toolbar" aria-label={t('Image zoom')}>
         <button
           type="button"
           className="icon-btn"
-          title="Zoom out (−)"
-          aria-label="Zoom out"
+          title={t('Zoom out (−)')}
+          aria-label={t('Zoom out')}
           onClick={() => apply(1 / ZOOM_STEP, { x: 0, y: 0 })}
         >
           <ZoomOut size={14} aria-hidden="true" />
@@ -217,8 +219,8 @@ export default function ImageLightbox({ url, onClose }: Props) {
         <button
           type="button"
           className="chat-lightbox-zoom"
-          title="Reset to fit"
-          aria-label={`Zoom ${Math.round(view.zoom * 100)}%, reset to fit`}
+          title={t('Reset to fit')}
+          aria-label={t('Zoom {percent}%, reset to fit', { percent: Math.round(view.zoom * 100) })}
           onClick={reset}
         >
           {Math.round(view.zoom * 100)}%
@@ -226,8 +228,8 @@ export default function ImageLightbox({ url, onClose }: Props) {
         <button
           type="button"
           className="icon-btn"
-          title="Zoom in (+)"
-          aria-label="Zoom in"
+          title={t('Zoom in (+)')}
+          aria-label={t('Zoom in')}
           onClick={() => apply(ZOOM_STEP, { x: 0, y: 0 })}
         >
           <ZoomIn size={14} aria-hidden="true" />
@@ -236,8 +238,8 @@ export default function ImageLightbox({ url, onClose }: Props) {
         <button
           type="button"
           className="icon-btn"
-          title="Fit to window (0)"
-          aria-label="Fit to window"
+          title={t('Fit to window (0)')}
+          aria-label={t('Fit to window')}
           onClick={reset}
         >
           <Maximize2 size={14} aria-hidden="true" />
@@ -245,7 +247,7 @@ export default function ImageLightbox({ url, onClose }: Props) {
         <button
           type="button"
           className="chat-lightbox-actual"
-          title="Actual size (100%)"
+          title={t('Actual size (100%)')}
           onClick={actualSize}
         >
           1:1

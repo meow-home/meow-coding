@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import BaseModal from '../common/BaseModal'
+import { useT } from '../../i18n'
 
 interface Props {
   title: string
@@ -11,14 +12,15 @@ interface Props {
 }
 
 export default function Modal({
-  title, onClose, children, submitLabel = 'Save', onSubmit, submitDisabled = false
+  title, onClose, children, submitLabel, onSubmit, submitDisabled = false
 }: Props) {
+  const t = useT()
   const actions = (
     <>
-      <button className="btn" onClick={onClose}>Cancel</button>
+      <button className="btn" onClick={onClose}>{t('Cancel')}</button>
       {onSubmit && (
         <button className="btn primary submit" disabled={submitDisabled} onClick={onSubmit}>
-          {submitLabel}
+          {submitLabel ?? t('Save')}
         </button>
       )}
     </>

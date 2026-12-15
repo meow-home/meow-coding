@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import type { ToolCallData } from '@shared/types'
 import DiffView from './DiffView'
 import { diffStats, stripCdPrefix } from './toolSummary'
+import { useT } from '../../i18n'
 
 interface Props {
   call: ToolCallData
@@ -49,6 +50,7 @@ function fullInput(call: ToolCallData): string {
 // call objects are replaced wholesale on tool-start/tool-result, so memo keeps
 // finished cards from re-rendering (and re-stringifying) on every stream delta.
 export default memo(function ToolCallCard({ call, collapseWhileRunning }: Props) {
+  const t = useT()
   const pending = call.permission === 'pending'
   const input = call.input ?? {}
   const editDiff = call.tool === 'edit'
@@ -84,7 +86,7 @@ export default memo(function ToolCallCard({ call, collapseWhileRunning }: Props)
         <span className="tool-call-summary" title={fullInput(call)}>{describeInput(call)}</span>
         {stats.added > 0 && <span className="tool-call-added">+{stats.added}</span>}
         {stats.removed > 0 && <span className="tool-call-removed">−{stats.removed}</span>}
-        {pending && <span className="tool-call-running">running…</span>}
+        {pending && <span className="tool-call-running">{t('running…')}</span>}
         {!pending && (
           <span className={`tool-call-status ${call.permission === 'denied' ? 'err' : 'ok'}`}>
             {call.permission === 'denied' ? '✗' : '✓'}

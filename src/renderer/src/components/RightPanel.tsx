@@ -3,6 +3,7 @@ import { FileText, FolderTree } from 'lucide-react'
 import type { ArtifactEntry } from '@shared/types'
 import RightPanelTree from './RightPanelTree'
 import RightPanelArtifacts from './RightPanelArtifacts'
+import { useT } from '../i18n'
 
 interface Props {
   root: string | null
@@ -25,6 +26,7 @@ function ArtifactIcon() {
 export default function RightPanel({
   root, tab, width, artifacts, onTabChange, onWidthChange, onClearArtifacts
 }: Props) {
+  const t = useT()
   const dragRef = useRef<{ startX: number; startWidth: number } | null>(null)
 
   const startDrag = useCallback((e: React.MouseEvent) => {
@@ -58,19 +60,19 @@ export default function RightPanel({
           <RightPanelArtifacts root={root} artifacts={artifacts} onClear={onClearArtifacts} />
         </div>
       </div>
-      <div className="right-panel-tabs" role="tablist" aria-label="Right panel tabs">
+      <div className="right-panel-tabs" role="tablist" aria-label={t('Right panel tabs')}>
         <button
           className={`right-panel-tab${tab === 'tree' ? ' active' : ''}`}
-          title="Directory Tree"
-          aria-label="Directory Tree"
+          title={t('Directory Tree')}
+          aria-label={t('Directory Tree')}
           onClick={() => onTabChange('tree')}
         >
           <FolderTreeIcon />
         </button>
         <button
           className={`right-panel-tab${tab === 'artifacts' ? ' active' : ''}`}
-          title="Artifacts"
-          aria-label="Artifacts"
+          title={t('Artifacts')}
+          aria-label={t('Artifacts')}
           onClick={() => onTabChange('artifacts')}
         >
           <ArtifactIcon />

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import type { AgentMode } from '@shared/types'
+import { useT } from '../../i18n'
 import BaseSelect from '../common/BaseSelect'
 
 interface ModePickerProps {
@@ -24,6 +25,7 @@ const MODES: { value: AgentMode; label: string; title: string; className: string
 ]
 
 export default function ModePicker({ value, onChange }: ModePickerProps) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const active = MODES.find(m => m.value === value) ?? MODES[0]
 
@@ -32,8 +34,8 @@ export default function ModePicker({ value, onChange }: ModePickerProps) {
       open={open}
       onToggle={() => setOpen(v => !v)}
       onClose={() => setOpen(false)}
-      title={`Mode: ${active.label} (${active.title})`}
-      ariaLabel="Mode"
+      title={t('Mode: {mode} ({hint})', { mode: active.label, hint: t(active.title) })}
+      ariaLabel={t('Mode')}
       menuClassName="mode-menu"
       align="left"
       trigger={
@@ -45,7 +47,7 @@ export default function ModePicker({ value, onChange }: ModePickerProps) {
           <button
             key={m.value}
             className={`mode-item ${m.className} ${m.value === value ? 'active' : ''}`}
-            title={m.title}
+            title={t(m.title)}
             role="option"
             aria-selected={m.value === value}
             onClick={() => { onChange(m.value); setOpen(false) }}

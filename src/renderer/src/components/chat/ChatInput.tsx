@@ -2,6 +2,7 @@ import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo,
 import type { ReactNode } from 'react'
 import type { AgentMode, Command, FileSuggestion, ImageAttachment } from '@shared/types'
 import { ArrowRight, Check, FileText, Pencil } from 'lucide-react'
+import { useT } from '../../i18n'
 import AddMenu from './AddMenu'
 import MeowPet from './MeowPet'
 import type { MeowPetEvent } from './MeowPet'
@@ -77,6 +78,7 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
   agentId, running, petEvent, phase, mode, commands, variant, variants, editTarget, queuedCount,
   onSubmit, onEditSubmit, onEditCancel, onStop, onVariantChange, onModeChange, onSendQueuedNow
 }: Props, ref) {
+  const t = useT()
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -353,7 +355,7 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
             />
           ))}
           {commands.length > MAX_MENU_ITEMS && (
-            <div className="command-more">… more commands</div>
+            <div className="command-more">{t('… more commands')}</div>
           )}
         </div>
       )}
@@ -376,11 +378,11 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
       {editTarget && (
         <div className="chat-input-editing">
           <Pencil size={12} aria-hidden="true" />
-          <span>Editing a queued message</span>
+          <span>{t('Editing a queued message')}</span>
           <button
             className="chat-input-editing-cancel"
-            title="Cancel edit (Esc)"
-            aria-label="Cancel edit"
+            title={t('Cancel edit (Esc)')}
+            aria-label={t('Cancel edit')}
             onClick={onEditCancel}
           >
             ×
@@ -399,7 +401,7 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
               <span className="chat-image-name" title={img.path ?? img.name}>{img.name}</span>
               <button
                 className="chat-image-remove"
-                aria-label={`remove ${img.name}`}
+                aria-label={t('remove {name}', { name: img.name })}
                 onClick={() => removeImage(img.id)}
               >
                 ×
@@ -415,7 +417,7 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
               <span className="chat-mention-name">@{path}</span>
               <button
                 className="chat-image-remove"
-                aria-label={`remove @${path}`}
+                aria-label={t('remove @{path}', { path })}
                 onClick={() => removeMention(path)}
               >
                 ×
@@ -427,7 +429,7 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
       <textarea
         ref={fieldRef}
         className={`chat-input-field mode-${mode}`}
-        placeholder={running ? 'Processing...' : 'Ask anything, @ to mention, / for actions'}
+        placeholder={running ? t('Processing...') : t('Ask anything, @ to mention, / for actions')}
         rows={1}
         onInput={e => onInput((e.target as HTMLTextAreaElement).value)}
         onPaste={e => {
@@ -499,8 +501,8 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
           {showSend && (
             <button
               className="chat-input-send"
-              title={editTarget ? 'Save edit (Enter)' : 'Send (Enter)'}
-              aria-label={editTarget ? 'Save edit' : 'Send'}
+              title={editTarget ? t('Save edit (Enter)') : t('Send (Enter)')}
+              aria-label={editTarget ? t('Save edit') : t('Send')}
               disabled={!canSubmit}
               onMouseDown={e => e.preventDefault()}
               onClick={submit}
@@ -511,7 +513,7 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
             </button>
           )}
           {showStop && (
-            <button className="chat-input-stop" title="Stop" aria-label="Stop" onClick={onStop}>
+            <button className="chat-input-stop" title={t('Stop')} aria-label={t('Stop')} onClick={onStop}>
               <span className="chat-stop-glyph" aria-hidden="true" />
             </button>
           )}

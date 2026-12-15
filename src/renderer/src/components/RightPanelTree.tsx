@@ -3,6 +3,7 @@ import { ChevronRight, File, Folder } from 'lucide-react'
 import type { DirEntry } from '@shared/types'
 import FileContextMenu, { type FileMenuState } from './FileContextMenu'
 import { openFilePreview } from './preview/open-preview'
+import { useT } from '../i18n'
 
 interface Props {
   root: string | null
@@ -35,6 +36,7 @@ function FileIcon() {
 }
 
 export default function RightPanelTree({ root }: Props) {
+  const t = useT()
   const [nodes, setNodes] = useState<Record<string, NodeData>>({})
   const [rootNode, setRootNode] = useState<NodeData>({ loaded: false, loading: false, error: null, expanded: false, children: [] })
   const [menu, setMenu] = useState<FileMenuState | null>(null)
@@ -115,7 +117,7 @@ export default function RightPanelTree({ root }: Props) {
   }, [root])
 
   if (!root) {
-    return <div className="right-panel-empty">No project open</div>
+    return <div className="right-panel-empty">{t('No project open')}</div>
   }
 
   const rootName = root.split(/[\\/]/).filter(Boolean).pop() ?? root
@@ -137,7 +139,7 @@ export default function RightPanelTree({ root }: Props) {
           </div>
           {data.expanded && (
             <div>
-              {data.loading && <div className="tree-row tree-dim" style={{ paddingLeft: 8 + (depth + 1) * 14 }}>Loading…</div>}
+              {data.loading && <div className="tree-row tree-dim" style={{ paddingLeft: 8 + (depth + 1) * 14 }}>{t('Loading…')}</div>}
               {data.error && <div className="tree-row tree-dim tree-error" style={{ paddingLeft: 8 + (depth + 1) * 14 }}>{data.error}</div>}
               {data.loaded && data.children.map(child => renderNode(child, depth + 1))}
             </div>
@@ -166,8 +168,8 @@ export default function RightPanelTree({ root }: Props) {
   return (
     <div className="right-panel-body">
       <div className="right-panel-header">
-        <span className="right-panel-title">Explorer</span>
-        <button className="btn small" title="Refresh" onClick={refresh}>Refresh</button>
+        <span className="right-panel-title">{t('Explorer')}</span>
+        <button className="btn small" title={t('Refresh')} onClick={refresh}>{t('Refresh')}</button>
       </div>
       <div className="tree">
         <div className="tree-row tree-root" onClick={toggleRoot}>
@@ -175,7 +177,7 @@ export default function RightPanelTree({ root }: Props) {
           <FolderIcon />
           <span className="tree-name">{rootName}</span>
         </div>
-        {rootNode.loading && <div className="tree-row tree-dim" style={{ paddingLeft: 22 }}>Loading…</div>}
+        {rootNode.loading && <div className="tree-row tree-dim" style={{ paddingLeft: 22 }}>{t('Loading…')}</div>}
         {rootNode.error && <div className="tree-row tree-dim tree-error" style={{ paddingLeft: 22 }}>{rootNode.error}</div>}
         {rootNode.expanded && rootNode.loaded && rootNode.children.map(child => renderNode(child, 1))}
       </div>

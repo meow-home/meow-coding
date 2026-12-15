@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { DownloadCloud, CheckCircle2, RefreshCw, ArrowUpCircle, AlertCircle, Sparkles, Info } from 'lucide-react'
 import type { UpdaterStatusEvent } from '@shared/types'
+import { useT } from '../../i18n'
 
 export default function UpdatesTab() {
+  const t = useT()
   const [status, setStatus] = useState<UpdaterStatusEvent | null>(null)
   const [busy, setBusy] = useState(false)
   const [version, setVersion] = useState<string>('')
@@ -34,12 +36,11 @@ export default function UpdatesTab() {
           </div>
           <div className="context-title-group">
             <div className="context-title-row">
-              <h4 className="context-card-title">Software Updates</h4>
+              <h4 className="context-card-title">{t('Software Updates')}</h4>
               {version && <span className="context-tag">v{version}</span>}
             </div>
             <p className="context-card-desc">
-              Meow checks GitHub Releases on startup and downloads new versions in the background.
-              The update installs silently when you quit — restart now to apply it sooner.
+              {t('Meow checks GitHub Releases on startup and downloads new versions in the background. The update installs silently when you quit — restart now to apply it sooner.')}
             </p>
           </div>
         </div>
@@ -51,11 +52,13 @@ export default function UpdatesTab() {
               <div className="updates-info-group">
                 <CheckCircle2 size={20} style={{ color: '#22c55e', flexShrink: 0 }} />
                 <div className="updates-status-text">
-                  <span className="updates-status-title">You're on the latest version</span>
+                  <span className="updates-status-title">{t("You're on the latest version")}</span>
                   <span className="updates-status-desc">
                     {version || (status?.type === 'up-to-date' ? status.currentVersion : '')
-                      ? `Running version v${version || (status?.type === 'up-to-date' ? status.currentVersion : '')}.`
-                      : 'No updates pending.'}
+                      ? t('Running version v{version}.', {
+                          version: version || (status?.type === 'up-to-date' ? status.currentVersion : '')
+                        })
+                      : t('No updates pending.')}
                   </span>
                 </div>
               </div>
@@ -67,8 +70,8 @@ export default function UpdatesTab() {
               <div className="updates-info-group">
                 <RefreshCw size={20} className="spin" style={{ color: '#3b82f6', flexShrink: 0 }} />
                 <div className="updates-status-text">
-                  <span className="updates-status-title">Checking for updates…</span>
-                  <span className="updates-status-desc">Querying GitHub Releases for new updates.</span>
+                  <span className="updates-status-title">{t('Checking for updates…')}</span>
+                  <span className="updates-status-desc">{t('Querying GitHub Releases for new updates.')}</span>
                 </div>
               </div>
             </div>
@@ -79,9 +82,9 @@ export default function UpdatesTab() {
               <div className="updates-info-group">
                 <ArrowUpCircle size={20} style={{ color: '#3b82f6', flexShrink: 0 }} />
                 <div className="updates-status-text">
-                  <span className="updates-status-title">Version v{status.version} is available</span>
+                  <span className="updates-status-title">{t('Version v{version} is available', { version: status.version })}</span>
                   <span className="updates-status-desc">
-                    Downloading in the background — it installs when you quit Meow.
+                    {t('Downloading in the background — it installs when you quit Meow.')}
                   </span>
                 </div>
               </div>
@@ -89,7 +92,7 @@ export default function UpdatesTab() {
                 className="btn primary small"
                 onClick={() => void window.api.installUpdate()}
               >
-                Update &amp; Restart
+                {t('Update & Restart')}
               </button>
             </div>
           )}
@@ -101,18 +104,18 @@ export default function UpdatesTab() {
                 <div className="updates-status-text" style={{ flex: 1 }}>
                   <span className="updates-status-title">
                     {status.restartWhenReady
-                      ? `Downloading update… (${status.percent}%) — restarting when it finishes`
-                      : `Downloading update… (${status.percent}%)`}
+                      ? t('Downloading update… ({percent}%) — restarting when it finishes', { percent: status.percent })
+                      : t('Downloading update… ({percent}%)', { percent: status.percent })}
                   </span>
-                  <span className="updates-status-desc">Fetching release package from GitHub.</span>
+                  <span className="updates-status-desc">{t('Fetching release package from GitHub.')}</span>
                 </div>
                 {status.restartWhenReady ? (
                   <button className="btn small" onClick={() => void window.api.cancelUpdateInstall()}>
-                    Keep Working
+                    {t('Keep Working')}
                   </button>
                 ) : (
                   <button className="btn primary small" onClick={() => void window.api.installUpdate()}>
-                    Update &amp; Restart
+                    {t('Update & Restart')}
                   </button>
                 )}
               </div>
@@ -127,9 +130,9 @@ export default function UpdatesTab() {
               <div className="updates-info-group">
                 <Sparkles size={20} style={{ color: '#22c55e', flexShrink: 0 }} />
                 <div className="updates-status-text">
-                  <span className="updates-status-title">Download complete</span>
+                  <span className="updates-status-title">{t('Download complete')}</span>
                   <span className="updates-status-desc">
-                    Installs silently when you quit Meow — or restart now to apply it.
+                    {t('Installs silently when you quit Meow — or restart now to apply it.')}
                   </span>
                 </div>
               </div>
@@ -137,7 +140,7 @@ export default function UpdatesTab() {
                 className="btn primary small"
                 onClick={() => void window.api.installUpdate()}
               >
-                Restart Now
+                {t('Restart Now')}
               </button>
             </div>
           )}
@@ -147,7 +150,7 @@ export default function UpdatesTab() {
               <div className="updates-info-group">
                 <AlertCircle size={20} style={{ color: '#ef4444', flexShrink: 0 }} />
                 <div className="updates-status-text">
-                  <span className="updates-status-title">Update check failed</span>
+                  <span className="updates-status-title">{t('Update check failed')}</span>
                   <span className="updates-status-desc">{status.message}</span>
                 </div>
               </div>
@@ -159,7 +162,7 @@ export default function UpdatesTab() {
               <div className="updates-info-group">
                 <Info size={20} style={{ color: '#ef4444', flexShrink: 0 }} />
                 <div className="updates-status-text">
-                  <span className="updates-status-title">Updates not supported</span>
+                  <span className="updates-status-title">{t('Updates not supported')}</span>
                   <span className="updates-status-desc">{status.message}</span>
                 </div>
               </div>
@@ -175,7 +178,7 @@ export default function UpdatesTab() {
               style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
             >
               <RefreshCw size={13} className={busy ? 'spin' : ''} />
-              {busy ? 'Checking…' : 'Check for Updates'}
+              {busy ? t('Checking…') : t('Check for Updates')}
             </button>
           </div>
         </div>

@@ -30,6 +30,7 @@ import UpdateToast from './components/UpdateToast'
 import { overlapsBrowserViewport, useBrowserOcclusion } from './components/common/useBrowserOcclusion'
 import BaseModal from './components/common/BaseModal'
 import { isLastSession } from './session-guard'
+import { setLanguage } from './i18n'
 
 export interface PaneModel {
   agent: AgentConfig
@@ -182,6 +183,9 @@ export default function App() {
     try {
       const settings = await window.api.getSettings()
       setBrowserBackend(settings.browser?.backend ?? 'builtin')
+      // meow.json is the source of truth; the localStorage mirror only covers
+      // first paint, so a hand-edited config lands here.
+      setLanguage(settings.language ?? 'en')
     } catch {
       // Keep the last known backend.
     }

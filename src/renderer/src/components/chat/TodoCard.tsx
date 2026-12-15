@@ -1,6 +1,7 @@
 import { memo, useState } from 'react'
 import { Check, ChevronRight, Circle, Loader2, X } from 'lucide-react'
 import type { TodoItem, TodoStatus } from '@shared/types'
+import { useT } from '../../i18n'
 
 function TodoMark({ status }: { status: TodoStatus }) {
   switch (status) {
@@ -16,9 +17,10 @@ function TodoMark({ status }: { status: TodoStatus }) {
 // status is carried by the mark, and the active task spins and pulses.
 // Collapsed, the header names the active task so progress stays readable.
 function TodoCard({ todos }: { todos: TodoItem[] }) {
+  const t = useT()
   const [collapsed, setCollapsed] = useState(false)
-  const done = todos.filter(t => t.status === 'completed' || t.status === 'cancelled').length
-  const active = todos.find(t => t.status === 'in_progress')
+  const done = todos.filter(todo => todo.status === 'completed' || todo.status === 'cancelled').length
+  const active = todos.find(todo => todo.status === 'in_progress')
 
   return (
     <div className={`chat-todo${collapsed ? ' collapsed' : ''}`}>
@@ -28,7 +30,7 @@ function TodoCard({ todos }: { todos: TodoItem[] }) {
         onClick={() => setCollapsed(c => !c)}
       >
         <ChevronRight className="chat-todo-chevron" aria-hidden="true" />
-        <span className="chat-todo-title">Tasks</span>
+        <span className="chat-todo-title">{t('Tasks')}</span>
         {collapsed && active && (
           <span className="chat-todo-active">
             <Loader2 className="chat-todo-mark spinning" aria-hidden="true" />
@@ -39,10 +41,10 @@ function TodoCard({ todos }: { todos: TodoItem[] }) {
       </button>
       {!collapsed && (
         <ul className="chat-todo-list">
-          {todos.map((t, i) => (
-            <li key={i} className={`chat-todo-item status-${t.status}`}>
-              <TodoMark status={t.status} />
-              <span className="chat-todo-text">{t.content}</span>
+          {todos.map((todo, i) => (
+            <li key={i} className={`chat-todo-item status-${todo.status}`}>
+              <TodoMark status={todo.status} />
+              <span className="chat-todo-text">{todo.content}</span>
             </li>
           ))}
         </ul>

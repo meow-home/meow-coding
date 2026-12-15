@@ -33,7 +33,7 @@ import { loadUserTools } from './agent/plugin'
 import { instructionsText, loadInstructions } from './agent/instructions'
 import { snapshotEnvironment } from './agent/env'
 import { loadMemoryIndex, memoryDir, memoryRulesText } from './agent/memory'
-import { buildSystemPrompt, buildTurnReminder, systemPromptSections, type BrowserReminderState } from './agent/prompt'
+import { buildSystemPrompt, buildTurnReminder, languageNote, systemPromptSections, type BrowserReminderState } from './agent/prompt'
 import { buildContextSections, sumTokens, type ToolLike } from './agent/context-report'
 import { toLlmMessages } from './agent/message'
 import { estimateUsage } from './agent/token'
@@ -1239,7 +1239,8 @@ ${content}` : content
       modeNote: modeNoteFor(mode),
       instructionText: instructionsText(instructions),
       skillsText: skillListText(skills),
-      memoryRules: memoryEnabled ? memoryRulesText(agent.cwd) : ''
+      memoryRules: memoryEnabled ? memoryRulesText(agent.cwd) : '',
+      languageNote: languageNote(cfg.language)
     })
     const memoryIndex = memoryEnabled ? await loadMemoryIndex(agent.cwd) : undefined
     const toolMap = this.runnerTools.get(agent.id) ?? this.tools
@@ -1950,7 +1951,8 @@ ${content}` : content
         modeNote,
         instructionText: instructionsText(loadInstructions(agent.cwd)),
         skillsText: skillListText(collectSkills(agent.cwd, this.deps.userSkillsDir, this.deps.builtinSkillsDir)),
-        memoryRules: memoryEnabled ? memoryRulesText(agent.cwd) : ''
+        memoryRules: memoryEnabled ? memoryRulesText(agent.cwd) : '',
+        languageNote: languageNote(cfg.language)
       }),
       systemInstructionPaths: new Set(instructionFiles.map(f => f.path)),
       cwd: agent.cwd,

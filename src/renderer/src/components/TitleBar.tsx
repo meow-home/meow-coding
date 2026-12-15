@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Copy, Minus, PanelLeft, Square, X } from 'lucide-react'
 import logoMark from '../assets/logo-mark.png'
+import { useT } from '../i18n'
 
 function MinimizeIcon() {
   return <Minus size={10} aria-hidden="true" />
@@ -37,6 +38,7 @@ export default function TitleBar({
   sidebarCollapsed, onToggleSidebar,
   onMouseEnterBrand, onMouseLeaveBrand, session, tools, paneOpen = false, paneHostRef
 }: Props) {
+  const t = useT()
   const platform = window.api.platform
   const showCustomControls = platform === 'linux'
   const [maximized, setMaximized] = useState(false)
@@ -81,8 +83,8 @@ export default function TitleBar({
         {onToggleSidebar && (
           <button
             className={`sidebar-toggle ${sidebarCollapsed ? 'collapsed' : ''}`}
-            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={sidebarCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
+            aria-label={sidebarCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
             onClick={onToggleSidebar}
           >
             <PanelLeft size={14} aria-hidden="true" />
@@ -97,17 +99,17 @@ export default function TitleBar({
         {tools}
         {showCustomControls && (
           <div className="title-bar-controls" onDoubleClick={e => e.stopPropagation()}>
-            <button className="title-bar-btn" aria-label="Minimize" onClick={() => void window.api.minimizeWindow()}>
+            <button className="title-bar-btn" aria-label={t('Minimize')} onClick={() => void window.api.minimizeWindow()}>
               <MinimizeIcon />
             </button>
             <button
               className="title-bar-btn"
-              aria-label={maximized ? 'Restore' : 'Maximize'}
+              aria-label={maximized ? t('Restore') : t('Maximize')}
               onClick={() => void window.api.toggleMaximizeWindow()}
             >
               {maximized ? <RestoreIcon /> : <MaximizeIcon />}
             </button>
-            <button className="title-bar-btn title-bar-btn-close" aria-label="Close" onClick={() => void window.api.closeWindow()}>
+            <button className="title-bar-btn title-bar-btn-close" aria-label={t('Close')} onClick={() => void window.api.closeWindow()}>
               <CloseIcon />
             </button>
           </div>

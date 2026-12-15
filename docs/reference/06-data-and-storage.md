@@ -139,6 +139,7 @@ writes it through `settingsToConfig`.
   // ── Integrations ─────────────────────────────────────────────────────────
   "lsp": { "enabled": true, "diagnosticsTimeoutMs": 3000 },
   "notifications": { "needsInput": true, "onDone": true },
+  "language": "en",                          // interface + agent reply language: "en" | "vi"
 
   // ── Terminal ─────────────────────────────────────────────────────────────
   "terminal": {
@@ -413,6 +414,7 @@ Everything else: $ARGUMENTS
 | Key | Value |
 |---|---|
 | `meow.theme` | one of `'dark'` (default), `'light'`, `'terminal'`, `'paper'`, `'glass'`, `'sticker'`, `'cobalt'`, `'macos'`, `'macos-dark'` |
+| `meow.language` | `'en'` (default) / `'vi'` — mirror of `meow.json`'s `language` so the first paint is already translated |
 | `meow.rightpanel.open` | `'1'` / `'0'` |
 | `meow.rightpanel.tab` | `'tree'` / `'artifacts'` |
 | `meow.rightpanel.width` | number, clamped to 240–600 |
@@ -422,7 +424,8 @@ Everything else: $ARGUMENTS
 | `meow.activeSessionByPath` | JSON map of project path → active session id |
 
 `src/renderer/src/theme.ts` exposes `applyTheme()` and `watchTheme()`; `main.tsx` calls both before
-first paint.
+first paint. The same pattern applies to the font size (`font.ts`) and the language (`i18n/index.ts`,
+see [9.7](09-ui-guide.md#97-localization-i18n)).
 
 ## 6.7 Environment variables
 

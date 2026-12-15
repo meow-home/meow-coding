@@ -7,6 +7,7 @@ import ConfirmDialog from './ConfirmDialog'
 import type { WorkspaceRuntime, WorkspaceSummary } from '@shared/types'
 import { DRAFT_SESSION_ID } from '@shared/types'
 import { applyTheme, getTheme, THEME_OPTIONS, type Theme } from '../theme'
+import { useT } from '../i18n'
 
 function MoreIcon() {
   return <MoreVertical size={14} aria-hidden="true" />
@@ -43,6 +44,7 @@ export default function Sidebar({
   onOpenSettings, onOpenGit,
   onNewSession, onSelectSession, onRenameSession, onDeleteSession, onStopSession, onReorder
 }: Props) {
+  const t = useT()
   const [openProjectMenu, setOpenProjectMenu] = useState<string | null>(null)
   const [confirmRemovePath, setConfirmRemovePath] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -168,7 +170,7 @@ export default function Sidebar({
           }}
         >
           <Plus size={14} aria-hidden="true" />
-          <span>New session</span>
+          <span>{t('New session')}</span>
         </button>
       </div>
       {collapsed ? (
@@ -192,7 +194,7 @@ export default function Sidebar({
             >
               <button
                 className="project-avatar"
-                title={inputCount > 0 ? `${ws.name} — needs your reply/approval` : ws.name}
+                title={inputCount > 0 ? t('{name} — needs your reply/approval', { name: ws.name }) : ws.name}
                 aria-label={ws.name}
                 onClick={() => onOpen(ws.projectPath)}
               >
@@ -235,7 +237,7 @@ export default function Sidebar({
               <button
                 type="button"
                 className="project-toggle"
-                aria-label={expanded[ws.projectPath] ? 'Collapse' : 'Expand'}
+                aria-label={expanded[ws.projectPath] ? t('Collapse') : t('Expand')}
                 aria-expanded={!!expanded[ws.projectPath]}
                 onClick={() => setExpanded(p => ({ ...p, [ws.projectPath]: !p[ws.projectPath] }))}
               >
@@ -249,7 +251,7 @@ export default function Sidebar({
               {inputCount > 0 && (
                 <span
                   className="project-badge"
-                  title={`${inputCount} session(s) need your reply/approval`}
+                  title={t('{count} session(s) need your reply/approval', { count: inputCount })}
                 >
                   {inputCount}
                 </span>
@@ -262,8 +264,8 @@ export default function Sidebar({
               <div className="project-menu project-actions" onClick={e => e.stopPropagation()}>
                 <button
                   className="icon-btn"
-                  title="New session"
-                  aria-label={`new session ${ws.name}`}
+                  title={t('New session')}
+                  aria-label={t('new session {name}', { name: ws.name })}
                   onClick={() => onNewSession(ws.projectPath)}
                 >
                   <Plus size={14} aria-hidden="true" />
@@ -276,8 +278,8 @@ export default function Sidebar({
                   trigger={(
                     <button
                       className="icon-btn"
-                      title="Project menu"
-                      aria-label={`menu ${ws.name}`}
+                      title={t('Project menu')}
+                      aria-label={t('menu {name}', { name: ws.name })}
                     >
                       <MoreIcon />
                     </button>
@@ -288,13 +290,13 @@ export default function Sidebar({
                     className="menu-item"
                     onClick={() => { setOpenProjectMenu(null); onOpen(ws.projectPath) }}
                   >
-                    Open
+                    {t('Open')}
                   </button>
                   <button
                     className="menu-item"
                     onClick={() => { setOpenProjectMenu(null); void window.api.openInEditor(ws.projectPath) }}
                   >
-                    Open in VS Code
+                    {t('Open in VS Code')}
                   </button>
                   <button
                     className="menu-item"
@@ -306,20 +308,20 @@ export default function Sidebar({
                     className="menu-item"
                     onClick={() => { setOpenProjectMenu(null); void window.api.openFolder(ws.projectPath) }}
                   >
-                    Open Folder
+                    {t('Open Folder')}
                   </button>
                   <button
                     className="menu-item"
                     onClick={() => { setOpenProjectMenu(null); void window.api.openSystemTerminal(ws.projectPath) }}
                   >
-                    Open Terminal
+                    {t('Open Terminal')}
                   </button>
                   <div className="menu-sep" aria-hidden="true" />
                   <button
                     className="menu-item danger"
                     onClick={() => { setOpenProjectMenu(null); setConfirmRemovePath(ws.projectPath) }}
                   >
-                    Remove
+                    {t('Remove')}
                   </button>
                 </BaseDropdown>
               </div>
@@ -337,14 +339,14 @@ export default function Sidebar({
                     <li
                       key={s.id}
                       className={`session-row ${activeSession ? 'active' : ''}${s.parentAgentId ? ' sub-session' : ''}`}
-                      title={parent ? `Sub-session of ${parent.name}` : undefined}
+                      title={parent ? t('Sub-session of {name}', { name: parent.name }) : undefined}
                       onClick={() => onSelectSession(ws.projectPath, s.id)}
                     >
                       {s.parentAgentId && (
                         <CornerDownRight className="session-sub-icon" size={12} aria-hidden="true" />
                       )}
                       <span className="session-name">{s.name}</span>
-                      <span className={`session-dot session-status-${status}`} aria-label={status} />
+                      <span className={`session-dot session-status-${status}`} aria-label={t(status)} />
                       <SessionRowMenu
                         running={running}
                         onRename={name => onRenameSession(ws.projectPath, s.id, name)}
@@ -364,12 +366,12 @@ export default function Sidebar({
       <footer className="sidebar-footer">
         <button
           className="sidebar-settings-btn sidebar-footer-menu"
-          title="Settings"
-          aria-label="Settings"
+          title={t('Settings')}
+          aria-label={t('Settings')}
           onClick={onOpenSettings}
         >
           <Settings size={15} aria-hidden="true" />
-          <span className="sidebar-settings-label">Settings</span>
+          <span className="sidebar-settings-label">{t('Settings')}</span>
         </button>
         <BaseDropdown
           open={themeMenuOpen}
@@ -379,11 +381,11 @@ export default function Sidebar({
           trigger={(
             <button
               className="sidebar-settings-btn sidebar-footer-menu"
-              title="Theme"
-              aria-label="Theme"
+              title={t('Theme')}
+              aria-label={t('Theme')}
             >
               <Palette size={15} aria-hidden="true" />
-              <span className="sidebar-settings-label">Theme</span>
+              <span className="sidebar-settings-label">{t('Theme')}</span>
             </button>
           )}
         >
@@ -406,9 +408,11 @@ export default function Sidebar({
 
       {confirmRemovePath && (
         <ConfirmDialog
-          title="Remove Project"
-          message={`Are you sure you want to remove "${workspaces.find(w => w.projectPath === confirmRemovePath)?.name ?? confirmRemovePath}" from the sidebar? (Files on disk will not be deleted).`}
-          confirmLabel="Remove"
+          title={t('Remove Project')}
+          message={t('Are you sure you want to remove "{name}" from the sidebar? (Files on disk will not be deleted).', {
+            name: workspaces.find(w => w.projectPath === confirmRemovePath)?.name ?? confirmRemovePath
+          })}
+          confirmLabel={t('Remove')}
           onConfirm={() => {
             onRemove(confirmRemovePath)
             setConfirmRemovePath(null)
@@ -431,6 +435,7 @@ function SessionRowMenu({ running, onRename, onDelete, onStop }: {
   onDelete: () => void
   onStop: () => void
 }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -446,30 +451,30 @@ function SessionRowMenu({ running, onRename, onDelete, onStop }: {
         trigger={(
           <button
             className="icon-btn"
-            title="Session menu"
-            aria-label="Session menu"
+            title={t('Session menu')}
+            aria-label={t('Session menu')}
           >
             <MoreVertical size={13} aria-hidden="true" />
           </button>
         )}
       >
         <button className="menu-item" onClick={() => { setOpen(false); setRenaming(true) }}>
-          Rename
+          {t('Rename')}
         </button>
         {running && (
           <button className="menu-item" onClick={() => { setOpen(false); onStop() }}>
-              Stop
+              {t('Stop')}
           </button>
         )}
         <button className="menu-item danger" onClick={() => { setOpen(false); setConfirmDelete(true) }}>
-          Delete
+          {t('Delete')}
         </button>
       </BaseDropdown>
       {renaming && (
         <input
           className="input session-rename-input"
           autoFocus
-          placeholder="Session name"
+          placeholder={t('Session name')}
           value={name}
           onChange={e => setName(e.target.value)}
           onKeyDown={e => {
@@ -481,9 +486,9 @@ function SessionRowMenu({ running, onRename, onDelete, onStop }: {
       )}
       {confirmDelete && (
         <ConfirmDialog
-          title="Delete session"
-          message="Are you sure you want to delete this session? This action cannot be undone."
-          confirmLabel="Delete"
+          title={t('Delete session')}
+          message={t('Are you sure you want to delete this session? This action cannot be undone.')}
+          confirmLabel={t('Delete')}
           onConfirm={() => {
             setConfirmDelete(false)
             onDelete()

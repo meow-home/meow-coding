@@ -1,3 +1,4 @@
+import type { AppLanguage } from '../../shared/types'
 import type { EnvSnapshot } from './env'
 import type { MemoryIndex } from './memory'
 
@@ -7,13 +8,15 @@ export interface BuildSystemPromptArgs {
   instructionText: string
   skillsText: string
   memoryRules: string
+  /** Reply-language instruction; empty for English (the source language). */
+  languageNote: string
 }
 
 export const PRECEDENCE_NOTE =
   'Precedence: project instructions (AGENTS.md/CLAUDE.md) > memory > skills > base system prompt.'
 
 /** Which part of the prompt a section is, so callers can label it for the user. */
-export type SystemPromptSectionKey = 'system' | 'instructions' | 'memory' | 'skills' | 'mode'
+export type SystemPromptSectionKey = 'system' | 'instructions' | 'memory' | 'skills' | 'mode' | 'language'
 
 export interface SystemPromptSection {
   key: SystemPromptSectionKey
@@ -31,9 +34,21 @@ export function systemPromptSections(a: BuildSystemPromptArgs): SystemPromptSect
     { key: 'instructions', title: 'Project instructions', text: a.instructionText.trim() },
     { key: 'memory', title: 'Memory', text: a.memoryRules.trim() },
     { key: 'skills', title: 'Skills', text: a.skillsText.trim() },
-    { key: 'mode', title: 'Mode & permissions', text: a.modeNote.trim() }
+    { key: 'mode', title: 'Mode & permissions', text: a.modeNote.trim() },
+    { key: 'language', title: 'Language', text: a.languageNote.trim() }
   ]
   return sections.filter(s => s.text !== '')
+}
+
+/**
+ * Reply-language instruction for the agent. English is the source language, so
+ * it needs no note; every other language asks for replies in that language
+ * while code, paths and repository content stay English (AGENTS.md rule).
+ */
+export function languageNote(language: AppLanguage | undefined): string {
+  if (language !== 'vi') return ''
+  return 'Reply in Vietnamese (Tiếng Việt) unless the user asks for another language. ' +
+    'Keep code, identifiers, file paths, commit messages and repository files in English.'
 }
 
 // Static harness prompt: labeled sections, assembled once per run so an edited

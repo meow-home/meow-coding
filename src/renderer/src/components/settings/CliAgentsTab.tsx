@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Check, Copy, ExternalLink, Play, RefreshCw } from 'lucide-react'
 import type { CliCheckResult, CliTestResult } from '@shared/types'
 import antigravityLogo from '../../assets/antigravity-logo.svg'
+import { t, useT } from '../../i18n'
 
 type RowState = 'ok' | 'err' | 'pending'
 
@@ -21,27 +22,43 @@ export function installCommandText(check: CliCheckResult): string {
 
 export function checkRows(check: CliCheckResult | null, test: CliTestResult | null, testing: boolean): Row[] {
   if (!check) {
-    return [{ label: 'Installed', state: 'pending', value: 'Checking…' }]
+    return [{ label: t('Installed'), state: 'pending', value: t('Checking…') }]
   }
   const rows: Row[] = [
     check.installed
-      ? { label: 'Installed', state: 'ok', value: <code>{check.binaryPath}</code> }
-      : { label: 'Installed', state: 'err', value: 'agy was not found on this machine.' }
+      ? { label: t('Installed'), state: 'ok', value: <code>{check.binaryPath}</code> }
+      : { label: t('Installed'), state: 'err', value: t('agy was not found on this machine.') }
   ]
   if (check.installed) {
     rows.push(check.ready
-      ? { label: 'Version', state: 'ok', value: `${check.version} (needs ${check.minVersion} or newer)` }
-      : { label: 'Version', state: 'err', value: check.error ?? `Needs ${check.minVersion} or newer.` })
+      ? {
+          label: t('Version'),
+          state: 'ok',
+          value: t('{version} (needs {min} or newer)', { version: check.version ?? '', min: check.minVersion })
+        }
+      : {
+          label: t('Version'),
+          state: 'err',
+          value: check.error ?? t('Needs {min} or newer.', { min: check.minVersion })
+        })
   }
   if (check.ready) {
     if (testing) {
-      rows.push({ label: 'Test run', state: 'pending', value: 'Running a one-line prompt…' })
+      rows.push({ label: t('Test run'), state: 'pending', value: t('Running a one-line prompt…') })
     } else if (!test) {
-      rows.push({ label: 'Test run', state: 'pending', value: 'Not run yet. It confirms that agy is signed in and can answer.' })
+      rows.push({
+        label: t('Test run'),
+        state: 'pending',
+        value: t('Not run yet. It confirms that agy is signed in and can answer.')
+      })
     } else if (test.ok) {
-      rows.push({ label: 'Test run', state: 'ok', value: `Passed in ${(test.durationMs / 1000).toFixed(1)}s` })
+      rows.push({
+        label: t('Test run'),
+        state: 'ok',
+        value: t('Passed in {seconds}s', { seconds: (test.durationMs / 1000).toFixed(1) })
+      })
     } else {
-      rows.push({ label: 'Test run', state: 'err', value: 'Failed. See the output below.' })
+      rows.push({ label: t('Test run'), state: 'err', value: t('Failed. See the output below.') })
     }
   }
   return rows
@@ -62,6 +79,7 @@ export interface CliStatusCardProps {
 export function CliStatusCard({
   check, test, checking, testing, copied, onCheck, onTest, onCopyInstall, onOpenDocs
 }: CliStatusCardProps) {
+  const t = useT()
   const ready = Boolean(check?.ready)
   return (
     <div className="cli-runtime-card">
@@ -71,11 +89,11 @@ export function CliStatusCard({
         </div>
         <div className="cli-runtime-info">
           <div className="cli-runtime-name">Antigravity CLI</div>
-          <div className="cli-runtime-sub">Uses the agy install and sign-in already on this machine</div>
+          <div className="cli-runtime-sub">{t('Uses the agy install and sign-in already on this machine')}</div>
         </div>
         {check && (
           <span className={`cli-pill ${ready ? 'ok' : 'err'}`}>
-            <span className="cli-dot" /> {ready ? 'Ready' : 'Not ready'}
+            <span className="cli-dot" /> {ready ? t('Ready') : t('Not ready')}
           </span>
         )}
       </div>
@@ -95,31 +113,32 @@ export function CliStatusCard({
       )}
       {test && !test.ok && !testing && (
         <p className="settings-hint">
-          If the output mentions signing in, run <code>agy</code> once in a terminal, sign in there, then run the test again.
+          {t('If the output mentions signing in, run')} <code>agy</code>{' '}
+          {t('once in a terminal, sign in there, then run the test again.')}
         </p>
       )}
 
       <div className="cli-runtime-actions">
         <button type="button" className="btn sm" onClick={onCheck} disabled={checking || testing}>
-          <RefreshCw size={12} style={{ marginRight: '0.25rem' }} /> {checking ? 'Checking…' : 'Check again'}
+          <RefreshCw size={12} style={{ marginRight: '0.25rem' }} /> {checking ? t('Checking…') : t('Check again')}
         </button>
         <button type="button" className="btn sm" onClick={onTest} disabled={!ready || checking || testing}>
-          <Play size={12} style={{ marginRight: '0.25rem' }} /> {testing ? 'Testing…' : 'Run test'}
+          <Play size={12} style={{ marginRight: '0.25rem' }} /> {testing ? t('Testing…') : t('Run test')}
         </button>
         <button type="button" className="btn sm ghost" onClick={onOpenDocs}>
-          CLI docs <ExternalLink size={12} style={{ marginLeft: '0.25rem' }} />
+          {t('CLI docs')} <ExternalLink size={12} style={{ marginLeft: '0.25rem' }} />
         </button>
       </div>
 
       {check && !check.installed && (
         <div className="cli-install-box">
-          <span>Install it by running this in a terminal, then click Check again:</span>
+          <span>{t('Install it by running this in a terminal, then click Check again:')}</span>
           <div className="cli-install-cmd">
             <code>{installCommandText(check)}</code>
             <button type="button" className="btn sm" onClick={onCopyInstall}>
               {copied
-                ? <>Copied <Check size={12} style={{ marginLeft: '0.25rem' }} /></>
-                : <>Copy <Copy size={12} style={{ marginLeft: '0.25rem' }} /></>}
+                ? <>{t('Copied')} <Check size={12} style={{ marginLeft: '0.25rem' }} /></>
+                : <>{t('Copy')} <Copy size={12} style={{ marginLeft: '0.25rem' }} /></>}
             </button>
           </div>
         </div>
@@ -163,9 +182,8 @@ export default function CliAgentsTab() {
   return (
     <div className="cli-agents-tab">
       <p className="settings-hint">
-        Meow can hand a task to the Antigravity CLI with the <code>delegate_cli</code> tool, the same way it
-        delegates to another session: just ask for it in chat. There is nothing to configure here. This page
-        only checks that this machine is ready.
+        {t('Meow can hand a task to the Antigravity CLI with the')} <code>delegate_cli</code>{' '}
+        {t('tool, the same way it delegates to another session: just ask for it in chat. There is nothing to configure here. This page only checks that this machine is ready.')}
       </p>
       <CliStatusCard
         check={check}

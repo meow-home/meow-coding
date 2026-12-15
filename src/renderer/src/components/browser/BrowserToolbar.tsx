@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { ArrowLeft, ArrowRight, RotateCw, Square, Loader2 } from 'lucide-react'
 import type { BrowserTabInfo } from '@shared/browser-types'
 import { normalizeUrlInput } from './normalizeUrlInput'
+import { useT } from '../../i18n'
 
 interface Props {
   tab: BrowserTabInfo | null
@@ -17,6 +18,7 @@ interface Props {
 export default function BrowserToolbar({
   tab, locked, onBack, onForward, onReloadOrStop, onNavigate, onError
 }: Props) {
+  const t = useT()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -40,7 +42,7 @@ export default function BrowserToolbar({
     setEditing(false)
     if (!normalized) {
       setDraft(url)
-      onError('Enter a valid URL or path.')
+      onError(t('Enter a valid URL or path.'))
       return
     }
     onNavigate(normalized)
@@ -50,8 +52,8 @@ export default function BrowserToolbar({
     <div className="browser-toolbar" style={{ position: 'relative' }}>
       <button
         className="icon-btn"
-        title="Back"
-        aria-label="Back"
+        title={t('Back')}
+        aria-label={t('Back')}
         disabled={!tab || locked || !tab.canGoBack}
         onClick={onBack}
       >
@@ -59,8 +61,8 @@ export default function BrowserToolbar({
       </button>
       <button
         className="icon-btn"
-        title="Forward"
-        aria-label="Forward"
+        title={t('Forward')}
+        aria-label={t('Forward')}
         disabled={!tab || locked || !tab.canGoForward}
         onClick={onForward}
       >
@@ -68,8 +70,8 @@ export default function BrowserToolbar({
       </button>
       <button
         className="icon-btn"
-        title={tab?.loading ? 'Stop' : 'Reload'}
-        aria-label={tab?.loading ? 'Stop' : 'Reload'}
+        title={tab?.loading ? t('Stop') : t('Reload')}
+        aria-label={tab?.loading ? t('Stop') : t('Reload')}
         disabled={!tab || locked}
         onClick={onReloadOrStop}
       >
@@ -81,9 +83,9 @@ export default function BrowserToolbar({
           className="browser-url-input"
           type="text"
           spellCheck={false}
-          aria-label="Address"
-          placeholder="Enter a URL or file path"
-          title="Address"
+          aria-label={t('Address')}
+          placeholder={t('Enter a URL or file path')}
+          title={t('Address')}
           disabled={!tab || locked}
           value={editing ? draft : url}
           onFocus={() => {
@@ -105,7 +107,7 @@ export default function BrowserToolbar({
           }}
         />
         {tab?.loading && (
-          <span className="browser-input-spinner" title="Loading...">
+          <span className="browser-input-spinner" title={t('Loading...')}>
             <Loader2 size={13} className="browser-spinner" aria-hidden="true" />
           </span>
         )}

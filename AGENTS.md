@@ -55,9 +55,10 @@ Alias `@shared` → `src/shared` (configured in electron.vite.config.ts, vitest.
 - Only the main process may spawn/kill processes; the renderer accesses everything via `window.api`.
 - Security: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: false`. Do not expose
   `ipcRenderer` to the window.
-- Language: source code + UI labels + system-style notifications (prefixed `[meow]`) are all English.
-  Specs, implementation plans, and any project documentation (README, docs/, AGENTS.md, changelogs)
-  must also be written in English.
+- Language: source code, specs, implementation plans, and any project documentation (README, docs/,
+  AGENTS.md, changelogs) are English. UI labels are written in English in the source and rendered
+  through `t()` from `src/renderer/src/i18n` (English source + Tiếng Việt dictionary); system-style
+  notifications (prefixed `[meow]`) stay English.
 - Do not add unnecessary comments; only comment when explaining a complex decision (e.g. Windows shim, tree-kill).
 - Git commits: **do not** add a `Co-Authored-By` trailer to commit messages.
 - Agent exits must be handled: kill the entire process tree (`tree-kill`), no orphan processes.

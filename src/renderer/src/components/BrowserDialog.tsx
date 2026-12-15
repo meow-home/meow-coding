@@ -18,6 +18,7 @@ import type { MeowSettings } from '@shared/types'
 import BaseSelect from './common/BaseSelect'
 import ConfirmDialog from './ConfirmDialog'
 import BaseModal from './common/BaseModal'
+import { useT } from '../i18n'
 
 interface Props {
   status: BrowserStatusInfo | null
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export default function BrowserDialog({ status, onClose, onSaved }: Props) {
+  const t = useT()
   const [trusted, setTrusted] = useState<TrustedExtension[]>([])
   const [busy, setBusy] = useState(false)
   const [settings, setSettings] = useState<MeowSettings | null>(null)
@@ -120,22 +122,22 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
           {status?.paired ? (
             <>
               <CheckCircle2 size={12} />
-              Paired {status.port ? `(Port ${status.port})` : ''}
+              {status.port ? t('Paired (Port {port})', { port: status.port }) : t('Paired')}
             </>
           ) : pending ? (
             <>
               <ShieldAlert size={12} />
-              Approval needed
+              {t('Approval needed')}
             </>
           ) : waiting ? (
             <>
               <RefreshCw size={12} className="spin" />
-              Waiting for extension
+              {t('Waiting for extension')}
             </>
           ) : (
             <>
               <Radio size={12} />
-              {status?.status ?? 'Idle'}
+              {status?.status ?? t('Idle')}
             </>
           )}
         </span>
@@ -152,8 +154,8 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
               <Globe size={18} style={{ color: 'var(--accent)' }} />
             </div>
             <div className="context-title-group">
-              <h4 className="context-card-title">Agent browser</h4>
-              <p className="context-card-desc">Which browser the agent drives by default.</p>
+              <h4 className="context-card-title">{t('Agent browser')}</h4>
+              <p className="context-card-desc">{t('Which browser the agent drives by default.')}</p>
             </div>
           </div>
           <div className="browser-card-body">
@@ -163,9 +165,9 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
                 open={backendOpen}
                 onToggle={() => setBackendOpen(open => !open)}
                 onClose={() => setBackendOpen(false)}
-                title="Default browser backend"
+                title={t('Default browser backend')}
                 align="right"
-                trigger={<span className="select-value-label">{backend === 'chrome' ? 'Chrome' : 'Built-in'}</span>}
+                trigger={<span className="select-value-label">{backend === 'chrome' ? 'Chrome' : t('Built-in')}</span>}
               >
                 <div>
                   {([
@@ -184,7 +186,7 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
                         if (option.value !== backend) void saveBrowser({ backend: option.value })
                       }}
                     >
-                      <span className="menu-item-label">{option.label}</span>
+                      <span className="menu-item-label">{t(option.label)}</span>
                       <span className="menu-item-check">{backend === option.value && <Check size={14} aria-hidden="true" />}</span>
                     </button>
                   ))}
@@ -193,20 +195,20 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
             </div>
             <p className="browser-setting-help">
               {backend === 'chrome'
-                ? 'Chrome: your real Chrome profile through the extension.'
-                : 'Built-in: runs in the Browser panel with its own sign-ins.'}
+                ? t('Chrome: your real Chrome profile through the extension.')
+                : t('Built-in: runs in the Browser panel with its own sign-ins.')}
             </p>
             {backend === 'builtin' && (
               <>
                 <div className="browser-setting-row">
-                  <span className="browser-setting-label">Site approval</span>
+                  <span className="browser-setting-label">{t('Site approval')}</span>
                   <BaseSelect
                     open={approvalOpen}
                     onToggle={() => setApprovalOpen(open => !open)}
                     onClose={() => setApprovalOpen(false)}
-                    title="Site approval"
+                    title={t('Site approval')}
                     align="right"
-                    trigger={<span className="select-value-label">{siteApproval === 'off' ? "Don't ask" : 'Ask first'}</span>}
+                    trigger={<span className="select-value-label">{siteApproval === 'off' ? t("Don't ask") : t('Ask first')}</span>}
                   >
                     <div>
                       {([
@@ -225,7 +227,7 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
                             if (option.value !== siteApproval) void saveBrowser({ siteApproval: option.value })
                           }}
                         >
-                          <span className="menu-item-label">{option.label}</span>
+                          <span className="menu-item-label">{t(option.label)}</span>
                           <span className="menu-item-check">{siteApproval === option.value && <Check size={14} aria-hidden="true" />}</span>
                         </button>
                       ))}
@@ -233,18 +235,18 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
                   </BaseSelect>
                 </div>
                 {siteApproval === 'off' && (
-                  <p className="browser-setting-help warn">Meow can click and type on any site without asking.</p>
+                  <p className="browser-setting-help warn">{t('Meow can click and type on any site without asking.')}</p>
                 )}
                 <div className="browser-setting-row">
-                  <span className="browser-setting-label">Browsing data</span>
+                  <span className="browser-setting-label">{t('Browsing data')}</span>
                   <button className="btn small" disabled={saving} onClick={() => setConfirmClear(true)}>
-                    Clear browsing data
+                    {t('Clear browsing data')}
                   </button>
                 </div>
-                {cleared && <p className="browser-setting-help">Browsing data cleared.</p>}
+                {cleared && <p className="browser-setting-help">{t('Browsing data cleared.')}</p>}
               </>
             )}
-            {saving && <p className="browser-setting-help">Saving…</p>}
+            {saving && <p className="browser-setting-help">{t('Saving…')}</p>}
             {saveError && <p className="browser-setting-help warn" role="alert">{saveError}</p>}
           </div>
         </div>
@@ -255,9 +257,9 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
                 <ShieldAlert size={18} style={{ color: '#eab308' }} />
               </div>
               <div className="context-title-group">
-                <h4 className="context-card-title">Extension wants to connect</h4>
+                <h4 className="context-card-title">{t('Extension wants to connect')}</h4>
                 <p className="context-card-desc">
-                  Approve it once — later connections from this extension id are trusted automatically.
+                  {t('Approve it once — later connections from this extension id are trusted automatically.')}
                 </p>
               </div>
             </div>
@@ -266,17 +268,17 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
                 <span className="updates-status-desc">Extension ID</span>
                 <span className="browser-extension-id-value">{pending.extensionId}</span>
                 {pending.version && (
-                  <span className="updates-status-desc">Version {pending.version}</span>
+                  <span className="updates-status-desc">{t('Version {version}', { version: pending.version })}</span>
                 )}
               </div>
               <div className="row">
                 <button className="btn primary" disabled={busy} onClick={() => void decide(true)}>
                   <Check size={14} />
-                  Allow
+                  {t('Allow')}
                 </button>
                 <button className="btn" disabled={busy} onClick={() => void decide(false)}>
                   <X size={14} />
-                  Deny
+                  {t('Deny')}
                 </button>
               </div>
             </div>
@@ -288,9 +290,9 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
                 <ShieldCheck size={18} style={{ color: '#22c55e' }} />
               </div>
               <div className="context-title-group">
-                <h4 className="context-card-title">Active Connection</h4>
+                <h4 className="context-card-title">{t('Active Connection')}</h4>
                 <p className="context-card-desc">
-                  Chrome Extension is connected and ready for browser automation.
+                  {t('Chrome Extension is connected and ready for browser automation.')}
                 </p>
               </div>
             </div>
@@ -299,9 +301,9 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
                 <div className="updates-info-group">
                   <CheckCircle2 size={18} style={{ color: '#22c55e', flexShrink: 0 }} />
                   <div className="updates-status-text">
-                    <span className="updates-status-title">Bridge Ready</span>
+                    <span className="updates-status-title">{t('Bridge Ready')}</span>
                     <span className="updates-status-desc">
-                      Connected via local loopback on port {status.port ?? '127.0.0.1'}.
+                      {t('Connected via local loopback on port {port}.', { port: status.port ?? '127.0.0.1' })}
                     </span>
                   </div>
                 </div>
@@ -309,7 +311,7 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
               <div className="row">
                 <button className="btn" onClick={() => void window.api.openBrowserExtensionFolder()}>
                   <FolderOpen size={14} />
-                  Extension Folder
+                  {t('Extension Folder')}
                 </button>
               </div>
             </div>
@@ -321,9 +323,9 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
                 <Compass size={18} />
               </div>
               <div className="context-title-group">
-                <h4 className="context-card-title">Extension Setup</h4>
+                <h4 className="context-card-title">{t('Extension Setup')}</h4>
                 <p className="context-card-desc">
-                  Install the Meow extension in Chrome. It asks for approval here the first time it connects.
+                  {t('Install the Meow extension in Chrome. It asks for approval here the first time it connects.')}
                 </p>
               </div>
             </div>
@@ -334,11 +336,11 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
                   onClick={() => void window.api.openBrowserInstallGuide()}
                 >
                   <ExternalLink size={14} />
-                  Open Install Guide
+                  {t('Open Install Guide')}
                 </button>
                 <button className="btn" onClick={() => void window.api.openBrowserExtensionFolder()}>
                   <FolderOpen size={14} />
-                  Extension Folder
+                  {t('Extension Folder')}
                 </button>
               </div>
             </div>
@@ -352,9 +354,9 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
                 <ShieldCheck size={18} />
               </div>
               <div className="context-title-group">
-                <h4 className="context-card-title">Trusted extensions</h4>
+                <h4 className="context-card-title">{t('Trusted extensions')}</h4>
                 <p className="context-card-desc">
-                  These extension ids connect without asking. Revoking disconnects one immediately.
+                  {t('These extension ids connect without asking. Revoking disconnects one immediately.')}
                 </p>
               </div>
             </div>
@@ -364,7 +366,7 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
                   <span className="browser-extension-id-value">{entry.id}</span>
                   <button
                     className="btn icon-btn"
-                    title="Revoke"
+                    title={t('Revoke')}
                     disabled={busy}
                     onClick={() => void revoke(entry.id)}
                   >
@@ -378,9 +380,9 @@ export default function BrowserDialog({ status, onClose, onSaved }: Props) {
       </div>
       {confirmClear && (
         <ConfirmDialog
-          title="Clear browsing data"
-          message="Sign out of all sites in the built-in browser and delete its cookies, storage and cache? This cannot be undone. Open pages may need to be reloaded."
-          confirmLabel="Clear browsing data"
+          title={t('Clear browsing data')}
+          message={t('Sign out of all sites in the built-in browser and delete its cookies, storage and cache? This cannot be undone. Open pages may need to be reloaded.')}
+          confirmLabel={t('Clear browsing data')}
           onConfirm={() => void clearData()}
           onCancel={() => setConfirmClear(false)}
         />

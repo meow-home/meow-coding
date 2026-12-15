@@ -4,6 +4,9 @@ export const DRAFT_SESSION_ID = 'draft'
 /** Colour themes the renderer and the Windows caption strip both know about. */
 export type AppTheme = 'dark' | 'light' | 'terminal' | 'paper' | 'glass' | 'sticker' | 'cobalt' | 'macos' | 'macos-dark'
 
+/** Languages the interface and the agent's replies are translated into. */
+export type AppLanguage = 'en' | 'vi'
+
 export type AlertLevel = 'normal' | 'attention' | 'error'
 export type AgentKind = 'pty' | 'native'
 export type LogLevel = 'INFO' | 'WARN' | 'ERROR'
@@ -482,6 +485,8 @@ export interface MeowSettings {
   lastUsedModel?: ModelRef
   /** Browser backend and site-approval policy (meow.json `browser`). */
   browser?: { backend: 'builtin' | 'chrome'; siteApproval: 'ask' | 'off' }
+  /** Interface + agent reply language (meow.json `language`); unset = English. */
+  language?: AppLanguage
 }
 
 export interface ModelRef {

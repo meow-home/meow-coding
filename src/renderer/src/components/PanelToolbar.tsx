@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MoreHorizontal, PanelRight } from 'lucide-react'
 import BaseDropdown from './common/BaseDropdown'
+import { useT } from '../i18n'
 
 interface Props {
   /** The active project's folder, when one is open. */
@@ -17,6 +18,7 @@ interface Props {
 export default function PanelToolbar({
   projectPath, paneOpen, paneAvailable, browserAgentActive, onTogglePane
 }: Props) {
+  const t = useT()
   const [menuOpen, setMenuOpen] = useState(false)
   const isMac = window.api.platform === 'darwin'
   const mod = isMac ? 'Cmd' : 'Ctrl'
@@ -25,8 +27,8 @@ export default function PanelToolbar({
     <div className="title-bar-tools" onDoubleClick={e => e.stopPropagation()}>
       <button
         className={`icon-btn pane-browser-toggle ${paneOpen ? 'active' : ''}`}
-        title={`Toggle pane (${mod}+\\)`}
-        aria-label="Toggle pane"
+        title={t('Toggle pane ({mod}+\\)', { mod })}
+        aria-label={t('Toggle pane')}
         aria-pressed={paneOpen}
         disabled={!paneAvailable}
         onClick={onTogglePane}
@@ -40,7 +42,7 @@ export default function PanelToolbar({
         placement="bottom-end"
         menuClassName="sidebar-menu-dropdown"
         trigger={(
-          <button className="icon-btn" title="More" aria-label="More" disabled={!projectPath}>
+          <button className="icon-btn" title={t('More')} aria-label={t('More')} disabled={!projectPath}>
             <MoreHorizontal size={15} aria-hidden="true" />
           </button>
         )}
@@ -52,7 +54,7 @@ export default function PanelToolbar({
             if (projectPath) void window.api.openFolder(projectPath)
           }}
         >
-          Open Folder
+          {t('Open Folder')}
         </button>
         <button
           className="menu-item"
@@ -61,7 +63,7 @@ export default function PanelToolbar({
             if (projectPath) void window.api.openInEditor(projectPath)
           }}
         >
-          Open in VS Code
+          {t('Open in VS Code')}
         </button>
       </BaseDropdown>
     </div>

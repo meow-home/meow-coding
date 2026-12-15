@@ -210,7 +210,7 @@ This includes any feature, architecture, or system change described above.
 | Session never compacts | `compaction.auto`, the resolved limit (`getContextInfo`), `usableContextTokens` |
 | Costs look wrong | `agent/usage.ts` prices, and whether cache read/write are being counted |
 | Settings save hangs | `reload()` reconnecting MCP servers (up to 60s each) — provider connect deliberately does not await it |
-| Chat input lags | [09 — Performance rules](09-ui-guide.md#97-performance-rules) |
+| Chat input lags | [09 — Performance rules](09-ui-guide.md#98-performance-rules) |
 | A store file "lost" data | Look for `<file>.corrupt` next to it |
 | Browser tools all fail | Bridge not paired — status is `listening`/`disconnected`, not `paired` |
 | Codex chat fails with "model is not supported" | The fallback model list in `connections-manager.ts` drifted from the CLIProxyAPI registry |

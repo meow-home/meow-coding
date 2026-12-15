@@ -11,5 +11,8 @@ tests/unit/<file>` for one file).
   `meow-agent-manager.test.ts`) or `partsQueue` to script outputs.
 - `ipc-contract.test.ts` guards the contract: every `AgentApi` method must exist, every channel
   string is asserted. **Update it whenever the IPC contract changes.**
+- `i18n.test.ts` guards the Vietnamese dictionary: no empty value, `{placeholders}` preserved, and no
+  key defined twice with different text across the `vi/*` fragments; `i18n-hook.test.tsx` (jsdom)
+  proves `useT()` re-renders on a language switch and keeps `<html lang>` in step.
 - Keep tests hermetic: temp dirs via `mkdtempSync(tmpdir())` + cleanup in `afterEach`/`finally`.
 - Prefer testing observable behavior (events emitted, store contents) over internals.

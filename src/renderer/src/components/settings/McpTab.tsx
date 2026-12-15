@@ -3,6 +3,7 @@ import { Server, Globe, Terminal, Plus, RefreshCw, Trash2, AlertCircle, CheckCir
 import type { McpServerConfig, McpServerStatus } from '@shared/types'
 import BaseModal from '../common/BaseModal'
 import ConfirmDialog from '../ConfirmDialog'
+import { useT } from '../../i18n'
 
 interface Props {
   mcp: Record<string, McpServerConfig>
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
+  const t = useT()
   const [modalOpen, setModalOpen] = useState(false)
   const [editingName, setEditingName] = useState<string | null>(null)
   const [confirmDeleteName, setConfirmDeleteName] = useState<string | null>(null)
@@ -176,13 +178,13 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
       <div className="mcp-header">
         <div className="mcp-header-info">
           <p className="settings-hint">
-            Model Context Protocol (MCP) servers extend agent capabilities with external tools, APIs, and services via stdio commands or HTTP endpoints (SSE & Streamable HTTP).
+            {t('Model Context Protocol (MCP) servers extend agent capabilities with external tools, APIs, and services via stdio commands or HTTP endpoints (SSE & Streamable HTTP).')}
           </p>
           {serverCount > 0 && (
             <div className="mcp-summary-bar">
               <div className="summary-pill badge-allow">
                 <CheckCircle2 size={13} />
-                <span>{connectedCount} / {serverCount} Connected</span>
+                <span>{t('{connected} / {total} Connected', { connected: connectedCount, total: serverCount })}</span>
               </div>
             </div>
           )}
@@ -196,11 +198,11 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
             disabled={testing || serverCount === 0}
           >
             <RefreshCw size={13} className={testing ? 'spin' : ''} aria-hidden="true" />
-            <span>{testing ? 'Testing...' : 'Test Connections'}</span>
+            <span>{t(testing ? 'Testing...' : 'Test Connections')}</span>
           </button>
           <button type="button" className="btn primary small" onClick={openAdd}>
             <Plus size={14} aria-hidden="true" />
-            <span>Add Server</span>
+            <span>{t('Add Server')}</span>
           </button>
         </div>
       </div>
@@ -211,12 +213,12 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
             <Server size={24} aria-hidden="true" />
           </div>
           <div className="mcp-empty-text">
-            <h4>No MCP Servers Configured</h4>
-            <p>Connect a stdio command (e.g. npx @playwright/mcp) or HTTP/SSE endpoint to equip agent tools.</p>
+            <h4>{t('No MCP Servers Configured')}</h4>
+            <p>{t('Connect a stdio command (e.g. npx @playwright/mcp) or HTTP/SSE endpoint to equip agent tools.')}</p>
           </div>
           <button type="button" className="btn primary small" onClick={openAdd}>
             <Plus size={14} aria-hidden="true" />
-            <span>Add your first server</span>
+            <span>{t('Add your first server')}</span>
           </button>
         </div>
       ) : (
@@ -237,7 +239,7 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                     <div className="mcp-name-wrapper">
                       <span className="mcp-name">{name}</span>
                       <span className="mcp-type-tag">
-                        {isHttp ? `HTTP / SSE (${cfg.transportType ?? 'auto'})` : 'Stdio Command'}
+                        {isHttp ? `HTTP / SSE (${cfg.transportType ?? 'auto'})` : t('Stdio Command')}
                       </span>
                     </div>
                   </div>
@@ -247,14 +249,14 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                       <span className={`mcp-dot ${st?.status ?? 'error'}`} />
                       <span>
                         {isConnected
-                          ? `${st.tools.length} tool${st.tools.length === 1 ? '' : 's'}`
-                          : 'Disconnected'}
+                          ? t(st.tools.length === 1 ? '{n} tool' : '{n} tools', { n: st.tools.length })
+                          : t('Disconnected')}
                       </span>
                     </span>
                     <button
                       type="button"
                       className="icon-btn"
-                      title="Edit server"
+                      title={t('Edit server')}
                       onClick={() => openEdit(name)}
                     >
                       <Edit3 size={14} aria-hidden="true" />
@@ -262,7 +264,7 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                     <button
                       type="button"
                       className="icon-btn danger"
-                      title="Remove server"
+                      title={t('Remove server')}
                       onClick={() => setConfirmDeleteName(name)}
                     >
                       <Trash2 size={14} aria-hidden="true" />
@@ -281,14 +283,14 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                   {isHttp ? (
                     <>
                       <div className="mcp-field-item full-width">
-                        <label className="mcp-field-label">URL Endpoint</label>
+                        <label className="mcp-field-label">{t('URL Endpoint')}</label>
                         <div className="input" style={{ background: 'var(--bg-input)', color: 'var(--text-strong)', wordBreak: 'break-all' }}>
                           {cfg.url}
                         </div>
                       </div>
                       {cfg.headers && Object.keys(cfg.headers).length > 0 && (
                         <div className="mcp-field-item full-width">
-                          <label className="mcp-field-label">Configured Headers</label>
+                          <label className="mcp-field-label">{t('Configured Headers')}</label>
                           <div className="mcp-headers-summary">
                             {Object.entries(cfg.headers).map(([hKey, hVal]) => {
                               const isSecret = /auth|key|token|secret|password/i.test(hKey)
@@ -310,15 +312,15 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                   ) : (
                     <>
                       <div className="mcp-field-item">
-                        <label className="mcp-field-label">Command</label>
+                        <label className="mcp-field-label">{t('Command')}</label>
                         <div className="input" style={{ background: 'var(--bg-input)', color: 'var(--text-strong)' }}>
                           {cfg.command}
                         </div>
                       </div>
                       <div className="mcp-field-item">
-                        <label className="mcp-field-label">Arguments</label>
+                        <label className="mcp-field-label">{t('Arguments')}</label>
                         <div className="input" style={{ background: 'var(--bg-input)', color: 'var(--text-dim)' }}>
-                          {cfg.args?.join(' ') || '(none)'}
+                          {cfg.args?.join(' ') || t('(none)')}
                         </div>
                       </div>
                     </>
@@ -332,7 +334,7 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
 
       {modalOpen && (
         <BaseModal size="md" onClose={() => setModalOpen(false)}>
-          <BaseModal.Header title={editingName ? `Edit MCP Server: ${editingName}` : 'Add MCP Server'} />
+          <BaseModal.Header title={editingName ? t('Edit MCP Server: {name}', { name: editingName }) : t('Add MCP Server')} />
           <BaseModal.Body>
             <div className="mcp-modal-content">
               <div className="mcp-type-selector">
@@ -342,7 +344,7 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                   onClick={() => setServerType('url')}
                 >
                   <Globe size={15} />
-                  <span>HTTP / SSE Endpoint</span>
+                  <span>{t('HTTP / SSE Endpoint')}</span>
                 </button>
                 <button
                   type="button"
@@ -350,16 +352,16 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                   onClick={() => setServerType('command')}
                 >
                   <Terminal size={15} />
-                  <span>Stdio Command</span>
+                  <span>{t('Stdio Command')}</span>
                 </button>
               </div>
 
               <div className="settings-field">
-                <label className="label" htmlFor="mcp-name">Server Name</label>
+                <label className="label" htmlFor="mcp-name">{t('Server Name')}</label>
                 <input
                   id="mcp-name"
                   className="input"
-                  placeholder="e.g. pms, playwright, github"
+                  placeholder={t('e.g. pms, playwright, github')}
                   value={newName}
                   onChange={e => setNewName(e.target.value)}
                   autoFocus
@@ -369,7 +371,7 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
               {serverType === 'url' ? (
                 <>
                   <div className="settings-field">
-                    <label className="label" htmlFor="mcp-url">HTTP / SSE Endpoint URL</label>
+                    <label className="label" htmlFor="mcp-url">{t('HTTP / SSE Endpoint URL')}</label>
                     <input
                       id="mcp-url"
                       className="input"
@@ -380,14 +382,14 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                   </div>
 
                   <div className="settings-field">
-                    <label className="label">Transport Mode</label>
+                    <label className="label">{t('Transport Mode')}</label>
                     <div className="mcp-type-selector">
                       <button
                         type="button"
                         className={`mcp-type-btn ${newTransportType === 'auto' ? 'active' : ''}`}
                         onClick={() => setNewTransportType('auto')}
                       >
-                        <span>Auto (SSE → HTTP)</span>
+                        <span>{t('Auto (SSE → HTTP)')}</span>
                       </button>
                       <button
                         type="button"
@@ -404,13 +406,13 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                         <span>Streamable HTTP</span>
                       </button>
                     </div>
-                    <span className="settings-hint">Auto tries SSE first and falls back to Streamable HTTP if needed.</span>
+                    <span className="settings-hint">{t('Auto tries SSE first and falls back to Streamable HTTP if needed.')}</span>
                   </div>
 
                   <div className="settings-field">
                     <label className="label" htmlFor="mcp-bearer">
                       <Key size={13} style={{ display: 'inline', marginRight: 4 }} />
-                      Bearer Token (Optional)
+                      {t('Bearer Token (Optional)')}
                     </label>
                     <input
                       id="mcp-bearer"
@@ -420,12 +422,12 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                       value={newBearerToken}
                       onChange={e => setNewBearerToken(e.target.value)}
                     />
-                    <span className="settings-hint">Automatically creates Authorization: Bearer &lt;token&gt; header.</span>
+                    <span className="settings-hint">{t('Automatically creates Authorization: Bearer <token> header.')}</span>
                   </div>
 
                   <div className="settings-field">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                      <label className="label" style={{ marginBottom: 0 }}>Custom Headers</label>
+                      <label className="label" style={{ marginBottom: 0 }}>{t('Custom Headers')}</label>
                       <div style={{ display: 'flex', gap: 6 }}>
                         <button
                           type="button"
@@ -433,7 +435,7 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                           onClick={() => setShowJsonImport(!showJsonImport)}
                         >
                           <Code2 size={13} />
-                          <span>{showJsonImport ? 'Hide JSON Import' : 'Paste JSON'}</span>
+                          <span>{t(showJsonImport ? 'Hide JSON Import' : 'Paste JSON')}</span>
                         </button>
                         <button
                           type="button"
@@ -441,7 +443,7 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                           onClick={() => setNewHeaders([...newHeaders, { key: '', value: '' }])}
                         >
                           <Plus size={13} />
-                          <span>Add Row</span>
+                          <span>{t('Add Row')}</span>
                         </button>
                       </div>
                     </div>
@@ -456,19 +458,19 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                           onChange={e => handleJsonImport(e.target.value)}
                           style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-xs)' }}
                         />
-                        <span className="settings-hint">Paste JSON object above to auto-populate header fields.</span>
+                        <span className="settings-hint">{t('Paste JSON object above to auto-populate header fields.')}</span>
                       </div>
                     )}
 
                     {newHeaders.length === 0 && !showJsonImport && (
-                      <span className="settings-hint" style={{ fontStyle: 'italic' }}>No custom headers added yet.</span>
+                      <span className="settings-hint" style={{ fontStyle: 'italic' }}>{t('No custom headers added yet.')}</span>
                     )}
 
                     {newHeaders.map((h, idx) => (
                       <div key={idx} style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
                         <input
                           className="input"
-                          placeholder="Header (e.g. Authorization or X-Api-Key)"
+                          placeholder={t('Header (e.g. Authorization or X-Api-Key)')}
                           value={h.key}
                           onChange={e => {
                             const next = [...newHeaders]
@@ -479,7 +481,7 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
                         <input
                           className="input"
                           type="password"
-                          placeholder="Header Value"
+                          placeholder={t('Header Value')}
                           value={h.value}
                           onChange={e => {
                             const next = [...newHeaders]
@@ -501,21 +503,21 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
               ) : (
                 <>
                   <div className="settings-field">
-                    <label className="label" htmlFor="mcp-command">Executable Command</label>
+                    <label className="label" htmlFor="mcp-command">{t('Executable Command')}</label>
                     <input
                       id="mcp-command"
                       className="input"
-                      placeholder="e.g. npx @playwright/mcp"
+                      placeholder={t('e.g. npx @playwright/mcp')}
                       value={newCommand}
                       onChange={e => setNewCommand(e.target.value)}
                     />
                   </div>
                   <div className="settings-field">
-                    <label className="label" htmlFor="mcp-args">Arguments</label>
+                    <label className="label" htmlFor="mcp-args">{t('Arguments')}</label>
                     <input
                       id="mcp-args"
                       className="input"
-                      placeholder="space separated arguments (optional)"
+                      placeholder={t('space separated arguments (optional)')}
                       value={newArgs}
                       onChange={e => setNewArgs(e.target.value)}
                     />
@@ -526,7 +528,7 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
           </BaseModal.Body>
           <BaseModal.Footer>
             <button type="button" className="btn" onClick={() => setModalOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </button>
             <button
               type="button"
@@ -534,7 +536,7 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
               disabled={!newName.trim() || (serverType === 'url' ? !newUrl.trim() : !newCommand.trim())}
               onClick={saveServer}
             >
-              {editingName ? 'Save Changes' : 'Add Server'}
+              {t(editingName ? 'Save Changes' : 'Add Server')}
             </button>
           </BaseModal.Footer>
         </BaseModal>
@@ -542,9 +544,9 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
 
       {confirmDeleteName && (
         <ConfirmDialog
-          title="Disconnect MCP Server"
-          message={`Are you sure you want to disconnect MCP server "${confirmDeleteName}"?`}
-          confirmLabel="Disconnect"
+          title={t('Disconnect MCP Server')}
+          message={t('Are you sure you want to disconnect MCP server "{name}"?', { name: confirmDeleteName })}
+          confirmLabel={t('Disconnect')}
           onConfirm={() => {
             removeServer(confirmDeleteName)
             setConfirmDeleteName(null)

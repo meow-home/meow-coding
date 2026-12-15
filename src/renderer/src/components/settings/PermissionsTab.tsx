@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check, ShieldCheck, ShieldAlert, ShieldX } from 'lucide-react'
 import type { PermissionRule } from '@shared/types'
 import BaseSelect from '../common/BaseSelect'
+import { useT } from '../../i18n'
 
 interface Props {
   permission: Record<string, PermissionRule>
@@ -59,6 +60,7 @@ interface PermissionRuleSelectProps {
 }
 
 function PermissionRuleSelect({ value, onChange }: PermissionRuleSelectProps) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const currentConfig = PERMISSION_CONFIG[value] ?? PERMISSION_CONFIG.ask
 
@@ -73,7 +75,7 @@ function PermissionRuleSelect({ value, onChange }: PermissionRuleSelectProps) {
       trigger={
         <span className={`permission-badge ${currentConfig.badgeClass}`}>
           <currentConfig.icon size={13} aria-hidden="true" />
-          <span className="permission-badge-label">{currentConfig.label}</span>
+          <span className="permission-badge-label">{t(currentConfig.label)}</span>
         </span>
       }
     >
@@ -99,8 +101,8 @@ function PermissionRuleSelect({ value, onChange }: PermissionRuleSelectProps) {
                 <Icon size={14} aria-hidden="true" />
               </span>
               <div className="permission-menu-content">
-                <span className="permission-menu-title">{config.label}</span>
-                <span className="permission-menu-hint">{config.hint}</span>
+                <span className="permission-menu-title">{t(config.label)}</span>
+                <span className="permission-menu-hint">{t(config.hint)}</span>
               </div>
               <span className="menu-item-check">
                 {isSelected && <Check size={14} aria-hidden="true" />}
@@ -114,6 +116,7 @@ function PermissionRuleSelect({ value, onChange }: PermissionRuleSelectProps) {
 }
 
 export default function PermissionsTab({ permission, onChange }: Props) {
+  const t = useT()
   const setRule = (tool: string, rule: PermissionRule) => {
     onChange({ ...permission, [tool]: rule })
   }
@@ -133,21 +136,21 @@ export default function PermissionsTab({ permission, onChange }: Props) {
     <div className="settings-tab permissions-tab">
       <div className="permissions-header">
         <p className="settings-hint">
-          Configure safety rules for agent tools. Plan mode is strictly read-only; these policies apply during build execution mode.
+          {t('Configure safety rules for agent tools. Plan mode is strictly read-only; these policies apply during build execution mode.')}
         </p>
 
         <div className="permissions-summary">
           <div className="summary-pill badge-allow">
             <ShieldCheck size={13} />
-            <span>{counts.allow} Allowed</span>
+            <span>{t('{n} Allowed', { n: counts.allow })}</span>
           </div>
           <div className="summary-pill badge-ask">
             <ShieldAlert size={13} />
-            <span>{counts.ask} Prompt</span>
+            <span>{t('{n} Prompt', { n: counts.ask })}</span>
           </div>
           <div className="summary-pill badge-deny">
             <ShieldX size={13} />
-            <span>{counts.deny} Denied</span>
+            <span>{t('{n} Denied', { n: counts.deny })}</span>
           </div>
         </div>
       </div>
@@ -161,7 +164,7 @@ export default function PermissionsTab({ permission, onChange }: Props) {
             <div className="permission-row" key={tool}>
               <div className="permission-info">
                 <span className="permission-tool">{tool}</span>
-                {meta && <span className="permission-desc">{meta.description}</span>}
+                {meta && <span className="permission-desc">{t(meta.description)}</span>}
               </div>
               <div className="permission-control">
                 <PermissionRuleSelect value={rule} onChange={newRule => setRule(tool, newRule)} />

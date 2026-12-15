@@ -17,6 +17,7 @@ import {
 import type { AgentState, GitStatus, UpdaterStatusEvent } from '@shared/types'
 import type { BrowserStatusInfo } from '@shared/browser-types'
 import { browserPillLabel } from './browserPillLabel'
+import { t, useT } from '../i18n'
 
 interface Props {
   workspaceName: string | null
@@ -34,12 +35,17 @@ interface Props {
 /** Tooltip for the git pill: branch, sync state and dirty count in one line. */
 function gitSyncTitle(git: GitStatus): string {
   const parts = [git.branch || 'HEAD']
-  if (!git.upstream) parts.push('not published (no upstream branch)')
-  else if (git.ahead > 0 && git.behind > 0) parts.push(`${git.ahead} not pushed, ${git.behind} behind ${git.upstream}`)
-  else if (git.ahead > 0) parts.push(`${git.ahead} commit(s) not pushed to ${git.upstream}`)
-  else if (git.behind > 0) parts.push(`${git.behind} commit(s) behind ${git.upstream}`)
-  else parts.push(`up to date with ${git.upstream}`)
-  if (git.dirtyCount > 0) parts.push(`${git.dirtyCount} changed file(s)`)
+  if (!git.upstream) parts.push(t('not published (no upstream branch)'))
+  else if (git.ahead > 0 && git.behind > 0) {
+    parts.push(t('{ahead} not pushed, {behind} behind {upstream}', {
+      ahead: git.ahead, behind: git.behind, upstream: git.upstream
+    }))
+  } else if (git.ahead > 0) {
+    parts.push(t('{count} commit(s) not pushed to {upstream}', { count: git.ahead, upstream: git.upstream }))
+  } else if (git.behind > 0) {
+    parts.push(t('{count} commit(s) behind {upstream}', { count: git.behind, upstream: git.upstream }))
+  } else parts.push(t('up to date with {upstream}', { upstream: git.upstream }))
+  if (git.dirtyCount > 0) parts.push(t('{count} changed file(s)', { count: git.dirtyCount }))
   return parts.join(' · ')
 }
 
@@ -55,6 +61,7 @@ export default function StatusBar({
   onBrowserClick,
   onGitClick
 }: Props) {
+  const t = useT()
   const [version, setVersion] = useState('')
   const running = agents.filter(a => a.status === 'running' || a.status === 'spawning').length
 
@@ -69,15 +76,19 @@ export default function StatusBar({
   const updateVersion = update?.type === 'download-progress' ? update.version : updateAvailable
   const updateActive = updateReady !== null || updateAvailable !== null || updatePercent !== null
   const updateLabel = updateReady
-    ? 'Restart to update'
+    ? t('Restart to update')
     : updatePercent !== null
-      ? `Updating ${updatePercent}%`
-      : 'Update available'
+      ? t('Updating {percent}%', { percent: updatePercent })
+      : t('Update available')
   const updateTitle = updateReady
-    ? `v${updateReady} is downloaded — click to restart and apply it`
+    ? t('v{version} is downloaded — click to restart and apply it', { version: updateReady })
     : updatePercent !== null
-      ? `Downloading${updateVersion ? ` v${updateVersion}` : ' the update'} in the background (${updatePercent}%) — click for details`
-      : `v${updateVersion} is available — downloading in the background. Click for details`
+      ? updateVersion
+        ? t('Downloading v{version} in the background ({percent}%) — click for details', {
+          version: updateVersion, percent: updatePercent
+        })
+        : t('Downloading the update in the background ({percent}%) — click for details', { percent: updatePercent })
+      : t('v{version} is available — downloading in the background. Click for details', { version: String(updateVersion) })
   const paired = pill.tone === 'paired'
   const pending = Boolean(browser?.pendingExtension)
   const waiting = pill.tone === 'waiting' && !pending
@@ -86,11 +97,16 @@ export default function StatusBar({
     <footer className="status-bar">
       {/* Left items: Workspace & Actions & Git */}
       <div className="sb-group sb-left">
-        <div className="sb-status-indicator" title="Meow Engine Active" />
+        <div className="sb-status-indicator" title={t('Meow Engine Active')} />
 
         {workspaceName && (
           <div className="sb-workspace-group">
-            <div className="sb-item sb-workspace" title={`Current Workspace: ${workspaceName}${projectPath ? ` (${projectPath})` : ''}`}>
+            <div
+              className="sb-item sb-workspace"
+              title={projectPath
+                ? t('Current Workspace: {name} ({path})', { name: workspaceName, path: projectPath })
+                : t('Current Workspace: {name}', { name: workspaceName })}
+            >
               <Folder size={13} className="sb-icon sb-icon-accent" />
               <span className="sb-label sb-mono">{workspaceName}</span>
             </div>
@@ -100,15 +116,15 @@ export default function StatusBar({
                 <button
                   className="sb-item sb-button sb-action-btn"
                   onClick={() => void window.api.openFolder(projectPath)}
-                  title="Open project folder in File Explorer"
+                  title={t('Open project folder in File Explorer')}
                 >
                   <FolderSymlink size={13} className="sb-icon" />
-                  <span className="sb-label sb-mono">Folder</span>
+                  <span className="sb-label sb-mono">{t('Folder')}</span>
                 </button>
                 <button
                   className="sb-item sb-button sb-action-btn"
                   onClick={() => void window.api.openInEditor(projectPath)}
-                  title="Open project in VS Code"
+                  title={t('Open project in VS Code')}
                 >
                   <Code size={13} className="sb-icon" />
                   <span className="sb-label sb-mono">VS Code</span>
@@ -127,13 +143,13 @@ export default function StatusBar({
             <GitBranch size={13} className="sb-icon" />
             <span className="sb-label sb-mono">{git.branch || 'HEAD'}</span>
             {git.ahead > 0 && (
-              <span className="sb-sync ahead" title={`${git.ahead} commit(s) not pushed`}>↑{git.ahead}</span>
+              <span className="sb-sync ahead" title={t('{count} commit(s) not pushed', { count: git.ahead })}>↑{git.ahead}</span>
             )}
             {git.behind > 0 && (
-              <span className="sb-sync behind" title={`${git.behind} commit(s) behind the remote`}>↓{git.behind}</span>
+              <span className="sb-sync behind" title={t('{count} commit(s) behind the remote', { count: git.behind })}>↓{git.behind}</span>
             )}
             {git.dirtyCount > 0 && (
-              <span className="sb-dirty-badge" title={`${git.dirtyCount} modified file(s)`}>
+              <span className="sb-dirty-badge" title={t('{count} modified file(s)', { count: git.dirtyCount })}>
                 ● {git.dirtyCount}
               </span>
             )}
@@ -143,10 +159,10 @@ export default function StatusBar({
 
       {/* Right items: Sessions, Browser Bridge, App Version */}
       <div className="sb-group sb-right">
-        <div className="sb-item sb-sessions" title={`${running} active session(s)`}>
+        <div className="sb-item sb-sessions" title={t('{count} active session(s)', { count: running })}>
           <Bot size={13} className="sb-icon" />
           <span className="sb-label sb-mono">
-            {running === 0 ? '0 active' : `${running} running`}
+            {running === 0 ? t('0 active') : t('{count} running', { count: running })}
           </span>
           {running > 0 && <span className="sb-pulse-dot" />}
         </div>
@@ -154,7 +170,7 @@ export default function StatusBar({
         <button
           className={`sb-item sb-button sb-browser ${pill.tone}`}
           onClick={onBrowserClick}
-          title="Open browser settings, status and extension approval"
+          title={t('Open browser settings, status and extension approval')}
         >
           <Globe size={13} className="sb-icon" />
           <span className="sb-label sb-mono">{pill.text}</span>

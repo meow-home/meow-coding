@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import type { BrowserInstallGuideEvent } from '@shared/ipc'
 import BaseModal from './common/BaseModal'
+import { useT } from '../i18n'
 
 interface Props {
   guide: BrowserInstallGuideEvent | null
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default function InstallGuideDialog({ guide, onClose }: Props) {
+  const t = useT()
   const [extensionDir, setExtensionDir] = useState<string | null>(guide?.extensionDir ?? null)
   const [copiedDir, setCopiedDir] = useState(false)
 
@@ -38,7 +40,7 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
     <div className="browser-modal-header">
       <div className="browser-modal-title">
         <Puzzle size={18} style={{ color: 'var(--accent)' }} />
-        <span>Install Meow Browser Bridge</span>
+        <span>{t('Install Meow Browser Bridge')}</span>
       </div>
     </div>
   )
@@ -47,11 +49,11 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
     <>
       <button className="btn primary" onClick={() => void window.api.openBrowserChromeExtensions()}>
         <ExternalLink size={14} />
-        Open chrome://extensions
+        {t('Open chrome://extensions')}
       </button>
       <button className="btn" onClick={() => void window.api.openBrowserExtensionFolder()}>
         <FolderOpen size={14} />
-        Extension Folder
+        {t('Extension Folder')}
       </button>
     </>
   )
@@ -70,9 +72,12 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
           <div className="browser-guide-step">
             <div className="browser-step-num">1</div>
             <div className="browser-step-content">
-              <span className="browser-step-title">Open Chrome Extensions Page</span>
+              <span className="browser-step-title">{t('Open Chrome Extensions Page')}</span>
               <span className="browser-step-desc">
-                Click <strong>Open chrome://extensions</strong> below or navigate to <code>chrome://extensions</code> in Chrome.
+                {t('Click {action} below or navigate to {url} in Chrome.', {
+                  action: t('Open chrome://extensions'),
+                  url: 'chrome://extensions'
+                })}
               </span>
             </div>
           </div>
@@ -81,9 +86,11 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
           <div className="browser-guide-step">
             <div className="browser-step-num">2</div>
             <div className="browser-step-content">
-              <span className="browser-step-title">Enable Developer Mode</span>
+              <span className="browser-step-title">{t('Enable Developer Mode')}</span>
               <span className="browser-step-desc">
-                Toggle on <strong>Developer mode</strong> using the switch in the top-right corner of Chrome's Extensions page.
+                {t("Toggle on {mode} using the switch in the top-right corner of Chrome's Extensions page.", {
+                  mode: 'Developer mode'
+                })}
               </span>
             </div>
           </div>
@@ -92,9 +99,9 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
           <div className="browser-guide-step">
             <div className="browser-step-num">3</div>
             <div className="browser-step-content">
-              <span className="browser-step-title">Load Unpacked Extension</span>
+              <span className="browser-step-title">{t('Load Unpacked Extension')}</span>
               <span className="browser-step-desc">
-                Click <strong>Load unpacked</strong> in the top toolbar and select the directory below:
+                {t('Click {action} in the top toolbar and select the directory below:', { action: 'Load unpacked' })}
               </span>
               {extensionDir && (
                 <div className="browser-dir-box">
@@ -102,7 +109,7 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
                   <button
                     className="btn icon-btn"
                     style={{ width: '1.875rem', height: '1.875rem', flexShrink: 0 }}
-                    title="Copy path"
+                    title={t('Copy path')}
                     onClick={() => void handleCopyDir()}
                   >
                     {copiedDir ? <Check size={14} style={{ color: '#22c55e' }} /> : <Copy size={14} />}
@@ -116,10 +123,11 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
           <div className="browser-guide-step">
             <div className="browser-step-num">4</div>
             <div className="browser-step-content">
-              <span className="browser-step-title">Approve Extension</span>
+              <span className="browser-step-title">{t('Approve Extension')}</span>
               <span className="browser-step-desc">
-                Open the Browser Bridge dialog in Meow. When the extension connects it asks once —
-                click <strong>Allow</strong>. Later connections from that extension are trusted automatically.
+                {t('Open the Browser Bridge dialog in Meow. When the extension connects it asks once — click {action}. Later connections from that extension are trusted automatically.', {
+                  action: 'Allow'
+                })}
               </span>
             </div>
           </div>
@@ -129,7 +137,9 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
         <div className="browser-info-banner">
           <ShieldCheck size={16} style={{ color: 'var(--accent)', flexShrink: 0 }} />
           <span>
-            The extension only connects to Meow on this machine (<code>127.0.0.1</code>) and must be approved in Meow before it can drive Chrome.
+            {t('The extension only connects to Meow on this machine ({host}) and must be approved in Meow before it can drive Chrome.', {
+              host: '127.0.0.1'
+            })}
           </span>
         </div>
       </div>

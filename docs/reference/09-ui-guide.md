@@ -8,7 +8,9 @@ React 19 + TypeScript, no UI framework, no CSS-in-JS. All data flows through `wi
 `src/renderer/src/main.tsx` mounts `<App>` — there is one window type. A file opened from the
 conversation opens as a file tab in the pane, never in a popup window.
 
-The renderer calls `applyTheme()` and `watchTheme()` before first paint (see [9.6](#96-theming)).
+The renderer calls `applyTheme()` and `watchTheme()` before first paint (see [9.6](#96-theming)), and
+`applyLanguage()` / `watchLanguage()` so text is already translated on the first frame (see
+[9.7](#97-localization-i18n)).
 
 ## 9.2 Layout
 
@@ -415,6 +417,7 @@ Full-screen tabbed overlay editing `MeowSettings`; it opens on **Providers**. Lo
 | `UpdatesTab` | Update channel, check, install |
 | `ExternalTab` | External delegation enable, status, config file / CLI paths, copy token (to clipboard, via main) / regenerate token with a confirmation notice, install Claude skill |
 | `CliAgentsTab` | Antigravity CLI readiness page, nothing to configure: install + version check on open, *Check again*, *Run test* (one short prompt that proves the sign-in works), install command when `agy` is missing |
+| `PersonalizeTab` | Color theme, font-size presets and the interface language (English / Tiếng Việt); the language pick applies immediately and persists through the debounced save |
 
 | `Modal.tsx` | Reusable modal shell (built on `BaseModal`) |
 
@@ -716,7 +719,34 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
   re-applies on `storage` events across same-origin windows. The control lives in the
   Settings → Personalize tab.
 
-## 9.7 Performance rules
+## 9.7 Localization (i18n)
+
+The interface ships in **English** and **Tiếng Việt**. `src/renderer/src/i18n/index.ts` is the whole
+runtime: `t(key, params?)` and the `useT()` hook; the Vietnamese dictionary lives in
+`src/renderer/src/i18n/vi/`.
+
+- **English is the source language — the key is the text.** `t('Settings')` renders `Settings` in
+  English and the dictionary value in Vietnamese, so an untranslated key still renders readable
+  English and a partial dictionary never breaks a screen. Do not invent symbolic keys.
+- **`useT()` subscribes.** A component that renders text calls `const t = useT()` once; a language
+  switch re-renders every subscriber. Pure helpers outside components import `t` instead of the hook.
+- **Interpolation is `{name}`** — `t('{n} files', { n })`. Never concatenate translated fragments
+  into a sentence.
+- **One fragment per surface** (`settings`, `settings-tabs`, `mcp-providers`, `shell`, `chat`,
+  `chat-cards`, `common`, `browser`), merged in `vi/index.ts`, so two surfaces never edit the same
+  file. `tests/unit/i18n.test.ts` fails on an empty value, a mismatched `{placeholder}` or the same
+  key defined twice with different text.
+- **Never translate** brand/product names, provider/model/CLI/theme names, file paths, code
+  identifiers, keyboard shortcuts, log lines, values compared in logic, or strings sent to main.
+  Language names in the picker are self-labelled (`English`, `Tiếng Việt`).
+- **Storage:** the setting is `meow.json`'s `language` (`MeowSettings.language`) because the main
+  process needs it for the agent's reply language; the renderer mirrors it to `localStorage`
+  (`meow.language`) so the first paint is already translated.
+- **Agent replies:** `languageNote()` in `src/main/agent/prompt.ts` adds the `Language` section to
+  the system prompt for non-English languages (empty for English, so the cached prefix is unchanged).
+  It asks for translated prose while code, paths and repository files stay English.
+
+## 9.8 Performance rules
 
 These come from a real, measured chat-input lag investigation (Chromium trace via CDP — not
 guesswork). Treat them as requirements, not suggestions.
@@ -742,7 +772,7 @@ guesswork). Treat them as requirements, not suggestions.
    browser API call. Use a CPU profile / Chromium trace or the Event Timing API
    (`processingStart` / `processingEnd`) before and after.
 
-## 9.8 Testing the renderer
+## 9.9 Testing the renderer
 
 Renderer modules do have unit tests — pure helpers and components rendered with `react-dom/server`
 (there is no jsdom), e.g. `session-panes.test.ts` and `session-guard.test.ts`. Coverage mostly comes from:

@@ -20,6 +20,7 @@ import type { CatalogProviderSummary, MeowSettings, ProviderSettings } from '@sh
 import BaseModal from '../common/BaseModal'
 import BaseSelect from '../common/BaseSelect'
 import ConfirmDialog from '../ConfirmDialog'
+import { useT } from '../../i18n'
 
 interface Props {
   settings: MeowSettings
@@ -51,6 +52,7 @@ function ProviderTypeSelect({
   value: string
   onChange: (val: string) => void
 }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const current = PROVIDER_TYPE_OPTIONS.find(o => o.value === value) || PROVIDER_TYPE_OPTIONS[0]
 
@@ -60,7 +62,7 @@ function ProviderTypeSelect({
       onToggle={() => setOpen(v => !v)}
       onClose={() => setOpen(false)}
       className="provider-type-select-container"
-      trigger={<span className="trigger-label">{current.label}</span>}
+      trigger={<span className="trigger-label">{t(current.label)}</span>}
     >
       <div className="provider-type-menu">
         {PROVIDER_TYPE_OPTIONS.map(opt => {
@@ -78,8 +80,8 @@ function ProviderTypeSelect({
               }}
             >
               <div className="provider-type-menu-content">
-                <span className="provider-type-menu-title">{opt.label}</span>
-                <span className="provider-type-menu-hint">{opt.description}</span>
+                <span className="provider-type-menu-title">{t(opt.label)}</span>
+                <span className="provider-type-menu-hint">{t(opt.description)}</span>
               </div>
             </button>
           )
@@ -90,6 +92,7 @@ function ProviderTypeSelect({
 }
 
 export default function ProvidersTab({ settings, catalog, onChange, onPersisted, onRefresh }: Props) {
+  const t = useT()
   const [modal, setModal] = useState<ModalState>(null)
   const [confirmDisconnectId, setConfirmDisconnectId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -182,13 +185,17 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
       onChange({ providers: result.providers, defaultProvider: result.defaultProvider })
       onRefresh()
       if (isEdit) {
-        setStatus(apiKey.trim() ? `Saved ${id}. API key updated.` : `Saved ${id}. API key kept.`)
+        setStatus(
+          apiKey.trim()
+            ? t('Saved {id}. API key updated.', { id })
+            : t('Saved {id}. API key kept.', { id })
+        )
       } else {
         const provider = result.providers.find(p => p.id === id)
         setStatus(
           provider && provider.models.length > 0
-            ? `Connected ${id}. ${provider.models.length} model(s) synced.`
-            : `Connected ${id}. Add models in the modal or they will sync when models.dev is reachable.`
+            ? t('Connected {id}. {n} model(s) synced.', { id, n: provider.models.length })
+            : t('Connected {id}. Add models in the modal or they will sync when models.dev is reachable.', { id })
         )
       }
     } catch (err) {
@@ -209,7 +216,7 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
       }
       onPersisted(result)
       onChange({ providers: result.providers, defaultProvider: result.defaultProvider })
-      setStatus(`Disconnected ${id}.`)
+      setStatus(t('Disconnected {id}.', { id }))
       onRefresh()
     } catch (err) {
       setStatus(String(err))
@@ -238,7 +245,9 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
         onChange({ providers: result.providers })
       }
       setStatus(
-        live.length > 0 ? `Synced ${id}. ${live.length} model(s).` : `No models for ${id}. Add them manually in Edit.`
+        live.length > 0
+          ? t('Synced {id}. {n} model(s).', { id, n: live.length })
+          : t('No models for {id}. Add them manually in Edit.', { id })
       )
       setModelsMap(prev => ({ ...prev, [id]: live }))
     } catch (err) {
@@ -282,12 +291,12 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
       <div className="provider-header">
         <div className="provider-header-info">
           <p className="settings-hint">
-            Configure AI provider connections, API keys, and custom endpoints. API keys are stored encrypted in the OS keychain.
+            {t('Configure AI provider connections, API keys, and custom endpoints. API keys are stored encrypted in the OS keychain.')}
           </p>
         </div>
         <button type="button" className="btn primary small" onClick={openConnect}>
           <Plus size={14} aria-hidden="true" />
-          <span>Connect Provider</span>
+          <span>{t('Connect Provider')}</span>
         </button>
       </div>
 
@@ -299,12 +308,12 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
             <Server size={24} aria-hidden="true" />
           </div>
           <div className="provider-empty-text">
-            <h4>No Providers Connected</h4>
-            <p>Connect OpenAI, Anthropic, DeepSeek, or any custom OpenAI-compatible API to power agent sessions.</p>
+            <h4>{t('No Providers Connected')}</h4>
+            <p>{t('Connect OpenAI, Anthropic, DeepSeek, or any custom OpenAI-compatible API to power agent sessions.')}</p>
           </div>
           <button type="button" className="btn primary small" onClick={openConnect}>
             <Plus size={14} aria-hidden="true" />
-            <span>Connect your first provider</span>
+            <span>{t('Connect your first provider')}</span>
           </button>
         </div>
       ) : (
@@ -327,18 +336,18 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                         {isDefault && (
                           <span className="provider-badge badge-default">
                             <Star size={11} fill="currentColor" />
-                            <span>Default</span>
+                            <span>{t('Default')}</span>
                           </span>
                         )}
                         {p.keyRef ? (
-                          <span className="provider-badge badge-secure" title="Key stored encrypted in OS keychain">
+                          <span className="provider-badge badge-secure" title={t('Key stored encrypted in OS keychain')}>
                             <ShieldCheck size={11} />
-                            <span>OS Vaulted</span>
+                            <span>{t('OS Vaulted')}</span>
                           </span>
                         ) : p.apiKey ? (
-                          <span className="provider-badge badge-key" title="Key stored in settings">
+                          <span className="provider-badge badge-key" title={t('Key stored in settings')}>
                             <Key size={11} />
-                            <span>key {maskKey(p.apiKey)}</span>
+                            <span>{t('key {key}', { key: maskKey(p.apiKey) })}</span>
                           </span>
                         ) : null}
                       </div>
@@ -349,10 +358,10 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                             <span>{p.baseUrl}</span>
                           </span>
                         ) : (
-                          <span className="provider-type-tag">Standard API</span>
+                          <span className="provider-type-tag">{t('Standard API')}</span>
                         )}
                         <span className="provider-models-count">
-                          {p.models.length} model{p.models.length === 1 ? '' : 's'}
+                          {t(p.models.length === 1 ? '{n} model' : '{n} models', { n: p.models.length })}
                         </span>
                       </div>
                     </div>
@@ -364,9 +373,9 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                         type="button"
                         className="btn small"
                         onClick={() => void setDefault(p.id)}
-                        title="Set as default provider for new sessions"
+                        title={t('Set as default provider for new sessions')}
                       >
-                        Set Default
+                        {t('Set Default')}
                       </button>
                     )}
                     <button
@@ -376,7 +385,7 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                       onClick={() => void syncModels(p.id)}
                     >
                       <RefreshCw size={13} className={syncingId === p.id ? 'spin' : ''} aria-hidden="true" />
-                      <span>{syncingId === p.id ? 'Syncing...' : 'Sync'}</span>
+                      <span>{t(syncingId === p.id ? 'Syncing...' : 'Sync')}</span>
                     </button>
                     <button
                       type="button"
@@ -384,12 +393,12 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                       onClick={() => openEdit(p)}
                     >
                       <Edit2 size={13} aria-hidden="true" />
-                      <span>Edit</span>
+                      <span>{t('Edit')}</span>
                     </button>
                     <button
                       type="button"
                       className="icon-btn danger"
-                      title="Disconnect provider"
+                      title={t('Disconnect provider')}
                       onClick={() => setConfirmDisconnectId(p.id)}
                     >
                       <Trash2 size={15} aria-hidden="true" />
@@ -405,13 +414,13 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                     onClick={() => void toggleExpand(p.id, p.models)}
                   >
                     {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                    <span>{isExpanded ? 'Hide Synced Models' : 'View Synced Models'}</span>
+                    <span>{t(isExpanded ? 'Hide Synced Models' : 'View Synced Models')}</span>
                   </button>
 
                   {isExpanded && (
                     <div className="provider-models-chips">
                       {loadingModels === p.id ? (
-                        <span className="provider-models-loading">Loading models...</span>
+                        <span className="provider-models-loading">{t('Loading models...')}</span>
                       ) : displayModels.length > 0 ? (
                         displayModels.map(m => (
                           <span className="provider-model-chip" key={m}>
@@ -420,7 +429,7 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                           </span>
                         ))
                       ) : (
-                        <span className="provider-models-empty">No models available. Click "Sync" or add them in Edit.</span>
+                        <span className="provider-models-empty">{t('No models available. Click "Sync" or add them in Edit.')}</span>
                       )}
                     </div>
                   )}
@@ -437,12 +446,12 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
           <BaseModal.Header
             title={
               modal.mode === 'edit'
-                ? `Edit ${modal.provider.id}`
+                ? t('Edit {id}', { id: modal.provider.id })
                 : modal.step === 'select'
-                  ? 'Connect Provider'
+                  ? t('Connect Provider')
                   : providerId
-                    ? `Connect ${providerId}`
-                    : 'Connect Custom Endpoint'
+                    ? t('Connect {id}', { id: providerId })
+                    : t('Connect Custom Endpoint')
             }
           />
           <BaseModal.Body>
@@ -452,7 +461,7 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                   <Search size={15} className="search-icon" />
                   <input
                     className="input provider-modal-search"
-                    placeholder="Search preset providers (OpenAI, Anthropic, DeepSeek...)"
+                    placeholder={t('Search preset providers (OpenAI, Anthropic, DeepSeek...)')}
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     autoFocus
@@ -474,14 +483,14 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                           {isConnected && <CheckCircle2 size={13} className="connected-icon" />}
                         </div>
                         <span className="preset-id"><code>{c.id}</code></span>
-                        <span className="preset-meta">{c.modelCount} models available</span>
+                        <span className="preset-meta">{t('{n} models available', { n: c.modelCount })}</span>
                       </button>
                     )
                   })}
                 </div>
 
                 <div className="provider-custom-divider">
-                  <span>OR</span>
+                  <span>{t('OR')}</span>
                 </div>
 
                 <button
@@ -491,8 +500,8 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                 >
                   <Globe size={16} />
                   <div className="custom-btn-text">
-                    <span className="title">Custom OpenAI-compatible Endpoint</span>
-                    <span className="sub">Connect Ollama, vLLM, LMStudio, LocalAI, or custom proxy</span>
+                    <span className="title">{t('Custom OpenAI-compatible Endpoint')}</span>
+                    <span className="sub">{t('Connect Ollama, vLLM, LMStudio, LocalAI, or custom proxy')}</span>
                   </div>
                   <ChevronRight size={16} className="arrow" />
                 </button>
@@ -505,12 +514,12 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                     className="provider-back-btn"
                     onClick={() => setModal({ mode: 'connect', step: 'select' })}
                   >
-                    ← Back to Provider Presets
+                    {t('← Back to Provider Presets')}
                   </button>
                 )}
 
                 <div className="settings-field">
-                  <label className="label" htmlFor="provider-id">Provider ID</label>
+                  <label className="label" htmlFor="provider-id">{t('Provider ID')}</label>
                   <input
                     id="provider-id"
                     className="input"
@@ -522,27 +531,27 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                 </div>
 
                 <div className="settings-field">
-                  <label className="label" htmlFor="provider-key">API Key</label>
+                  <label className="label" htmlFor="provider-key">{t('API Key')}</label>
                   <input
                     id="provider-key"
                     type="password"
                     className="input"
                     placeholder={
                       modal.mode === 'edit'
-                        ? 'API key (leave blank to keep current key)'
-                        : 'Enter your API key'
+                        ? t('API key (leave blank to keep current key)')
+                        : t('Enter your API key')
                     }
                     value={apiKey}
                     disabled={saving}
                     onChange={e => setApiKey(e.target.value)}
                   />
                   <span className="field-hint">
-                    Stored encrypted in the OS keychain. Never displayed in plain text again.
+                    {t('Stored encrypted in the OS keychain. Never displayed in plain text again.')}
                   </span>
                 </div>
 
                 <div className="settings-field">
-                  <label className="label" htmlFor="provider-url">Base URL (Optional)</label>
+                  <label className="label" htmlFor="provider-url">{t('Base URL (Optional)')}</label>
                   <input
                     id="provider-url"
                     className="input"
@@ -554,7 +563,7 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                 </div>
 
                 <div className="settings-field">
-                  <label className="label">Provider Type</label>
+                  <label className="label">{t('Provider Type')}</label>
                   <ProviderTypeSelect
                     value={providerType}
                     onChange={val => setProviderType(val)}
@@ -562,18 +571,20 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                 </div>
 
                 <div className="settings-field">
-                  <label className="label" htmlFor="provider-models">Manual Models (Optional)</label>
+                  <label className="label" htmlFor="provider-models">{t('Manual Models (Optional)')}</label>
                   <textarea
                     id="provider-models"
                     className="input"
                     rows={2}
-                    placeholder="Comma or space separated (e.g. gpt-4o, claude-3-5-sonnet)"
+                    placeholder={t('Comma or space separated (e.g. gpt-4o, claude-3-5-sonnet)')}
                     value={manualModels}
                     disabled={saving}
                     onChange={e => setManualModels(e.target.value)}
                   />
                   <span className="field-hint">
-                    Leave blank to auto-sync from <code>/models</code>. Manual entries override the synced list.
+                    {t('Leave blank to auto-sync from')}{' '}
+                    <code>/models</code>
+                    {t('. Manual entries override the synced list.')}
                   </span>
                 </div>
               </div>
@@ -581,7 +592,7 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
           </BaseModal.Body>
           <BaseModal.Footer>
             <button type="button" className="btn" onClick={() => setModal(null)}>
-              Cancel
+              {t('Cancel')}
             </button>
             {(modal.mode === 'edit' || modal.step === 'configure') && (
               <button
@@ -590,7 +601,7 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                 disabled={saving || !providerId.trim() || (modal.mode !== 'edit' && !apiKey.trim())}
                 onClick={() => void handleConnectOrSave()}
               >
-                {saving ? 'Saving...' : modal.mode === 'edit' ? 'Save Changes' : 'Connect Provider'}
+                {t(saving ? 'Saving...' : modal.mode === 'edit' ? 'Save Changes' : 'Connect Provider')}
               </button>
             )}
           </BaseModal.Footer>
@@ -599,9 +610,9 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
 
       {confirmDisconnectId && (
         <ConfirmDialog
-          title="Disconnect Provider"
-          message={`Are you sure you want to disconnect provider "${confirmDisconnectId}"? Saved API key will be removed.`}
-          confirmLabel="Disconnect"
+          title={t('Disconnect Provider')}
+          message={t('Are you sure you want to disconnect provider "{name}"? Saved API key will be removed.', { name: confirmDisconnectId })}
+          confirmLabel={t('Disconnect')}
           onConfirm={() => {
             void disconnect(confirmDisconnectId)
             setConfirmDisconnectId(null)

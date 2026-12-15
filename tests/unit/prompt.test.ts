@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSystemPrompt, buildTurnReminder, PRECEDENCE_NOTE, type BrowserReminderState } from '../../src/main/agent/prompt'
+import { buildSystemPrompt, buildTurnReminder, languageNote, PRECEDENCE_NOTE, type BrowserReminderState } from '../../src/main/agent/prompt'
 import type { EnvSnapshot } from '../../src/main/agent/env'
 import type { MemoryIndex } from '../../src/main/agent/memory'
 
@@ -13,7 +13,8 @@ describe('buildSystemPrompt', () => {
     modeNote: '\n\nPLAN MODE: read-only.',
     instructionText: 'Instructions from: AGENTS.md\nDo the thing.',
     skillsText: '\n\nSkills available (load one with the skill tool when the task matches its purpose):\n- test: runs tests',
-    memoryRules: 'Memory lives in C:\\proj\\.meow\\memory.'
+    memoryRules: 'Memory lives in C:\\proj\\.meow\\memory.',
+    languageNote: ''
   }
 
   it('renders every section in order with the precedence note last', () => {
@@ -37,6 +38,20 @@ describe('buildSystemPrompt', () => {
   it('skips the memory section when memory rules are empty (toggle off)', () => {
     const out = buildSystemPrompt({ ...args, memoryRules: '' })
     expect(out).not.toContain('# Memory')
+  })
+
+  it('appends the reply-language section for a translated language', () => {
+    const out = buildSystemPrompt({ ...args, languageNote: languageNote('vi') })
+    expect(out).toContain('# Language\n\nReply in Vietnamese')
+    expect(out.endsWith(PRECEDENCE_NOTE)).toBe(true)
+    const order = ['# Mode', '# Language'].map(h => out.indexOf(h))
+    expect(order[0]).toBeLessThan(order[1])
+  })
+
+  it('needs no language section for English, the source language', () => {
+    expect(languageNote('en')).toBe('')
+    expect(languageNote(undefined)).toBe('')
+    expect(buildSystemPrompt(args)).not.toContain('# Language')
   })
 })
 

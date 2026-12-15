@@ -3,6 +3,7 @@ import { ChevronRight, Loader2 } from 'lucide-react'
 import type { ToolCallData } from '@shared/types'
 import ToolCallCard from './ToolCallCard'
 import { describeRunning, diffStats, summarizeCalls } from './toolSummary'
+import { useT } from '../../i18n'
 
 export type ClusterStep =
   | { kind: 'tool'; call: ToolCallData }
@@ -22,12 +23,13 @@ interface Props {
 }
 
 function ThoughtStep({ text }: { text: string }) {
+  const t = useT()
   const firstLine = text.trim().split('\n', 1)[0]
   return (
     <details className="tool-call tool-thought">
       <summary className="tool-call-header">
         <ChevronRight className="tool-call-chevron" />
-        <span className="tool-call-badge tool-call-badge-thought">thought</span>
+        <span className="tool-call-badge tool-call-badge-thought">{t('thought')}</span>
         <span className="tool-call-summary tool-thought-preview">{firstLine}</span>
       </summary>
       <div className="tool-call-body">
@@ -41,6 +43,7 @@ function ThoughtStep({ text }: { text: string }) {
 // one collapsed, chrome-less line ("Read 2 files, ran a command  +12 −3"), so a
 // long run no longer stretches the feed. While a step runs, the line names it.
 export default memo(function ToolCluster({ steps, live, onOpenChanges }: Props) {
+  const t = useT()
   const calls = steps.flatMap(s => (s.kind === 'tool' ? [s.call] : []))
   const running = calls.filter(c => c.permission === 'pending')
   const failed = calls.filter(c => c.permission === 'denied' || c.error !== undefined).length
@@ -56,14 +59,14 @@ export default memo(function ToolCluster({ steps, live, onOpenChanges }: Props) 
       <summary className="tool-cluster-header">
         {busy && <Loader2 className="tool-cluster-spinner" aria-hidden="true" />}
         <span className="tool-cluster-title">
-          {active ? `${describeRunning(active)}…` : thinking ? 'Thinking…' : summarizeCalls(calls)}
+          {active ? `${describeRunning(active)}…` : thinking ? t('Thinking…') : summarizeCalls(calls)}
         </span>
         {active && <span className="tool-cluster-progress">{calls.length - running.length}/{calls.length}</span>}
         {!busy && (added > 0 || removed > 0) && (onOpenChanges ? (
           <button
             type="button"
             className="tool-cluster-diff"
-            title="Open the Git changes"
+            title={t('Open the Git changes')}
             onClick={e => { e.preventDefault(); e.stopPropagation(); onOpenChanges() }}
           >
             {added > 0 && <span className="tool-cluster-added">+{added}</span>}
@@ -75,7 +78,7 @@ export default memo(function ToolCluster({ steps, live, onOpenChanges }: Props) 
             {removed > 0 && <span className="tool-cluster-removed">−{removed}</span>}
           </>
         ))}
-        {failed > 0 && <span className="tool-cluster-failed">· {failed} failed</span>}
+        {failed > 0 && <span className="tool-cluster-failed">· {t('{count} failed', { count: failed })}</span>}
         <ChevronRight className="tool-cluster-chevron" aria-hidden="true" />
       </summary>
       <div className="tool-cluster-body">

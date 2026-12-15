@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { overlapsBrowserViewport, useBrowserOcclusion } from './common/useBrowserOcclusion'
+import { useT } from '../i18n'
 
 export interface FileMenuState {
   x: number
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export default function FileContextMenu({ menu, onClose, showCopyPath = false }: Props) {
+  const t = useT()
   const ref = useRef<HTMLDivElement>(null)
   const [overlapsPanel, setOverlapsPanel] = useState(false)
 
@@ -52,14 +54,14 @@ export default function FileContextMenu({ menu, onClose, showCopyPath = false }:
     <div ref={ref} className="right-panel-menu" style={{ position: 'fixed', left: x, top: y, zIndex: 1000 }}>
       {showCopyPath && (
         <button className="menu-item" onClick={() => { void navigator.clipboard.writeText(menu.absPath); onClose() }}>
-          Copy path
+          {t('Copy path')}
         </button>
       )}
       <button className="menu-item" onClick={() => { void window.api.openFileInEditor(menu.absPath); onClose() }}>
-        Open in VS Code
+        {t('Open in VS Code')}
       </button>
       <button className="menu-item" onClick={() => { void window.api.showFileInFolder(menu.absPath); onClose() }}>
-        Reveal in Folder
+        {t('Reveal in Folder')}
       </button>
     </div>,
     document.body

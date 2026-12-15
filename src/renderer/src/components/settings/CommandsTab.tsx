@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Command } from '@shared/types'
 import Modal from './Modal'
 import ConfirmDialog from '../ConfirmDialog'
+import { useT } from '../../i18n'
 
 interface Props {
   projectPath?: string
@@ -10,6 +11,7 @@ interface Props {
 type ModalState = { mode: 'add' } | { mode: 'edit'; command: Command } | null
 
 export default function CommandsTab({ projectPath }: Props) {
+  const t = useT()
   const [commands, setCommands] = useState<Command[]>([])
   const [modal, setModal] = useState<ModalState>(null)
   const [confirmRemoveName, setConfirmRemoveName] = useState<string | null>(null)
@@ -49,7 +51,7 @@ export default function CommandsTab({ projectPath }: Props) {
     try {
       await window.api.saveCommand({ name, description, template })
       setModal(null)
-      setStatus(`Command "${name}" saved.`)
+      setStatus(t('Command "{name}" saved.', { name }))
       refresh()
     } catch (err) {
       setError(String(err))
@@ -70,18 +72,19 @@ export default function CommandsTab({ projectPath }: Props) {
     <div className="settings-tab commands-tab">
       <div className="agents-head">
         <p className="settings-hint">
-          Slash commands expand into a prompt sent to the session. Template variables: <code>$1</code>…<code>$N</code>,
-          <code>$ARGUMENTS</code>, <code>@path</code> file refs, and <code>{'!`cmd`'}</code> shell output.
+          {t('Slash commands expand into a prompt sent to the session. Template variables:')}{' '}
+          <code>$1</code>…<code>$N</code>, <code>$ARGUMENTS</code>, <code>@path</code> {t('file refs, and')}{' '}
+          <code>{'!`cmd`'}</code> {t('shell output.')}
         </p>
-        <button className="btn primary small" onClick={openAdd}>+ Add command</button>
+        <button className="btn primary small" onClick={openAdd}>{t('+ Add command')}</button>
       </div>
       {commands.map(c => (
         <div className="permission-row" key={c.name}>
           <span className="permission-tool">/{c.name}</span>
           <span className="command-tab-desc">{c.description}</span>
-          <button className="btn small" onClick={() => openEdit(c)}>Edit</button>
+          <button className="btn small" onClick={() => openEdit(c)}>{t('Edit')}</button>
           {!c.builtIn && c.type !== 'system' && (
-            <button className="btn small danger" onClick={() => setConfirmRemoveName(c.name)}>Remove</button>
+            <button className="btn small danger" onClick={() => setConfirmRemoveName(c.name)}>{t('Remove')}</button>
           )}
         </div>
       ))}
@@ -90,9 +93,9 @@ export default function CommandsTab({ projectPath }: Props) {
 
       {confirmRemoveName && (
         <ConfirmDialog
-          title="Remove Command"
-          message={`Are you sure you want to remove slash command "/${confirmRemoveName}"?`}
-          confirmLabel="Remove"
+          title={t('Remove Command')}
+          message={t('Are you sure you want to remove slash command "/{name}"?', { name: confirmRemoveName })}
+          confirmLabel={t('Remove')}
           onConfirm={() => {
             void remove(confirmRemoveName)
             setConfirmRemoveName(null)
@@ -103,28 +106,28 @@ export default function CommandsTab({ projectPath }: Props) {
 
       {modal && (
         <Modal
-          title={modal.mode === 'edit' ? `Edit /${modal.command.name}` : 'Add command'}
+          title={modal.mode === 'edit' ? t('Edit /{name}', { name: modal.command.name }) : t('Add command')}
           onClose={() => setModal(null)}
           onSubmit={() => void save()}
-          submitLabel={modal.mode === 'edit' ? 'Save' : 'Add'}
+          submitLabel={modal.mode === 'edit' ? t('Save') : t('Add')}
           submitDisabled={!name.trim() || !template.trim()}
         >
           <input
             className="input"
-            placeholder="name (e.g. lint)"
+            placeholder={t('name (e.g. lint)')}
             value={name}
             disabled={modal.mode === 'edit'}
             onChange={e => setName(e.target.value)}
           />
           <input
             className="input"
-            placeholder="description"
+            placeholder={t('description')}
             value={description}
             onChange={e => setDescription(e.target.value)}
           />
           <textarea
             className="input commands-template"
-            placeholder="template — e.g. Run the linter and fix any errors ($1 = path)"
+            placeholder={t('template — e.g. Run the linter and fix any errors ($1 = path)')}
             value={template}
             onChange={e => setTemplate(e.target.value)}
           />

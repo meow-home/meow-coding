@@ -4,6 +4,7 @@ import type { PaneModel } from '../App'
 import ChatPanel from './chat/ChatPanel'
 import ChatErrorBoundary from './chat/ChatErrorBoundary'
 import type { SubagentOverlayItem } from './chat/SubagentOverlay'
+import { useT } from '../i18n'
 
 interface Props {
   pane: PaneModel
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export default function Pane({ pane, background, active, gitBranch, onFocus, onSendDraftMessage, onToggleTerminal, onTogglePane, onToggleBrowser, onRunCommand, onOpenSubagent, onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
+  const t = useT()
   const id = pane.agent.id
   const isDraft = id === DRAFT_SESSION_ID
 
@@ -108,7 +110,7 @@ export default function Pane({ pane, background, active, gitBranch, onFocus, onS
         <button className="pane-background-badge" onClick={() => void window.api.setAgentBackground(id, false)}>
           <span className="pane-background-name">{pane.agent.name}</span>
           <span className="pane-background-status">{pane.state.status}</span>
-          <span className="pane-background-hint">click to open</span>
+          <span className="pane-background-hint">{t('click to open')}</span>
         </button>
       ) : null}
       <div className="pane-body">

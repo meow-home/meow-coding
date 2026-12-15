@@ -3,6 +3,7 @@ import { MoreVertical } from 'lucide-react'
 import type { AgentState } from '@shared/types'
 import BaseDropdown from './common/BaseDropdown'
 import ConfirmDialog from './ConfirmDialog'
+import { useT } from '../i18n'
 
 interface Props {
   name: string
@@ -22,6 +23,7 @@ const STATUS_LABEL: Record<AgentState['status'], string> = {
  * the top, and the title must ellipsize instead of pushing the tools off the bar.
  */
 export default function SessionTitle({ name, state, cwd, onRemove }: Props) {
+  const t = useT()
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
 
@@ -33,8 +35,8 @@ export default function SessionTitle({ name, state, cwd, onRemove }: Props) {
         className={`status-dot status-${state.status}`}
         role="img"
         aria-label={state.exitCode !== null
-          ? `${STATUS_LABEL[state.status]} (${state.exitCode})`
-          : STATUS_LABEL[state.status]}
+          ? t('{status} ({code})', { status: t(STATUS_LABEL[state.status]), code: state.exitCode })
+          : t(STATUS_LABEL[state.status])}
       />
       <span className="title-bar-session-name" title={name}>{name}</span>
       <BaseDropdown
@@ -45,8 +47,8 @@ export default function SessionTitle({ name, state, cwd, onRemove }: Props) {
         trigger={(
           <button
             className="icon-btn"
-            title="Session menu"
-            aria-label={`menu ${name}`}
+            title={t('Session menu')}
+            aria-label={t('menu {name}', { name })}
           >
             <MoreVertical size={14} aria-hidden="true" />
           </button>
@@ -55,23 +57,23 @@ export default function SessionTitle({ name, state, cwd, onRemove }: Props) {
         {cwd && (
           <>
             <button className="menu-item" onClick={() => { close(); void window.api.openFolder(cwd) }}>
-              Open Folder
+              {t('Open Folder')}
             </button>
             <button className="menu-item" onClick={() => { close(); void window.api.openInEditor(cwd) }}>
-              Open in VS Code
+              {t('Open in VS Code')}
             </button>
             <div className="menu-sep" aria-hidden="true" />
           </>
         )}
         <button className="menu-item danger" onClick={() => { close(); setConfirmRemove(true) }}>
-          Delete session
+          {t('Delete session')}
         </button>
       </BaseDropdown>
       {confirmRemove && (
         <ConfirmDialog
-          title="Delete session"
-          message={`Delete session "${name}"? This cannot be undone.`}
-          confirmLabel="Delete"
+          title={t('Delete session')}
+          message={t('Delete session "{name}"? This cannot be undone.', { name })}
+          confirmLabel={t('Delete')}
           onConfirm={() => { setConfirmRemove(false); onRemove() }}
           onCancel={() => setConfirmRemove(false)}
         />

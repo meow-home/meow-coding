@@ -1,0 +1,27 @@
+# AGENTS.md — src/renderer/src/i18n
+
+Renderer localization: English (source language) + Tiếng Việt. No dependencies, no IPC.
+
+## Key files
+
+| File | Responsibility |
+|---|---|
+| `index.ts` | The whole runtime: `t(key, params?)`, `useT()`, `interpolate`, the language store (`getLanguage`/`setLanguage`/`applyLanguage`/`watchLanguage`), `LANGUAGE_STORAGE_KEY` (`meow.language`) and the self-labelled `LANGUAGES` list. |
+| `vi/index.ts` | Merges the per-surface Vietnamese fragments into one dictionary. |
+| `vi/settings.ts` | Settings dialog shell, navigation groups, Personalize tab, theme descriptions. |
+| `vi/settings-tabs.ts` | Context, Permissions, Updates, External delegation, Commands, CLI tabs. |
+| `vi/mcp-providers.ts` | Providers and MCP tabs. |
+| `vi/shell.ts` | Title bar, session title, panel toolbar, sidebar, status bar, browser pill label. |
+| `vi/chat.ts` | Composer, chat feed, pickers, slash-command blocks. |
+| `vi/chat-cards.ts` | Context footer, tool/todo/background cards, sub-agent overlay, lightbox, pet. |
+| `vi/common.ts` | Confirm/update/install dialogs, empty state, context menus, right panel, pane. |
+| `vi/browser.ts` | Browser dialog and browser panel (toolbar, drawer, banner, viewport). |
+
+## Conventions
+
+- **The English text is the key.** `t('Settings')` returns `Settings` for English and the dictionary value otherwise, so an untranslated key falls back to readable English — never invent symbolic keys.
+- Keys must match the English source character for character; interpolation uses `{name}` (`t('{n} files', { n })`), and a translation must keep exactly the placeholders of its key (`tests/unit/i18n.test.ts` enforces it).
+- Components subscribe with `const t = useT()`; pure helpers import `t` (never call a hook outside a component).
+- One fragment per surface — never edit `vi/index.ts` to add a translation, and never give the same key two different translations.
+- Never translate brand/product names, provider/model/CLI/theme names, paths, code identifiers, shortcuts, log lines, values compared in logic, or strings sent to main. Language names are self-labelled.
+- The persisted setting is `meow.json`'s `language`; `localStorage` (`meow.language`) is only a first-paint mirror (`main.tsx` applies it before render, `App.tsx` syncs it from `getSettings()`).

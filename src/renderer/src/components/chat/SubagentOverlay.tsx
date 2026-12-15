@@ -4,6 +4,7 @@ import {
   Search, Sparkles, Terminal, Wrench, XCircle
 } from 'lucide-react'
 import MarkdownText from './MarkdownText'
+import { useT } from '../../i18n'
 
 export interface SubagentOverlayItem {
   taskId: string
@@ -65,6 +66,7 @@ export function subagentTabLabel(item: Pick<SubagentOverlayItem, 'subagentType' 
 
 /** The body of one sub-agent pane tab. */
 export function SubagentDetails({ item }: { item: SubagentOverlayItem }) {
+  const t = useT()
   const outRef = useRef<HTMLDivElement>(null)
   const [copiedId, setCopiedId] = useState(false)
 
@@ -97,34 +99,34 @@ export function SubagentDetails({ item }: { item: SubagentOverlayItem }) {
               <div className="subagent-hero-badge-row">
                 <span className={`subagent-state-badge state-${item.state}`}>
                   <SubagentStatusIcon state={item.state} />
-                  <span>{item.state}</span>
+                  <span>{t(item.state)}</span>
                 </span>
-                {item.background && <span className="subagent-bg-pill">background</span>}
+                {item.background && <span className="subagent-bg-pill">{t('background')}</span>}
               </div>
             </div>
           </div>
 
           {/* Execution Details Card */}
           <div className="subagent-card-section">
-            <div className="subagent-section-eyebrow">Task Metadata</div>
+            <div className="subagent-section-eyebrow">{t('Task Metadata')}</div>
             <div className="subagent-meta-grid">
               <div className="subagent-meta-item">
-                <span className="subagent-meta-label">Task ID</span>
+                <span className="subagent-meta-label">{t('Task ID')}</span>
                 <button
                   className="subagent-id-btn"
                   onClick={handleCopyId}
-                  title="Click to copy full Task ID"
+                  title={t('Click to copy full Task ID')}
                 >
                   <span className="subagent-id-code">{item.taskId.slice(0, 8)}</span>
                   {copiedId ? <Check size={11} className="subagent-copied-icon" /> : <Copy size={11} />}
                 </button>
               </div>
               <div className="subagent-meta-item">
-                <span className="subagent-meta-label">Mode</span>
-                <span className="subagent-meta-val">{item.background ? 'Background' : 'Foreground'}</span>
+                <span className="subagent-meta-label">{t('Mode')}</span>
+                <span className="subagent-meta-val">{item.background ? t('Background') : t('Foreground')}</span>
               </div>
               <div className="subagent-meta-item">
-                <span className="subagent-meta-label">Total Tools</span>
+                <span className="subagent-meta-label">{t('Total Tools')}</span>
                 <span className="subagent-meta-val">{item.tools.length}</span>
               </div>
             </div>
@@ -133,21 +135,21 @@ export function SubagentDetails({ item }: { item: SubagentOverlayItem }) {
           {/* Tools Called Timeline */}
           <div className="subagent-card-section tools-section">
             <div className="subagent-section-eyebrow">
-              <span>Executed Tools</span>
+              <span>{t('Executed Tools')}</span>
               <span className="subagent-tools-count">{item.tools.length}</span>
             </div>
             {item.tools.length === 0 ? (
               <div className="subagent-empty-tools">
                 <Sparkles size={13} aria-hidden="true" />
-                <span>No tool executions yet</span>
+                <span>{t('No tool executions yet')}</span>
               </div>
             ) : (
               <div className="subagent-tools-timeline">
-                {item.tools.map((t, idx) => (
+                {item.tools.map((name, idx) => (
                   <div key={idx} className="subagent-tool-row">
                     <span className="tool-step-idx">{String(idx + 1).padStart(2, '0')}</span>
-                    <ToolIcon name={t} />
-                    <span className="tool-name">{t}</span>
+                    <ToolIcon name={name} />
+                    <span className="tool-name">{name}</span>
                   </div>
                 ))}
               </div>
@@ -155,18 +157,18 @@ export function SubagentDetails({ item }: { item: SubagentOverlayItem }) {
           </div>
         </div>
         <div className="files-main subagent-main">
-          <div className="subagent-output-header">Output Stream</div>
+          <div className="subagent-output-header">{t('Output Stream')}</div>
           <div ref={outRef} className="subagent-output-body">
             {item.text ? (
               <MarkdownText text={item.text} />
             ) : item.state === 'running' ? (
-              <div className="subagent-live-placeholder">Agent is running…</div>
+              <div className="subagent-live-placeholder">{t('Agent is running…')}</div>
             ) : (
-              <div className="subagent-live-placeholder">(No output recorded)</div>
+              <div className="subagent-live-placeholder">{t('(No output recorded)')}</div>
             )}
             {item.result && (
               <div className="subagent-result-section">
-                <div className="subagent-result-title">Task Result</div>
+                <div className="subagent-result-title">{t('Task Result')}</div>
                 <MarkdownText text={item.result} />
               </div>
             )}

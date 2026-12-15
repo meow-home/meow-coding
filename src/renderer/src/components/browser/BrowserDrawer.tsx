@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { BrowserTabInfo } from '@shared/browser-types'
 import { logsChanged, LogPoller } from './drawer-logs'
+import { useT } from '../../i18n'
 
 type Kind = 'console' | 'network'
 
@@ -20,6 +21,7 @@ function isConsoleError(entry: ConsoleEntry): boolean {
 }
 
 export default function BrowserDrawer({ agentId, tab }: Props) {
+  const t = useT()
   const [kind, setKind] = useState<Kind>('console')
   const [rows, setRows] = useState<Array<ConsoleEntry | NetworkEntry>>([])
   const [errorCount, setErrorCount] = useState(0)
@@ -58,10 +60,10 @@ export default function BrowserDrawer({ agentId, tab }: Props) {
     window.dispatchEvent(new CustomEvent('meow:composer-insert', { detail: { agentId, text } }))
   }
 
-  const label = kind === 'console' ? 'No console messages' : 'No requests'
+  const label = kind === 'console' ? t('No console messages') : t('No requests')
 
   return (
-    <section className="browser-drawer" aria-label="Console and network">
+    <section className="browser-drawer" aria-label={t('Console and network')}>
       <div className="browser-drawer-head">
         <div className="browser-drawer-tabs" role="tablist">
           <button
@@ -83,7 +85,7 @@ export default function BrowserDrawer({ agentId, tab }: Props) {
           </button>
         </div>
         <button className="btn small" onClick={sendToChat} disabled={rows.length === 0}>
-          Send to chat
+          {t('Send to chat')}
         </button>
       </div>
       <div

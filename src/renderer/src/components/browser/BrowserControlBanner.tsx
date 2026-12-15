@@ -1,4 +1,5 @@
 import type { BrowserTabControl } from '@shared/browser-types'
+import { useT } from '../../i18n'
 
 interface Props {
   control: BrowserTabControl
@@ -8,12 +9,14 @@ interface Props {
 }
 
 export default function BrowserControlBanner({ control, holdReason, onTakeOver, onHandBack }: Props) {
+  const t = useT()
+
   if (control === 'idle') return null
 
   if (control === 'approval') {
     return (
       <div className="browser-banner approval" role="status">
-        <span className="browser-banner-text">Meow is waiting for your approval in chat.</span>
+        <span className="browser-banner-text">{t('Meow is waiting for your approval in chat.')}</span>
       </div>
     )
   }
@@ -22,10 +25,10 @@ export default function BrowserControlBanner({ control, holdReason, onTakeOver, 
     return (
       <div className="browser-banner user" role="status">
         <span className="browser-banner-text">
-          {holdReason ?? 'You have control. Meow is paused on this tab.'}
+          {holdReason ?? t('You have control. Meow is paused on this tab.')}
         </span>
         <button className="btn small" onClick={onHandBack}>
-          {holdReason ? "I'm signed in" : 'Hand back'}
+          {holdReason ? t("I'm signed in") : t('Hand back')}
         </button>
       </div>
     )
@@ -33,8 +36,8 @@ export default function BrowserControlBanner({ control, holdReason, onTakeOver, 
 
   return (
     <div className="browser-banner agent" role="status">
-      <span className="browser-banner-text">Meow is using this tab</span>
-      <button className="btn small" onClick={onTakeOver}>Take over</button>
+      <span className="browser-banner-text">{t('Meow is using this tab')}</span>
+      <button className="btn small" onClick={onTakeOver}>{t('Take over')}</button>
     </div>
   )
 }

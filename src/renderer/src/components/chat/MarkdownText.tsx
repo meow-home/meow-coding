@@ -5,6 +5,7 @@ import DOMPurify from 'dompurify'
 import { normalizeMarkdownTables } from './markdownTable'
 import { isPathLike } from './markdownPaths'
 import { shellLanguage } from './commandBlocks'
+import { useT } from '../../i18n'
 
 interface Props {
   text: string
@@ -66,15 +67,15 @@ function commandButton(doc: Document, action: 'run' | 'copy', label: string, ico
 // Wraps a shell fence in a command box: the code on the left, Run/Copy on the
 // right. The command itself stays the code element's text, so the buttons read
 // it back instead of duplicating it into an attribute (multi-line safe).
-function decorateCommandBlock(doc: Document, pre: Element): void {
+function decorateCommandBlock(doc: Document, pre: Element, runLabel: string, copyLabel: string): void {
   pre.classList.add('chat-cmd-text')
   const box = doc.createElement('div')
   box.className = 'chat-cmd'
   const actions = doc.createElement('div')
   actions.className = 'chat-cmd-actions'
   actions.append(
-    commandButton(doc, 'run', 'Run in terminal', ICON_RUN),
-    commandButton(doc, 'copy', 'Copy command', ICON_COPY)
+    commandButton(doc, 'run', runLabel, ICON_RUN),
+    commandButton(doc, 'copy', copyLabel, ICON_COPY)
   )
   pre.replaceWith(box)
   box.append(pre, actions)
@@ -86,7 +87,10 @@ function commandText(button: HTMLElement): string {
 }
 
 export default function MarkdownText({ text, onOpenFile, onRunCommand }: Props) {
+  const t = useT()
   const canRun = Boolean(onRunCommand)
+  const runLabel = t('Run in terminal')
+  const copyLabel = t('Copy command')
   const html = useMemo(() => {
     const raw = marked.parse(normalizeMarkdownTables(text), { async: false }) as string
     const sanitized = DOMPurify.sanitize(raw, DOMPURIFY_CONFIG)
@@ -107,9 +111,9 @@ export default function MarkdownText({ text, onOpenFile, onRunCommand }: Props) 
       // can reference a path. Without this a long block whose last line ends
       // in .ext gets underlined like a link.
       if (code.closest('pre')) return
-      const t = code.textContent?.trim() ?? ''
-      if (isPathLike(t)) {
-        code.setAttribute('data-file', t)
+      const codeText = code.textContent?.trim() ?? ''
+      if (isPathLike(codeText)) {
+        code.setAttribute('data-file', codeText)
         code.classList.add('chat-file-link')
       }
     })
@@ -118,12 +122,12 @@ export default function MarkdownText({ text, onOpenFile, onRunCommand }: Props) 
         const pre = code.parentElement
         if (!pre) return
         if (shellLanguage(code.className.match(/(?:^|\s)language-(\S+)/)?.[1])) {
-          decorateCommandBlock(doc, pre)
+          decorateCommandBlock(doc, pre, runLabel, copyLabel)
         }
       })
     }
     return doc.body.innerHTML
-  }, [text, canRun])
+  }, [text, canRun, runLabel, copyLabel])
 
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-cmd-action]')

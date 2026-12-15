@@ -6,6 +6,7 @@ import BrowserControlBanner from './BrowserControlBanner'
 import BrowserDrawer from './BrowserDrawer'
 import BrowserToolbar from './BrowserToolbar'
 import BrowserViewport from './BrowserViewport'
+import { t, useT } from '../../i18n'
 
 interface Props {
   agentId: string
@@ -19,6 +20,7 @@ interface Props {
  * page from painting over any other tab, menu or session.
  */
 export default function BrowserTabBody({ agentId, tabId, tab }: Props) {
+  const t = useT()
   const [inlineError, setInlineError] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const onError = useCallback((message: string) => setInlineError(message), [])
@@ -51,8 +53,8 @@ export default function BrowserTabBody({ agentId, tabId, tab }: Props) {
         />
         <button
           className={`icon-btn${drawerOpen ? ' active' : ''}`}
-          title="Console and network"
-          aria-label="Console and network"
+          title={t('Console and network')}
+          aria-label={t('Console and network')}
           aria-pressed={drawerOpen}
           onClick={() => setDrawerOpen(v => !v)}
         >
@@ -72,7 +74,7 @@ export default function BrowserTabBody({ agentId, tabId, tab }: Props) {
       {inlineError && (
         <div className="terminal-error-bar" role="alert">
           <span className="terminal-error-text">{inlineError}</span>
-          <button className="icon-btn" onClick={() => setInlineError(null)} aria-label="Dismiss error">
+          <button className="icon-btn" onClick={() => setInlineError(null)} aria-label={t('Dismiss error')}>
             <X size={12} aria-hidden="true" />
           </button>
         </div>
@@ -99,11 +101,11 @@ export default function BrowserTabBody({ agentId, tabId, tab }: Props) {
 }
 
 export function browserTabTitle(tab: BrowserTabInfo | undefined): string {
-  if (!tab) return 'Browser'
+  if (!tab) return t('Browser')
   if (tab.title) return tab.title
   try {
-    return new URL(tab.url).host || 'New tab'
+    return new URL(tab.url).host || t('New tab')
   } catch {
-    return 'New tab'
+    return t('New tab')
   }
 }

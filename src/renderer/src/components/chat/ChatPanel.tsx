@@ -22,6 +22,7 @@ import ContextFooter from './ContextFooter'
 import BaseDropdown from '../common/BaseDropdown'
 import { subagentChatLabel, type SubagentOverlayItem } from './SubagentOverlay'
 import { countWords } from './reasoning'
+import { useT } from '../../i18n'
 
 type FeedItem =
   | { kind: 'message'; id: string; role: ChatMessage['role']; text: string; reasoning?: string; images?: ImageAttachment[]; delegation?: ChatDelegationMeta }
@@ -155,6 +156,7 @@ const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, c
   onOpenFile?: (path: string) => void
   onRunCommand?: (command: string) => void
 }) {
+  const t = useT()
   const [copied, setCopied] = useState(false)
   const [expanded, setExpanded] = useState(false)
 
@@ -174,8 +176,8 @@ const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, c
           {reasoning ? (
             <details className="chat-reasoning">
               <summary>
-                <span className="chat-reasoning-label">Thought</span>
-                <span className="chat-reasoning-meta">{countWords(reasoning)} words</span>
+                <span className="chat-reasoning-label">{t('Thought')}</span>
+                <span className="chat-reasoning-meta">{t('{n} words', { n: countWords(reasoning) })}</span>
                 <ChevronRight className="chat-reasoning-caret" size={14} aria-hidden="true" />
               </summary>
               <div className="chat-reasoning-text">{reasoning}</div>
@@ -187,8 +189,8 @@ const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, c
               <button
                 className="chat-action-btn"
                 onClick={handleCopy}
-                title={copied ? 'Copied!' : 'Copy message'}
-                aria-label={copied ? 'Copied!' : 'Copy message'}
+                title={copied ? t('Copied!') : t('Copy message')}
+                aria-label={copied ? t('Copied!') : t('Copy message')}
               >
                 {copied ? <Check size={14} style={{ color: '#22c55e' }} /> : <Copy size={14} />}
               </button>
@@ -199,13 +201,17 @@ const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, c
         <>
           {delegation?.direction === 'incoming' && (
             <div className="chat-delegation-label">
-              <span className="chat-delegation-badge">delegation</span>
-              <span>{delegation.peerKind === 'cli' ? 'CLI agent' : (isExternalPeer(delegation.peerAgentId) ? 'From' : 'From session')}: {delegation.peerName}</span>
+              <span className="chat-delegation-badge">{t('delegation')}</span>
+              <span>{delegation.peerKind === 'cli'
+                ? t('CLI agent: {name}', { name: delegation.peerName })
+                : (isExternalPeer(delegation.peerAgentId)
+                  ? t('From {name}', { name: delegation.peerName })
+                  : t('From session: {name}', { name: delegation.peerName }))}</span>
             </div>
           )}
           {delegation?.direction === 'result' && delegation.peerKind === 'cli' && (
             <div className="chat-delegation-label">
-              <span className="chat-delegation-badge">CLI result</span>
+              <span className="chat-delegation-badge">{t('CLI result')}</span>
               <span>{delegation.peerName}</span>
             </div>
           )}
@@ -255,11 +261,11 @@ const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, c
                   >
                     {expanded ? (
                       <>
-                        <ChevronUp size={14} /> Thu gọn
+                        <ChevronUp size={14} /> {t('Collapse')}
                       </>
                     ) : (
                       <>
-                        <ChevronDown size={14} /> Xem thêm
+                        <ChevronDown size={14} /> {t('Show more')}
                       </>
                     )}
                   </button>
@@ -298,6 +304,7 @@ interface Props {
 }
 
 function RetryCountdown({ id, attempt, maxAttempts, delayMs, unbounded }: { id: string; attempt: number; maxAttempts: number; delayMs: number; unbounded?: boolean }) {
+  const t = useT()
   const [remaining, setRemaining] = useState(() => Math.max(1, Math.ceil(delayMs / 1000)))
   useEffect(() => {
     setRemaining(Math.max(1, Math.ceil(delayMs / 1000)))
@@ -306,12 +313,17 @@ function RetryCountdown({ id, attempt, maxAttempts, delayMs, unbounded }: { id: 
   }, [delayMs])
   return (
     <div key={id} className="chat-retry">
-      {remaining > 0 ? `Retrying in ${remaining}s…` : 'Retrying now…'} (attempt {attempt}{unbounded ? ' — waiting for the network/API to recover' : `/${maxAttempts}`})
+      {remaining > 0 ? t('Retrying in {n}s…', { n: remaining }) : t('Retrying now…')}
+      {' '}
+      {unbounded
+        ? t('(attempt {attempt} — waiting for the network/API to recover)', { attempt })
+        : t('(attempt {attempt}/{max})', { attempt, max: maxAttempts })}
     </div>
   )
 }
 
 function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeChange, onVariantChange, onSendDraftMessage, onOpenSubagent, onOpenTasks, onRunCommand, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
+  const t = useT()
   const [items, setItems] = useState<FeedItem[]>([])
   const [running, setRunning] = useState(false)
   // One-shot reaction for the composer mascot: a finished turn bounces, a failed one shakes.
@@ -466,8 +478,8 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
       for (let i = tail.length - 1; i >= 0; i--) {
         const it = tail[i]
         if (it.kind !== 'message') continue
-        const t = it.message.tokens
-        if (it.message.role === 'assistant' && t && t.output > 0) { used = contextTokens(t); break }
+        const tokens = it.message.tokens
+        if (it.message.role === 'assistant' && tokens && tokens.output > 0) { used = contextTokens(tokens); break }
       }
       setContextUsed(used)
       scroll.pinSessionToEnd()
@@ -857,20 +869,22 @@ if (e.type === 'usage') {
         setItems(prev => [...prev, {
           kind: 'error',
           id: 'cut-' + Date.now(),
-          text: 'The model hit its output limit, so this answer is cut off. Ask it to continue where it stopped.'
+          text: t('The model hit its output limit, so this answer is cut off. Ask it to continue where it stopped.')
         }])
       } else if (e.reason === 'refusal') {
         setItems(prev => [...prev, {
           kind: 'error',
           id: 'refusal-' + Date.now(),
-          text: 'The model declined to answer.'
+          text: t('The model declined to answer.')
         }])
       } else if (e.reason === 'stuck') {
         const text = e.stuckCategory === 'stream'
-          ? 'Stopped: the model kept repeating itself after automatic recovery.'
+          ? t('Stopped: the model kept repeating itself after automatic recovery.')
           : e.stuckCategory === 'tool'
-            ? `Stopped: the model kept repeating the ${e.stuckTool ?? 'same'} tool after automatic recovery.`
-            : 'The model could not make progress and the turn was stopped. Try rewording your request or sending a new message.'
+            ? (e.stuckTool
+                ? t('Stopped: the model kept repeating the {tool} tool after automatic recovery.', { tool: e.stuckTool })
+                : t('Stopped: the model kept repeating the same tool after automatic recovery.'))
+            : t('The model could not make progress and the turn was stopped. Try rewording your request or sending a new message.')
         setItems(prev => [...prev, { kind: 'error', id: 'stuck-' + Date.now(), text }])
       }
       return
@@ -929,8 +943,8 @@ if (e.type === 'usage') {
           kind: 'notice',
           id,
           text: e.recovery
-            ? `[meow] Model started repeating itself — recovering (${e.recovery.level}/${e.recovery.of})`
-            : '[meow] Model kept repeating itself — waiting for your answer'
+            ? t('[meow] Model started repeating itself — recovering ({level}/{of})', { level: e.recovery.level, of: e.recovery.of })
+            : t('[meow] Model kept repeating itself — waiting for your answer')
         }
       ])
       return
@@ -1054,7 +1068,7 @@ if (e.type === 'usage') {
   // picker's own rows (it falls back to the folder basename for an unknown cwd).
   const currentProject = projects?.find(p => p.path === cwd)
   const isScratch = Boolean(currentProject?.scratch)
-  const projectName = (isScratch ? 'Start from scratch' : currentProject?.name)
+  const projectName = (isScratch ? t('Start from scratch') : currentProject?.name)
     ?? cwd.split(/[\\/]/).filter(Boolean).pop()
     ?? cwd
   // Only a session that has not started yet can move to another project: once the
@@ -1145,8 +1159,8 @@ if (e.type === 'usage') {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!pendingPrompt || pendingPrompt.promptType !== 'permission') return
-      const t = e.target as HTMLElement
-      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return
+      const target = e.target as HTMLElement
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return
       if (e.key === 'Tab') { e.preventDefault(); cycleAction(e.shiftKey ? -1 : 1) }
       else if (e.key === 'ArrowRight') { e.preventDefault(); cycleAction(1) }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); cycleAction(-1) }
@@ -1162,9 +1176,9 @@ if (e.type === 'usage') {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!pendingPrompt || pendingPrompt.promptType !== 'question') return
-      const t = e.target as HTMLElement
-      const inField = t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement
-      const inPromptField = inField && t.classList.contains('chat-prompt-input')
+      const target = e.target as HTMLElement
+      const inField = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+      const inPromptField = inField && target.classList.contains('chat-prompt-input')
       const optionCount = pendingPrompt.options?.length ?? 0
       // Esc closes the free-text field when it is an optional answer row; on a
       // text-only question (or with focus outside any field) it skips. Esc in
@@ -1212,9 +1226,9 @@ if (e.type === 'usage') {
   }, [pendingPrompt, questionIndex, customInput, toggleOption, respond, startCustomInput, skipQuestion])
 
   const permissionActions = [
-    { label: 'Allow', key: '1', run: () => pendingPrompt && respond(pendingPrompt.promptId, true) },
-    { label: 'Always', key: '2', run: () => pendingPrompt && respond(pendingPrompt.promptId, true, undefined, true) },
-    { label: 'Deny', key: '3', run: () => pendingPrompt && respond(pendingPrompt.promptId, false) }
+    { label: t('Allow'), key: '1', run: () => pendingPrompt && respond(pendingPrompt.promptId, true) },
+    { label: t('Always'), key: '2', run: () => pendingPrompt && respond(pendingPrompt.promptId, true, undefined, true) },
+    { label: t('Deny'), key: '3', run: () => pendingPrompt && respond(pendingPrompt.promptId, false) }
   ]
 
   // Question footer is driven by one state machine: the free-text field wins
@@ -1228,9 +1242,9 @@ if (e.type === 'usage') {
   const questionInputVisible = pendingPrompt?.promptType === 'question' && (customInput || !questionHasOptions)
   const questionShowSubmit = questionHasOptions && pendingPrompt?.multiple === true && !questionInputVisible
   const questionShowSkip = questionHasOptions && !questionInputVisible
-  const questionSubmitLabel = pendingPrompt?.submitLabel ?? 'Submit'
-  const questionSkipLabel = pendingPrompt?.skipLabel ?? 'Skip'
-  const questionCustomLabel = pendingPrompt?.customLabel ?? 'Type your own answer'
+  const questionSubmitLabel = pendingPrompt?.submitLabel ?? t('Submit')
+  const questionSkipLabel = pendingPrompt?.skipLabel ?? t('Skip')
+  const questionCustomLabel = pendingPrompt?.customLabel ?? t('Type your own answer')
   const questionSubmitIndex = questionOptionCount + (questionAllowCustom ? 1 : 0)
 
   const feedRows = clusterToolRows(items)
@@ -1242,8 +1256,8 @@ if (e.type === 'usage') {
           <ImageLightbox key={lightboxUrl} url={lightboxUrl} onClose={() => setLightboxUrl(null)} />
         )}
         <div className="chat-history-actions">
-        <button className="btn small" title="Undo last turn" onClick={handleUndo} disabled={running}>Undo</button>
-        <button className="btn small" title="Redo undone turn" onClick={handleRedo} disabled={running}>Redo</button>
+        <button className="btn small" title={t('Undo last turn')} onClick={handleUndo} disabled={running}>{t('Undo')}</button>
+        <button className="btn small" title={t('Redo undone turn')} onClick={handleRedo} disabled={running}>{t('Redo')}</button>
       </div>
       <div className="chat-feed-wrap">
 
@@ -1260,13 +1274,13 @@ if (e.type === 'usage') {
         >
         <div className="chat-feed-content" ref={scroll.contentRef}>
         {loadingOlder && (
-          <div className="chat-loading-older">Loading earlier messages…</div>
+          <div className="chat-loading-older">{t('Loading earlier messages…')}</div>
         )}
         {feedRows.map((item, index) => {
           if (item.kind === 'compaction') {
             return (
               <div key={item.id} className={`chat-compacted ${item.failed ? 'failed' : ''} ${item.running ? 'running' : ''}`}>
-                {item.running ? 'Compacting context…' : (item.failed ? 'Context compaction failed' : 'Context compacted')}
+                {item.running ? t('Compacting context…') : (item.failed ? t('Context compaction failed') : t('Context compacted'))}
               </div>
             )
           }
@@ -1321,7 +1335,7 @@ if (e.type === 'usage') {
                 key={item.taskId}
                 className={`subagent ${item.state === 'running' ? 'running' : ''} ${item.background ? 'background' : ''}`}
                 onClick={() => onOpenSubagent?.({ ...item, agentId })}
-                title="Open sub-agent details"
+                title={t('Open sub-agent details')}
               >
                 <div className="subagent-head">
                   <span className="subagent-name">{subagentChatLabel(item)}</span>
@@ -1344,7 +1358,7 @@ if (e.type === 'usage') {
                 <AlertCircle size={16} />
               </div>
               <div className="chat-error-card-body">
-                <div className="chat-error-card-title">Something went wrong</div>
+                <div className="chat-error-card-title">{t('Something went wrong')}</div>
                 <div className="chat-error-card-text">{item.text}</div>
                 <div className="chat-error-card-actions">
                   {item.retryable && (
@@ -1352,25 +1366,25 @@ if (e.type === 'usage') {
                       className="btn small chat-error-retry"
                       onClick={() => handleRetry(item.id)}
                       disabled={running}
-                      title="Ask the agent to continue from where it stopped"
+                      title={t('Ask the agent to continue from where it stopped')}
                     >
                       <RotateCw size={13} aria-hidden="true" />
-                      Retry
+                      {t('Retry')}
                     </button>
                   )}
                   <button
                     className="btn small chat-error-copy"
                     onClick={() => void navigator.clipboard.writeText(item.text)}
-                    title="Copy error text"
+                    title={t('Copy error text')}
                   >
-                    Copy
+                    {t('Copy')}
                   </button>
                 </div>
               </div>
             </div>
           )
         })}
-        {running && <div className="chat-running">Meow is working…</div>}
+        {running && <div className="chat-running">{t('Meow is working…')}</div>}
         {onOpenTasks && <BackgroundTasksCard agentId={agentId} onOpenPane={onOpenTasks} />}
         {todos.length > 0 && <TodoCard todos={todos} />}
         {pendingPrompt && (
@@ -1381,12 +1395,12 @@ if (e.type === 'usage') {
                 {pendingPrompt.promptType.toUpperCase()}
               </span>
               <span className="chat-prompt-head-label">
-                {pendingPrompt.promptType === 'permission' ? 'Permission Request' : 'Agent Question'}
+                {pendingPrompt.promptType === 'permission' ? t('Permission Request') : t('Agent Question')}
               </span>
               <button
                 className={`chat-prompt-toggle ${promptCollapsed ? 'collapsed' : ''}`}
-                title={promptCollapsed ? 'Expand' : 'Collapse'}
-                aria-label={promptCollapsed ? 'Expand prompt' : 'Collapse prompt'}
+                title={promptCollapsed ? t('Expand') : t('Collapse')}
+                aria-label={promptCollapsed ? t('Expand prompt') : t('Collapse prompt')}
                 onClick={() => setPromptCollapsed(v => !v)}
               >
                 <ChevronDown size={12} aria-hidden="true" />
@@ -1394,8 +1408,8 @@ if (e.type === 'usage') {
               {pendingPrompt.promptType === 'question' && (
                 <button
                   className="chat-prompt-close"
-                  title={`${questionSkipLabel} — ends the turn`}
-                  aria-label="Skip question"
+                  title={t('{label} — ends the turn', { label: questionSkipLabel })}
+                  aria-label={t('Skip question')}
                   onClick={skipQuestion}
                 >
                   <X size={12} aria-hidden="true" />
@@ -1403,14 +1417,14 @@ if (e.type === 'usage') {
               )}
             </div>
             {promptCollapsed && (pendingPrompt.promptType === 'permission' ? (
-              <div className="chat-prompt-collapsed-text">Meow wants to run <code>{pendingPrompt.call?.tool}</code></div>
+              <div className="chat-prompt-collapsed-text">{t('Meow wants to run')} <code>{pendingPrompt.call?.tool}</code></div>
             ) : (
               <div className="chat-prompt-collapsed-text"><MarkdownText text={pendingPrompt.question ?? ''} /></div>
             ))}
             {!promptCollapsed && (pendingPrompt.promptType === 'permission' ? (
               <>
                 <div className="chat-prompt-text">
-                  Meow wants to run <code>{pendingPrompt.call?.tool}</code>:
+                  {t('Meow wants to run')} <code>{pendingPrompt.call?.tool}</code>:
                 </div>
                 <div className="chat-prompt-actions">
                   {permissionActions.map((a, i) => (
@@ -1427,13 +1441,13 @@ if (e.type === 'usage') {
                     </button>
                   ))}
                 </div>
-                <div className="chat-prompt-hint">←/→ or Tab to select, Enter to confirm</div>
+                <div className="chat-prompt-hint">{t('←/→ or Tab to select, Enter to confirm')}</div>
               </>
             ) : (
               <>
                 <div className="chat-prompt-text">
                   <MarkdownText text={pendingPrompt.question ?? ''} />
-                  {pendingPrompt.multiple && <span className="chat-prompt-multi-hint"> (select all that apply)</span>}
+                  {pendingPrompt.multiple && <span className="chat-prompt-multi-hint"> {t('(select all that apply)')}</span>}
                 </div>
                 {questionHasOptions && (
                   <div className="chat-options">
@@ -1480,7 +1494,7 @@ if (e.type === 'usage') {
                       autoFocus
                       className="chat-prompt-input"
                       value={questionText}
-                      placeholder="Answer..."
+                      placeholder={t('Answer...')}
                       onChange={e => setQuestionText(e.target.value)}
                       onKeyDown={e => {
                         if (e.key === 'Enter') {
@@ -1490,13 +1504,13 @@ if (e.type === 'usage') {
                       }}
                     />
                     <div className="chat-prompt-input-hint">
-                      Enter to send · Esc {customInput ? 'to close the field' : 'to skip'}
+                      {customInput ? t('Enter to send · Esc to close the field') : t('Enter to send · Esc to skip')}
                     </div>
                   </div>
                 ) : (
                   <div className="chat-prompt-actions">
                     <span className="chat-prompt-hint">
-                      {pendingPrompt.multiple ? '↑/↓ to navigate, Enter to toggle' : '↑/↓ to navigate, Enter to select'}
+                      {pendingPrompt.multiple ? t('↑/↓ to navigate, Enter to toggle') : t('↑/↓ to navigate, Enter to select')}
                     </span>
                     {questionShowSubmit && (
                       <button
@@ -1522,7 +1536,7 @@ if (e.type === 'usage') {
         </div>
       </div>
       {scroll.showJumpToEnd && (
-        <button className="chat-jump-to-end" onClick={scroll.jumpToEnd} title="Scroll to end" aria-label="Scroll to end">
+        <button className="chat-jump-to-end" onClick={scroll.jumpToEnd} title={t('Scroll to end')} aria-label={t('Scroll to end')}>
           <ChevronDown size={16} aria-hidden="true" />
         </button>
       )}
@@ -1533,12 +1547,12 @@ if (e.type === 'usage') {
             <button
               className="chat-queue-head"
               aria-expanded={!queueCollapsed}
-              title={queueCollapsed ? 'Show queued messages' : 'Hide queued messages'}
+              title={queueCollapsed ? t('Show queued messages') : t('Hide queued messages')}
               onClick={() => setQueueCollapsed(v => !v)}
             >
-              <span className="chat-queue-title">Queued Messages</span>
+              <span className="chat-queue-title">{t('Queued Messages')}</span>
               <span className="chat-queue-count">{queue.length}</span>
-              <span className="chat-queue-sub">Sends after agent finishes working</span>
+              <span className="chat-queue-sub">{t('Sends after agent finishes working')}</span>
               <ChevronDown size={14} className="chat-queue-caret" aria-hidden="true" />
             </button>
             {!queueCollapsed && (
@@ -1551,24 +1565,24 @@ if (e.type === 'usage') {
                       <span className="chat-queue-actions">
                         <button
                           className="chat-queue-action send-now"
-                          title="Send now — interrupts the running turn"
-                          aria-label={`Send now: ${label}`}
+                          title={t('Send now — interrupts the running turn')}
+                          aria-label={t('Send now: {label}', { label })}
                           onClick={() => sendQueuedNow(q.id)}
                         >
                           <ArrowRight size={14} aria-hidden="true" />
                         </button>
                         <button
                           className="chat-queue-action edit"
-                          title="Edit"
-                          aria-label={`Edit queued message: ${label}`}
+                          title={t('Edit')}
+                          aria-label={t('Edit queued message: {label}', { label })}
                           onClick={() => editQueuedMessage(q)}
                         >
                           <Pencil size={13} aria-hidden="true" />
                         </button>
                         <button
                           className="chat-queue-action remove"
-                          title="Remove"
-                          aria-label={`Remove queued message: ${label}`}
+                          title={t('Remove')}
+                          aria-label={t('Remove queued message: {label}', { label })}
                           onClick={() => removeQueuedMessage(q.id)}
                         >
                           <Trash2 size={13} aria-hidden="true" />
@@ -1613,8 +1627,8 @@ if (e.type === 'usage') {
                   <button
                     type="button"
                     className="chat-footer-project pickable"
-                    title={`${cwd} — choose the project for this new session`}
-                    aria-label="Choose project for this new session"
+                    title={t('{cwd} — choose the project for this new session', { cwd })}
+                    aria-label={t('Choose project for this new session')}
                     aria-expanded={projectMenuOpen}
                   >
                     {isScratch ? <MessageSquare size={13} aria-hidden="true" /> : <Folder size={13} aria-hidden="true" />}
@@ -1627,14 +1641,14 @@ if (e.type === 'usage') {
                   <>
                     <button
                       className="menu-item"
-                      title="Chat without a project folder"
+                      title={t('Chat without a project folder')}
                       onClick={() => {
                         setProjectMenuOpen(false)
                         if (!isScratch) onStartFromScratch()
                       }}
                     >
                       <MessageSquare size={16} aria-hidden="true" />
-                      <span className="menu-item-label">Start from scratch</span>
+                      <span className="menu-item-label">{t('Start from scratch')}</span>
                       <span className="menu-item-check">
                         {isScratch && <Check size={14} aria-hidden="true" />}
                       </span>
@@ -1668,7 +1682,7 @@ if (e.type === 'usage') {
                   }}
                 >
                   <FolderPlus size={16} aria-hidden="true" />
-                  <span className="menu-item-label">Choose folder…</span>
+                  <span className="menu-item-label">{t('Choose folder…')}</span>
                 </button>
               </BaseDropdown>
             ) : (
@@ -1682,7 +1696,7 @@ if (e.type === 'usage') {
                 <span className="chat-footer-sep" aria-hidden="true" />
                 <button
                   className="chat-footer-branch"
-                  title={`On ${gitBranch} — open the Git view`}
+                  title={t('On {branch} — open the Git view', { branch: gitBranch })}
                   onClick={openGitView}
                 >
                   <GitBranch size={13} aria-hidden="true" />

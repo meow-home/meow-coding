@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import BaseModal from './common/BaseModal'
+import { useT } from '../i18n'
 
 interface Props {
   title: string
@@ -12,13 +13,14 @@ interface Props {
 }
 
 export default function ConfirmDialog({
-  title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = true, onConfirm, onCancel
+  title, message, confirmLabel, cancelLabel, danger = true, onConfirm, onCancel
 }: Props) {
+  const t = useT()
   const actions = (
     <>
-      <button className="btn" onClick={onCancel}>{cancelLabel}</button>
+      <button className="btn" onClick={onCancel}>{cancelLabel ?? t('Cancel')}</button>
       <button className={`btn ${danger ? 'danger' : 'primary'}`} autoFocus onClick={onConfirm}>
-        {confirmLabel}
+        {confirmLabel ?? t('Confirm')}
       </button>
     </>
   )

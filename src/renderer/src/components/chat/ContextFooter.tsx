@@ -2,6 +2,7 @@ import { memo, useCallback } from 'react'
 import { contextLevel, contextPercent } from '@shared/usage'
 import type { ContextSection } from '@shared/types'
 import BaseDropdown from '../common/BaseDropdown'
+import { useT } from '../../i18n'
 
 interface Props {
   tokens: number | null
@@ -28,6 +29,7 @@ function formatPercent(tokens: number, limit: number | null): string {
 }
 
 export default memo(function ContextFooter({ tokens, limit, compactThreshold, cost, sessionTokens, sections, onOpen }: Props) {
+  const t = useT()
   const pctUsed = tokens === null ? null : contextPercent(tokens, limit)
   const remaining = pctUsed === null ? null : Math.max(0, 100 - pctUsed)
   const level = tokens === null ? 'normal' : contextLevel(tokens, compactThreshold)
@@ -67,8 +69,8 @@ export default memo(function ContextFooter({ tokens, limit, compactThreshold, co
           className={`context-ring ${level}`}
           onClick={toggle}
           aria-expanded={open}
-          aria-label={remaining === null ? 'Context usage' : `Context ${remaining}% remaining`}
-          title="Context usage"
+          aria-label={remaining === null ? t('Context usage') : t('Context {percent}% remaining', { percent: remaining })}
+          title={t('Context usage')}
         >
           <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
             <circle className="context-ring-track" cx={SIZE / 2} cy={SIZE / 2} r={R} strokeWidth={STROKE} fill="none" />
@@ -92,27 +94,30 @@ export default memo(function ContextFooter({ tokens, limit, compactThreshold, co
     >
       <div className="context-panel-body">
         <div className="context-popover-row">
-          <span className="context-popover-label">context</span>
+          <span className="context-popover-label">{t('context')}</span>
           {tokens === null ? (
             <span className="context-popover-dim">—</span>
           ) : (
             <>
               <span>{tokens.toLocaleString()}</span>
-              {remaining !== null && <span className="context-popover-dim">({remaining}% left)</span>}
+              {remaining !== null && <span className="context-popover-dim">{t('({percent}% left)', { percent: remaining })}</span>}
             </>
           )}
         </div>
         {sessionTokens && (
           <div className="context-popover-row">
-            <span className="context-popover-label">tokens</span>
+            <span className="context-popover-label">{t('tokens')}</span>
             <span className="context-popover-tokens">
-              {sessionTokens.input.toLocaleString()} in / {sessionTokens.output.toLocaleString()} out
+              {t('{input} in / {output} out', {
+                input: sessionTokens.input.toLocaleString(),
+                output: sessionTokens.output.toLocaleString()
+              })}
             </span>
           </div>
         )}
         {cost > 0 && (
           <div className="context-popover-row">
-            <span className="context-popover-label">cost</span>
+            <span className="context-popover-label">{t('cost')}</span>
             <span>${cost.toFixed(4)}</span>
           </div>
         )}
@@ -120,13 +125,13 @@ export default memo(function ContextFooter({ tokens, limit, compactThreshold, co
         {rows.length > 0 && (
           <div className="context-breakdown">
             <div className="context-breakdown-head">
-              <span className="context-popover-label">breakdown</span>
+              <span className="context-popover-label">{t('breakdown')}</span>
               <span className="context-popover-dim">
-                {estimatedTotal.toLocaleString()} estimated
+                {t('{tokens} estimated', { tokens: estimatedTotal.toLocaleString() })}
               </span>
             </div>
             {bars.length > 0 && (
-              <div className="context-bar" role="img" aria-label="Context composition">
+              <div className="context-bar" role="img" aria-label={t('Context composition')}>
                 {bars.map(bar => (
                   <span
                     key={bar.kind}
@@ -148,7 +153,7 @@ export default memo(function ContextFooter({ tokens, limit, compactThreshold, co
               {free !== null && (
                 <div className="context-section-head context-free">
                   <span className="context-section-dot ctx-free" aria-hidden="true" />
-                  <span className="context-section-label">Free space</span>
+                  <span className="context-section-label">{t('Free space')}</span>
                   <span className="context-section-tokens">{free.toLocaleString()}</span>
                   <span className="context-section-pct">{formatPercent(free, limit)}</span>
                 </div>

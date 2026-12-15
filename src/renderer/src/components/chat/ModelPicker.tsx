@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import type { ModelRef } from '@shared/types'
 import { DRAFT_SESSION_ID } from '@shared/types'
+import { useT } from '../../i18n'
 import BaseDropdown from '../common/BaseDropdown'
 
 interface Props {
@@ -15,6 +16,7 @@ interface Group {
 }
 
 export default function ModelPicker({ agentId }: Props) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState<ModelRef | null>(null)
   const [models, setModels] = useState<ModelRef[]>([])
@@ -63,7 +65,7 @@ export default function ModelPicker({ agentId }: Props) {
     return [...byKey.values()]
   }, [models, search])
 
-  const label = current?.model ?? 'no model'
+  const label = current?.model ?? t('no model')
 
   const pick = (m: ModelRef) => {
     setOpen(false)
@@ -88,7 +90,7 @@ export default function ModelPicker({ agentId }: Props) {
       trigger={(
         <button
           className="model-trigger"
-          title="Switch model"
+          title={t('Switch model')}
           aria-haspopup="listbox"
           aria-expanded={open}
         >
@@ -99,12 +101,12 @@ export default function ModelPicker({ agentId }: Props) {
     >
       <input
         className="input model-search"
-        placeholder="Search model..."
+        placeholder={t('Search model...')}
         value={search}
         onChange={e => setSearch(e.target.value)}
       />
       <div className="model-list">
-        {groups.length === 0 && !error && <span className="model-empty">No providers configured</span>}
+        {groups.length === 0 && !error && <span className="model-empty">{t('No providers configured')}</span>}
         {error && <span className="model-error">{error}</span>}
         {groups.map(group => (
           <div key={group.key} className="model-group">

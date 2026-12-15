@@ -21,6 +21,7 @@ import ExternalTab from './ExternalTab'
 import UpdatesTab from './UpdatesTab'
 import ProvidersTab from './ProvidersTab'
 import PersonalizeTab from './PersonalizeTab'
+import { useT } from '../../i18n'
 
 export type TabId =
   | 'cli-agents'
@@ -85,6 +86,7 @@ interface Props {
 }
 
 export default function SettingsDialog({ onClose, projectPath, initialTab = 'providers', agentId }: Props) {
+  const t = useT()
   const [tab, setTab] = useState<TabId>(initialTab)
   const [draft, setDraft] = useState<MeowSettings | null>(null)
   const [mcpStatus, setMcpStatus] = useState<McpServerStatus[]>([])
@@ -217,7 +219,7 @@ export default function SettingsDialog({ onClose, projectPath, initialTab = 'pro
 
   return (
     <BaseModal size="xl" onClose={onClose} className="settings-modal-dialog">
-      <BaseModal.Header title="Settings" onClose={onClose} />
+      <BaseModal.Header title={t('Settings')} onClose={onClose} />
       <BaseModal.Body noPadding>
         <div className="settings-body">
           <aside className="settings-sidebar">
@@ -227,20 +229,20 @@ export default function SettingsDialog({ onClose, projectPath, initialTab = 'pro
                   key={group.title || groupIdx}
                   className={`settings-nav-group ${group.isSystem ? 'settings-nav-group-system' : ''}`}
                 >
-                  {group.title && <div className="settings-nav-title">{group.title}</div>}
-                  {group.items.map(t => {
-                    const Icon = t.icon
-                    const isActive = tab === t.id
+                  {group.title && <div className="settings-nav-title">{t(group.title)}</div>}
+                  {group.items.map(item => {
+                    const Icon = item.icon
+                    const isActive = tab === item.id
                     return (
                       <button
-                        key={t.id}
+                        key={item.id}
                         className={`settings-nav-item ${isActive ? 'active' : ''}`}
-                        onClick={() => setTab(t.id)}
+                        onClick={() => setTab(item.id)}
                       >
                         <span className="settings-nav-icon">
                           <Icon size={16} />
                         </span>
-                        <span>{t.label}</span>
+                        <span>{t(item.label)}</span>
                       </button>
                     )
                   })}
@@ -291,14 +293,19 @@ export default function SettingsDialog({ onClose, projectPath, initialTab = 'pro
             {tab === 'commands' && <CommandsTab projectPath={projectPath} />}
             {tab === 'external' && <ExternalTab />}
             {tab === 'updates' && <UpdatesTab />}
-            {tab === 'personalize' && <PersonalizeTab />}
+            {draft && tab === 'personalize' && (
+              <PersonalizeTab
+                language={draft.language ?? 'en'}
+                onLanguageChange={language => patch({ language })}
+              />
+            )}
           </div>
         </div>
         {saveState !== 'idle' && (
           <div className={`settings-save-pill ${saveState}`} role="status">
-            {saveState === 'saving' && 'Saving…'}
-            {saveState === 'saved' && 'Saved ✓'}
-            {saveState === 'error' && (saveError || 'Save failed')}
+            {saveState === 'saving' && t('Saving…')}
+            {saveState === 'saved' && t('Saved ✓')}
+            {saveState === 'error' && (saveError || t('Save failed'))}
           </div>
         )}
       </BaseModal.Body>

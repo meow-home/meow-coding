@@ -17,7 +17,8 @@ export const SECTION_LABELS: Record<SystemPromptSectionKey, string> = {
   instructions: 'Instructions',
   memory: 'Memory',
   skills: 'Skills',
-  mode: 'Mode'
+  mode: 'Mode',
+  language: 'Language'
 }
 
 export const MCP_TOOL_PREFIX = 'mcp__'
