@@ -2,6 +2,7 @@ import { app, Menu, nativeImage, Notification, Tray } from 'electron'
 import { existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
+import { t } from './i18n'
 
 export interface TrayManagerOptions {
   userDataDir: string
@@ -37,7 +38,7 @@ export class TrayManager {
     }
     const manager = new TrayManager(tray, opts.getWindow, opts.onQuit, opts.userDataDir)
     tray.setToolTip('Meow Coding')
-    tray.setContextMenu(Menu.buildFromTemplate(manager.menuTemplate()))
+    manager.refreshMenu()
     tray.on('click', () => manager.toggleWindow())
     return manager
   }
@@ -48,11 +49,16 @@ export class TrayManager {
       : path.join(app.getAppPath(), 'build', 'icons', '32x32.png')
   }
 
+  /** Rebuilt when the interface language changes (settings save). */
+  refreshMenu(): void {
+    this.tray.setContextMenu(Menu.buildFromTemplate(this.menuTemplate()))
+  }
+
   private menuTemplate(): MenuItemConstructorOptions[] {
     return [
-      { label: 'Show Meow Coding', click: () => this.showWindow() },
+      { label: t('Show Meow Coding'), click: () => this.showWindow() },
       { type: 'separator' },
-      { label: 'Exit', click: () => this.onQuit() }
+      { label: t('Exit'), click: () => this.onQuit() }
     ]
   }
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import type { DirEntry, GitStatusDetail, ProjectSearchHit } from '@shared/types'
 import FileContextMenu, { type FileMenuState } from '../FileContextMenu'
+import { useT } from '../../i18n'
 import { filterTree, type TreeFilterNode } from './tree-filter'
 import { joinProjectPath } from './file-path'
 import FileIcon from './file-icon'
@@ -32,6 +33,7 @@ interface NodeData {
 const emptyNode = (): NodeData => ({ loaded: false, loading: false, error: null, expanded: false, children: [] })
 
 export default function FilesTree({ projectPath, query, activePath, onOpenFile, onOpenFilePermanent, reloadToken, collapseToken }: Props) {
+  const t = useT()
   const [root, setRoot] = useState<NodeData>({ ...emptyNode(), expanded: true })
   const [nodes, setNodes] = useState<Record<string, NodeData>>({})
   const [hits, setHits] = useState<ProjectSearchHit[]>([])
@@ -243,7 +245,7 @@ export default function FilesTree({ projectPath, query, activePath, onOpenFile, 
             </div>
           ) : node.children.length === 0 ? (
             <div className="tree-row tree-dim" style={{ paddingLeft: `${1.5 + depth}rem` }}>
-              {node.loading ? 'Loading…' : 'Empty'}
+              {node.loading ? t('Loading…') : t('Empty')}
             </div>
           ) : (
             rows(node.children, depth + 1)
@@ -264,9 +266,9 @@ export default function FilesTree({ projectPath, query, activePath, onOpenFile, 
     <div className="tree files-tree">
       {contentQuery ? (
         searching ? (
-          <div className="tree-row tree-dim">Searching…</div>
+          <div className="tree-row tree-dim">{t('Searching…')}</div>
         ) : hits.length === 0 ? (
-          <div className="tree-row tree-dim">No matches</div>
+          <div className="tree-row tree-dim">{t('No matches')}</div>
         ) : (
           hits.map(hit => (
             <div
@@ -286,14 +288,14 @@ export default function FilesTree({ projectPath, query, activePath, onOpenFile, 
         )
       ) : nameQuery.trim() ? (
         filtered.length === 0 ? (
-          <div className="tree-row tree-dim">No matches</div>
+          <div className="tree-row tree-dim">{t('No matches')}</div>
         ) : (
           filteredRows(filtered)
         )
       ) : root.error ? (
         <div className="tree-row tree-dim tree-error">{root.error}</div>
       ) : !root.loaded ? (
-        <div className="tree-row tree-dim">Loading…</div>
+        <div className="tree-row tree-dim">{t('Loading…')}</div>
       ) : (
         rows(root.children, 0)
       )}

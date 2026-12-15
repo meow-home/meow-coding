@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Activity, Diff, Folder, Globe, SquareTerminal } from 'lucide-react'
+import { useT } from '../../i18n'
 
 export type PaneLauncherAction = 'changes' | 'browser' | 'files' | 'terminal' | 'tasks'
 
@@ -27,10 +28,11 @@ interface Props {
 
 /** What an empty pane shows: one row per view it can open, with its shortcut. */
 export default function PaneLauncher({ disabled = {}, onAction }: Props) {
+  const t = useT()
   const mod = window.api.platform === 'darwin' ? 'Cmd' : 'Ctrl'
   return (
     <div className="pane-empty">
-      <ul className="pane-launcher" aria-label="Open in pane">
+      <ul className="pane-launcher" aria-label={t('Open in pane')}>
         {ITEMS.map(item => (
           <li key={item.action}>
             <button
@@ -41,7 +43,7 @@ export default function PaneLauncher({ disabled = {}, onAction }: Props) {
               onClick={() => onAction(item.action)}
             >
               <span className="pane-launcher-icon">{item.icon}</span>
-              <span className="pane-launcher-label">{item.label}</span>
+              <span className="pane-launcher-label">{t(item.label)}</span>
               {item.keys && <kbd className="pane-launcher-keys">{`${mod}+${item.keys}`}</kbd>}
             </button>
           </li>

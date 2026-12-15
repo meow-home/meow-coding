@@ -2,6 +2,7 @@ import { RotateCw } from 'lucide-react'
 import type { TerminalInfo } from '@shared/types'
 import PaneToolbar from '../pane/PaneToolbar'
 import TerminalView from './TerminalView'
+import { useT } from '../../i18n'
 
 interface Props {
   agentId: string
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export default function TerminalTabBody({ agentId, terminal, terminalId, onOpenBrowser, onError }: Props) {
+  const t = useT()
   const report = (message: string) => onError?.(message)
   const exited = terminal?.status === 'exited'
 
@@ -21,7 +23,7 @@ export default function TerminalTabBody({ agentId, terminal, terminalId, onOpenB
         <span
           className={`terminal-tab-dot${exited ? '' : ' running'}`}
           role="img"
-          aria-label={exited ? `exited (${terminal?.exitCode ?? 0})` : 'running'}
+          aria-label={exited ? t('exited ({code})', { code: terminal?.exitCode ?? 0 }) : t('running')}
         />
         <span className="pane-toolbar-title">
           {terminal?.userTitle || terminal?.title || 'Terminal'}
@@ -32,8 +34,8 @@ export default function TerminalTabBody({ agentId, terminal, terminalId, onOpenB
         {exited && (
           <button
             className="icon-btn terminal-restart-btn"
-            title="Restart terminal"
-            aria-label="Restart terminal"
+            title={t('Restart terminal')}
+            aria-label={t('Restart terminal')}
             onClick={() => void window.api.terminalRestart(terminalId).catch(err => report(err instanceof Error ? err.message : String(err)))}
           >
             <RotateCw size={14} aria-hidden="true" />

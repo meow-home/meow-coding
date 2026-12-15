@@ -18,6 +18,7 @@
     "start": "electron-vite preview",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.extension.json",
     "regen:models": "node scripts/regen-models-snapshot.mjs",
     "e2e": "playwright test",

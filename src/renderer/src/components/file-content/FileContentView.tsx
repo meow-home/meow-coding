@@ -18,6 +18,7 @@ import { openFilePreview } from '../preview/open-preview'
 import PaneToolbar from '../pane/PaneToolbar'
 import type { FileBuffer } from '../pane/file-buffers'
 import type { FileView } from '../pane/pane-tabs'
+import { useT } from '../../i18n'
 
 interface Props {
   path: string
@@ -82,6 +83,7 @@ function currentEditorTheme(): 'light' | Extension {
 export default function FileContentView({
   path: filePath, root, active = true, view, onViewChange, buffer, onBufferChange, extraExtensions, agentId = null
 }: Props) {
+  const t = useT()
   const [error, setError] = useState<string | null>(null)
   const [image, setImage] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
@@ -142,7 +144,7 @@ export default function FileContentView({
     try {
       const res = await window.api.saveFileContent(filePath, text)
       if (!res.ok) {
-        setError(res.error || 'Failed to save file')
+        setError(res.error || t('Failed to save file'))
       } else {
         onBufferChangeRef.current({ content: text, saved: text })
         setJustSaved(true)
@@ -179,18 +181,18 @@ export default function FileContentView({
           {isMarkdown && (
             <button
               className="btn small viewer-view-toggle"
-              title={view === 'rendered' ? 'Show source' : 'Show rendered preview'}
+              title={view === 'rendered' ? t('Show source') : t('Show rendered preview')}
               onClick={() => onViewChange?.(view === 'rendered' ? 'source' : 'rendered')}
             >
               {view === 'rendered' ? (
                 <>
                   <Code size={12} aria-hidden="true" />
-                  <span>Source</span>
+                  <span>{t('Source')}</span>
                 </>
               ) : (
                 <>
                   <Eye size={12} aria-hidden="true" />
-                  <span>Rendered</span>
+                  <span>{t('Rendered')}</span>
                 </>
               )}
             </button>
@@ -198,8 +200,8 @@ export default function FileContentView({
           {showsEditor && (
             <button
               className="icon-btn"
-              title={folded ? 'Unfold all' : 'Fold all'}
-              aria-label={folded ? 'Unfold all' : 'Fold all'}
+              title={folded ? t('Unfold all') : t('Fold all')}
+              aria-label={folded ? t('Unfold all') : t('Fold all')}
               onClick={() => {
                 const editor = editorRef.current
                 if (!editor) return
@@ -218,18 +220,18 @@ export default function FileContentView({
               className={`btn small ${isDirty ? 'primary' : ''}`}
               onClick={() => void save()}
               disabled={!isDirty || isSaving}
-              title="Save changes (Ctrl+S)"
+              title={t('Save changes (Ctrl+S)')}
             >
               {justSaved ? (
                 <>
                   <Check size={12} className="text-green" />
-                  <span>Saved</span>
+                  <span>{t('Saved')}</span>
                 </>
               ) : (
                 <>
                   {isDirty && <span className="viewer-dirty-dot" />}
                   <Save size={12} />
-                  <span>{isSaving ? 'Saving...' : 'Save'}</span>
+                  <span>{isSaving ? t('Saving...') : t('Save')}</span>
                 </>
               )}
             </button>
@@ -243,11 +245,11 @@ export default function FileContentView({
             <div className="viewer-image-error">
               <span>{error}</span>
               <button className="btn small" onClick={() => void window.api.openFileWithSystem(filePath)}>
-                Open with OS app
+                {t('Open with OS app')}
               </button>
             </div>
           ) : image === null ? (
-            <div className="viewer-loading">Loading…</div>
+            <div className="viewer-loading">{t('Loading…')}</div>
           ) : (
             <img className="viewer-image" src={image} alt={baseName(filePath)} />
           )
@@ -255,11 +257,11 @@ export default function FileContentView({
           <div className="viewer-error">
             <span>{error}</span>
             <button className="btn small" onClick={() => void window.api.openFileWithSystem(filePath)}>
-              Open with OS app
+              {t('Open with OS app')}
             </button>
           </div>
         ) : content === null ? (
-          <div className="viewer-loading">Loading…</div>
+          <div className="viewer-loading">{t('Loading…')}</div>
         ) : isMarkdown && view === 'rendered' ? (
           <div className="viewer-md"><MarkdownText text={content} onOpenFile={openLinkedFile} /></div>
         ) : (

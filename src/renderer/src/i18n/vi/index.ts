@@ -6,6 +6,11 @@ import chat from './chat'
 import chatCards from './chat-cards'
 import common from './common'
 import browser from './browser'
+import pane from './pane'
+import files from './files'
+import git from './git'
+import tasksTerminal from './tasks-terminal'
+import toolSummary from './tool-summary'
 
 /**
  * Vietnamese dictionary: English source text → Tiếng Việt. Split per surface so
@@ -19,7 +24,12 @@ const vi: Record<string, string> = {
   ...chat,
   ...chatCards,
   ...common,
-  ...browser
+  ...browser,
+  ...pane,
+  ...files,
+  ...git,
+  ...tasksTerminal,
+  ...toolSummary
 }
 
 export default vi

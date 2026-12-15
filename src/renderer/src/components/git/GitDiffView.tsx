@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { parseUnifiedDiff, type DiffHunk, type DiffLine } from './parseDiff'
+import { useT } from '../../i18n'
 
 interface Props {
   raw: string
@@ -19,6 +20,7 @@ function LineNumbers({ line }: { line: DiffLine }) {
 }
 
 function HunkBody({ hunk }: { hunk: DiffHunk }) {
+  const t = useT()
   const [expanded, setExpanded] = useState(false)
   const visible = expanded ? hunk.lines : hunk.lines.slice(0, MAX_VISIBLE_LINES)
   const hidden = hunk.lines.length - visible.length
@@ -35,7 +37,7 @@ function HunkBody({ hunk }: { hunk: DiffHunk }) {
       ))}
       {hidden > 0 && (
         <button type="button" className="git-diff-more" onClick={() => setExpanded(true)}>
-          Show {hidden} more {hidden === 1 ? 'line' : 'lines'}
+          {t(hidden === 1 ? 'Show {n} more line' : 'Show {n} more lines', { n: hidden })}
         </button>
       )}
     </div>
@@ -43,13 +45,14 @@ function HunkBody({ hunk }: { hunk: DiffHunk }) {
 }
 
 export default function GitDiffView({ raw }: Props) {
+  const t = useT()
   const hunks = useMemo(() => parseUnifiedDiff(raw), [raw])
 
   if (hunks.length === 0) {
     return (
       <div className="git-diff-empty">
-        <div className="git-diff-empty-title">No changes to display</div>
-        <p className="git-diff-empty-sub">The file content matches between the compared states.</p>
+        <div className="git-diff-empty-title">{t('No changes to display')}</div>
+        <p className="git-diff-empty-sub">{t('The file content matches between the compared states.')}</p>
       </div>
     )
   }
@@ -65,7 +68,7 @@ export default function GitDiffView({ raw }: Props) {
           <div className="git-hunk-wrap" key={hi}>
             {gap > 0 && (
               <div className="git-diff-gap">
-                {gap.toLocaleString()} unmodified {gap === 1 ? 'line' : 'lines'}
+                {t(gap === 1 ? '{n} unmodified line' : '{n} unmodified lines', { n: gap.toLocaleString() })}
               </div>
             )}
             <div className="git-hunk">

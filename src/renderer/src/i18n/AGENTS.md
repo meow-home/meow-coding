@@ -16,6 +16,11 @@ Renderer localization: English (source language) + Tiếng Việt. No dependenci
 | `vi/chat-cards.ts` | Context footer, tool/todo/background cards, sub-agent overlay, lightbox, pet. |
 | `vi/common.ts` | Confirm/update/install dialogs, empty state, context menus, right panel, pane. |
 | `vi/browser.ts` | Browser dialog and browser panel (toolbar, drawer, banner, viewport). |
+| `vi/pane.ts` | Pane tab strip, workspace pane, launcher. |
+| `vi/files.ts` | Files sidebar, file tree and the file-content viewer. |
+| `vi/git.ts` | Git panel: changes, history, diff. |
+| `vi/tasks-terminal.ts` | Tasks panel and the session terminal tab. |
+| `vi/tool-summary.ts` | Tool-call summaries (`toolSummary.ts`) and the context-breakdown labels. |
 
 ## Conventions
 
@@ -25,3 +30,4 @@ Renderer localization: English (source language) + Tiếng Việt. No dependenci
 - One fragment per surface — never edit `vi/index.ts` to add a translation, and never give the same key two different translations.
 - Never translate brand/product names, provider/model/CLI/theme names, paths, code identifiers, shortcuts, log lines, values compared in logic, or strings sent to main. Language names are self-labelled.
 - The persisted setting is `meow.json`'s `language`; `localStorage` (`meow.language`) is only a first-paint mirror (`main.tsx` applies it before render, `App.tsx` syncs it from `getSettings()`).
+- `npm run check:i18n` (`scripts/check-i18n.mjs`) fails on a `t('…')` key without a translation (or listed in `scripts/i18n-ignore.txt`), an empty value, a placeholder mismatch, or a key with two different translations.

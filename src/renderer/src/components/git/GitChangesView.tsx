@@ -7,6 +7,7 @@ import GitDiffView from './GitDiffView'
 import {
   GIT_MAIN_MIN_WIDTH, GIT_SIDE_MIN_WIDTH, GIT_SIDE_WIDTH_KEY, clampGitSideWidth
 } from './git-side-width'
+import { useT } from '../../i18n'
 
 interface Props {
   projectPath: string
@@ -63,6 +64,7 @@ function saveWidth(width: number | null): void {
  * list never scrolls away from what is being read.
  */
 export default function GitChangesView({ projectPath, status }: Props) {
+  const t = useT()
   const [selected, setSelected] = useState<Selection | null>(null)
   const [diff, setDiff] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -157,8 +159,8 @@ export default function GitChangesView({ projectPath, status }: Props) {
     return (
       <div className="git-empty">
         <CheckCircle2 size={22} aria-hidden="true" />
-        <div className="git-empty-title">Working tree clean</div>
-        <div className="git-empty-sub">No uncommitted changes.</div>
+        <div className="git-empty-title">{t('Working tree clean')}</div>
+        <div className="git-empty-sub">{t('No uncommitted changes.')}</div>
       </div>
     )
   }
@@ -179,7 +181,7 @@ export default function GitChangesView({ projectPath, status }: Props) {
         aria-pressed={active}
         title={file.path}
       >
-        <span className={`git-file-status ${badge.cls}`} title={badge.label}>{badge.char}</span>
+        <span className={`git-file-status ${badge.cls}`} title={t(badge.label)}>{badge.char}</span>
         <FileIcon name={name} size={14} className="git-file-icon" />
         <span className="git-file-name">
           <span className="git-file-base">{name}</span>
@@ -205,7 +207,7 @@ export default function GitChangesView({ projectPath, status }: Props) {
           <GitBranch size={13} aria-hidden="true" />
           <span className="git-changes-branch">{status?.branch ?? 'HEAD'}</span>
           <ChevronRight size={12} className="git-changes-arrow" aria-hidden="true" />
-          <span className="git-changes-target">working tree</span>
+          <span className="git-changes-target">{t('working tree')}</span>
           {selected && selectedName && (
             <>
               <span className="git-changes-sep" aria-hidden="true" />
@@ -223,8 +225,8 @@ export default function GitChangesView({ projectPath, status }: Props) {
           <span className="git-changes-grow" />
           <button
             className={`icon-btn${listOpen ? ' active' : ''}`}
-            title={listOpen ? 'Hide changed files' : 'Show changed files'}
-            aria-label="Toggle changed files"
+            title={listOpen ? t('Hide changed files') : t('Show changed files')}
+            aria-label={t('Toggle changed files')}
             aria-pressed={listOpen}
             onClick={() => setListOpen(open => !open)}
           >
@@ -234,13 +236,13 @@ export default function GitChangesView({ projectPath, status }: Props) {
         <div className="git-changes-diff">
           {!selected ? (
             <div className="git-diff-empty">
-              <div className="git-diff-empty-title">Select a file</div>
-              <p className="git-diff-empty-sub">Pick a changed file to read its diff here.</p>
+              <div className="git-diff-empty-title">{t('Select a file')}</div>
+              <p className="git-diff-empty-sub">{t('Pick a changed file to read its diff here.')}</p>
             </div>
           ) : error ? (
             <div className="git-inline-error">{error}</div>
           ) : loading || diff === null ? (
-            <div className="git-inline-loading">Loading diff…</div>
+            <div className="git-inline-loading">{t('Loading diff…')}</div>
           ) : (
             <div className="git-inline-diff">
               <GitDiffView raw={diff} />
@@ -258,8 +260,8 @@ export default function GitChangesView({ projectPath, status }: Props) {
             className="git-side-resizer"
             role="separator"
             aria-orientation="vertical"
-            aria-label="Resize changed files"
-            title="Drag to resize, double-click to reset"
+            aria-label={t('Resize changed files')}
+            title={t('Drag to resize, double-click to reset')}
             onMouseDown={startDrag}
             onDoubleClick={() => {
               setWidth(null)
@@ -270,7 +272,7 @@ export default function GitChangesView({ projectPath, status }: Props) {
             {staged.length > 0 && (
               <>
                 <div className="git-group-label">
-                  <span>Staged</span>
+                  <span>{t('Staged')}</span>
                   <span className="git-group-count">{staged.length}</span>
                 </div>
                 {staged.map(file => renderRow(file, true))}
@@ -279,7 +281,7 @@ export default function GitChangesView({ projectPath, status }: Props) {
             {unstaged.length > 0 && (
               <>
                 <div className="git-group-label">
-                  <span>Changes</span>
+                  <span>{t('Changes')}</span>
                   <span className="git-group-count">{unstaged.length}</span>
                 </div>
                 {unstaged.map(file => renderRow(file, false))}

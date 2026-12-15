@@ -1,0 +1,65 @@
+/** Tool-call summaries and the context-breakdown section labels. */
+const viToolSummary: Record<string, string> = {
+  // ── Finished run (summarizeCalls): one sentence per tool category ──────────
+  // File paths and tool names stay as they are; only the sentence is translated.
+  'read {name}': 'đã đọc {name}',
+  'edited {name}': 'đã sửa {name}',
+  'wrote {name}': 'đã ghi {name}',
+  'read {n} file': 'đã đọc {n} tệp',
+  'read {n} files': 'đã đọc {n} tệp',
+  'edited {n} file': 'đã sửa {n} tệp',
+  'edited {n} files': 'đã sửa {n} tệp',
+  'wrote {n} file': 'đã ghi {n} tệp',
+  'wrote {n} files': 'đã ghi {n} tệp',
+  'ran a command': 'đã chạy một lệnh',
+  'ran {n} commands': 'đã chạy {n} lệnh',
+  'searched the code': 'đã tìm trong code',
+  'ran {n} searches': 'đã chạy {n} lượt tìm kiếm',
+  'searched the web': 'đã tìm trên web',
+  'searched the web ×{n}': 'đã tìm trên web ×{n}',
+  'fetched a page': 'đã tải một trang',
+  'fetched {n} pages': 'đã tải {n} trang',
+  'handed the browser to you': 'đã chuyển browser cho bạn',
+  'used the browser': 'đã dùng browser',
+  'used the browser ({n} steps)': 'đã dùng browser ({n} bước)',
+  'ran a sub-agent': 'đã chạy một sub-agent',
+  'ran {n} sub-agents': 'đã chạy {n} sub-agent',
+  'updated todos': 'đã cập nhật todo',
+  'ran a git command': 'đã chạy một lệnh Git',
+  'ran {n} git commands': 'đã chạy {n} lệnh Git',
+  'used {name}': 'đã dùng {name}',
+  'used {name} ×{n}': 'đã dùng {name} ×{n}',
+  'used {n} other tools': 'đã dùng {n} tool khác',
+
+  // ── Running step (describeRunning): present progressive ────────────────────
+  Reading: 'Đang đọc',
+  'Reading {name}': 'Đang đọc {name}',
+  Editing: 'Đang sửa',
+  'Editing {name}': 'Đang sửa {name}',
+  Writing: 'Đang ghi',
+  'Writing {name}': 'Đang ghi {name}',
+  'Running {command}': 'Đang chạy {command}',
+  'Running a command': 'Đang chạy một lệnh',
+  'Searching for {pattern}': 'Đang tìm {pattern}',
+  'Searching the code': 'Đang tìm trong code',
+  'Searching the web': 'Đang tìm trên web',
+  'Fetching a page': 'Đang tải một trang',
+  'Waiting for you': 'Đang chờ bạn',
+  'Using the browser': 'Đang dùng browser',
+  'Running a sub-agent': 'Đang chạy một sub-agent',
+  'Updating todos': 'Đang cập nhật todo',
+  'Running git': 'Đang chạy git',
+  'Running {tool}': 'Đang chạy {tool}',
+
+  // ── Context breakdown rows (labels come from the main process) ─────────────
+  'System prompt': 'Prompt hệ thống',
+  Instructions: 'Hướng dẫn',
+  Memory: 'Bộ nhớ',
+  Skills: 'Skill',
+  'Memory index': 'Chỉ mục bộ nhớ',
+  Tools: 'Tool',
+  'MCP tools': 'Tool MCP',
+  Messages: 'Tin nhắn'
+}
+
+export default viToolSummary

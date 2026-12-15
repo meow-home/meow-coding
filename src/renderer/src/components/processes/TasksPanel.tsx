@@ -8,6 +8,7 @@ import ConfirmDialog from '../ConfirmDialog'
 import PaneToolbar from '../pane/PaneToolbar'
 import antigravityLogo from '../../assets/antigravity-logo.svg'
 import logoMark from '../../assets/logo-mark.png'
+import { t, useT } from '../../i18n'
 
 /** One session of the panel's project. Only `background` ones become rows: the
  *  session the user is looking at is already on screen behind the panel. */
@@ -50,11 +51,11 @@ function elapsed(ms: number): string {
 function ago(at: number | null | undefined, now: number): string {
   if (!at) return '—'
   const s = Math.max(0, Math.round((now - at) / 1000))
-  if (s < 60) return `${s}s ago`
+  if (s < 60) return t('{n}s ago', { n: s })
   const m = Math.floor(s / 60)
-  if (m < 60) return `${m}m ago`
+  if (m < 60) return t('{n}m ago', { n: m })
   const h = Math.floor(m / 60)
-  return h < 24 ? `${h}h ago` : `${Math.floor(h / 24)}d ago`
+  return h < 24 ? t('{n}h ago', { n: h }) : t('{n}d ago', { n: Math.floor(h / 24) })
 }
 
 function clock(at: number): string {
@@ -68,7 +69,7 @@ function rowLabel(row: TaskRow): string {
 }
 
 function rowSub(row: TaskRow): string {
-  if (row.kind === 'session') return row.session.parentAgentId ? 'sub-session' : 'session'
+  if (row.kind === 'session') return row.session.parentAgentId ? t('sub-session') : 'session'
   if (row.kind === 'shell') return `shell · ${row.shell.id}`
   return `${row.monitor.cliAgentId ?? row.monitor.kind} · ${row.monitor.targetId}`
 }
@@ -81,42 +82,42 @@ type RowAvatar =
 function rowAvatar(row: TaskRow): RowAvatar {
   if (row.kind === 'session') {
     return row.session.parentAgentId
-      ? { cls: 'sub', icon: Users, label: 'Sub-session' }
-      : { cls: 'agent', image: logoMark, label: 'Meow session' }
+      ? { cls: 'sub', icon: Users, label: t('Sub-session') }
+      : { cls: 'agent', image: logoMark, label: t('Meow session') }
   }
-  if (row.kind === 'shell') return { cls: 'shell', icon: Terminal, label: 'Background shell' }
+  if (row.kind === 'shell') return { cls: 'shell', icon: Terminal, label: t('Background shell') }
   const m = row.monitor
   if (m.cliAgentId) return { cls: 'cli', image: antigravityLogo, label: 'Antigravity CLI' }
-  if (m.kind === 'poll') return { cls: 'poll', icon: RefreshCw, label: 'Polled command' }
-  return { cls: 'sub', icon: Users, label: 'Delegation' }
+  if (m.kind === 'poll') return { cls: 'poll', icon: RefreshCw, label: t('Polled command') }
+  return { cls: 'sub', icon: Users, label: t('Delegation') }
 }
 
 /** State chip: the text is the state itself, the class only colours it. */
 function rowState(row: TaskRow): { text: string; cls: string } {
   if (row.kind === 'session') {
     const s = row.session
-    if (s.status === 'spawning') return { text: 'starting', cls: 'run' }
-    if (s.status === 'running') return { text: 'running', cls: 'run' }
-    if (s.status === 'idle') return { text: 'waiting for you', cls: 'attention' }
-    if (s.status === 'error') return { text: 'error', cls: 'error' }
-    return { text: s.exitCode !== null ? `stopped · exit ${s.exitCode}` : 'stopped', cls: '' }
+    if (s.status === 'spawning') return { text: t('starting'), cls: 'run' }
+    if (s.status === 'running') return { text: t('running'), cls: 'run' }
+    if (s.status === 'idle') return { text: t('waiting for you'), cls: 'attention' }
+    if (s.status === 'error') return { text: t('error'), cls: 'error' }
+    return { text: s.exitCode !== null ? t('stopped · exit {code}', { code: s.exitCode }) : t('stopped'), cls: '' }
   }
   if (row.kind === 'shell') {
     const s = row.shell
     return s.status === 'running'
-      ? { text: 'running', cls: 'run' }
-      : { text: s.exitCode !== null ? `exited · ${s.exitCode}` : 'exited', cls: '' }
+      ? { text: t('running'), cls: 'run' }
+      : { text: s.exitCode !== null ? t('exited · {code}', { code: s.exitCode }) : t('exited'), cls: '' }
   }
   const m = row.monitor
-  if (m.status === 'watching') return { text: 'waiting', cls: 'wait' }
-  return { text: m.reason ?? 'done', cls: m.reason === 'timeout' ? 'timeout' : 'done' }
+  if (m.status === 'watching') return { text: t('waiting'), cls: 'wait' }
+  return { text: m.reason ?? t('done'), cls: m.reason === 'timeout' ? 'timeout' : 'done' }
 }
 
 function rowMeta(row: TaskRow, now: number): string {
   if (row.kind === 'session') {
     const s = row.session
     return s.status === 'running' || s.status === 'spawning'
-      ? `active ${ago(s.lastOutputAt, now)}`
+      ? t('active {ago}', { ago: ago(s.lastOutputAt, now) })
       : ago(s.lastOutputAt, now)
   }
   if (row.kind === 'shell') {
@@ -129,6 +130,7 @@ function rowMeta(row: TaskRow, now: number): string {
 
 /** Last two messages of a background session — the row's "content" while it runs. */
 function SessionPreview({ agentId }: { agentId: string }) {
+  const t = useT()
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
 
   useEffect(() => {
@@ -140,14 +142,14 @@ function SessionPreview({ agentId }: { agentId: string }) {
     return () => { alive = false }
   }, [agentId])
 
-  if (!messages) return <div className="tasks-preview tasks-preview-empty">Loading…</div>
-  if (messages.length === 0) return <div className="tasks-preview tasks-preview-empty">No messages yet.</div>
+  if (!messages) return <div className="tasks-preview tasks-preview-empty">{t('Loading…')}</div>
+  if (messages.length === 0) return <div className="tasks-preview tasks-preview-empty">{t('No messages yet.')}</div>
   return (
     <div className="tasks-preview">
       {messages.map(m => (
         <div key={m.id} className="tasks-msg">
           <span className={`tasks-msg-role${m.role === 'assistant' ? ' assistant' : ''}`}>
-            {m.role === 'assistant' ? 'meow' : 'you'}
+            {m.role === 'assistant' ? 'meow' : t('you')}
           </span>
           <span className="tasks-msg-text">{m.displayText ?? m.text}</span>
         </div>
@@ -159,6 +161,7 @@ function SessionPreview({ agentId }: { agentId: string }) {
 /** Live output of one background shell. Mounted only while its row is open, so
  *  the subscription follows the row exactly (no polling while collapsed). */
 function ShellOutput({ id }: { id: string }) {
+  const t = useT()
   const [output, setOutput] = useState('')
   const preRef = useRef<HTMLPreElement>(null)
 
@@ -182,12 +185,12 @@ function ShellOutput({ id }: { id: string }) {
   return (
     <>
       <div className="tasks-block-label">
-        <span>Output</span>
-        <span className="tasks-live"><span className="tasks-dot run" aria-hidden="true" />live</span>
+        <span>{t('Output')}</span>
+        <span className="tasks-live"><span className="tasks-dot run" aria-hidden="true" />{t('live')}</span>
         <span className="tasks-block-spacer" />
-        <button className="tasks-mini" onClick={() => void navigator.clipboard.writeText(output)}>Copy</button>
+        <button className="tasks-mini" onClick={() => void navigator.clipboard.writeText(output)}>{t('Copy')}</button>
       </div>
-      <pre ref={preRef} className="tasks-output">{output || '(no output yet)'}</pre>
+      <pre ref={preRef} className="tasks-output">{output || t('(no output yet)')}</pre>
     </>
   )
 }
@@ -205,6 +208,7 @@ export default function TasksPanel({
   agentId, sessions,
   focus, onFocusApplied, onOpenSession, onStopSession, onRemoveSession
 }: Props) {
+  const t = useT()
   const [shells, setShells] = useState<BackgroundProcInfo[]>([])
   const [monitors, setMonitors] = useState<MonitorInfo[]>([])
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
@@ -297,7 +301,7 @@ export default function TasksPanel({
   }
 
   const stopTitle = (row: TaskRow): string =>
-    row.kind === 'session' ? 'Stop session' : row.kind === 'shell' ? 'Kill process' : 'Stop watching'
+    row.kind === 'session' ? t('Stop session') : row.kind === 'shell' ? t('Kill process') : t('Stop watching')
 
   const renderRow = (row: TaskRow) => {
     const isOpen = expanded.has(row.key)
@@ -349,28 +353,28 @@ export default function TasksPanel({
                 <div className="tasks-meta-line">
                   <b>{row.session.mode ?? 'build'}</b>
                   <span className="tasks-meta-sep">·</span>
-                  {row.session.model ?? 'default model'}
+                  {row.session.model ?? t('default model')}
                   <span className="tasks-meta-sep">·</span>
                   {row.session.cwd}
                   <span className="tasks-meta-sep">·</span>
                   {row.session.id.slice(0, 8)}
                 </div>
-                <div className="tasks-block-label">Last messages</div>
+                <div className="tasks-block-label">{t('Last messages')}</div>
                 <SessionPreview agentId={row.session.id} />
                 <div className="tasks-actions">
                   <button className="tasks-act primary" onClick={() => onOpenSession(row.session.id)}>
                     <ArrowRight size={11} aria-hidden="true" />
-                    {row.live ? 'Open session' : 'Open transcript'}
+                    {row.live ? t('Open session') : t('Open transcript')}
                   </button>
                   {row.live && (
                     <button className="tasks-act stop" onClick={() => onStopSession(row.session.id)}>
                       <Square size={10} aria-hidden="true" />
-                      Stop
+                      {t('Stop')}
                     </button>
                   )}
                   <button className="tasks-act danger" onClick={() => setPendingRemove(row.session.id)}>
                     <Trash2 size={11} aria-hidden="true" />
-                    Delete
+                    {t('Delete')}
                   </button>
                 </div>
               </>
@@ -379,11 +383,11 @@ export default function TasksPanel({
             {row.kind === 'shell' && (
               <>
                 <dl className="tasks-kv">
-                  <dt>Command</dt><dd>{row.shell.command}</dd>
+                  <dt>{t('Command')}</dt><dd>{row.shell.command}</dd>
                   <dt>CWD</dt><dd>{row.shell.cwd}</dd>
                   {row.shell.startedAt ? (
                     <>
-                      <dt>Started</dt><dd>{clock(row.shell.startedAt)} · {ago(row.shell.startedAt, now)}</dd>
+                      <dt>{t('Started')}</dt><dd>{clock(row.shell.startedAt)} · {ago(row.shell.startedAt, now)}</dd>
                     </>
                   ) : null}
                   {row.shell.status === 'exited' && (
@@ -397,7 +401,7 @@ export default function TasksPanel({
                   {row.live && (
                     <button className="tasks-act stop" onClick={() => void window.api.backgroundProcKill(row.shell.id)}>
                       <Square size={10} aria-hidden="true" />
-                      Kill process
+                      {t('Kill process')}
                     </button>
                   )}
                 </div>
@@ -407,20 +411,20 @@ export default function TasksPanel({
             {row.kind === 'monitor' && (
               <>
                 <dl className="tasks-kv">
-                  <dt>Kind</dt><dd>{row.monitor.cliAgentId ? 'antigravity delegation' : row.monitor.kind === 'poll' ? 'polled command' : row.monitor.kind === 'delegation' ? 'delegation' : 'background shell'}</dd>
-                  <dt>Until</dt><dd>{row.monitor.until || '—'}</dd>
-                  <dt>Started</dt><dd>{clock(row.monitor.startedAt)} · {ago(row.monitor.startedAt, now)}</dd>
+                  <dt>{t('Kind')}</dt><dd>{row.monitor.cliAgentId ? t('antigravity delegation') : row.monitor.kind === 'poll' ? t('polled command') : row.monitor.kind === 'delegation' ? t('delegation') : t('background shell')}</dd>
+                  <dt>{t('Until')}</dt><dd>{row.monitor.until || '—'}</dd>
+                  <dt>{t('Started')}</dt><dd>{clock(row.monitor.startedAt)} · {ago(row.monitor.startedAt, now)}</dd>
                   <dt>Session</dt><dd>{row.monitor.sessionId.slice(0, 8)}</dd>
                   {row.monitor.status === 'resolved' && (
                     <>
-                      <dt>Finished</dt>
+                      <dt>{t('Finished')}</dt>
                       <dd>{row.monitor.resolvedAt ? `${clock(row.monitor.resolvedAt)} · ${ago(row.monitor.resolvedAt, now)}` : '—'}</dd>
                     </>
                   )}
                 </dl>
                 {row.monitor.status === 'resolved' && (
                   <>
-                    <div className="tasks-block-label">Result</div>
+                    <div className="tasks-block-label">{t('Result')}</div>
                     <div className={`tasks-result${row.monitor.reason === 'timeout' ? ' warn' : ''}`}>
                       {row.monitor.detail || row.monitor.reason || '—'}
                     </div>
@@ -431,11 +435,11 @@ export default function TasksPanel({
                     className={`tasks-act${row.live ? ' stop' : ''}`}
                     onClick={() => void window.api.monitorsCancel(row.monitor.id)}
                   >
-                    {row.live ? 'Stop watching' : 'Dismiss'}
+                    {row.live ? t('Stop watching') : t('Dismiss')}
                   </button>
                   {row.monitor.kind === 'delegation' && openable.has(row.monitor.targetId) && (
                     <button className="tasks-act" onClick={() => onOpenSession(row.monitor.targetId)}>
-                      Open session
+                      {t('Open session')}
                     </button>
                   )}
                 </div>
@@ -448,22 +452,22 @@ export default function TasksPanel({
   }
 
   return (
-    <section className="tasks-panel" aria-label="Tasks">
+    <section className="tasks-panel" aria-label={t('Tasks')}>
       <PaneToolbar>
         <span className="tasks-count">{rows.length}</span>
-        <span className="tasks-title">{rows.length === 1 ? 'task' : 'tasks'}</span>
+        <span className="tasks-title">{rows.length === 1 ? t('task') : t('tasks')}</span>
       </PaneToolbar>
 
       <div className="tasks-body">
         {rows.length === 0 && (
           <div className="tasks-empty">
-            No tasks — background shells, polls, delegations and background sessions show up here.
+            {t('No tasks — background shells, polls, delegations and background sessions show up here.')}
           </div>
         )}
         {activeRows.length > 0 && (
           <>
             <div className="tasks-group">
-              <span className="tasks-group-label">Active</span>
+              <span className="tasks-group-label">{t('Active')}</span>
               <span className="tasks-group-count">{activeRows.length}</span>
             </div>
             {activeRows.map(renderRow)}
@@ -472,7 +476,7 @@ export default function TasksPanel({
         {finishedRows.length > 0 && (
           <>
             <div className="tasks-group">
-              <span className="tasks-group-label">Finished</span>
+              <span className="tasks-group-label">{t('Finished')}</span>
               <span className="tasks-group-count">{finishedRows.length}</span>
             </div>
             {finishedRows.map(renderRow)}
@@ -482,9 +486,9 @@ export default function TasksPanel({
 
       {target && (
         <ConfirmDialog
-          title="Delete session"
-          message={`Delete session "${target.name}"? This cannot be undone.`}
-          confirmLabel="Delete"
+          title={t('Delete session')}
+          message={t('Delete session "{name}"? This cannot be undone.', { name: target.name })}
+          confirmLabel={t('Delete')}
           onConfirm={() => { onRemoveSession(target.id); setPendingRemove(null) }}
           onCancel={() => setPendingRemove(null)}
         />

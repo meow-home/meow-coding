@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpCircle, ChevronLeft, ChevronRight, GitCommit as GitCommitIcon, Search } from 'lucide-react'
 import type { GitCommit, GitDiffFile, GitDiffResult } from '@shared/types'
 import GitDiffView from './GitDiffView'
+import { t, useT } from '../../i18n'
 
 interface Props {
   projectPath: string
@@ -22,12 +23,17 @@ const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeS
 /** Relative time for the list, an absolute date for anything older than a week. */
 function relativeTime(seconds: number): string {
   const age = Math.max(0, Date.now() / 1000 - seconds)
-  if (age < MINUTE) return 'just now'
-  if (age < HOUR) return `${Math.floor(age / MINUTE)}m ago`
-  if (age < DAY) return `${Math.floor(age / HOUR)}h ago`
-  if (age < 2 * DAY) return 'yesterday'
-  if (age < 7 * DAY) return `${Math.floor(age / DAY)}d ago`
+  if (age < MINUTE) return t('just now')
+  if (age < HOUR) return t('{n}m ago', { n: Math.floor(age / MINUTE) })
+  if (age < DAY) return t('{n}h ago', { n: Math.floor(age / HOUR) })
+  if (age < 2 * DAY) return t('yesterday')
+  if (age < 7 * DAY) return t('{n}d ago', { n: Math.floor(age / DAY) })
   return shortDate.format(new Date(seconds * 1000))
+}
+
+/** English keeps a real plural; Vietnamese uses one form for both counts. */
+function fileCountLabel(n: number): string {
+  return t(n === 1 ? '{n} file' : '{n} files', { n })
 }
 
 const STATUS: Record<string, { char: string; cls: string }> = {
@@ -43,6 +49,7 @@ const STATUS: Record<string, { char: string; cls: string }> = {
  * changed files; a file then swaps the list for that file's diff.
  */
 export default function GitHistoryView({ projectPath, reloadToken, upstream }: Props) {
+  const t = useT()
   const [commits, setCommits] = useState<GitCommit[]>([])
   const [count, setCount] = useState(PAGE)
   const [hasMore, setHasMore] = useState(false)
@@ -130,7 +137,7 @@ export default function GitHistoryView({ projectPath, reloadToken, upstream }: P
             <button className="git-back-row" onClick={() => setOpenFile(null)}>
               <ChevronLeft size={13} aria-hidden="true" />
               <span>
-                {detail?.files.length ?? 0} file{detail?.files.length === 1 ? '' : 's'}
+                {fileCountLabel(detail?.files.length ?? 0)}
               </span>
               <span className="git-back-path" title={openFile.path}><bdi>{openFile.path}</bdi></span>
             </button>
@@ -139,16 +146,16 @@ export default function GitHistoryView({ projectPath, reloadToken, upstream }: P
             </div>
           </>
         ) : detailLoading ? (
-          <div className="git-inline-loading">Loading changes…</div>
+          <div className="git-inline-loading">{t('Loading changes…')}</div>
         ) : detailError ? (
           <div className="git-inline-error">{detailError}</div>
         ) : detail ? (
           detail.files.length === 0 ? (
-            <div className="git-inline-note">No file changes.</div>
+            <div className="git-inline-note">{t('No file changes.')}</div>
           ) : (
             <div className="git-commit-files">
               <div className="git-commit-files-head">
-                <span>{detail.files.length} file{detail.files.length === 1 ? '' : 's'}</span>
+                <span>{fileCountLabel(detail.files.length)}</span>
                 <span className="git-nums">
                   {additions > 0 && <span className="add">+{additions}</span>}
                   {deletions > 0 && <span className="del">−{deletions}</span>}
@@ -181,8 +188,8 @@ export default function GitHistoryView({ projectPath, reloadToken, upstream }: P
         <input
           value={filter}
           onChange={e => setFilter(e.target.value)}
-          placeholder="Filter commits"
-          aria-label="Filter commits"
+          placeholder={t('Filter commits')}
+          aria-label={t('Filter commits')}
         />
       </div>
       <div className="git-scroll">
@@ -209,8 +216,8 @@ export default function GitHistoryView({ projectPath, reloadToken, upstream }: P
                   <span
                     className="git-commit-unpushed"
                     role="img"
-                    aria-label={upstream ? `Not pushed to ${upstream}` : 'Not pushed yet'}
-                    title={upstream ? `Not pushed to ${upstream}` : 'Not pushed yet'}
+                    aria-label={upstream ? t('Not pushed to {upstream}', { upstream }) : t('Not pushed yet')}
+                    title={upstream ? t('Not pushed to {upstream}', { upstream }) : t('Not pushed yet')}
                   >
                     <ArrowUpCircle size={14} aria-hidden="true" />
                   </span>
@@ -223,15 +230,15 @@ export default function GitHistoryView({ projectPath, reloadToken, upstream }: P
         {filtered.length === 0 && !loading && (
           <div className="git-empty">
             <GitCommitIcon size={22} aria-hidden="true" />
-            <div className="git-empty-title">{commits.length === 0 ? 'No commits yet' : 'No matching commits'}</div>
-            {commits.length === 0 && <div className="git-empty-sub">Commits appear here once the repository has one.</div>}
+            <div className="git-empty-title">{commits.length === 0 ? t('No commits yet') : t('No matching commits')}</div>
+            {commits.length === 0 && <div className="git-empty-sub">{t('Commits appear here once the repository has one.')}</div>}
           </div>
         )}
-        {loading && <div className="git-inline-loading">Loading commits…</div>}
+        {loading && <div className="git-inline-loading">{t('Loading commits…')}</div>}
       </div>
       {hasMore && !filter && (
         <button className="git-load-more" disabled={loading} onClick={() => setCount(n => n + PAGE)}>
-          Load more
+          {t('Load more')}
         </button>
       )}
     </>

@@ -4,6 +4,7 @@ import type { GitStatusDetail } from '@shared/types'
 import PaneToolbar from '../pane/PaneToolbar'
 import GitChangesView from './GitChangesView'
 import GitHistoryView from './GitHistoryView'
+import { t, useT } from '../../i18n'
 
 interface Props {
   projectPath: string
@@ -14,10 +15,6 @@ type Tab = 'changes' | 'history'
 interface GitError {
   error: string
   command: string
-}
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`
 }
 
 /** Everything a status refresh can change; an unchanged key means nothing to reload. */
@@ -35,13 +32,25 @@ const POLL_MS = 2500
 /** One sentence for the branch chip's tooltip: pushed, unpushed, behind or unpublished. */
 function syncTitle(status: GitStatusDetail): string {
   const name = status.branch ?? 'HEAD'
-  if (!status.upstream) return `${name} is not published — no upstream branch`
+  if (!status.upstream) return t('{name} is not published — no upstream branch', { name })
   if (status.ahead > 0 && status.behind > 0) {
-    return `${plural(status.ahead, 'commit')} not pushed, ${status.behind} behind ${status.upstream}`
+    return t(status.ahead === 1
+      ? '{ahead} commit not pushed, {behind} behind {upstream}'
+      : '{ahead} commits not pushed, {behind} behind {upstream}', {
+      ahead: status.ahead, behind: status.behind, upstream: status.upstream
+    })
   }
-  if (status.ahead > 0) return `${plural(status.ahead, 'commit')} not pushed to ${status.upstream}`
-  if (status.behind > 0) return `${plural(status.behind, 'commit')} behind ${status.upstream}`
-  return `Up to date with ${status.upstream}`
+  if (status.ahead > 0) {
+    return t(status.ahead === 1 ? '{ahead} commit not pushed to {upstream}' : '{ahead} commits not pushed to {upstream}', {
+      ahead: status.ahead, upstream: status.upstream
+    })
+  }
+  if (status.behind > 0) {
+    return t(status.behind === 1 ? '{behind} commit behind {upstream}' : '{behind} commits behind {upstream}', {
+      behind: status.behind, upstream: status.upstream
+    })
+  }
+  return t('Up to date with {upstream}', { upstream: status.upstream })
 }
 
 /**
@@ -49,6 +58,7 @@ function syncTitle(status: GitStatusDetail): string {
  * It never stages, commits or switches branches.
  */
 export default function GitPanel({ projectPath }: Props) {
+  const t = useT()
   const [tab, setTab] = useState<Tab>('changes')
   const [status, setStatus] = useState<GitStatusDetail | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -115,25 +125,25 @@ export default function GitPanel({ projectPath }: Props) {
   }, [applyStatus, projectPath])
 
   const views = (
-    <div className="git-views" role="tablist" aria-label="Git views">
+    <div className="git-views" role="tablist" aria-label={t('Git views')}>
       <button
         role="tab"
         aria-selected={tab === 'changes'}
         className={`git-view${tab === 'changes' ? ' active' : ''}`}
-        title="Working tree changes"
+        title={t('Working tree changes')}
         onClick={() => setTab('changes')}
       >
-        Changes
+        {t('Changes')}
         {dirtyCount > 0 && <span className="git-view-count">{dirtyCount}</span>}
       </button>
       <button
         role="tab"
         aria-selected={tab === 'history'}
         className={`git-view${tab === 'history' ? ' active' : ''}`}
-        title="Commit history"
+        title={t('Commit history')}
         onClick={() => setTab('history')}
       >
-        History
+        {t('History')}
       </button>
     </div>
   )
@@ -146,12 +156,12 @@ export default function GitPanel({ projectPath }: Props) {
           <GitBranch size={13} aria-hidden="true" />
           <span className="git-branch-name">{status.branch}</span>
           {status.ahead > 0 && (
-            <span className="git-sync-ahead" title={`${plural(status.ahead, 'commit')} not pushed`}>
+            <span className="git-sync-ahead" title={t(status.ahead === 1 ? '{ahead} commit not pushed' : '{ahead} commits not pushed', { ahead: status.ahead })}>
               ↑{status.ahead}
             </span>
           )}
           {status.behind > 0 && (
-            <span className="git-sync-behind" title={`${plural(status.behind, 'commit')} behind`}>
+            <span className="git-sync-behind" title={t(status.behind === 1 ? '{behind} commit behind' : '{behind} commits behind', { behind: status.behind })}>
               ↓{status.behind}
             </span>
           )}
@@ -160,8 +170,8 @@ export default function GitPanel({ projectPath }: Props) {
       )}
       <button
         className="icon-btn"
-        title="Refresh"
-        aria-label="Refresh Git status"
+        title={t('Refresh')}
+        aria-label={t('Refresh Git status')}
         disabled={busy}
         onClick={() => void refresh()}
       >
@@ -182,18 +192,18 @@ export default function GitPanel({ projectPath }: Props) {
             <pre className="git-error-text">{gitError.error}</pre>
           </div>
           <div className="git-error-actions">
-            <button className="btn small" onClick={() => setGitError(null)}>Dismiss</button>
+            <button className="btn small" onClick={() => setGitError(null)}>{t('Dismiss')}</button>
           </div>
         </div>
       )}
 
       {!loaded ? (
-        <div className="git-inline-loading">Loading Git status…</div>
+        <div className="git-inline-loading">{t('Loading Git status…')}</div>
       ) : status === null ? (
         <div className="git-empty">
           <GitBranch size={22} aria-hidden="true" />
-          <div className="git-empty-title">Not a Git repository</div>
-          <div className="git-empty-sub">Open a folder that is tracked by Git to see its changes.</div>
+          <div className="git-empty-title">{t('Not a Git repository')}</div>
+          <div className="git-empty-sub">{t('Open a folder that is tracked by Git to see its changes.')}</div>
         </div>
       ) : tab === 'changes' ? (
         <GitChangesView projectPath={projectPath} status={status} />

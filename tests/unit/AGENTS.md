@@ -13,6 +13,8 @@ tests/unit/<file>` for one file).
   string is asserted. **Update it whenever the IPC contract changes.**
 - `i18n.test.ts` guards the Vietnamese dictionary: no empty value, `{placeholders}` preserved, and no
   key defined twice with different text across the `vi/*` fragments; `i18n-hook.test.tsx` (jsdom)
-  proves `useT()` re-renders on a language switch and keeps `<html lang>` in step.
+  proves `useT()` re-renders on a language switch and keeps `<html lang>` in step; `main-i18n.test.ts`
+  covers the main-process tray dictionary. `npm run check:i18n` adds the source scan (every `t('…')`
+  literal has a translation).
 - Keep tests hermetic: temp dirs via `mkdtempSync(tmpdir())` + cleanup in `afterEach`/`finally`.
 - Prefer testing observable behavior (events emitted, store contents) over internals.

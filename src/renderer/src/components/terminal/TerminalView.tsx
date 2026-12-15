@@ -4,6 +4,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import BaseDropdown from '../common/BaseDropdown'
 import { findLoopbackLinks } from './findLoopbackLinks'
+import { useT } from '../../i18n'
 
 interface TerminalViewProps {
   terminalId: string
@@ -28,6 +29,7 @@ function getTerminalTheme() {
 }
 
 export default function TerminalView({ terminalId, agentId, onOpenBrowser, onError }: TerminalViewProps) {
+  const t = useT()
   const containerRef = useRef<HTMLDivElement>(null)
   const xtermRef = useRef<Terminal | null>(null)
   const fitAddonRef = useRef<FitAddon | null>(null)
@@ -245,23 +247,23 @@ export default function TerminalView({ terminalId, agentId, onOpenBrowser, onErr
         {hasSelection && (
           <>
             <button className="menu-item" onClick={handleSendSelection}>
-              Send selection to chat
+              {t('Send selection to chat')}
             </button>
             <button className="menu-item" onClick={handleCopy}>
-              Copy
+              {t('Copy')}
             </button>
             <div className="menu-sep" />
           </>
         )}
         <button className="menu-item" onClick={handleSend100Lines}>
-          Send last 100 lines to chat
+          {t('Send last 100 lines to chat')}
         </button>
         <button className="menu-item" onClick={handlePaste}>
-          Paste
+          {t('Paste')}
         </button>
         <div className="menu-sep" />
         <button className="menu-item" onClick={handleClear}>
-          Clear scrollback
+          {t('Clear scrollback')}
         </button>
       </BaseDropdown>
     </div>

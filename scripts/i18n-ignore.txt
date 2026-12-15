@@ -1,0 +1,3 @@
+# Strings passed through t() that stay identical in Vietnamese (identifiers and
+# technical terms). One key per line; everything else must have a translation.
+{status} ({code})

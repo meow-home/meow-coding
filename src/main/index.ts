@@ -51,6 +51,7 @@ import { CodexProxyManager } from './connections/codex-proxy-manager'
 import { ConnectionStore } from './connections/connection-store'
 import { E2EConnectionFixtures } from './connections/e2e-fixtures'
 import { TrayManager } from './tray-manager'
+import { setMainLanguage } from './i18n'
 import { BrowserBridge } from './browser/bridge'
 import { createChromeLauncher, ensureExtensionInstalled } from './browser/chrome-launcher'
 import { ChromeBackend } from './browser/chrome-backend'
@@ -1221,8 +1222,12 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.ChatQueueSendNow, (_e, agentId: string, id: string) =>
     mainApp.meowAgent.sendQueuedNow(agentId, id))
   ipcMain.handle(Channels.SettingsGet, () => mainApp.meowAgent.getSettings())
-  ipcMain.handle(Channels.SettingsSave, (_e, settings: MeowSettings) =>
-    mainApp.meowAgent.saveSettings(settings))
+  ipcMain.handle(Channels.SettingsSave, async (_e, settings: MeowSettings) => {
+    const saved = await mainApp.meowAgent.saveSettings(settings)
+    setMainLanguage(saved.language)
+    tray?.refreshMenu()
+    return saved
+  })
   ipcMain.handle(Channels.McpStatus, () => mainApp.meowAgent.getMcpStatus())
   ipcMain.handle(Channels.McpReconnect, async () => mainApp.meowAgent.reconnectMcp())
   ipcMain.handle(Channels.CommandList, (_e, projectPath: string) => mainApp.meowAgent.listCommands(projectPath))
@@ -1398,6 +1403,9 @@ app.whenReady().then(async () => {
   }
   registerIpcHandlers()
   createWindow()
+  // The tray menu is main-process chrome; it follows the same meow.json
+  // `language` the renderer uses (the SettingsSave handler re-applies it).
+  setMainLanguage(loadMeowConfig(path.join(app.getPath('userData'), 'meow.json')).language)
   tray = TrayManager.create({
     userDataDir: app.getPath('userData'),
     getWindow: () => win,

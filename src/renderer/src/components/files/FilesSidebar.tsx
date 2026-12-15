@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ListCollapse, RefreshCw, Search } from 'lucide-react'
 import { beginOcclusion, endOcclusion } from '../common/useBrowserOcclusion'
+import { useT } from '../../i18n'
 import FilesTree from './FilesTree'
 
 export const FILES_SIDE_MIN_WIDTH = 160
@@ -37,6 +38,7 @@ interface Props {
 
 /** The project's file tree on the pane's right edge. Hidden, never unmounted, so expanded folders survive. */
 export default function FilesSidebar({ projectPath, activePath, hidden, focusToken, onOpen }: Props) {
+  const t = useT()
   const [query, setQuery] = useState('')
   const [reloadToken, setReloadToken] = useState(0)
   const [collapseToken, setCollapseToken] = useState(0)
@@ -87,8 +89,8 @@ export default function FilesSidebar({ projectPath, activePath, hidden, focusTok
         className="files-side-resizer"
         role="separator"
         aria-orientation="vertical"
-        aria-label="Resize file tree"
-        title="Drag to resize, double-click to reset"
+        aria-label={t('Resize file tree')}
+        title={t('Drag to resize, double-click to reset')}
         onMouseDown={startDrag}
         onDoubleClick={() => {
           setWidth(null)
@@ -100,7 +102,7 @@ export default function FilesSidebar({ projectPath, activePath, hidden, focusTok
         <input
           ref={filterRef}
           className="files-filter-input"
-          placeholder="Filter, or ? to search in files"
+          placeholder={t('Filter, or ? to search in files')}
           value={query}
           spellCheck={false}
           onChange={e => setQuery(e.target.value)}
@@ -111,10 +113,10 @@ export default function FilesSidebar({ projectPath, activePath, hidden, focusTok
             }
           }}
         />
-        <button className="icon-btn" title="Refresh" aria-label="Refresh files" onClick={() => setReloadToken(v => v + 1)}>
+        <button className="icon-btn" title={t('Refresh')} aria-label={t('Refresh files')} onClick={() => setReloadToken(v => v + 1)}>
           <RefreshCw size={13} aria-hidden="true" />
         </button>
-        <button className="icon-btn" title="Collapse all" aria-label="Collapse all folders" onClick={() => setCollapseToken(v => v + 1)}>
+        <button className="icon-btn" title={t('Collapse all')} aria-label={t('Collapse all folders')} onClick={() => setCollapseToken(v => v + 1)}>
           <ListCollapse size={13} aria-hidden="true" />
         </button>
       </div>

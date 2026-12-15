@@ -145,7 +145,7 @@ export default memo(function ContextFooter({ tokens, limit, compactThreshold, co
               {rows.map(row => (
                 <div key={row.label} className="context-section-head">
                   <span className={`context-section-dot ctx-${row.kind}`} aria-hidden="true" />
-                  <span className="context-section-label">{row.label}</span>
+                  <span className="context-section-label">{t(row.label)}</span>
                   <span className="context-section-tokens">{row.tokens.toLocaleString()}</span>
                   <span className="context-section-pct">{formatPercent(row.tokens, limit)}</span>
                 </div>

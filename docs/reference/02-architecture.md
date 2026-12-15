@@ -77,7 +77,8 @@ and the tsconfigs.
 | `log-manager.ts` | Appends PTY output to `userData/logs/<agentId>.log`. |
 | `alert-service.ts` | Idle timer (default 5 min) → `idle` event; `onExit` → `exit` event. |
 | `notification-service.ts` | Native `Notification`, only fired while the window is unfocused. |
-| `tray-manager.ts` | System tray icon, show/hide window, Exit. |
+| `i18n.ts` | Main-process `t()` + `setMainLanguage()` for chrome outside the renderer (the tray menu), fed from `meow.json`'s `language`; `[meow]` notices stay English. |
+| `tray-manager.ts` | System tray icon, show/hide window, Exit (labels through `i18n.ts`, rebuilt when the language changes). |
 
 ### Stores
 

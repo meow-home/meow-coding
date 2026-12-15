@@ -1,4 +1,5 @@
 import type { ToolCallData } from '@shared/types'
+import { t } from '../../i18n'
 
 type Category =
   | 'read' | 'edit' | 'write' | 'command' | 'search' | 'websearch' | 'fetch'
@@ -56,15 +57,18 @@ function filePaths(call: ToolCallData): string[] {
   return p ? [p] : []
 }
 
+// `one` is the whole sentence without a count, `many` carries the `{n}`.
 function plural(n: number, one: string, many: string): string {
-  return n === 1 ? one : `${n} ${many}`
+  return t(n === 1 ? one : many, { n })
 }
 
-function files(verb: string, paths: string[], fallbackCount: number): string {
+type FileVerb = 'read' | 'edited' | 'wrote'
+
+function files(verb: FileVerb, paths: string[], fallbackCount: number): string {
   const unique = [...new Set(paths)]
-  if (unique.length === 1) return `${verb} ${baseName(unique[0])}`
+  if (unique.length === 1) return t(`${verb} {name}`, { name: baseName(unique[0]) })
   const n = unique.length || fallbackCount
-  return `${verb} ${n} ${n === 1 ? 'file' : 'files'}`
+  return t(`${verb} {n} ${n === 1 ? 'file' : 'files'}`, { n })
 }
 
 /** One-line, Claude-style summary of a finished run: "Read 2 files, edited a.ts, ran a command". */
@@ -83,20 +87,21 @@ export function summarizeCalls(calls: ToolCallData[]): string {
       case 'read': return files('read', list.flatMap(filePaths), n)
       case 'edit': return files('edited', list.flatMap(filePaths), n)
       case 'write': return files('wrote', list.flatMap(filePaths), n)
-      case 'command': return `ran ${plural(n, 'a command', 'commands')}`
-      case 'search': return n === 1 ? 'searched the code' : `ran ${n} searches`
-      case 'websearch': return `searched the web${n > 1 ? ` ×${n}` : ''}`
-      case 'fetch': return `fetched ${plural(n, 'a page', 'pages')}`
+      case 'command': return plural(n, 'ran a command', 'ran {n} commands')
+      case 'search': return t(n === 1 ? 'searched the code' : 'ran {n} searches', { n })
+      case 'websearch': return t(n > 1 ? 'searched the web ×{n}' : 'searched the web', { n })
+      case 'fetch': return plural(n, 'fetched a page', 'fetched {n} pages')
       case 'browser': {
-        if (n === 1 && list[0].tool === 'browser_handoff') return 'handed the browser to you'
-        return `used the browser${n > 1 ? ` (${n} steps)` : ''}`
+        if (n === 1 && list[0].tool === 'browser_handoff') return t('handed the browser to you')
+        return t(n > 1 ? 'used the browser ({n} steps)' : 'used the browser', { n })
       }
-      case 'subagent': return `ran ${plural(n, 'a sub-agent', 'sub-agents')}`
-      case 'todo': return 'updated todos'
-      case 'git': return `ran ${plural(n, 'a git command', 'git commands')}`
+      case 'subagent': return plural(n, 'ran a sub-agent', 'ran {n} sub-agents')
+      case 'todo': return t('updated todos')
+      case 'git': return plural(n, 'ran a git command', 'ran {n} git commands')
       default: {
         const names = [...new Set(list.map(c => c.tool))]
-        return names.length === 1 ? `used ${names[0]}${n > 1 ? ` ×${n}` : ''}` : `used ${names.length} other tools`
+        if (names.length === 1) return t(n > 1 ? 'used {name} ×{n}' : 'used {name}', { name: names[0], n })
+        return t('used {n} other tools', { n: names.length })
       }
     }
   })
@@ -107,26 +112,26 @@ export function summarizeCalls(calls: ToolCallData[]): string {
 /** Present-progressive label for the step that is running right now, e.g. "Reading ChatPanel.tsx". */
 export function describeRunning(call: ToolCallData): string {
   const path = filePaths(call)[0]
-  const name = path ? ` ${baseName(path)}` : ''
+  const name = path ? baseName(path) : ''
   switch (categorize(call.tool)) {
-    case 'read': return `Reading${name}`
-    case 'edit': return `Editing${name}`
-    case 'write': return `Writing${name}`
+    case 'read': return name ? t('Reading {name}', { name }) : t('Reading')
+    case 'edit': return name ? t('Editing {name}', { name }) : t('Editing')
+    case 'write': return name ? t('Writing {name}', { name }) : t('Writing')
     case 'command': {
       const cmd = str(call.input, ['command', 'cmd'])
-      return cmd ? `Running ${stripCdPrefix(cmd).split('\n')[0]}` : 'Running a command'
+      return cmd ? t('Running {command}', { command: stripCdPrefix(cmd).split('\n')[0] }) : t('Running a command')
     }
     case 'search': {
       const pattern = str(call.input, ['pattern', 'query'])
-      return pattern ? `Searching for ${pattern}` : 'Searching the code'
+      return pattern ? t('Searching for {pattern}', { pattern }) : t('Searching the code')
     }
-    case 'websearch': return 'Searching the web'
-    case 'fetch': return 'Fetching a page'
-    case 'browser': return call.tool === 'browser_handoff' ? 'Waiting for you' : 'Using the browser'
-    case 'subagent': return 'Running a sub-agent'
-    case 'todo': return 'Updating todos'
-    case 'git': return 'Running git'
-    default: return `Running ${call.tool}`
+    case 'websearch': return t('Searching the web')
+    case 'fetch': return t('Fetching a page')
+    case 'browser': return call.tool === 'browser_handoff' ? t('Waiting for you') : t('Using the browser')
+    case 'subagent': return t('Running a sub-agent')
+    case 'todo': return t('Updating todos')
+    case 'git': return t('Running git')
+    default: return t('Running {tool}', { tool: call.tool })
   }
 }
 

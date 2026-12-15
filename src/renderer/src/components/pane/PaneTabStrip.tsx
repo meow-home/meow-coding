@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { Activity, ChevronDown, Diff, Folder, Globe, Pin, Plus, SquareTerminal, X } from 'lucide-react'
 import BaseDropdown from '../common/BaseDropdown'
+import { useT } from '../../i18n'
 import type { PaneTabRef } from './pane-tabs'
 
 export type PaneNewKind = 'terminal' | 'browser' | 'tasks' | 'git'
@@ -58,6 +59,7 @@ export function stepTabKey(keys: string[], activeKey: string | null, delta: numb
 export default function PaneTabStrip({
   tabs, activeKey, onSelect, onClose, onMove, onNew, onOpenFiles, newDisabled = {}, contextActions, onDoubleClick
 }: Props) {
+  const t = useT()
   const stripRef = useRef<HTMLDivElement>(null)
   const [overflowing, setOverflowing] = useState(false)
   const [newOpen, setNewOpen] = useState(false)
@@ -118,7 +120,7 @@ export default function PaneTabStrip({
 
   return (
     <div className="pane-tabs-row">
-      <div className="pane-tabs" role="tablist" aria-label="Pane tabs" ref={stripRef}>
+      <div className="pane-tabs" role="tablist" aria-label={t('Pane tabs')} ref={stripRef}>
         {tabs.map((tab, index) => {
           const selected = tab.key === activeKey
           return (
@@ -162,19 +164,19 @@ export default function PaneTabStrip({
               onDragEnd={() => { dragKey.current = null }}
             >
               <span className="pane-tab-icon">{tab.icon}</span>
-              {tab.pinned && <Pin size={11} className="pane-tab-pin" aria-label="Pinned" />}
+              {tab.pinned && <Pin size={11} className="pane-tab-pin" aria-label={t('Pinned')} />}
               <span className="pane-tab-label">{tab.label}</span>
               <button
                 className="pane-tab-close"
-                aria-label={`Close ${tab.title ?? tab.key}`}
-                title="Close"
+                aria-label={t('Close {name}', { name: tab.title ?? tab.key })}
+                title={t('Close')}
                 tabIndex={-1}
                 onClick={(e) => {
                   e.stopPropagation()
                   onClose([tab.key])
                 }}
               >
-                {tab.dirty && <span className="pane-tab-dirty" aria-label="Unsaved changes" />}
+                {tab.dirty && <span className="pane-tab-dirty" aria-label={t('Unsaved changes')} />}
                 <X size={13} aria-hidden="true" />
               </button>
             </div>
@@ -188,7 +190,7 @@ export default function PaneTabStrip({
         placement="bottom-start"
         menuClassName="sidebar-menu-dropdown"
         trigger={(
-          <button className="icon-btn pane-add" title="New tab" aria-label="New tab">
+          <button className="icon-btn pane-add" title={t('New tab')} aria-label={t('New tab')}>
             <Plus size={15} aria-hidden="true" />
           </button>
         )}
@@ -208,7 +210,7 @@ export default function PaneTabStrip({
               }}
             >
               {item.icon}
-              {item.label}
+              {t(item.label)}
             </button>
           )
         })}
@@ -221,7 +223,7 @@ export default function PaneTabStrip({
           placement="bottom-end"
           menuClassName="sidebar-menu-dropdown"
           trigger={(
-            <button className="icon-btn pane-overflow" title="All tabs" aria-label="All tabs">
+            <button className="icon-btn pane-overflow" title={t('All tabs')} aria-label={t('All tabs')}>
               <ChevronDown size={15} aria-hidden="true" />
             </button>
           )}
@@ -252,20 +254,20 @@ export default function PaneTabStrip({
       >
         {menu && (
           <>
-            <button className="menu-item" onClick={() => closeMany(menu.key, 'self')}>Close</button>
+            <button className="menu-item" onClick={() => closeMany(menu.key, 'self')}>{t('Close')}</button>
             <button
               className="menu-item"
               disabled={tabs.length < 2}
               onClick={() => closeMany(menu.key, 'others')}
             >
-              Close others
+              {t('Close others')}
             </button>
             <button
               className="menu-item"
               disabled={keys.indexOf(menu.key) >= tabs.length - 1}
               onClick={() => closeMany(menu.key, 'right')}
             >
-              Close to the right
+              {t('Close to the right')}
             </button>
             {menuActions.map(action => (
               <button

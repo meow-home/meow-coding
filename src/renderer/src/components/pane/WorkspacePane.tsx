@@ -16,6 +16,7 @@ import PaneLauncher, { type PaneLauncherAction } from './PaneLauncher'
 import { PaneToolbarContext } from './PaneToolbar'
 import { activate, move, openTab, promote, setFileView, setFilesSidebar, filesSidebarVisible, showFiles, tabKey, togglePinned, type PaneState, type PaneTabRef } from './pane-tabs'
 import type { FileBuffer } from './file-buffers'
+import { useT } from '../../i18n'
 
 export const PANE_MIN_WIDTH = 320
 export const PANE_BROWSER_MIN_WIDTH = 640
@@ -70,6 +71,7 @@ export default function WorkspacePane({
   agentId, projectPath, state, onChange, maximized, onToggleMaximize, terminals, browserTabs, subagents, tasks, fileBuffers, onBufferChange, error, onDismissError, onError,
   onNew, onCloseTabs, onOpenBrowser, filesFocusToken = 0, stripHost
 }: Props) {
+  const t = useT()
   const rootRef = useRef<HTMLElement>(null)
   const [toolbarHost, setToolbarHost] = useState<HTMLElement | null>(null)
   const [width, setWidth] = useState(readWidth)
@@ -125,7 +127,7 @@ export default function WorkspacePane({
     const key = tabKey(tab)
     switch (tab.kind) {
       case 'terminal': {
-        const info = terminals.find(t => t.id === tab.id)
+        const info = terminals.find(term => term.id === tab.id)
         const title = info?.userTitle || info?.title || 'Terminal'
         const exited = info?.status === 'exited'
         return {
@@ -156,7 +158,7 @@ export default function WorkspacePane({
         }
       }
       case 'browser': {
-        const info = browserTabs.find(t => t.id === tab.id)
+        const info = browserTabs.find(browserTab => browserTab.id === tab.id)
         const title = browserTabTitle(info)
         const agentOwned = info?.control === 'agent' || info?.control === 'approval'
         return {
@@ -165,7 +167,7 @@ export default function WorkspacePane({
           title,
           label: title,
           icon: agentOwned
-            ? <span className="browser-tab-dot agent" role="img" aria-label="Meow is using this tab" />
+            ? <span className="browser-tab-dot agent" role="img" aria-label={t('Meow is using this tab')} />
             : <Globe size={14} aria-hidden="true" />
         }
       }
@@ -183,7 +185,7 @@ export default function WorkspacePane({
         }
       }
       case 'tasks':
-        return { key, kind: 'tasks', title: 'Tasks', label: 'Tasks', icon: <Activity size={14} aria-hidden="true" /> }
+        return { key, kind: 'tasks', title: t('Tasks'), label: t('Tasks'), icon: <Activity size={14} aria-hidden="true" /> }
       case 'git':
         return { key, kind: 'git', title: 'Git', label: 'Git', icon: <GitBranch size={14} aria-hidden="true" /> }
       case 'subagent': {
@@ -203,17 +205,17 @@ export default function WorkspacePane({
   const contextActions = (key: string): PaneContextAction[] => {
     const tab = state.tabs.find(candidate => tabKey(candidate) === key)
     if (tab?.kind === 'browser') {
-      const info = browserTabs.find(t => t.id === tab.id)
+      const info = browserTabs.find(browserTab => browserTab.id === tab.id)
       const fail = (err: unknown) => onError(err instanceof Error ? err.message : String(err))
       return [
         {
           id: 'reload',
-          label: 'Reload',
+          label: t('Reload'),
           onSelect: () => void window.api.browserTabHistory(tab.id, 'reload').catch(fail)
         },
         {
           id: 'external',
-          label: 'Open in default browser',
+          label: t('Open in default browser'),
           disabled: !info || !/^https?:/i.test(info.url),
           onSelect: () => { if (info) void window.api.browserOpenExternal(info.url).catch(fail) }
         }
@@ -224,40 +226,40 @@ export default function WorkspacePane({
       return [
         {
           id: 'pin',
-          label: tab.pinned ? 'Unpin' : 'Pin',
+          label: tab.pinned ? t('Unpin') : t('Pin'),
           onSelect: () => onChange(s => togglePinned(s, tab.path))
         },
         {
           id: 'copy',
-          label: 'Copy path',
+          label: t('Copy path'),
           onSelect: () => void navigator.clipboard.writeText(tab.path).catch(fail)
         },
         {
           id: 'reveal',
-          label: 'Reveal in folder',
+          label: t('Reveal in folder'),
           onSelect: () => void window.api.showFileInFolder(tab.path)
         },
         {
           id: 'editor',
-          label: 'Open in editor',
+          label: t('Open in editor'),
           onSelect: () => void window.api.openFileInEditor(tab.path)
         }
       ]
     }
     if (tab?.kind !== 'terminal') return []
-    const info = terminals.find(t => t.id === tab.id)
+    const info = terminals.find(term => term.id === tab.id)
     return [
       {
         id: 'rename',
-        label: 'Rename',
+        label: t('Rename'),
         onSelect: () => setRenaming({ id: tab.id, value: info?.userTitle || info?.title || '' })
       },
       {
         id: 'restart',
-        label: 'Restart',
+        label: t('Restart'),
         onSelect: () => void window.api.terminalRestart(tab.id).catch(err => onError(err instanceof Error ? err.message : String(err)))
       },
-      { id: 'kill', label: 'Kill', danger: true, onSelect: () => onCloseTabs([key]) }
+      { id: 'kill', label: t('Kill'), danger: true, onSelect: () => onCloseTabs([key]) }
     ]
   }
 
@@ -316,7 +318,11 @@ export default function WorkspacePane({
 
   const newDisabled: Partial<Record<PaneNewKind, string>> = agentId
     ? {}
-    : { terminal: 'Unavailable in draft sessions', browser: 'Unavailable in draft sessions', tasks: 'Unavailable in draft sessions' }
+    : {
+      terminal: t('Unavailable in draft sessions'),
+      browser: t('Unavailable in draft sessions'),
+      tasks: t('Unavailable in draft sessions')
+    }
 
   let body: ReactNode = null
   if (activeTab) {
@@ -361,7 +367,7 @@ export default function WorkspacePane({
       onMouseDown={startDrag}
       onMouseEnter={() => setResizerHover(true)}
       onMouseLeave={() => setResizerHover(false)}
-      title="Drag to resize pane"
+      title={t('Drag to resize pane')}
     />
   )
 
@@ -382,7 +388,7 @@ export default function WorkspacePane({
       onDoubleClick={key => {
         const tab = state.tabs.find(candidate => tabKey(candidate) === key)
         if (tab?.kind === 'terminal') {
-          const info = terminals.find(t => t.id === tab.id)
+          const info = terminals.find(term => term.id === tab.id)
           setRenaming({ id: tab.id, value: info?.userTitle || info?.title || '' })
         } else if (tab?.kind === 'file') {
           onChange(s => promote(s, tab.path))
@@ -412,8 +418,8 @@ export default function WorkspacePane({
         <div className="pane-toolbar-actions">
           {activeTab?.kind === 'file' && <button
             className={`icon-btn${state.filesSidebar ? ' active' : ''}`}
-            title="Toggle file tree"
-            aria-label="Toggle file tree"
+            title={t('Toggle file tree')}
+            aria-label={t('Toggle file tree')}
             aria-pressed={state.filesSidebar}
             onClick={() => onChange(s => setFilesSidebar(s, !s.filesSidebar))}
           >
@@ -423,8 +429,8 @@ export default function WorkspacePane({
           </button>}
           <button
             className="icon-btn"
-            title={maximized ? 'Restore size' : 'Maximize'}
-            aria-label={maximized ? 'Restore size' : 'Maximize pane'}
+            title={maximized ? t('Restore size') : t('Maximize')}
+            aria-label={maximized ? t('Restore size') : t('Maximize pane')}
             onClick={onToggleMaximize}
           >
             {maximized ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
@@ -434,7 +440,7 @@ export default function WorkspacePane({
       {error && (
         <div className="terminal-error-bar" role="alert">
           <span className="terminal-error-text">{error}</span>
-          <button className="icon-btn" onClick={onDismissError} aria-label="Dismiss error">
+          <button className="icon-btn" onClick={onDismissError} aria-label={t('Dismiss error')}>
             <X size={12} aria-hidden="true" />
           </button>
         </div>
