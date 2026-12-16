@@ -1748,6 +1748,176 @@
   --bubble-to: #0077e6;
 }
 
+/* Kuromi — two grounds, one goth-cute shape language. Soft lilac paper in
+   `kuromi-pastel`, deep plum in `kuromi-midnight`; both keep the ramp
+   desaturated (a dusty mauve accent, a rose transcript highlight, near-black
+   ink) so the interface reads as pastel rather than vivid violet. */
+[data-theme="kuromi-pastel"] {
+  --bg: #f4eef7;
+  --bg-panel: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-menu: #ffffff;
+  --bg-hover: #f0e8f5;
+  --bg-active: #e3d8ea;
+  --bg-elevated: #ffffff;
+  --bg-elevated-hover: #f6f0f9;
+  --bg-sidebar: #ece3f1;
+  --menu-hover: rgba(125, 92, 144, 0.07);
+  --menu-active: rgba(125, 92, 144, 0.14);
+  --menu-border: rgba(52, 38, 62, 0.07);
+  --bg-tab-inactive: #f4eef7;
+  --bg-input: #f7f2fa;
+  --bg-input-hover: #f1e9f6;
+  --bg-code: #f6f1f9;
+  --code-text: #9c3f6b;
+  --bg-chat: #faf7fc;
+  --bg-bubble: #f2ebf6;
+  --bg-bubble-user: #dccde7;
+  --chat-text: #2f2537;
+
+  --text: #3a3042;
+  --text-strong: #1e1725;
+  --text-dim: #6d6177;
+  --text-faint: #9a8fa3;
+
+  --accent: #7d5c90;
+  --accent-hover: #6b4c7d;
+  --accent-strong: #6b4c7d;
+  --accent-dim: rgba(125, 92, 144, 0.12);
+  --accent-dim-hover: rgba(125, 92, 144, 0.20);
+  --accent-border: rgba(125, 92, 144, 0.40);
+  --focus-ring: rgba(125, 92, 144, 0.24);
+  --status-bg: #6b4c7d;
+  --status-ink: #ffffff;
+  --on-accent: #ffffff;
+  --scrollbar-thumb: rgba(125, 92, 144, 0.30);
+
+  --blue: #5b5a9e;
+  --green: #2f7a5c;
+  --green-deep: #2f7a5c;
+  --yellow: #8a6a20;
+  --orange: #a8552a;
+  --red: #b03a52;
+
+  --ctx-system: #7d5c90;
+  --ctx-tools: #2f7a5c;
+  --ctx-mcp: #8a6a20;
+  --ctx-messages: #a8507a;
+  --ctx-free: rgba(52, 38, 62, 0.10);
+
+  --md-mention: #a8507a;
+  --md-blockquote-border: rgba(168, 80, 122, 0.45);
+  --md-table-border: rgba(52, 38, 62, 0.14);
+
+  --hairline: rgba(52, 38, 62, 0.12);
+  --hairline-strong: rgba(52, 38, 62, 0.20);
+  --shadow-1: 0 0.083333rem 0.166667rem rgba(52, 38, 62, 0.07), 0 0.5rem 1.5rem rgba(90, 68, 104, 0.08);
+  --shadow-2: 0 0.833333rem 2.5rem rgba(52, 38, 62, 0.14);
+  --shadow-3: 0 1rem 3.333333rem rgba(52, 38, 62, 0.18);
+  --shadow-panel: 0 0.083333rem 0.5rem rgba(52, 38, 62, 0.10);
+  --git-diff-add: rgba(47, 122, 92, 0.14);
+  --git-diff-del: rgba(176, 58, 82, 0.12);
+  --git-diff-meta: rgba(52, 38, 62, 0.04);
+
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius: 0.5rem;
+  --radius-lg: 0.75rem;
+  --menu-radius: 0.75rem;
+
+  /* skin-only tokens: the rose highlight, the stitched header strip and the
+     violet user bubble. */
+  --pink: #a8507a;
+  --pink-strong: #e08aab;
+  --pink-dim: rgba(168, 80, 122, 0.10);
+  --card-head: #f8f4fa;
+  --bubble-from: #e9dff0;
+  --bubble-to: #dccde7;
+  --bubble-ink: #2f2537;
+}
+
+[data-theme="kuromi-midnight"] {
+  --bg: #17121b;
+  --bg-panel: #241d2a;
+  --bg-raised: #2a2231;
+  --bg-menu: #2a2231;
+  --bg-hover: #2a2231;
+  --bg-active: #3a2f44;
+  --bg-elevated: #322938;
+  --bg-elevated-hover: #3d3346;
+  --bg-sidebar: #120e16;
+  --menu-hover: rgba(181, 150, 198, 0.08);
+  --menu-active: rgba(181, 150, 198, 0.16);
+  --menu-border: rgba(200, 180, 220, 0.09);
+  --bg-tab-inactive: #1b1520;
+  --bg-input: #241d2a;
+  --bg-input-hover: #2d2535;
+  --bg-code: #141018;
+  --code-text: #f0a9cb;
+  --bg-chat: #1b1520;
+  --bg-bubble: #241d2a;
+  --bg-bubble-user: #6f5681;
+  --chat-text: #f3eef7;
+
+  --text: #e6dfec;
+  --text-strong: #ffffff;
+  --text-dim: #b4a9bf;
+  --text-faint: #8a7f95;
+
+  --accent: #b596c6;
+  --accent-hover: #c7aad6;
+  --accent-strong: #d3bce0;
+  --accent-dim: rgba(181, 150, 198, 0.16);
+  --accent-dim-hover: rgba(181, 150, 198, 0.26);
+  --accent-border: rgba(181, 150, 198, 0.45);
+  --focus-ring: rgba(181, 150, 198, 0.28);
+  --status-bg: #2f2638;
+  --status-ink: #ece2f2;
+  --on-accent: #1c1622;
+  --scrollbar-thumb: rgba(181, 150, 198, 0.28);
+
+  --blue: #a9a7e0;
+  --green: #7fbf9a;
+  --green-deep: #7fbf9a;
+  --yellow: #d8c07a;
+  --orange: #e0a98a;
+  --red: #e08a9a;
+
+  --ctx-system: #b596c6;
+  --ctx-tools: #7fbf9a;
+  --ctx-mcp: #d8c07a;
+  --ctx-messages: #e8a7c4;
+  --ctx-free: rgba(200, 180, 220, 0.12);
+
+  --md-mention: #e8a7c4;
+  --md-blockquote-border: rgba(232, 167, 196, 0.45);
+  --md-table-border: rgba(200, 180, 220, 0.16);
+
+  --hairline: rgba(200, 180, 220, 0.16);
+  --hairline-strong: rgba(200, 180, 220, 0.26);
+  --shadow-1: 0 0.083333rem 0.166667rem rgba(0, 0, 0, 0.32), 0 0.5rem 1.5rem rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 0.833333rem 2.5rem rgba(0, 0, 0, 0.42);
+  --shadow-3: 0 1rem 3.333333rem rgba(0, 0, 0, 0.5);
+  --shadow-panel: 0 0.083333rem 0.5rem rgba(0, 0, 0, 0.35);
+  --git-diff-add: rgba(127, 191, 154, 0.14);
+  --git-diff-del: rgba(224, 138, 154, 0.14);
+  --git-diff-meta: rgba(255, 255, 255, 0.03);
+
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius: 0.5rem;
+  --radius-lg: 0.75rem;
+  --menu-radius: 0.75rem;
+
+  --pink: #e8a7c4;
+  --pink-strong: #f0b8cf;
+  --pink-dim: rgba(232, 167, 196, 0.14);
+  --card-head: #2a2231;
+  --bubble-from: #8f74a3;
+  --bubble-to: #6f5681;
+  --bubble-ink: #ffffff;
+}
+
 /* Structural rules — shared by both ids (the prefix covers macos + macos-dark). */
 [data-theme^="macos"] body {
   background: var(--wallpaper);
@@ -1955,6 +2125,152 @@
   border-top: 0.083333rem solid var(--hairline);
 }
 [data-theme^="macos"] .sb-item { border-radius: 0.375rem; }
+
+/* Kuromi — the shared structural rules for both ids (the prefix covers pastel and
+   midnight). Goth-cute: rounded panels closed by an ink hairline, a DASHED stitch
+   line under each card header, pill tabs, a filled (edge-free) selection, a
+   circular send button and a status bar that is the one loud accent block. Rose
+   is the only highlight hue inside the transcript; the mauve accent never
+   appears in feed text. */
+[data-theme^="kuromi"] .title-bar { border-bottom: 0.083333rem solid var(--hairline); }
+[data-theme^="kuromi"] .title-bar-brand { border-right: 0.083333rem solid var(--hairline); }
+[data-theme^="kuromi"] .title-bar-logo { border-radius: 0.375rem; }
+[data-theme^="kuromi"] .title-bar-session-name { font-weight: 600; letter-spacing: -0.005em; }
+[data-theme^="kuromi"] .title-bar-pane { border-left: 0.083333rem solid var(--hairline); }
+[data-theme^="kuromi"] .title-bar-tools .icon-btn { border-radius: 83.25rem; }
+[data-theme^="kuromi"] .title-bar-tools .icon-btn.active {
+  background: var(--accent-dim); color: var(--accent-strong);
+}
+
+/* Tabs are pills; the active one is the accent fill, ink on top. */
+[data-theme^="kuromi"] .pane-tab { border-radius: 83.25rem; font-weight: 600; color: var(--text-dim); }
+[data-theme^="kuromi"] .pane-tab.active { background: var(--accent); color: var(--on-accent); }
+
+/* Sidebar — 8px rows, a filled selection and never a left edge. */
+[data-theme^="kuromi"] .sidebar { border-right: 0.083333rem solid var(--hairline); gap: 0.333333rem; }
+[data-theme^="kuromi"] .sidebar-header-item { border-radius: 83.25rem; font-weight: 600; }
+[data-theme^="kuromi"] .project-row { border-radius: 0.5rem; }
+[data-theme^="kuromi"] .project-list li.active .project-row { background: var(--bg-panel); box-shadow: var(--shadow-1); }
+[data-theme^="kuromi"] .project-name { font-weight: 600; }
+[data-theme^="kuromi"] .project-badge {
+  background: var(--pink-dim); color: var(--pink); border-radius: 83.25rem;
+}
+[data-theme^="kuromi"] .session-row { border-radius: 0.5rem; }
+[data-theme^="kuromi"] .session-row.active {
+  background: var(--bg-active); color: var(--text-strong); font-weight: 600;
+}
+[data-theme^="kuromi"] .sidebar-footer { border-top: 0.083333rem dashed var(--hairline); }
+
+/* Transcript — the user bubble is the skin's own gradient, the assistant stays on
+   the canvas, and inline formats read as formats: code on a rose well in the
+   theme's code ink, a path in code as a mauve chip, links underlined clear of
+   their descenders, list markers a rose star. */
+[data-theme^="kuromi"] .chat-msg.user .chat-text {
+  background: linear-gradient(180deg, var(--bubble-from), var(--bubble-to));
+  color: var(--bubble-ink); border: 0; border-radius: 1rem 1rem 0.25rem 1rem;
+  --chat-pad-x: 0.916667rem; --chat-pad-y: 0.5rem;
+}
+[data-theme^="kuromi"] .chat-md code {
+  background: var(--pink-dim); border: 0; border-radius: 0.166667rem;
+  color: var(--code-text); padding: 0.05rem 0.333333rem;
+}
+[data-theme^="kuromi"] .chat-md code.chat-file-link {
+  background: var(--accent-dim); color: var(--accent-hover); text-decoration: none;
+}
+[data-theme^="kuromi"] .chat-md pre {
+  background: var(--bg-code); border: 0.083333rem solid var(--hairline);
+  border-radius: 0.75rem; padding: 0.75rem 0.916667rem;
+}
+[data-theme^="kuromi"] .chat-md pre code {
+  background: transparent; border-radius: 0; padding: 0; color: inherit;
+}
+[data-theme^="kuromi"] .chat-md a {
+  color: var(--pink); text-decoration: underline; text-underline-offset: 0.2rem;
+  text-decoration-thickness: 0.083333rem; text-decoration-color: var(--pink-dim);
+}
+[data-theme^="kuromi"] .chat-md a:hover { text-decoration-color: currentColor; }
+[data-theme^="kuromi"] .chat-md ul > li::marker { content: '\2726  '; color: var(--pink); }
+[data-theme^="kuromi"] .chat-md blockquote { border-left: 0.25rem solid var(--pink-dim); }
+
+/* Cards — one rounded card, a hairline rim and a stitched header strip. */
+[data-theme^="kuromi"] .tool-call,
+[data-theme^="kuromi"] .chat-todo,
+[data-theme^="kuromi"] .chat-queue,
+[data-theme^="kuromi"] .chat-prompt,
+[data-theme^="kuromi"] .chat-tasks,
+[data-theme^="kuromi"] .sa-card,
+[data-theme^="kuromi"] .chat-error-card {
+  background: var(--bg-panel); border: 0.083333rem solid var(--hairline);
+  border-radius: 0.916667rem; box-shadow: none;
+}
+[data-theme^="kuromi"] .tool-call-header,
+[data-theme^="kuromi"] .chat-todo-head,
+[data-theme^="kuromi"] .chat-queue-head {
+  background: var(--card-head); border-bottom: 0.083333rem dashed var(--hairline-strong);
+}
+[data-theme^="kuromi"] .tool-call[open] > .tool-call-header {
+  background: var(--card-head); border-bottom: 0.083333rem dashed var(--hairline-strong);
+}
+[data-theme^="kuromi"] .tool-call-badge {
+  background: var(--pink-dim); color: var(--pink); border-radius: 0.25rem;
+}
+[data-theme^="kuromi"] .tool-call-output,
+[data-theme^="kuromi"] .tool-call-error { background: var(--bg-code); border-top: 0; }
+[data-theme^="kuromi"] .chat-todo-count,
+[data-theme^="kuromi"] .chat-queue-count { background: var(--accent-dim); color: var(--accent-strong); }
+
+/* Composer — one rounded card with a focus ring, and a round send button. */
+[data-theme^="kuromi"] .chat-input {
+  background: var(--bg-panel); border: 0.083333rem solid var(--hairline);
+  border-radius: 1.166667rem; box-shadow: var(--shadow-1);
+}
+[data-theme^="kuromi"] .chat-input:focus-within {
+  border-color: var(--accent); box-shadow: 0 0 0 0.25rem var(--focus-ring), var(--shadow-1);
+}
+[data-theme^="kuromi"] .chat-mention-chip,
+[data-theme^="kuromi"] .chat-image-chip {
+  background: var(--pink-dim); color: var(--pink); border: 0; border-radius: 83.25rem;
+}
+[data-theme^="kuromi"] .chat-mention-name { color: var(--pink); }
+[data-theme^="kuromi"] .chat-image-thumb { border-radius: 0.25rem; }
+[data-theme^="kuromi"] .chat-input-bar .model-trigger,
+[data-theme^="kuromi"] .chat-input-bar .dropdown-trigger { border-radius: 83.25rem; }
+[data-theme^="kuromi"] .chat-input-send {
+  border-radius: 50%; background: var(--accent); color: var(--on-accent);
+  box-shadow: 0 0.083333rem 0.5rem var(--accent-dim-hover);
+}
+[data-theme^="kuromi"] .chat-input-send:hover:not(:disabled) {
+  background: var(--accent-hover); color: var(--on-accent);
+}
+[data-theme^="kuromi"] .chat-input-send:disabled {
+  background: var(--bg-active); color: var(--text-faint); box-shadow: none;
+}
+[data-theme^="kuromi"] .chat-input-stop { border-radius: 50%; background: var(--red); color: #ffffff; }
+[data-theme^="kuromi"] .chat-footer-project,
+[data-theme^="kuromi"] .chat-footer-project.pickable,
+[data-theme^="kuromi"] .chat-footer-branch,
+[data-theme^="kuromi"] .chat-footer .dropdown-trigger { border-radius: 83.25rem; }
+
+/* Panes */
+[data-theme^="kuromi"] .workspace-pane { border-left: 0.083333rem solid var(--hairline); }
+[data-theme^="kuromi"] .pane-toolbar { border-bottom: 0.083333rem solid var(--hairline); }
+
+/* Status bar — the one place the skin goes loud: the accent block with its own
+   ink, so every label inside it has to inherit that ink rather than the ramp. */
+[data-theme^="kuromi"] .status-bar {
+  background: var(--status-bg); color: var(--status-ink); border-top: 0;
+}
+[data-theme^="kuromi"] .status-bar .sb-item,
+[data-theme^="kuromi"] .status-bar .sb-button,
+[data-theme^="kuromi"] .status-bar .sb-icon,
+[data-theme^="kuromi"] .status-bar .sb-label { color: var(--status-ink); }
+[data-theme^="kuromi"] .status-bar .sb-dim { color: var(--status-ink); opacity: 0.72; }
+[data-theme^="kuromi"] .status-bar .sb-button:hover {
+  background: rgba(255, 255, 255, 0.16); border-color: transparent; color: var(--status-ink);
+}
+[data-theme^="kuromi"] .status-bar .sb-item { border-radius: 83.25rem; }
+[data-theme^="kuromi"] .status-bar .sb-browser,
+[data-theme^="kuromi"] .status-bar .sb-update { border-color: rgba(255, 255, 255, 0.28); }
 
 /* Icon stroke weight across the app. Lucide's viewBox is 24, so the drawn stroke is
    scaled by size / 24: 3 here renders ~1.5px at 12px, ~1.75px at 14px, ~2px at 16px.

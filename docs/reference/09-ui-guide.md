@@ -639,8 +639,8 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
 
 ## 9.6 Theming
 
-- Nine themes live in `styles.css` as full blocks on `<html>`; `:root` is the default and the other
-  eight are attribute blocks. `theme.ts` owns the list (`THEME_OPTIONS`: id, label, description, kind,
+- Eleven themes live in `styles.css` as full blocks on `<html>`; `:root` is the default and the other
+  ten are attribute blocks. `theme.ts` owns the list (`THEME_OPTIONS`: id, label, description, kind,
   preview swatches), so the settings cards and the sidebar menu cannot drift.
   - **`dark`** (default) mirrors VS Code's **One Dark Pro Darker** (Atom One Dark): `#1e2227`
     chrome (`--bg`, `--bg-panel`, `--bg-sidebar`, `--bg-tab-inactive`) around a `#23272e` work area
@@ -697,14 +697,30 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
   - **`macos-dark`** — *Sequoia Dark*: the same rules over dark tokens (window `#141416`, canvas
     `#1e1e20`, cards `#2c2c2e`, accent `#0077e6`, links `#0a84ff`). Both ids share one set of
     structural rules through the `[data-theme^="macos"]` prefix selector.
+  - **`kuromi-pastel`** / **`kuromi-midnight`** — *Kuromi Pastel* / *Kuromi Midnight*: goth-cute, one
+    shape language on two grounds, shared through the `[data-theme^="kuromi"]` prefix. Panels round to
+    `0.75rem` and carry a solid `--hairline` rim, every card header is separated by a **dashed stitch**
+    line (`--hairline-strong`) instead of a fill edge, pane tabs are pills and the active one is the
+    accent fill, the selected session/project is a filled block (never a left edge), the send button is
+    circular and the status bar is the one loud accent block (`--status-bg` + its own `--status-ink`,
+    which every `.sb-*` label inside it inherits). The ramp stays desaturated so the skins read pastel
+    rather than vivid: pastel is lilac paper (`--bg` `#f4eef7`, `--bg-chat` `#faf7fc`, `--bg-panel`
+    `#ffffff`, `--bg-sidebar` `#ece3f1`) with a dusty mauve accent (`--accent` `#7d5c90`, white ink) and
+    a rose transcript highlight (`--pink` `#a8507a`); midnight is deep plum (`#17121b` / `#1b1520` /
+    `#241d2a` / `#120e16`) with a soft lilac accent (`#b596c6`, near-black ink) and a pastel-rose
+    highlight (`#e8a7c4`). Rose is the only hue inside the feed — inline code on a `--pink-dim` well in
+    `--code-text`, links underlined clear of the descenders, `ul` markers a rose star, tool badges rose —
+    and the mauve accent never appears in feed text. The composer mascot is **not** themed: it stays the
+    calico cat in every skin (`MeowPet.tsx` keeps its own `--meow-*` colourway tokens).
 - Skins are still one `data-theme` flip: the structural rules are scoped
   `[data-theme="terminal"] .session-row { … }` and sit next to the token block, so no component knows
   about them. Radius tokens (`--radius*`, `--menu-radius`), `--font-ui`/`--font-display` and
   `--shadow-*` do most of the work; the per-skin rules restyle tabs, the composer, cards and the
   title bar.
 - `--on-accent` is the ink painted on an `--accent` fill (primary buttons, the user bubble, the
-  send-line gutter). It is white for One Dark / Light+ / Paper / Sequoia and near-black for Terminal /
-  Glass / Sticker / Cobalt, because a lime, pink or cobalt accent cannot carry white text. Never hardcode
+  send-line gutter). It is white for One Dark / Light+ / Paper / Sequoia / Kuromi Pastel and near-black
+  for Terminal / Glass / Sticker / Cobalt / Kuromi Midnight, because a lime, pink or cobalt accent
+  cannot carry white text. Never hardcode
   `#fff` on an accent fill, and restate `:disabled`/`:hover` for the send button when a skin changes
   it (the base rules come later in the file).
 - The choice persists in `localStorage` under `meow.theme`. Two pickers read `THEME_OPTIONS`: the

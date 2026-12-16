@@ -75,6 +75,20 @@ export const THEME_OPTIONS: ThemeOption[] = [
     description: 'The same macOS material over a dark wallpaper.',
     kind: 'dark',
     swatches: ['#1e1e20', '#0a84ff', '#2c2c2e']
+  },
+  {
+    id: 'kuromi-pastel',
+    label: 'Kuromi Pastel',
+    description: 'Soft lilac paper, stitched card headers, dusty rose highlights.',
+    kind: 'light',
+    swatches: ['#faf7fc', '#7d5c90', '#a8507a']
+  },
+  {
+    id: 'kuromi-midnight',
+    label: 'Kuromi Midnight',
+    description: 'Deep plum surfaces, stitched headers, a soft lilac accent.',
+    kind: 'dark',
+    swatches: ['#1b1520', '#b596c6', '#e8a7c4']
   }
 ]
 

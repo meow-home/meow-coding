@@ -2,7 +2,18 @@ export type AgentStatus = 'spawning' | 'running' | 'idle' | 'exited' | 'stopped'
 export const DRAFT_SESSION_ID = 'draft'
 
 /** Colour themes the renderer and the Windows caption strip both know about. */
-export type AppTheme = 'dark' | 'light' | 'terminal' | 'paper' | 'glass' | 'sticker' | 'cobalt' | 'macos' | 'macos-dark'
+export type AppTheme =
+  | 'dark'
+  | 'light'
+  | 'terminal'
+  | 'paper'
+  | 'glass'
+  | 'sticker'
+  | 'cobalt'
+  | 'macos'
+  | 'macos-dark'
+  | 'kuromi-pastel'
+  | 'kuromi-midnight'
 
 /** Languages the interface and the agent's replies are translated into. */
 export type AppLanguage = 'en' | 'vi'

@@ -144,7 +144,9 @@ describe('Windows overlay color tracks the title bar surface', () => {
     { id: 'sticker', selector: '[data-theme="sticker"]' },
     { id: 'cobalt', selector: '[data-theme="cobalt"]' },
     { id: 'macos', selector: '[data-theme="macos"]' },
-    { id: 'macos-dark', selector: '[data-theme="macos-dark"]' }
+    { id: 'macos-dark', selector: '[data-theme="macos-dark"]' },
+    { id: 'kuromi-pastel', selector: '[data-theme="kuromi-pastel"]' },
+    { id: 'kuromi-midnight', selector: '[data-theme="kuromi-midnight"]' }
   ] as const
 
   it.each(THEMES)('recolors the overlay to the $id title bar surface', ({ id, selector }) => {

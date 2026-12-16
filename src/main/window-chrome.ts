@@ -20,7 +20,9 @@ const TITLE_BAR_COLORS: Record<TitleBarTheme, { color: string; symbolColor: stri
   sticker: { color: '#fffaf0', symbolColor: '#0d0b09' },
   cobalt: { color: '#0d1726', symbolColor: '#eef5ff' },
   macos: { color: '#ffffff', symbolColor: '#1d1d1f' },
-  'macos-dark': { color: '#1e1e20', symbolColor: '#f5f5f7' }
+  'macos-dark': { color: '#1e1e20', symbolColor: '#f5f5f7' },
+  'kuromi-pastel': { color: '#faf7fc', symbolColor: '#3a3042' },
+  'kuromi-midnight': { color: '#1b1520', symbolColor: '#e6dfec' }
 }
 
 export function getTitleBarOverlay(theme: TitleBarTheme): { color: string; symbolColor: string } {

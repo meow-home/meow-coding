@@ -108,7 +108,7 @@ export default function PersonalizeTab({ language, onLanguageChange }: Props) {
               <span className="context-tag">{activeTheme.label}</span>
             </div>
             <p className="context-card-desc">
-              {t('Nine themes: the two original palettes plus seven structural skins — mono, editorial, glass, sticker, cobalt and the two macOS materials.')}
+              {t('Eleven themes: the two original palettes plus nine structural skins — mono, editorial, glass, sticker, cobalt, the two macOS materials and the two Kuromi skins.')}
             </p>
           </div>
         </div>

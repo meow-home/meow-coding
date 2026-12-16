@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="kuromi-pastel">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meow Coding — Kuromi themes (mockup)</title>
+<style>
+  /* =========================================================================
+     Kuromi — one shape language, two grounds.
+     Goth-cute: rounded 0.75rem panels, a solid ink hairline around every card,
+     a DASHED stitch line under each card header, pill tabs and pink as the
+     single transcript highlight (inline code, links, list markers, tool names).
+     The composer mascot is NOT themed: it stays the calico cat.
+     ========================================================================= */
+  [data-theme="kuromi-pastel"] {
+    /* Soft lilac paper, not a vivid violet: the whole ramp is desaturated so the
+       ground reads as "pastel" and the ink stays near-black, like the character. */
+    --bg: #f4eef7;
+    --bg-sidebar: #ece3f1;
+    --bg-chat: #faf7fc;
+    --bg-panel: #ffffff;
+    --bg-raised: #ffffff;
+    --bg-menu: #ffffff;
+    --bg-hover: #f0e8f5;
+    --bg-active: #e3d8ea;
+    --bg-elevated: #ffffff;
+    --bg-elevated-hover: #f6f0f9;
+    --bg-tab-inactive: #f4eef7;
+    --bg-input: #f7f2fa;
+    --bg-input-hover: #f1e9f6;
+    --bg-code: #f6f1f9;
+    --bg-bubble: #f2ebf6;
+    --bubble-from: #e9dff0;
+    --bubble-to: #dccde7;
+    --chat-text: #2f2537;
+
+    --text: #3a3042;
+    --text-strong: #1e1725;
+    --text-dim: #6d6177;
+    --text-faint: #9a8fa3;
+
+    /* dusty mauve — interactive fills only, never a highlight in the transcript */
+    --accent: #7d5c90;
+    --accent-hover: #6b4c7d;
+    --accent-strong: #6b4c7d;
+    --accent-dim: rgba(125, 92, 144, 0.12);
+    --accent-dim-hover: rgba(125, 92, 144, 0.20);
+    --accent-border: rgba(125, 92, 144, 0.40);
+    --focus-ring: rgba(125, 92, 144, 0.24);
+    --status-bg: #6b4c7d;
+    --status-ink: #ffffff;
+    --on-accent: #ffffff;
+
+    /* dusty rose — the one transcript highlight */
+    --pink: #a8507a;
+    --pink-strong: #e08aab;
+    --pink-dim: rgba(168, 80, 122, 0.10);
+    --green: #2f7a5c;
+    --yellow: #8a6a20;
+    --red: #b03a52;
+    --blue: #5b5a9e;
+
+    --hairline: rgba(52, 38, 62, 0.12);
+    --hairline-strong: rgba(52, 38, 62, 0.20);
+    --scrollbar-thumb: rgba(125, 92, 144, 0.30);
+    --shadow-1: 0 0.083333rem 0.166667rem rgba(52, 38, 62, 0.07), 0 0.5rem 1.5rem rgba(90, 68, 104, 0.08);
+    --shadow-2: 0 0.833333rem 2.5rem rgba(52, 38, 62, 0.14);
+
+  }
+
+  [data-theme="kuromi-midnight"] {
+    /* Deep plum, muted: low-chroma surfaces so the skin reads "dim room", and a
+       soft lilac accent instead of a saturated violet. */
+    --bg: #17121b;
+    --bg-sidebar: #120e16;
+    --bg-chat: #1b1520;
+    --bg-panel: #241d2a;
+    --bg-raised: #2a2231;
+    --bg-menu: #2a2231;
+    --bg-hover: #2a2231;
+    --bg-active: #3a2f44;
+    --bg-elevated: #322938;
+    --bg-elevated-hover: #3d3346;
+    --bg-tab-inactive: #1b1520;
+    --bg-input: #241d2a;
+    --bg-input-hover: #2d2535;
+    --bg-code: #141018;
+    --bg-bubble: #241d2a;
+    --bubble-from: #8f74a3;
+    --bubble-to: #6f5681;
+    --chat-text: #f3eef7;
+
+    --text: #e6dfec;
+    --text-strong: #ffffff;
+    --text-dim: #b4a9bf;
+    --text-faint: #8a7f95;
+
+    --accent: #b596c6;
+    --accent-hover: #c7aad6;
+    --accent-strong: #d3bce0;
+    --accent-dim: rgba(181, 150, 198, 0.16);
+    --accent-dim-hover: rgba(181, 150, 198, 0.26);
+    --accent-border: rgba(181, 150, 198, 0.45);
+    --focus-ring: rgba(181, 150, 198, 0.28);
+    --status-bg: #2f2638;
+    --status-ink: #ece2f2;
+    --on-accent: #1c1622;
+
+    --pink: #e8a7c4;
+    --pink-strong: #f0b8cf;
+    --pink-dim: rgba(232, 167, 196, 0.14);
+    --green: #7fbf9a;
+    --yellow: #d8c07a;
+    --red: #e08a9a;
+    --blue: #a9a7e0;
+
+    --hairline: rgba(200, 180, 220, 0.16);
+    --hairline-strong: rgba(200, 180, 220, 0.26);
+    --scrollbar-thumb: rgba(181, 150, 198, 0.28);
+    --shadow-1: 0 0.083333rem 0.166667rem rgba(0, 0, 0, 0.32), 0 0.5rem 1.5rem rgba(0, 0, 0, 0.28);
+    --shadow-2: 0 0.833333rem 2.5rem rgba(0, 0, 0, 0.42);
+
+  }
+
+  * { box-sizing: border-box; }
+  html { font-size: 12px; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0; padding-bottom: 40px;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 0.916667rem; -webkit-font-smoothing: antialiased;
+    transition: background 160ms ease, color 160ms ease;
+  }
+  ::selection { background: var(--accent-dim-hover); color: var(--text-strong); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  code, pre { font-family: 'JetBrains Mono', 'Cascadia Mono', Consolas, ui-monospace, monospace; }
+
+  /* ============================== page chrome ============================== */
+  .page-head {
+    max-width: 1400px; margin: 0 auto; padding: 22px 24px 14px;
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .page-title { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; color: var(--text-strong); }
+  .page-title b { color: var(--accent); }
+  .page-tag {
+    font-size: 0.708333rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-faint);
+  }
+  .seg {
+    margin-left: auto; display: inline-flex; gap: 2px; padding: 3px;
+    background: var(--bg-input); border: 0.083333rem solid var(--hairline); border-radius: 83.25rem;
+  }
+  .seg button {
+    padding: 6px 14px; border-radius: 83.25rem; font-size: 0.75rem; font-weight: 600;
+    color: var(--text-dim); letter-spacing: 0.02em;
+  }
+  .seg button:hover { color: var(--text-strong); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  .page-note { color: var(--text-faint); font-size: 0.75rem; width: 100%; }
+
+  /* =============================== window ================================ */
+  .window {
+    width: min(1360px, calc(100% - 32px)); height: min(820px, calc(100vh - 150px));
+    min-height: 540px; margin: 0 auto 26px;
+    display: grid; grid-template-rows: 2.833333rem 1fr 2.25rem;
+    background: var(--bg-chat); border-radius: 0.833333rem;
+    border: 0.083333rem solid var(--hairline);
+    box-shadow: var(--shadow-2), 0 0 0 0.416667rem var(--accent-dim);
+    overflow: hidden;
+  }
+
+  /* ------------------------------ title bar ------------------------------ */
+  .title-bar { display: flex; align-items: center; background: var(--bg-chat); border-bottom: 0.083333rem solid var(--hairline); }
+  .brand {
+    width: 22.333333rem; flex: 0 0 auto; height: 100%;
+    display: flex; align-items: center; gap: 0.666667rem; padding: 0 0.833333rem;
+    background: var(--bg-sidebar); border-right: 0.083333rem solid var(--hairline);
+  }
+  .brand-logo {
+    width: 1.416667rem; height: 1.416667rem; border-radius: 0.375rem; display: grid; place-items: center;
+    background: var(--accent); color: var(--on-accent); font-size: 0.75rem; font-weight: 800;
+  }
+  .brand-name { color: var(--text-dim); font-size: 0.916667rem; }
+  .brand-name b { color: var(--text-strong); font-weight: 700; }
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.666667rem; height: 1.5rem; color: var(--text-dim); border-radius: 0.416667rem;
+  }
+  .icon-btn:hover { background: var(--bg-hover); color: var(--text-strong); }
+  .icon-btn svg { width: 14px; height: 14px; }
+
+  .session-id { display: flex; align-items: center; gap: 0.5rem; padding-left: 0.833333rem; flex: 1; min-width: 0; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }
+  .session-name { color: var(--text-strong); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .session-meta { color: var(--text-faint); font-size: 0.75rem; white-space: nowrap; }
+
+  .title-tools { display: flex; align-items: center; gap: 2px; margin-left: auto; padding-right: 0.5rem; }
+  .title-tools .icon-btn.active { background: var(--accent-dim); color: var(--accent-strong); }
+  .win-controls { display: flex; height: 100%; }
+  .win-controls button { width: 3.833333rem; height: 100%; display: grid; place-items: center; color: var(--text-dim); }
+  .win-controls button:hover { background: var(--bg-hover); color: var(--text-strong); }
+  .win-controls button.close:hover { background: #d61f4e; color: #fff; }
+  .win-controls svg { width: 10px; height: 10px; }
+
+  /* ------------------------------ app body ------------------------------- */
+  .app-body { display: flex; min-height: 0; }
+  .sidebar {
+    width: 22.333333rem; flex: 0 0 auto; background: var(--bg-sidebar);
+    display: flex; flex-direction: column; gap: 0.666667rem; padding: 0.833333rem 0.5rem;
+    border-right: 0.083333rem solid var(--hairline); min-height: 0; overflow: hidden;
+  }
+  .side-head { display: flex; align-items: center; justify-content: space-between; padding: 0.166667rem 0.5rem; }
+  .side-label {
+    color: var(--text-faint); text-transform: uppercase; font-size: 0.708333rem; letter-spacing: 0.14em;
+    font-weight: 600;
+  }
+  .side-add {
+    display: inline-flex; align-items: center; gap: 4px; color: var(--accent-strong);
+    font-size: 0.75rem; font-weight: 600; padding: 3px 8px; border-radius: 83.25rem;
+    background: var(--accent-dim);
+  }
+  .side-add:hover { background: var(--accent-dim-hover); }
+  .side-add svg { width: 12px; height: 12px; }
+
+  .project-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.166667rem; overflow-y: auto; min-height: 0; }
+  .project-row { display: flex; align-items: center; gap: 0.416667rem; padding: 0.333333rem 0.5rem; border-radius: 0.5rem; }
+  .project-row:hover { background: var(--bg-hover); }
+  .project-row.is-active { background: var(--bg-panel); box-shadow: var(--shadow-1); }
+  .project-toggle { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .project-toggle svg { width: 12px; height: 12px; color: var(--text-faint); flex: none; }
+  .project-name {
+    font-size: 0.833333rem; font-weight: 600; color: var(--text-dim);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .project-row.is-active .project-name { color: var(--text-strong); }
+  .project-badge {
+    font-size: 0.666667rem; font-weight: 700; color: var(--pink);
+    background: var(--pink-dim); padding: 0 6px; min-width: 18px; text-align: center;
+    border-radius: 83.25rem; line-height: 1.5;
+  }
+  .project-actions { display: flex; align-items: center; gap: 1px; opacity: 0; }
+  .project-row:hover .project-actions { opacity: 1; }
+
+  .session-list { list-style: none; margin: 0.166667rem 0 0.5rem; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+  .session-row {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.375rem 0.5rem 0.375rem 0.833333rem; color: var(--text-dim);
+    border-radius: 0.5rem; cursor: pointer; font-size: 0.833333rem;
+  }
+  .session-row:hover { background: var(--bg-hover); }
+  /* the selection is a filled block — never a left edge */
+  .session-row.active { background: var(--bg-active); color: var(--text-strong); font-weight: 600; }
+  .session-row.active .session-name-row { color: var(--text-strong); }
+  .session-name-row { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .session-dot { width: 5px; height: 5px; flex: none; border-radius: 50%; background: transparent; }
+  .session-dot.running { background: var(--accent); }
+  .session-dot.waiting { background: var(--pink-strong); }
+  .session-dot.idle { background: var(--text-faint); opacity: 0.5; }
+  .session-row .icon-btn { width: 1.25rem; height: 1.25rem; opacity: 0; }
+  .session-row:hover .icon-btn, .session-row.active .icon-btn { opacity: 1; }
+  .sub-session { padding-left: 1.666667rem; font-size: 0.791667rem; }
+  .sub-session .session-name-row::before { content: '↳ '; color: var(--text-faint); }
+
+  .side-foot { margin-top: auto; display: flex; align-items: center; gap: 0.333333rem; padding: 0.5rem 0.25rem 0; border-top: 0.083333rem dashed var(--hairline); }
+  .side-foot .icon-btn { width: auto; gap: 6px; padding: 0 8px; font-size: 0.75rem; border-radius: 83.25rem; }
+
+  /* ------------------------------- main ---------------------------------- */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg-chat); }
+  .tab-strip { display: flex; align-items: center; gap: 4px; height: 2.5rem; padding: 0 0.666667rem; border-bottom: 0.083333rem solid var(--hairline); }
+  .pane-tab {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0.25rem 0.75rem; border-radius: 83.25rem;
+    color: var(--text-dim); font-size: 0.75rem; font-weight: 600;
+  }
+  .pane-tab:hover { background: var(--bg-hover); color: var(--text-strong); }
+  .pane-tab.active { background: var(--accent); color: var(--on-accent); }
+  .tab-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.55; }
+  .pane-tab.active .tab-dot { opacity: 1; background: var(--on-accent); }
+  .tab-strip .icon-btn { margin-left: auto; }
+
+  /* ------------------------------- chat ---------------------------------- */
+  .chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .chat-feed { flex: 1; min-height: 0; overflow-y: auto; padding: 1.166667rem 0; }
+  .chat-feed::-webkit-scrollbar { width: 0.5rem; }
+  .chat-feed::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 83.25rem; }
+  .lane { max-width: 64rem; margin: 0 auto; padding: 0 1.166667rem; display: flex; flex-direction: column; gap: 0.833333rem; }
+
+  .chat-msg { display: flex; flex-direction: column; gap: 0.333333rem; }
+  .chat-msg.user { align-items: flex-end; }
+  .chat-text { font-size: 1.1rem; line-height: 1.6; }
+  .chat-msg.user .chat-text {
+    max-width: 86%; padding: 0.583333rem 0.916667rem; font-size: 0.95rem; line-height: 1.55;
+    background: linear-gradient(180deg, var(--bubble-from), var(--bubble-to));
+    color: var(--chat-text); border-radius: 1rem 1rem 0.25rem 1rem;
+    box-shadow: var(--shadow-1);
+  }
+  [data-theme="kuromi-midnight"] .chat-msg.user .chat-text { color: #ffffff; }
+  .chat-text-body { white-space: pre-wrap; }
+  .chat-msg.assistant .chat-text { max-width: 100%; color: var(--text); }
+
+  .chat-md { white-space: normal; }
+  .chat-md h2 { margin: 0 0 0.5rem; font-size: 1.2rem; font-weight: 700; color: var(--text-strong); }
+  .chat-md p { margin: 0 0 0.5rem; }
+  .chat-md p:last-child { margin-bottom: 0; }
+  .chat-md strong { color: var(--text-strong); font-weight: 700; }
+  /* the transcript highlight is pink, and only pink */
+  .chat-md code {
+    background: var(--pink-dim); color: var(--pink); padding: 0.083333rem 0.333333rem;
+    border-radius: 0.166667rem; font-size: 0.88em;
+  }
+  .chat-md a { color: var(--pink); text-decoration: underline; text-underline-offset: 0.2rem; text-decoration-thickness: 0.083333rem; text-decoration-color: var(--pink-dim); }
+  .chat-md a:hover { text-decoration-color: currentColor; }
+  .chat-md ul { margin: 0.25rem 0 0.5rem; padding-left: 1.166667rem; }
+  .chat-md li { margin: 0.166667rem 0; }
+  .chat-md li::marker { content: '✦  '; color: var(--pink); }
+  .chat-md pre {
+    margin: 0.5rem 0 0; background: var(--bg-code); border: 0.083333rem solid var(--hairline);
+    border-radius: 0.75rem; padding: 0.75rem 0.916667rem; overflow-x: auto;
+    font-size: 0.791667rem; line-height: 1.6;
+  }
+  .chat-md pre code { background: none; color: var(--text); padding: 0; }
+  .tok-key { color: var(--accent-strong); }
+  .tok-str { color: var(--pink); }
+  .tok-punc { color: var(--text-dim); }
+  .tok-comment { color: var(--text-faint); font-style: italic; }
+
+  /* tool card — a rounded card, header strip, DASHED stitch under it */
+  .tool-call { background: var(--bg-panel); border: 0.083333rem solid var(--hairline); border-radius: 0.916667rem; overflow: hidden; }
+  .tool-call-head {
+    display: flex; align-items: center; gap: 0.5rem; padding: 0.416667rem 0.75rem;
+    border-bottom: 0.083333rem dashed var(--hairline-strong); font-size: 0.833333rem;
+  }
+  .tool-call-head .chev { color: var(--text-dim); width: 12px; height: 12px; }
+  .tool-badge {
+    font-size: 0.708333rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--pink); background: var(--pink-dim); padding: 0.083333rem 0.375rem; border-radius: 0.25rem;
+  }
+  .tool-name { color: var(--text-strong); font-weight: 600; }
+  .tool-arg { color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tool-meta { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; color: var(--text-faint); font-size: 0.708333rem; }
+  .tool-state { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .tool-state.run { background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .tool-body { padding: 0.5rem 0.75rem 0.75rem; }
+  .tool-output {
+    margin: 0; background: var(--bg-code); border-radius: 0.583333rem; padding: 0.5rem 0.666667rem;
+    font-size: 0.791667rem; line-height: 1.6; color: var(--text-dim); white-space: pre-wrap;
+  }
+  .tool-output .cmd { color: var(--text-strong); }
+  .tool-output .cmd::before { content: '$ '; color: var(--pink); }
+  .diff-add { background: rgba(18, 128, 92, 0.12); color: var(--green); display: block; padding-left: 0.5rem; }
+  .diff-del { background: rgba(214, 31, 78, 0.10); color: var(--red); display: block; padding-left: 0.5rem; }
+  .tool-output .ctx { display: block; padding-left: 0.5rem; }
+
+  /* todo card */
+  .chat-todo { background: var(--bg-panel); border: 0.083333rem solid var(--hairline); border-radius: 0.916667rem; overflow: hidden; }
+  .chat-todo-head {
+    display: flex; align-items: center; gap: 0.5rem; padding: 0.416667rem 0.75rem;
+    border-bottom: 0.083333rem dashed var(--hairline-strong); font-size: 0.75rem;
+    color: var(--text-dim); font-weight: 600;
+  }
+  .chat-todo-title { color: var(--text-strong); }
+  .chat-todo-count { background: var(--accent-dim); color: var(--accent-strong); padding: 0 0.416667rem; border-radius: 83.25rem; font-weight: 700; }
+  .chat-todo-active { margin-left: auto; color: var(--text-faint); font-size: 0.75rem; font-weight: 400; }
+  .chat-todo-list { list-style: none; margin: 0; padding: 0.375rem 0.75rem 0.5rem; }
+  .chat-todo-item { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.166667rem 0; font-size: 0.833333rem; color: var(--text); }
+  .chat-todo-mark { width: 0.916667rem; flex: none; text-align: center; color: var(--text-faint); }
+  .chat-todo-item.done .chat-todo-mark { color: var(--green); }
+  .chat-todo-item.done .chat-todo-text { color: var(--text-faint); text-decoration: line-through; }
+  .chat-todo-item.doing .chat-todo-mark { color: var(--pink); }
+  .chat-todo-item.doing .chat-todo-text { color: var(--text-strong); font-weight: 600; }
+
+  /* queued messages */
+  .chat-queue { background: var(--bg-panel); border: 0.083333rem solid var(--hairline); border-radius: 0.916667rem; overflow: hidden; box-shadow: var(--shadow-1); }
+  .chat-queue-head {
+    display: flex; align-items: center; gap: 0.5rem; padding: 0.416667rem 0.75rem;
+    border-bottom: 0.083333rem dashed var(--hairline-strong);
+    font-size: 0.75rem; font-weight: 600; color: var(--text-dim);
+  }
+  .chat-queue-count { background: var(--pink-dim); color: var(--pink); padding: 0 0.416667rem; border-radius: 83.25rem; font-weight: 700; }
+  .chat-queue-sub { margin-left: auto; color: var(--text-faint); font-weight: 400; }
+  .chat-queue-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem; font-size: 0.833333rem; color: var(--text-dim); }
+  .chat-queue-row + .chat-queue-row { border-top: 0.083333rem dashed var(--hairline); }
+  .chat-queue-row-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-queue-row .icon-btn { width: 1.25rem; height: 1.25rem; opacity: 0.7; }
+
+  /* composer */
+  .composer { padding: 0.833333rem 0 0.5rem; }
+  .composer .lane { gap: 0.416667rem; }
+  .chat-input {
+    position: relative; background: var(--bg-panel); border: 0.083333rem solid var(--hairline);
+    border-radius: 1.166667rem; padding: 0.583333rem 0.583333rem 0.5rem; box-shadow: var(--shadow-1);
+  }
+  .chat-input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 0.25rem var(--focus-ring), var(--shadow-1); }
+  .chat-input-chips { display: flex; flex-wrap: wrap; gap: 0.416667rem; padding: 0 0.166667rem 0.333333rem; }
+  .chat-mention-chip {
+    display: inline-flex; align-items: center; gap: 0.333333rem; background: var(--pink-dim);
+    color: var(--pink); font-size: 0.75rem; padding: 0.083333rem 0.5rem; border-radius: 83.25rem;
+  }
+  .chat-mention-chip button { color: var(--pink); opacity: 0.7; }
+  .chat-input-field {
+    display: flex; align-items: center; min-height: 2.5rem; padding: 0.333333rem 0.583333rem;
+    color: var(--text-faint); font-size: 1rem;
+  }
+  .chat-input-bar { display: flex; align-items: center; gap: 0.166667rem; padding-top: 0.166667rem; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 0.333333rem; padding: 0.208333rem 0.583333rem;
+    color: var(--text-dim); font-size: 0.75rem; font-weight: 600; border-radius: 83.25rem;
+  }
+  .pill:hover { background: var(--bg-hover); color: var(--text-strong); }
+  .pill svg { width: 12px; height: 12px; }
+  .pill.accent { color: var(--accent-strong); background: var(--accent-dim); }
+  .chat-input-bar-right { margin-left: auto; display: flex; align-items: center; gap: 0.333333rem; }
+  .ctx-ring {
+    width: 1.333333rem; height: 1.333333rem; border-radius: 50%;
+    background: conic-gradient(var(--accent) 0 62%, var(--accent-dim) 62% 100%);
+    display: grid; place-items: center; margin: 0 0.25rem;
+  }
+  .ctx-ring::after { content: ''; width: 0.833333rem; height: 0.833333rem; border-radius: 50%; background: var(--bg-panel); }
+  .chat-input-send {
+    width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%;
+    background: var(--accent); color: var(--on-accent); box-shadow: 0 0.083333rem 0.5rem var(--accent-dim-hover);
+  }
+  .chat-input-send:hover { background: var(--accent-hover); }
+  .chat-input-send svg { width: 14px; height: 14px; }
+
+  .chat-footer {
+    display: flex; align-items: center; gap: 0.5rem; padding: 0.333333rem 1.166667rem;
+    font-size: 0.75rem; color: var(--text-faint); max-width: 64rem; margin: 0 auto; width: 100%;
+  }
+  .chat-footer .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--text-faint); opacity: 0.6; }
+  .chat-footer b { color: var(--text-dim); font-weight: 600; }
+  .chat-footer .right { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+
+  /* status bar */
+  .status-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0 0.875rem; background: var(--status-bg); color: var(--status-ink);
+    font-size: 0.708333rem; overflow: hidden; white-space: nowrap;
+  }
+  .sb-group { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+  .sb-item { display: inline-flex; align-items: center; gap: 0.333333rem; padding: 0.166667rem 0.5rem; border-radius: 83.25rem; }
+  .sb-item:hover { background: rgba(255, 255, 255, 0.14); }
+  .sb-item svg { width: 12px; height: 12px; opacity: 0.8; }
+  .sb-item b { font-weight: 600; }
+  .sb-pulse { width: 5px; height: 5px; border-radius: 50%; background: var(--status-ink); opacity: 0.85; }
+  .sb-state { width: 6px; height: 6px; border-radius: 50%; background: var(--pink-strong); box-shadow: 0 0 6px var(--pink-strong); }
+
+  /* ================================= pet ================================= */
+  /* The mascot is unchanged: the same calico cat as every other theme, in the
+     same 36px box. Only its own tokens live here — nothing about the skin
+     touches the pet. */
+  .pet {
+    position: relative; width: var(--s); height: var(--s); flex: none;
+    --meow-shell-1: #f8efdf;
+    --meow-shell-2: #ecdec8;
+    --meow-shell-3: #d8c4a6;
+    --meow-rim: rgba(0, 0, 0, 0.16);
+    --meow-eye: #2f7ae5;
+    --meow-mouth: #cf7208;
+    --meow-patch-dark: #1b1e23;
+    --meow-patch-warm: #f7941d;
+    --meow-foot: #d8c4a6;
+  }
+  .pet__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .pet__shadow {
+    position: absolute; left: 15%; right: 15%; bottom: 0; height: 10%; border-radius: 50%;
+    background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.18) 52%, rgba(0, 0, 0, 0) 76%);
+  }
+  .pet__face { opacity: 0; }
+  .pet__face.is-on { opacity: 1; }
+  .pet__tail { fill: none; stroke: var(--meow-foot); stroke-width: 5; }
+  .pet__foot { fill: var(--meow-foot); }
+
+  /* in the composer: perched on the card's top border, 7.5rem in from the right */
+  .pet--edge { position: absolute; right: 7.5rem; bottom: calc(100% - 0.166667rem); z-index: 3; }
+
+  /* ================================ spec ================================= */
+  .spec { max-width: 1400px; margin: 0 auto 30px; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .card {
+    background: var(--bg-panel); border: 0.083333rem solid var(--hairline);
+    border-radius: 0.916667rem; padding: 18px 20px;
+  }
+  .card h3 {
+    margin: 0 0 14px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.14em;
+    color: var(--text-faint); font-weight: 700;
+  }
+  .ramp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .swatch { height: 54px; border-radius: 0.5rem; display: flex; align-items: flex-end; padding: 6px 8px; font-size: 0.666667rem; color: var(--text-dim); border: 0.083333rem solid var(--hairline); }
+  .swatch-label { margin-top: 6px; font-size: 0.666667rem; color: var(--text-faint); }
+  .swatch-hex { font-size: 0.666667rem; color: var(--text-dim); font-family: 'JetBrains Mono', Consolas, monospace; }
+  .hues { display: flex; gap: 8px; margin-top: 16px; }
+  .hue { flex: 1; padding: 10px 12px; border-radius: 0.583333rem; font-size: 0.708333rem; color: var(--text-dim); background: var(--bg-input); }
+  .hue b { display: block; font-size: 0.791667rem; font-weight: 700; margin-bottom: 2px; }
+  .hue.accent { background: var(--accent); color: var(--on-accent); }
+  .hue.accent b { color: var(--on-accent); }
+  .hue.pink { background: var(--pink-dim); color: var(--pink); }
+  .hue.pink b { color: var(--pink); }
+  .rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .rules li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 0.833333rem; line-height: 1.55; color: var(--text-dim); }
+  .rules b { color: var(--text-strong); font-weight: 700; }
+  .rules .n { color: var(--pink); font-weight: 700; }
+  .rules code { background: var(--pink-dim); color: var(--pink); padding: 0 4px; border-radius: 0.166667rem; }
+
+  .mascot { max-width: 1400px; margin: 0 auto 30px; padding: 0 24px; }
+  .mascot .card { display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: center; }
+  .pet-stage {
+    display: flex; align-items: flex-end; gap: 26px; padding: 26px 30px 18px;
+    background: var(--bg-chat); border: 0.083333rem dashed var(--hairline-strong);
+    border-radius: 0.916667rem;
+  }
+  .pet-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .pet-cap { font-size: 0.666667rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-faint); }
+  .mascot-copy h3 { margin: 0 0 10px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-faint); font-weight: 700; }
+  .mascot-copy p { margin: 0 0 10px; font-size: 0.833333rem; line-height: 1.6; color: var(--text-dim); }
+  .mascot-copy b { color: var(--text-strong); }
+
+  .spec-foot { max-width: 1400px; margin: 0 auto 40px; padding: 0 24px; color: var(--text-faint); font-size: 0.75rem; }
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <div class="page-title">Kuromi <b>·</b> pastel &amp; midnight</div>
+  <span class="page-tag">theme mockup · shipped</span>
+  <div class="seg" role="group" aria-label="Theme">
+    <button id="tab-pastel" aria-pressed="true">Pastel</button>
+    <button id="tab-midnight" aria-pressed="false">Midnight</button>
+  </div>
+  <span class="page-note">Same shape language, two grounds. The calico mascot is untouched.</span>
+</header>
+
+<div class="window" role="img" aria-label="Kuromi theme mockup">
+
+  <!-- ============================== title bar ============================== -->
+  <div class="title-bar">
+    <div class="brand">
+      <span class="brand-logo">M</span>
+      <span class="brand-name"><b>meow</b> coding</span>
+      <button class="icon-btn" title="Collapse sidebar" aria-label="Collapse sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
+      </button>
+    </div>
+
+    <div class="session-id">
+      <span class="status-dot"></span>
+      <span class="session-name">kuromi-themes</span>
+      <span class="session-meta">· master · 4 sessions</span>
+    </div>
+
+    <div class="title-tools">
+      <button class="icon-btn active" title="Chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </button>
+      <button class="icon-btn" title="Terminal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>
+      </button>
+      <button class="icon-btn" title="Files">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+      </button>
+    </div>
+
+    <div class="win-controls">
+      <button aria-label="Minimize"><svg viewBox="0 0 10 10" stroke="currentColor" stroke-width="1"><path d="M0 5h10"/></svg></button>
+      <button aria-label="Maximize"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><rect x="0.5" y="0.5" width="9" height="9"/></svg></button>
+      <button class="close" aria-label="Close"><svg viewBox="0 0 10 10" stroke="currentColor" stroke-width="1"><path d="m0 0 10 10M10 0 0 10"/></svg></button>
+    </div>
+  </div>
+
+  <!-- ============================== app body =============================== -->
+  <div class="app-body">
+
+    <!-- sidebar -->
+    <aside class="sidebar">
+      <div class="side-head">
+        <span class="side-label">sessions</span>
+        <button class="side-add">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          project
+        </button>
+      </div>
+
+      <ul class="project-list">
+        <li>
+          <div class="project-row is-active">
+            <button class="project-toggle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              <span class="project-name">meow-coding</span>
+            </button>
+            <span class="project-badge">2</span>
+            <div class="project-actions">
+              <button class="icon-btn" title="New session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button class="icon-btn" title="Project menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+            </div>
+          </div>
+          <ul class="session-list">
+            <li class="session-row active">
+              <span class="session-name-row">kuromi-themes</span>
+              <span class="session-dot running"></span>
+              <button class="icon-btn"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+            </li>
+            <li class="session-row">
+              <span class="session-name-row">token-usage panel</span>
+              <span class="session-dot waiting"></span>
+              <button class="icon-btn"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+            </li>
+            <li class="session-row sub-session">
+              <span class="session-name-row">audit contrast</span>
+              <span class="session-dot running"></span>
+            </li>
+            <li class="session-row">
+              <span class="session-name-row">fix queue reorder</span>
+              <span class="session-dot idle"></span>
+            </li>
+          </ul>
+        </li>
+
+        <li>
+          <div class="project-row">
+            <button class="project-toggle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              <span class="project-name">gateway</span>
+            </button>
+            <div class="project-actions">
+              <button class="icon-btn" title="New session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+            </div>
+          </div>
+        </li>
+
+        <li>
+          <div class="project-row">
+            <button class="project-toggle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              <span class="project-name">browser-extension</span>
+            </button>
+          </div>
+        </li>
+      </ul>
+
+      <div class="side-foot">
+        <button class="icon-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          settings
+        </button>
+        <button class="icon-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          theme
+        </button>
+      </div>
+    </aside>
+
+    <!-- main -->
+    <main class="main">
+      <div class="tab-strip">
+        <button class="pane-tab active"><span class="tab-dot"></span>chat</button>
+        <button class="pane-tab"><span class="tab-dot"></span>terminal</button>
+        <button class="pane-tab"><span class="tab-dot"></span>browser</button>
+        <button class="icon-btn" title="Close pane">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="chat">
+        <div class="chat-feed">
+          <div class="lane">
+
+            <!-- todo card -->
+            <div class="chat-todo">
+              <div class="chat-todo-head">
+                <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                <span class="chat-todo-title">Tasks</span>
+                <span class="chat-todo-count">2/4</span>
+                <span class="chat-todo-active">checking text contrast</span>
+              </div>
+              <ul class="chat-todo-list">
+                <li class="chat-todo-item done"><span class="chat-todo-mark">✓</span><span class="chat-todo-text">Add the two [data-theme] token blocks</span></li>
+                <li class="chat-todo-item done"><span class="chat-todo-mark">✓</span><span class="chat-todo-text">Stitch the card headers</span></li>
+                <li class="chat-todo-item doing"><span class="chat-todo-mark">◐</span><span class="chat-todo-text">Wire the two theme ids</span></li>
+                <li class="chat-todo-item"><span class="chat-todo-mark">○</span><span class="chat-todo-text">Verify contrast ≥ 4.5:1</span></li>
+              </ul>
+            </div>
+
+            <!-- user message -->
+            <div class="chat-msg user">
+              <div class="chat-text"><div class="chat-text-body">Pastel purple and a deep purple, Kuromi vibes — but keep the cat mascot.</div></div>
+            </div>
+
+            <!-- assistant message -->
+            <div class="chat-msg assistant">
+              <div class="chat-text">
+                <div class="chat-md">
+                  <h2>Two grounds, one hood</h2>
+                  <p>Both skins share the same shape language: <strong>rounded panels, an ink hairline, a stitched card header</strong>, pill tabs and a filled selection block. Only the ground changes — lilac paper in <code>kuromi-pastel</code>, plum lacquer in <code>kuromi-midnight</code>.</p>
+                  <ul>
+                    <li><strong>Violet</strong> is the only interactive hue: fills, focus, the send button.</li>
+                    <li><strong>Pink</strong> is the transcript highlight: inline code, links, tool names, list markers.</li>
+                    <li>The composer mascot does not change: it stays the calico cat.</li>
+                  </ul>
+                  <p>One token block per theme in <code>src/renderer/src/styles.css</code>, plus scoped rules.</p>
+                  <pre><code><span class="tok-punc">[</span><span class="tok-key">data-theme</span><span class="tok-punc">=</span><span class="tok-str">"kuromi-pastel"</span><span class="tok-punc">] {</span>
+  <span class="tok-key">--bg-chat</span><span class="tok-punc">:</span> <span class="tok-str">#fbf7ff</span><span class="tok-punc">;</span>  <span class="tok-key">--accent</span><span class="tok-punc">:</span> <span class="tok-str">#7c3aed</span><span class="tok-punc">;</span>
+  <span class="tok-key">--pink</span><span class="tok-punc">:</span>    <span class="tok-str">#d3247f</span><span class="tok-punc">;</span>  <span class="tok-comment">/* the only transcript highlight */</span>
+<span class="tok-punc">}</span></code></pre>
+                </div>
+              </div>
+            </div>
+
+            <!-- tool call: collapsed, done -->
+            <div class="tool-call">
+              <div class="tool-call-head">
+                <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                <span class="tool-badge">read</span>
+                <span class="tool-name">read</span>
+                <span class="tool-arg">src/renderer/src/theme.ts</span>
+                <span class="tool-meta"><span>96 lines</span><span class="tool-state"></span></span>
+              </div>
+            </div>
+
+            <!-- tool call: expanded, running -->
+            <div class="tool-call">
+              <div class="tool-call-head">
+                <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(90deg)"><path d="m9 18 6-6-6-6"/></svg>
+                <span class="tool-badge">edit</span>
+                <span class="tool-name">edit</span>
+                <span class="tool-arg">styles.css</span>
+                <span class="tool-meta"><span class="tool-state run"></span><span>running</span></span>
+              </div>
+              <div class="tool-body">
+                <pre class="tool-output"><span class="cmd">edit src/renderer/src/styles.css</span>
+<span class="diff-add">+ [data-theme="kuromi-pastel"] { --bg-chat: #faf7fc; --accent: #7d5c90; --pink: #a8507a; }</span>
+<span class="diff-add">+ [data-theme="kuromi-midnight"] { --bg-chat: #1b1520; --accent: #b596c6; --pink: #e8a7c4; }</span>
+<span class="ctx">+ [data-theme^="kuromi"] .tool-call-head { border-bottom: 0.083333rem dashed var(--hairline-strong); }</span></pre>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- composer -->
+        <div class="composer">
+          <div class="lane">
+            <div class="chat-queue">
+              <div class="chat-queue-head">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                queued
+                <span class="chat-queue-count">2</span>
+                <span class="chat-queue-sub">sends after this turn</span>
+              </div>
+              <div class="chat-queue-row">
+                <span class="chat-queue-row-text">Then check text-dim on the card headers</span>
+                <button class="icon-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button>
+                <button class="icon-btn" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+              </div>
+              <div class="chat-queue-row">
+                <span class="chat-queue-row-text">And screenshot the composer in both skins</span>
+                <button class="icon-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button>
+                <button class="icon-btn" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+              </div>
+            </div>
+
+            <div class="chat-input">
+              <div class="pet pet--edge" style="--s: 36px" data-pet="edge"></div>
+              <div class="chat-input-chips">
+                <span class="chat-mention-chip">@src/renderer/src/styles.css <button aria-label="Remove">×</button></span>
+              </div>
+              <div class="chat-input-field">Ask Meow to stitch the hood on…</div>
+              <div class="chat-input-bar">
+                <button class="pill accent">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>
+                  agent
+                </button>
+                <button class="pill">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                  opus 4.5
+                </button>
+                <div class="chat-input-bar-right">
+                  <button class="pill">plan</button>
+                  <span class="ctx-ring" title="62% context used"></span>
+                  <button class="chat-input-send" title="Send">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chat-footer">
+          <span><b>meow-coding</b></span>
+          <span class="dot"></span>
+          <span><b>master</b> ↑2 · 3 changed</span>
+          <span class="right"><span>12.4k / 200k</span><span class="dot"></span><span id="foot-theme">kuromi pastel</span></span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============================== status bar ============================= -->
+  <footer class="status-bar">
+    <div class="sb-group">
+      <span class="sb-item"><span class="sb-state"></span></span>
+      <span class="sb-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2z"/></svg>
+        <b>meow-coding</b>
+      </span>
+      <span class="sb-item">folder</span>
+      <span class="sb-item">vs code</span>
+      <span class="sb-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12a3 3 0 0 0 3 3h9"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/></svg>
+        <b>master</b> 3
+      </span>
+    </div>
+    <div class="sb-group">
+      <span class="sb-item"><span class="sb-pulse"></span> 2 sessions</span>
+      <span class="sb-item">built-in browser</span>
+      <span class="sb-item">v0.9.4</span>
+    </div>
+  </footer>
+</div>
+
+<!-- ================================ pet ================================= -->
+<section class="mascot" id="mascot">
+  <div class="card">
+    <div class="pet-stage">
+      <div class="pet-col">
+        <div class="pet" style="--s: 148px" data-pet="big"></div>
+        <span class="pet-cap">148px</span>
+      </div>
+      <div class="pet-col">
+        <div class="pet" style="--s: 72px" data-pet="happy"></div>
+        <span class="pet-cap">happy</span>
+      </div>
+      <div class="pet-col">
+        <div class="pet" style="--s: 72px" data-pet="sleep"></div>
+        <span class="pet-cap">sleep</span>
+      </div>
+      <div class="pet-col">
+        <div class="pet" style="--s: 36px" data-pet="small"></div>
+        <span class="pet-cap">36px</span>
+      </div>
+    </div>
+    <div class="mascot-copy">
+      <h3>The mascot stays the calico cat</h3>
+      <p>No pet change in these two skins. The composer keeps the same <b>calico cat</b> — cream body, charcoal patch over the left ear, orange over the right, blue eyes — with its nine moods and the blink untouched, so the mascot never depends on which theme is active.</p>
+      <p>Its colours are its own tokens on <code>.meow-pet</code> (<code>--meow-shell-1..3</code>, <code>--meow-patch-dark</code>, <code>--meow-patch-warm</code>, <code>--meow-eye</code>, <code>--meow-foot</code>); a skin does not override them.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================ spec ================================= -->
+<section class="spec">
+  <div class="card">
+    <h3>Kuromi Pastel — ramp</h3>
+    <div class="ramp">
+      <div>
+        <div class="swatch" style="background:#ece3f1"><span>sidebar</span></div>
+        <div class="swatch-label">sessions</div>
+        <div class="swatch-hex">#ece3f1</div>
+      </div>
+      <div>
+        <div class="swatch" style="background:#faf7fc"><span>feed</span></div>
+        <div class="swatch-label">transcript</div>
+        <div class="swatch-hex">#faf7fc</div>
+      </div>
+      <div>
+        <div class="swatch" style="background:#ffffff"><span>card</span></div>
+        <div class="swatch-label">tool · todo · input</div>
+        <div class="swatch-hex">#ffffff</div>
+      </div>
+      <div>
+        <div class="swatch" style="background:#e3d8ea"><span>active</span></div>
+        <div class="swatch-label">selection</div>
+        <div class="swatch-hex">#e3d8ea</div>
+      </div>
+    </div>
+    <div class="hues">
+      <div class="hue accent"><b>#7d5c90</b>mauve — fills, focus, send</div>
+      <div class="hue pink"><b>#a8507a</b>rose — the transcript highlight</div>
+      <div class="hue"><b>#1e1725</b>ink — strong text</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Kuromi Midnight — ramp</h3>
+    <div class="ramp">
+      <div>
+        <div class="swatch" style="background:#120e16"><span>sidebar</span></div>
+        <div class="swatch-label">sessions</div>
+        <div class="swatch-hex">#120e16</div>
+      </div>
+      <div>
+        <div class="swatch" style="background:#1b1520"><span>feed</span></div>
+        <div class="swatch-label">transcript</div>
+        <div class="swatch-hex">#1b1520</div>
+      </div>
+      <div>
+        <div class="swatch" style="background:#241d2a"><span>card</span></div>
+        <div class="swatch-label">tool · todo · input</div>
+        <div class="swatch-hex">#241d2a</div>
+      </div>
+      <div>
+        <div class="swatch" style="background:#3a2f44"><span>active</span></div>
+        <div class="swatch-label">selection</div>
+        <div class="swatch-hex">#3a2f44</div>
+      </div>
+    </div>
+    <div class="hues">
+      <div class="hue accent"><b>#b596c6</b>lilac — fills, focus, send</div>
+      <div class="hue pink"><b>#e8a7c4</b>rose — the transcript highlight</div>
+      <div class="hue"><b>#ffffff</b>ink — strong text</div>
+    </div>
+  </div>
+</section>
+
+<section class="spec">
+  <div class="card">
+    <h3>Rules</h3>
+    <ul class="rules">
+      <li><span class="n">01</span><span><b>Goth-cute, not palette-only.</b> Panels round to <code>0.75rem</code>, every card carries a solid ink hairline and its header a <b>dashed stitch</b> line — the shape language is the theme, not just the hue.</span></li>
+      <li><span class="n">02</span><span><b>Pink is the only transcript highlight.</b> Inline <code>code</code>, links, tool badges, list markers (✦) and queued counts. The mauve accent never appears inside the feed text.</span></li>
+      <li><span class="n">03</span><span><b>Active rows stay edge-free.</b> The selected session is a filled lavender (pastel) or plum (midnight) block with a rounded 0.5rem corner — no left stripe.</span></li>
+      <li><span class="n">04</span><span><b>The status bar is the accent block.</b> Muted mauve in pastel, deep plum in midnight, each with its own ink token — the one place the theme goes loud.</span></li>
+      <li><span class="n">05</span><span><b>Stitched, not framed.</b> Dashed lines only where a header meets its body; never on the composer, tabs or rows, so the interface does not read as a notebook.</span></li>
+      <li><span class="n">06</span><span><b>The mascot is not themed.</b> The calico cat keeps its own colourway in every skin — <code>MeowPet.tsx</code> is not touched.</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>What it takes to ship</h3>
+    <ul class="rules">
+      <li><span class="n">·</span><span>Two <code>AppTheme</code> ids: <code>kuromi-pastel</code>, <code>kuromi-midnight</code> (<code>src/shared/types.ts</code>, <code>theme.ts</code> picker entries with swatches).</span></li>
+      <li><span class="n">·</span><span>Two token blocks + scoped rules in <code>styles.css</code>; the theme-tokens test picks them up and checks every colour token and the contrast floor.</span></li>
+      <li><span class="n">·</span><span>Two rows in <code>window-chrome.ts</code> (Windows caption strip colour).</span></li>
+            <li><span class="n">·</span><span>Docs: <code>docs/reference/06-data-and-storage.md</code> (theme id list), <code>09-ui-guide.md</code> (theme + mascot sections), <code>src/renderer/AGENTS.md</code>.</span></li>
+    </ul>
+  </div>
+</section>
+
+<p class="spec-foot">Shipped as <code>data-theme="kuromi-pastel"</code> and <code>data-theme="kuromi-midnight"</code>; both ids share one set of structural rules through the <code>[data-theme^="kuromi"]</code> prefix, only the tokens differ. The composer mascot is untouched in both.</p>
+
+<script>
+  // The mascot, unchanged: the calico cat from MeowPet.tsx (logo head path with
+  // softened ear tips, charcoal patch over the left ear, orange over the right),
+  // rendered here so the mockup shows the real pet inside these two skins.
+  const HEAD = 'M8 28 Q8 20 13 20 C14.1 15 16.1 11.4 17.9 10.7 C19.7 11.4 21.9 15 24.5 20 H39.5 C42.1 15 44.3 11.4 46.1 10.7 C47.9 11.4 49.9 15 50.5 20 Q56 20 56 28 V48 Q56 56 48 56 H16 Q8 56 8 48 Z'
+
+  function petHTML(id, mood) {
+    const face = mood === 'happy' || mood === 'sleep' ? mood : 'open'
+    const on = f => (face === f ? ' is-on' : '')
+    return `
+    <div class="pet__shadow"></div>
+    <div class="pet__body">
+      <svg class="pet__svg" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="shell-${id}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="var(--meow-shell-1)" />
+            <stop offset="0.55" stop-color="var(--meow-shell-2)" />
+            <stop offset="1" stop-color="var(--meow-shell-3)" />
+          </linearGradient>
+          <clipPath id="clip-${id}"><path d="${HEAD}" /></clipPath>
+        </defs>
+        <g>
+          <rect class="pet__foot" x="30" y="75" width="13" height="13" rx="6.5" />
+          <rect class="pet__foot" x="53" y="75" width="13" height="13" rx="6.5" />
+        </g>
+        <path class="pet__tail" d="M76 79 C82 80 89.5 76 90 69 C90.5 62.5 89 59.5 87 61.5" stroke-linecap="round" />
+        <g transform="translate(3.2 4) scale(1.4)">
+          <g class="pet__head">
+            <path d="${HEAD}" fill="url(#shell-${id})" />
+            <g clip-path="url(#clip-${id})">
+              <path d="M5 21 L18.6 8.6 L25.6 20.4 Q22 26.5 14 27 Q7.5 24 5 21 Z" fill="var(--meow-patch-dark)" opacity=".92" />
+              <path d="M59 21 L45.4 8.6 L38.4 20.4 Q42 26.5 50 27 Q56.5 24 59 21 Z" fill="var(--meow-patch-warm)" opacity=".95" />
+            </g>
+            <path d="${HEAD}" fill="none" stroke="var(--meow-rim)" stroke-width="1.1" />
+            <path d="M15.9 19.7 L17.7 13.6 L20.1 19.7 Z" fill="#3b8bf5" opacity=".3" />
+            <path d="M48.1 19.7 L46.3 13.6 L43.9 19.7 Z" fill="#f7941d" opacity=".3" />
+
+            <g class="pet__face${on('open')}">
+              <ellipse cx="25.5" cy="35.5" rx="4.7" ry="5.3" fill="var(--meow-eye)" />
+              <circle cx="23.7" cy="33.3" r="1.4" fill="#fff" opacity=".82" />
+              <ellipse cx="38.5" cy="35.5" rx="4.7" ry="5.3" fill="var(--meow-eye)" />
+              <circle cx="36.7" cy="33.3" r="1.4" fill="#fff" opacity=".82" />
+              <path d="M28.5 45 Q32 48.4 35.5 45" fill="none" stroke="var(--meow-mouth)" stroke-width="3.2" stroke-linecap="round" />
+            </g>
+
+            <g class="pet__face${on('happy')}">
+              <path d="M20.5 38 Q25.5 31.6 30.5 38" fill="none" stroke="var(--meow-eye)" stroke-width="3.6" stroke-linecap="round" />
+              <path d="M33.5 38 Q38.5 31.6 43.5 38" fill="none" stroke="var(--meow-eye)" stroke-width="3.6" stroke-linecap="round" />
+              <path d="M28 44.4 Q32 49.2 36 44.4" fill="none" stroke="var(--meow-mouth)" stroke-width="3.6" stroke-linecap="round" />
+            </g>
+
+            <g class="pet__face${on('sleep')}">
+              <path d="M21 36.6 Q25.5 40 30 36.6" fill="none" stroke="var(--meow-eye)" stroke-width="3.4" stroke-linecap="round" />
+              <path d="M34 36.6 Q38.5 40 43 36.6" fill="none" stroke="var(--meow-eye)" stroke-width="3.4" stroke-linecap="round" />
+              <path d="M29 45.4 H35" fill="none" stroke="var(--meow-mouth)" stroke-width="3" stroke-linecap="round" />
+            </g>
+
+            <g class="pet__face${on('error')}">
+              <path d="M21.4 32.4 L28.6 39.6 M28.6 32.4 L21.4 39.6" fill="none" stroke="var(--meow-eye)" stroke-width="3.4" stroke-linecap="round" />
+              <path d="M35.4 32.4 L42.6 39.6 M42.6 32.4 L35.4 39.6" fill="none" stroke="var(--meow-eye)" stroke-width="3.4" stroke-linecap="round" />
+              <path d="M29 45.4 H35" fill="none" stroke="var(--meow-mouth)" stroke-width="3" stroke-linecap="round" />
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>`
+  }
+
+  document.querySelectorAll('[data-pet]').forEach(el => {
+    el.innerHTML = petHTML(el.dataset.pet, el.dataset.pet === 'happy' ? 'happy' : el.dataset.pet === 'sleep' ? 'sleep' : 'idle')
+  })
+
+  const pastel = document.getElementById('tab-pastel')
+  const midnight = document.getElementById('tab-midnight')
+  const foot = document.getElementById('foot-theme')
+
+  function setTheme(name) {
+    document.documentElement.dataset.theme = name
+    pastel.setAttribute('aria-pressed', String(name === 'kuromi-pastel'))
+    midnight.setAttribute('aria-pressed', String(name === 'kuromi-midnight'))
+    foot.textContent = name === 'kuromi-pastel' ? 'kuromi pastel' : 'kuromi midnight'
+  }
+  pastel.addEventListener('click', () => setTheme('kuromi-pastel'))
+  midnight.addEventListener('click', () => setTheme('kuromi-midnight'))
+</script>
+</body>
+</html>
