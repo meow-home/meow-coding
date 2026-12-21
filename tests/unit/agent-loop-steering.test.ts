@@ -120,6 +120,50 @@ describe('SessionRunner steering', () => {
     expect(done.reason).toBe('max-steps')
   })
 
+  it('continues the turn when a steer arrives while the final answer streams', async () => {
+    let takes = 0
+    const pending = [steer('one more thing')]
+    const h = makeHarness({
+      // The steer reaches the queue only after the first top-of-iteration poll,
+      // i.e. while the (final-answer) step is streaming.
+      takeSteers: () => (++takes === 1 ? [] : pending.splice(0))
+    })
+    h.llm.queue = [textParts('first answer'), textParts('continued answer')]
+    h.runner.run()
+    await new Promise(r => setTimeout(r, 40))
+
+    // Both answers belong to one turn: the single `done` comes after the steer.
+    expect(h.llm.calls).toHaveLength(2)
+    const doneEvents = h.events.filter(e => e.type === 'done')
+    expect(doneEvents).toHaveLength(1)
+    expect(doneEvents[0]).toMatchObject({ type: 'done', reason: 'complete' })
+    const userAt = h.events.findIndex(e => e.type === 'user-message')
+    expect(userAt).toBeGreaterThan(-1)
+    expect(userAt).toBeLessThan(h.events.findIndex(e => e.type === 'done'))
+    expect(JSON.stringify(h.llm.calls[1].messages)).toContain('one more thing')
+  })
+
+  it('injects a steer at the max-steps ending instead of ending the turn', async () => {
+    let takes = 0
+    const pending = [steer('one more step')]
+    const h = makeHarness({
+      maxSteps: 1,
+      takeSteers: () => (++takes === 1 ? [] : pending.splice(0))
+    })
+    h.llm.queue = [textParts('first answer'), textParts('after the steer')]
+    h.runner.run()
+    await new Promise(r => setTimeout(r, 40))
+
+    // The steer resets the step budget, so the model is called again before the
+    // turn ends; without it the first (last) step would have ended the turn.
+    expect(h.llm.calls).toHaveLength(2)
+    const doneEvents = h.events.filter(e => e.type === 'done')
+    expect(doneEvents).toHaveLength(1)
+    const userAt = h.events.findIndex(e => e.type === 'user-message')
+    expect(userAt).toBeGreaterThan(-1)
+    expect(userAt).toBeLessThan(h.events.findIndex(e => e.type === 'done'))
+  })
+
   it('does nothing when there are no steers', async () => {
     const h = makeHarness({
       takeSteers: () => []

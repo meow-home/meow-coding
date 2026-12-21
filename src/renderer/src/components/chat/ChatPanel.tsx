@@ -392,7 +392,6 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
   // are never part of the persisted transcript), so each event folds into this
   // map and the feed, the tasks list and the pane all read the same object.
   const subagentItemsRef = useRef(new Map<string, SubagentFeedItem>())
-  const [editTarget, setEditTarget] = useState<QueuedMessage | null>(null)
   const [queueCollapsed, setQueueCollapsed] = useState(false)
   const [projectMenuOpen, setProjectMenuOpen] = useState(false)
   const promptRef = useRef<HTMLDivElement>(null)
@@ -584,7 +583,6 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
     setTodos([])
     setQueue([])
     queueRef.current = []
-    setEditTarget(null)
     subagentItemsRef.current.clear()
     clearSubagents(agentId)
     loadTranscript()
@@ -741,12 +739,6 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
       const prev = queueRef.current
       queueRef.current = e.queue
       setQueue(e.queue)
-      // A queued message the user is editing can leave the queue without being
-      // sent — removed, or drained into a turn. Keeping its id as editTarget
-      // would make the next Enter call editQueued() on a message that is no
-      // longer there: the composer clears and nothing is sent, which reads as
-      // "my message disappeared".
-      setEditTarget(cur => (cur && !e.queue.some(q => q.id === cur.id) ? null : cur))
       const started = prev.find(p => !e.queue.some(q => q.id === p.id))
       if (started) {
         const optimisticId = 'u-' + started.id
@@ -1039,9 +1031,13 @@ if (e.type === 'usage') {
     void window.api.sendQueuedNow(agentId, id)
   }, [agentId])
 
+  // The pencil pulls the message out of the queue and into the composer: the row
+  // leaves the queue card, the composer holds its text (+ attachments) as a
+  // normal draft, and sending puts it back in the queue while a turn runs.
   const editQueuedMessage = useCallback((q: QueuedMessage) => {
-    setEditTarget({ ...q, text: q.displayText ?? q.text })
-  }, [])
+    void window.api.removeQueued(agentId, q.id)
+    chatInputRef.current?.setDraft(q.displayText ?? q.text, q.images)
+  }, [agentId])
 
   const removeQueuedMessage = useCallback((id: string) => {
     void window.api.removeQueued(agentId, id)
@@ -1052,13 +1048,6 @@ if (e.type === 'usage') {
     // The Git pane may already be mounted on its History tab; ask it to show Changes.
     window.dispatchEvent(new CustomEvent('meow:git-changes'))
   }, [cwd, onOpenGit])
-
-  const handleEditSubmit = useCallback((id: string, text: string) => {
-    void window.api.editQueued(agentId, id, text)
-    setEditTarget(null)
-  }, [agentId])
-
-  const handleEditCancel = useCallback(() => setEditTarget(null), [])
 
   // Alt+Enter in the composer: send the message at the head of the queue now.
   // Reads the ref so the callback stays stable for the memoized ChatInput.
@@ -1599,11 +1588,8 @@ if (e.type === 'usage') {
           commands={commands}
           variant={currentVariant}
           variants={availableVariants}
-          editTarget={editTarget}
           queuedCount={queue.length}
           onSubmit={send}
-          onEditSubmit={handleEditSubmit}
-          onEditCancel={handleEditCancel}
           onStop={handleStop}
           onVariantChange={handleVariantChange}
           onModeChange={switchMode}

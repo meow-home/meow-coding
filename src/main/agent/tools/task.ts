@@ -337,6 +337,9 @@ export function createTaskTool(opts: {
         await runner.run(signal)
       }
     }
+    // A steer that arrived as the run was ending (abort, error, stuck) is never
+    // taken by the loop; drop it so a later resume does not replay it out of order.
+    if (steers.delete(id)) ctx.emitSubagent?.(id, { sub: 'queue', queue: [], parentTaskId: ctx.taskId })
 
     let text = ''
     for (let i = items.length - 1; i >= 0; i--) {

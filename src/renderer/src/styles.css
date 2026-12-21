@@ -425,10 +425,6 @@
   background: transparent; border-color: var(--hairline-strong); color: var(--accent);
 }
 [data-theme="terminal"] .chat-queue-action.remove:hover { border-color: var(--red); color: var(--red); }
-[data-theme="terminal"] .chat-input-editing {
-  border-radius: 0; background: transparent; border: 0.083333rem solid var(--accent-border);
-  color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em;
-}
 [data-theme="terminal"] .chat-image-chip,
 [data-theme="terminal"] .chat-mention-chip { border-radius: 0; background: transparent; }
 [data-theme="terminal"] .chat-image-thumb { border-radius: 0; }
@@ -703,10 +699,6 @@
 [data-theme="paper"] .chat-queue-row { border-radius: 0; }
 [data-theme="paper"] .chat-queue-row-text { font-family: var(--font-display); font-size: 0.958333rem; }
 [data-theme="paper"] .chat-queue-action { border-radius: 0; }
-[data-theme="paper"] .chat-input-editing {
-  border-radius: 0; background: transparent; border: 0.083333rem solid var(--hairline-strong);
-  color: var(--accent);
-}
 [data-theme="paper"] .chat-image-chip,
 [data-theme="paper"] .chat-mention-chip { border-radius: 0; background: transparent; }
 [data-theme="paper"] .chat-image-thumb { border-radius: 0; }
@@ -956,9 +948,6 @@
 [data-theme="glass"] .chat-queue-row:hover { background: rgba(255, 255, 255, 0.06); }
 [data-theme="glass"] .chat-queue-action { border-radius: 0.5rem; }
 [data-theme="glass"] .chat-queue-action:hover { background: rgba(255, 255, 255, 0.10); }
-[data-theme="glass"] .chat-input-editing {
-  border-radius: 0.75rem; background: rgba(179, 136, 255, 0.16); color: #d8c7ff;
-}
 [data-theme="glass"] .chat-image-chip,
 [data-theme="glass"] .chat-mention-chip {
   border-radius: 0.5rem; background: rgba(255, 255, 255, 0.06); border-color: var(--hairline);
@@ -1220,10 +1209,6 @@
 }
 [data-theme="sticker"] .chat-queue-action:hover {
   background: #ffffff; border-color: var(--hairline); color: var(--text-strong);
-}
-[data-theme="sticker"] .chat-input-editing {
-  border-radius: 0.5rem; background: var(--bg-active); border: 0.166667rem solid var(--hairline);
-  color: var(--text-strong);
 }
 [data-theme="sticker"] .chat-image-chip,
 [data-theme="sticker"] .chat-mention-chip {
@@ -1514,10 +1499,6 @@
   background: var(--bg-input-hover); box-shadow: 0 0 0 0.125rem var(--focus-ring);
 }
 [data-theme="cobalt"] .chat-input-field { font-size: var(--fs-chat); line-height: 1.5; }
-[data-theme="cobalt"] .chat-input-editing {
-  border-radius: 0; background: var(--amber-dim); color: var(--amber);
-  text-transform: uppercase; letter-spacing: 0.08em;
-}
 /* Recessed slots, not raised ones: the composer card lightens on focus
    (--bg-input-hover), which is a step away from --bg-elevated, so a raised chip
    would dissolve into it. The code surface stays below every card tone. */
@@ -3981,20 +3962,6 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .chat-input-bar .dropdown-trigger:hover { background: var(--bg-hover); border-color: transparent; color: var(--text); }
 .chat-input-bar .dropdown-caret { width: 12px; height: 12px; }
 .chat-input-bar .model-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* "Editing a queued message" banner: the composer is in save mode, and the
-   field holds a message that is still sitting in the queue. */
-.chat-input-editing {
-  display: flex; align-items: center; gap: 0.333333rem;
-  margin: 0 0.25rem 0.333333rem; padding: 0.166667rem 0.416667rem;
-  border-radius: 0.5rem; background: var(--accent-dim); color: var(--accent-strong);
-  font-size: var(--fs-sm);
-}
-.chat-input-editing-cancel {
-  margin-left: auto; appearance: none; background: none; border: none;
-  color: var(--accent-strong); cursor: pointer; font-size: 1.166667rem; line-height: 1;
-  padding: 0 0.166667rem; border-radius: var(--radius-sm);
-}
-.chat-input-editing-cancel:hover { color: var(--text); }
 .chat-input-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.166667rem 0.25rem 0.25rem; }
 .chat-image-chip { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.5rem 0.25rem 0.25rem; background: var(--bg-panel); border: 0.083333rem solid var(--hairline); border-radius: var(--radius); font-size: var(--fs-sm); }
 .chat-mention-chip { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.666667rem; background: var(--bg-panel); border: 0.083333rem solid var(--hairline); border-radius: var(--radius); font-size: var(--fs-sm); font-family: var(--font-mono); }

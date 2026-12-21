@@ -54,7 +54,7 @@ straight to the code.
 | Permissions | Per-tool `allow` / `ask` / `deny` with wildcard patterns, "always allow" persistence, and a read-only **plan mode** | `agent/permission.ts`, `agent/saved-permissions.ts` |
 | Sessions | Create / switch / rename / delete per agent; auto-titled from the first user message; transcript persisted | `agent/session.ts` |
 | Undo / redo | Per-turn file snapshots; undo restores files *and* truncates the transcript; redo re-applies both | `agent/snapshot.ts`, `MeowAgentManager.undo/redo` |
-| Message queue & steering | Messages sent while a turn runs are queued (max 5) and injected at the next step boundary, resetting the step budget; send-now promotes one to the head and aborts the turn so it starts immediately | `MeowAgentManager.enqueueMessage` / `sendQueuedNow`, `loop.ts` `takeSteers` |
+| Message queue & steering | Messages sent while a turn runs are queued (max 5) and injected at the next step boundary — or at the end-of-turn check before the turn would finish, so a follow-up sent while the final answer streams continues the same turn — resetting the step budget; send-now promotes one to the head and aborts the turn so it starts immediately | `MeowAgentManager.enqueueMessage` / `sendQueuedNow`, `loop.ts` `takeSteers` |
 | Context compaction | When the context limit is approached, LLM summarization of the older head with a verbatim tail; hard truncation as a last resort; also runs while idle | `agent/compact.ts` |
 | Cost & token accounting | Per-message tokens, per-session cost, per-model aggregate, cache-read/write aware | `agent/usage.ts`, `agent/token.ts`, `Channels.StatsGet` |
 | Subagents | `task` tool spawns an isolated agent with its own context, narrowed permissions, a model chosen per call (call `model` → custom agent's `model` → parent session's model), resumable sessions, and background execution | `agent/tools/task.ts`, `agent/subagent-roles.ts` |
@@ -107,7 +107,7 @@ straight to the code.
 | **Transcript item** | The persisted unit of a session: either a `message` (user/assistant) or a `tool` (a tool call with input/output/permission). It is the single source of truth for what the LLM sees. |
 | **Turn** | One user message and everything the agent does in response, until `done` or `error`. |
 | **Step** | One LLM request inside a turn. A turn runs many steps; there is no step cap by default (`maxSteps` 0), and a positive `maxSteps` is an opt-in bound on an uninterrupted run. Runaway loops are recovered automatically instead, and only if recovery is exhausted does the session pause and ask the user. |
-| **Steering** | Injecting queued user messages at a step boundary of a running turn (rather than waiting for it to finish). Resets the step budget. |
+| **Steering** | Injecting queued user messages at a step boundary of a running turn (rather than waiting for it to finish), including at the end-of-turn check so a message sent during the final answer continues the same turn. Resets the step budget. |
 | **Compaction** | Shrinking the transcript so it fits the model's context window: LLM-summarize the head, keep the recent tail verbatim → hard-truncate as a last resort. |
 | **Variant** | A provider-specific option bundle for a model, typically reasoning effort (`low`/`medium`/`high`/`xhigh`). |
 | **Mode** | `build` (default, full tools) or `plan` (read-only: writes denied, write-shaped bash denied). |

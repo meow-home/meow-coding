@@ -364,9 +364,13 @@ Two different behaviors share one queue:
 
 - **Queued** — the user sent a message while a turn was running. It shows as a `queued` badge row in
   the feed; `removeQueued` / `editQueued` manage it (`Channels.ChatQueueRemove` / `ChatQueueEdit`).
-- **Steering** — at the top of every loop iteration, `takeSteers()` drains the whole queue into the
-  running turn as user messages and **resets `steps` to 0**, giving the continued work a fresh step
-  budget (mirroring opencode's `currentStep` reset).
+- **Steering** — `injectSteers()` calls `takeSteers()` at the top of every loop iteration and again
+  before the turn is allowed to end (a text-only final answer, or the last allowed step): it drains
+  the whole queue into the running turn as user messages and **resets `steps` to 0**, giving the
+  continued work a fresh step budget (mirroring opencode's `currentStep` reset). A message sent
+  while the final answer streamed therefore continues the same turn — no `done` is emitted in
+  between, so the UI never announces a finished turn (or a sub-agent's finished run) and then
+  restarts one. Only real endings get past it: Stop, an error, a stuck pause.
 
 `removeQueued` also calls `store.removeMessage(...)` and emits `message-removed`, so deleting a
 message that was already injected removes its bubble everywhere.
@@ -379,7 +383,9 @@ the clicked message to the head of the queue, re-emits `queue-updated`, then cal
 turn is running (or `drainQueue` when the agent is idle). Going through the abort path — instead of
 starting a second turn beside the running one — is what lets the aborted turn's tool results settle
 before the new turn appends its user message. Without a click, a queued message keeps the old
-behaviour: `takeSteers()` injects it at the next loop step, or it runs once the turn ends.
+behaviour: `takeSteers()` injects it at the next loop step or at the end-of-turn check, so it
+continues the running turn; only a turn that ends abnormally (stop, error, stuck) leaves it for
+`drainQueue` to start as the next turn.
 
 ## 3.8 Context compaction
 
@@ -710,7 +716,10 @@ differs from the parent's, `maxOutputTokensWire` is the `DEFAULT_OUTPUT_WIRE_CAP
   (`agent:subagent-message`) enqueues while the task is running or calls `resume` once it has finished —
   a resumed background task registers its own cancel handle as usual, a resumed foreground one is held
   in `backgroundTasks` by the manager until it settles. `removeSubagentQueued`
-  (`agent:subagent-queue-remove`) drops a queued steer.
+  (`agent:subagent-queue-remove`) drops a queued steer. A steer queued while the sub-agent's final
+  answer streams is taken by the loop's end-of-turn check, so the run continues without a `done`
+  event in between; a steer still pending when a run ends abnormally (abort, error, stuck) is dropped
+  (`queue: []`) so a later resume does not replay it out of order.
 - Result rendering: `<task id="..." state="completed|incomplete" reason="max-steps|length">…</task>`,
   where the text is the last non-empty assistant message.
 

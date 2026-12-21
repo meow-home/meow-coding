@@ -16,17 +16,12 @@ const viChat: Record<string, string> = {
 
   // Composer field, attachments and send/stop
   '… more commands': '… thêm lệnh',
-  'Editing a queued message': 'Đang sửa tin nhắn trong hàng đợi',
-  'Cancel edit': 'Hủy chỉnh sửa',
-  'Cancel edit (Esc)': 'Hủy chỉnh sửa (Esc)',
   'remove {name}': 'xóa {name}',
   'remove @{path}': 'xóa @{path}',
   'Processing...': 'Đang xử lý...',
   'Ask anything, @ to mention, / for actions': 'Hỏi bất cứ điều gì, @ để nhắc tệp, / để xem hành động',
   'Send': 'Gửi',
   'Send (Enter)': 'Gửi (Enter)',
-  'Save edit': 'Lưu chỉnh sửa',
-  'Save edit (Enter)': 'Lưu chỉnh sửa (Enter)',
   Stop: 'Dừng',
 
   // Feed: messages, reasoning, delegation, errors

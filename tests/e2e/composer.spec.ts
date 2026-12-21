@@ -416,7 +416,7 @@ test('while a turn runs the button becomes stop, and Enter still queues', async 
   }
 })
 
-test('editing a queued message while running swaps stop for a save button', async () => {
+test('editing a queued message pulls it out of the queue and sending puts it back', async () => {
   const { server, port, firstCall } = await startGatedMockLlm({ content: 'held answer', usage: USAGE })
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
@@ -439,24 +439,25 @@ test('editing a queued message while running swaps stop for a save button', asyn
       await field.press('Enter')
       await expect(window.locator('.chat-queue-row')).toHaveCount(1)
 
-      // The pencil on a queued row loads it into the composer for editing.
+      // The pencil pulls the message out of the queue and loads it into the composer.
       await window.locator('.chat-queue-action.edit').click()
+      await expect(window.locator('.chat-queue-row')).toHaveCount(0)
       await expect(field).toHaveValue('queued text')
-      // Editing is not "running": the slot is Send, not Stop, even though a turn
-      // is in flight.
-      await expect(card.locator('.chat-input-stop')).toHaveCount(0)
-      const send = card.locator('.chat-input-send')
-      await expect(send).toBeVisible()
-      await expect(send).toBeEnabled()
-      await expect(send).toHaveAttribute('aria-label', 'Save edit')
-
-      await field.fill('edited while running')
-      await send.click()
-      await expect(window.locator('.chat-queue-row-text')).toHaveText('edited while running')
-
-      // The edit is saved, so edit mode ends and the turn's Stop comes back.
+      await expect(field).toBeFocused()
+      // The turn is still running, so the slot stays Stop: the composer holds a
+      // normal draft, not an "edit queued message" mode.
       await expect(card.locator('.chat-input-stop')).toBeVisible()
       await expect(card.locator('.chat-input-send')).toHaveCount(0)
+      // Pulling it out of the queue leaves no stray bubble in the feed.
+      await expect(window.locator('.chat-msg.user')).toHaveCount(1)
+
+      // Sending the edited draft while the turn runs queues it again.
+      await field.fill('edited while running')
+      await field.press('Enter')
+      await expect(window.locator('.chat-queue-row')).toHaveCount(1)
+      await expect(window.locator('.chat-queue-row-text')).toHaveText('edited while running')
+      await expect(field).toHaveValue('')
+      await expect(card.locator('.chat-input-stop')).toBeVisible()
     } finally {
       await app.close()
     }
@@ -467,10 +468,6 @@ test('editing a queued message while running swaps stop for a save button', asyn
   }
 })
 
-// A queued message can leave the queue without being sent — removed, or drained
-// into its own turn. If the composer stayed in edit mode for it, the next Enter
-// called editQueued() on a message that no longer existed: the field cleared and
-// nothing was sent, so the message looked like it had vanished.
 // The queue's arrow is "send now": it promotes that message to the head of the
 // queue and aborts the running turn, so it starts immediately instead of being
 // steered into the current turn at its next step (or waiting for it to end).
@@ -513,7 +510,7 @@ test('send now starts a queued message immediately instead of waiting for the tu
   }
 })
 
-test('removing a queued message being edited leaves the composer clean and sends the next message', async () => {
+test('a queued message pulled into the composer survives its turn draining and still sends', async () => {
   const { server, port, firstCall, release } = await startGatedMockLlm({ content: 'held answer', usage: USAGE })
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
@@ -534,24 +531,19 @@ test('removing a queued message being edited leaves the composer clean and sends
       await field.press('Enter')
       await expect(window.locator('.chat-queue-row')).toHaveCount(1)
 
-      // Load the queued message into the composer, then remove it from the queue.
+      // Pull the queued message into the composer, then let the turn end while
+      // its text is still a draft there.
       await window.locator('.chat-queue-action.edit').click()
-      await expect(field).toHaveValue('queued text')
-      await window.locator('.chat-queue-action.remove').click()
       await expect(window.locator('.chat-queue-row')).toHaveCount(0)
-
-      // Edit mode ended with the removal: the composer is empty again and the
-      // slot is Stop (the turn is still in flight), not Save edit.
-      await expect(field).toHaveValue('')
-      await expect(card.locator('.chat-input-stop')).toBeVisible()
-
+      await expect(field).toHaveValue('queued text')
       release()
       await expect(card.locator('.chat-input-send')).toBeVisible()
+      await expect(field).toHaveValue('queued text')
 
-      // The next message must actually go out.
-      await field.fill('after the edit')
+      // The draft is a normal message: Enter sends it, and the field clears.
+      await field.fill('edited after the turn')
       await field.press('Enter')
-      await expect(window.locator('.chat-msg.user').last()).toContainText('after the edit')
+      await expect(window.locator('.chat-msg.user').last()).toContainText('edited after the turn')
       await expect(field).toHaveValue('')
     } finally {
       await app.close()
@@ -563,7 +555,7 @@ test('removing a queued message being edited leaves the composer clean and sends
   }
 })
 
-test('a queued message being edited that drains into a turn does not swallow the next send', async () => {
+test('a message queued while the final answer streams continues the same turn', async () => {
   const { server, port, firstCall, callCount, release } = await startGatedMockLlm({ content: 'held answer', usage: USAGE })
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
@@ -576,36 +568,22 @@ test('a queued message being edited that drains into a turn does not swallow the
       const card = window.locator('.chat-input')
       const field = card.locator('.chat-input-field')
 
+      // The first answer is held mid-stream; queue a message before it finishes.
       await field.fill('first turn')
       await field.press('Enter')
       await firstCall
-
       await field.fill('queued text')
       await field.press('Enter')
       await expect(window.locator('.chat-queue-row')).toHaveCount(1)
 
-      // Edit the queued message, then let the turn end so the queue drains while
-      // the composer is still in edit mode for that message.
-      await window.locator('.chat-queue-action.edit').click()
-      await expect(field).toHaveValue('queued text')
+      // The answer completes and the queued message is injected into the same
+      // turn: the queue drains, the bubble lands and the model is called again,
+      // with the composer still in the running state.
       release()
-
-      // The drained message starts its own turn; edit mode must end with it and
-      // the composer must be clean.
+      await expect.poll(callCount).toBe(2)
+      await expect(window.locator('.chat-queue-row')).toHaveCount(0)
       await expect(window.locator('.chat-msg.user').last()).toContainText('queued text')
       await expect(card.locator('.chat-input-stop')).toBeVisible()
-      await expect(field).toHaveValue('')
-
-      // Until the drained turn's request is out, a new message joins that turn
-      // instead of waiting in the queue.
-      await expect.poll(callCount).toBe(2)
-
-      // The next message reaches main (queued behind the running turn) instead
-      // of being swallowed by the stale edit target.
-      await field.fill('after the drain')
-      await field.press('Enter')
-      await expect(window.locator('.chat-queue-row-text')).toHaveText('after the drain')
-      await expect(field).toHaveValue('')
     } finally {
       await app.close()
     }

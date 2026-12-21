@@ -1,7 +1,7 @@
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AgentMode, Command, FileSuggestion, ImageAttachment } from '@shared/types'
-import { ArrowRight, Check, FileText, Pencil } from 'lucide-react'
+import { ArrowRight, FileText } from 'lucide-react'
 import { useT } from '../../i18n'
 import AddMenu from './AddMenu'
 import MeowPet from './MeowPet'
@@ -16,6 +16,8 @@ export interface ChatInputHandle {
   openFilePicker(): void
   /** Inserts text at current caret (or replaces selection) without submitting. */
   insertText(text: string): void
+  /** Replaces the draft (text + attachments), e.g. a queued message pulled back for editing. */
+  setDraft(text: string, images?: ImageAttachment[]): void
 }
 
 interface Props {
@@ -29,12 +31,9 @@ interface Props {
   commands: Command[]
   variant: string
   variants: string[]
-  editTarget?: { id: string; text: string } | null
   /** Queued messages waiting behind the running turn (enables Alt+Enter). */
   queuedCount: number
   onSubmit(text: string, images: ImageAttachment[]): void
-  onEditSubmit?(id: string, text: string): void
-  onEditCancel?(): void
   onStop(): void
   onVariantChange?(v: string): void
   onModeChange?(m: AgentMode): void
@@ -75,35 +74,13 @@ const CommandMenuItem = memo(function CommandMenuItem({
 })
 
 const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
-  agentId, running, petEvent, phase, mode, commands, variant, variants, editTarget, queuedCount,
-  onSubmit, onEditSubmit, onEditCancel, onStop, onVariantChange, onModeChange, onSendQueuedNow
+  agentId, running, petEvent, phase, mode, commands, variant, variants, queuedCount,
+  onSubmit, onStop, onVariantChange, onModeChange, onSendQueuedNow
 }: Props, ref) {
   const t = useT()
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  useImperativeHandle(ref, () => ({
-    openFilePicker: () => fileInputRef.current?.click(),
-    insertText: (text: string) => {
-      const el = fieldRef.current
-      if (!el) return
-      const start = el.selectionStart ?? el.value.length
-      const end = el.selectionEnd ?? el.value.length
-      const val = el.value
-      const before = val.slice(0, start)
-      const after = val.slice(end)
-      const needsLeadingNewline = before.length > 0 && !before.endsWith('\n')
-      const needsTrailingNewline = after.length > 0 && !after.startsWith('\n')
-      const insertion = `${needsLeadingNewline ? '\n' : ''}${text}${needsTrailingNewline ? '\n' : ''}`
-      const nextVal = before + insertion + after
-      el.value = nextVal
-      setHasText(nextVal.trim().length > 0)
-      const newPos = start + insertion.length
-      el.selectionStart = newPos
-      el.selectionEnd = newPos
-      el.focus()
-    }
-  }), [])
   const selectedRef = useRef<HTMLButtonElement | null>(null)
   const fileSelectedRef = useRef<HTMLButtonElement | null>(null)
   const mentionDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -128,11 +105,6 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
   }, [commands, menu])
 
   const selectedIndex = filtered.findIndex(c => c.name === selectedName)
-
-  // One slot, one button: while a turn runs the same slot is Stop — except while a
-  // queued message is being edited, which is a Send (save) action, not a stop.
-  const showSend = !running || !!editTarget
-  const showStop = running && !editTarget
 
   // Scroll only when the highlighted item moves, not while typing.
   useEffect(() => {
@@ -171,6 +143,40 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
       })
     }, MENTION_DEBOUNCE_MS)
   }, [agentId, closeFileMenu])
+
+  useImperativeHandle(ref, () => ({
+    openFilePicker: () => fileInputRef.current?.click(),
+    insertText: (text: string) => {
+      const el = fieldRef.current
+      if (!el) return
+      const start = el.selectionStart ?? el.value.length
+      const end = el.selectionEnd ?? el.value.length
+      const val = el.value
+      const before = val.slice(0, start)
+      const after = val.slice(end)
+      const needsLeadingNewline = before.length > 0 && !before.endsWith('\n')
+      const needsTrailingNewline = after.length > 0 && !after.startsWith('\n')
+      const insertion = `${needsLeadingNewline ? '\n' : ''}${text}${needsTrailingNewline ? '\n' : ''}`
+      const nextVal = before + insertion + after
+      el.value = nextVal
+      setHasText(nextVal.trim().length > 0)
+      const newPos = start + insertion.length
+      el.selectionStart = newPos
+      el.selectionEnd = newPos
+      el.focus()
+    },
+    setDraft: (text: string, images?: ImageAttachment[]) => {
+      const el = fieldRef.current
+      if (!el) return
+      el.value = text
+      setHasText(text.trim().length > 0)
+      setImages(images ?? [])
+      syncMenu(text)
+      syncMentions(text)
+      el.focus()
+      el.setSelectionRange(text.length, text.length)
+    }
+  }), [syncMenu, syncMentions])
 
   const onInput = useCallback((raw: string) => {
     setHasText(prev => {
@@ -269,40 +275,9 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
     setSelectedName('')
     setMentions([])
     closeFileMenu()
-    if (editTarget) onEditSubmit?.(editTarget.id, text)
-    else onSubmit(text, images)
+    onSubmit(text, images)
     setImages([])
-    onEditCancel?.()
-  }, [editTarget, onEditSubmit, onEditCancel, onSubmit, images, isImageLoading, closeFileMenu])
-
-  // Load the queued message being edited into the textarea.
-  useEffect(() => {
-    if (!editTarget) return
-    if (fieldRef.current) {
-      fieldRef.current.value = editTarget.text
-      setHasText(true)
-      fieldRef.current.focus()
-    }
-  }, [editTarget])
-
-  // Leaving edit mode without saving (the queued message was removed, or it
-  // drained into a turn) must not leave its text sitting in the composer: the
-  // field is uncontrolled, so a later Enter would submit it as a brand-new
-  // message. Only the text loaded for that edit is dropped — anything the user
-  // typed after it stays.
-  const loadedEditTextRef = useRef<string | null>(null)
-  useEffect(() => {
-    if (editTarget) {
-      loadedEditTextRef.current = editTarget.text
-      return
-    }
-    const loaded = loadedEditTextRef.current
-    loadedEditTextRef.current = null
-    const field = fieldRef.current
-    if (loaded === null || !field || field.value !== loaded) return
-    field.value = ''
-    setHasText(false)
-  }, [editTarget])
+  }, [onSubmit, images, isImageLoading, closeFileMenu])
 
   const applyCommand = useCallback((cmd: Command) => {
     if (fieldRef.current) fieldRef.current.value = `/${cmd.name} `
@@ -373,20 +348,6 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
               <span className="command-desc">{item.path}</span>
             </button>
           ))}
-        </div>
-      )}
-      {editTarget && (
-        <div className="chat-input-editing">
-          <Pencil size={12} aria-hidden="true" />
-          <span>{t('Editing a queued message')}</span>
-          <button
-            className="chat-input-editing-cancel"
-            title={t('Cancel edit (Esc)')}
-            aria-label={t('Cancel edit')}
-            onClick={onEditCancel}
-          >
-            ×
-          </button>
         </div>
       )}
       {images.length > 0 && (
@@ -480,11 +441,6 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
             submit()
           }
           if (e.key === 'Escape') {
-            if (editTarget && !menu.open && !fileMenu.open) {
-              e.preventDefault()
-              onEditCancel?.()
-              return
-            }
             setMenu(prev => (prev.open ? { open: false, prefix: '' } : prev))
             closeFileMenu()
           }
@@ -498,21 +454,19 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
         )}
         <div className="chat-input-bar-right">
           <ModePicker value={mode} onChange={m => onModeChange?.(m)} />
-          {showSend && (
+          {!running && (
             <button
               className="chat-input-send"
-              title={editTarget ? t('Save edit (Enter)') : t('Send (Enter)')}
-              aria-label={editTarget ? t('Save edit') : t('Send')}
+              title={t('Send (Enter)')}
+              aria-label={t('Send')}
               disabled={!canSubmit}
               onMouseDown={e => e.preventDefault()}
               onClick={submit}
             >
-              {editTarget
-                ? <Check size={14} aria-hidden="true" />
-                : <ArrowRight size={14} aria-hidden="true" />}
+              <ArrowRight size={14} aria-hidden="true" />
             </button>
           )}
-          {showStop && (
+          {running && (
             <button className="chat-input-stop" title={t('Stop')} aria-label={t('Stop')} onClick={onStop}>
               <span className="chat-stop-glyph" aria-hidden="true" />
             </button>

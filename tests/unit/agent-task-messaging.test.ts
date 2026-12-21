@@ -82,6 +82,81 @@ describe('sub-agent messaging (task tool handle)', () => {
     expect(JSON.stringify(llm.calls[1].messages)).toContain('Change course')
   })
 
+  it('a steer queued while the final answer streams continues the same run', async () => {
+    const events: SubagentToolEvent[] = []
+    let taskId = ''
+    let task: TaskTool
+    let firstStep = true
+    const llm = new ScriptedLlm([
+      () => {
+        // Queue the steer after the loop's first step poll, i.e. while the
+        // final answer is streaming.
+        if (firstStep) task.enqueueSteer(taskId, 'one more thing')
+        firstStep = false
+        return [{ kind: 'text', text: 'first answer' }, { kind: 'finish' }]
+      },
+      () => [{ kind: 'text', text: 'continued answer' }, { kind: 'finish' }]
+    ])
+    task = createTaskTool({ llm, model: 'm', tools: new Map([['read', stubTool('read')]]), permission: allowAll() })
+    const ctx: ToolContext = {
+      cwd: '/proj',
+      ask: async () => null,
+      emitSubagent: (id, e) => {
+        if (e.sub === 'start') taskId = id
+        events.push(e)
+      }
+    }
+
+    const result = await task.run({ prompt: 'start work', description: 'Work' }, ctx)
+
+    // The run never settled in between: one `done`, after the injected message.
+    expect(result.output).toContain('continued answer')
+    expect(llm.calls).toHaveLength(2)
+    expect(JSON.stringify(llm.calls[1].messages)).toContain('one more thing')
+    expect(events.filter(e => e.sub === 'done')).toHaveLength(1)
+    const userAt = events.findIndex(e => e.sub === 'user')
+    const doneAt = events.findIndex(e => e.sub === 'done')
+    expect(userAt).toBeGreaterThan(-1)
+    expect(userAt).toBeLessThan(doneAt)
+    expect(events.slice(0, userAt).some(e => e.sub === 'done')).toBe(false)
+    expect(events[userAt].text).toBe('one more thing')
+  })
+
+  it('drops a steer that arrived as the run errored instead of replaying it on resume', async () => {
+    const events: SubagentToolEvent[] = []
+    let taskId = ''
+    let task: TaskTool
+    let firstStep = true
+    const llm = new ScriptedLlm([
+      () => {
+        if (firstStep) task.enqueueSteer(taskId, 'too late')
+        firstStep = false
+        return [{ kind: 'error', error: 'provider failed' }]
+      },
+      () => [{ kind: 'text', text: 'fresh answer' }, { kind: 'finish' }]
+    ])
+    task = createTaskTool({ llm, model: 'm', tools: new Map([['read', stubTool('read')]]), permission: allowAll() })
+    const ctx: ToolContext = {
+      cwd: '/proj',
+      ask: async () => null,
+      emitSubagent: (id, e) => {
+        if (e.sub === 'start') taskId = id
+        events.push(e)
+      }
+    }
+
+    const failed = await task.run({ prompt: 'start work', description: 'Work' }, ctx)
+    expect(failed.error).toContain('provider failed')
+    const last = events[events.length - 1]
+    expect(last).toMatchObject({ sub: 'queue', queue: [] })
+
+    const resumed = await task.resume(taskId, 'try again', ctx)
+    expect(resumed.output).toContain('fresh answer')
+    const resumedMessages = JSON.stringify(llm.calls[1].messages)
+    expect(resumedMessages).toContain('try again')
+    expect(resumedMessages).not.toContain('too late')
+  })
+
   it('resumes a finished session with a follow-up through task_id', async () => {
     const events: SubagentToolEvent[] = []
     let taskId = ''

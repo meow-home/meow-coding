@@ -287,6 +287,32 @@ export class SessionRunner {
     )
   }
 
+  /**
+   * Drains pending steers into the running turn as user messages. Called at
+   * the top of every loop iteration and again before a turn is allowed to
+   * end, so a message sent while the final answer streamed continues the
+   * same turn instead of ending it (and the UI never announces a finished
+   * stream only to restart one).
+   */
+  private injectSteers(): boolean {
+    const { agentId } = this.deps
+    const steers = this.deps.takeSteers?.() ?? []
+    if (steers.length === 0) return false
+    for (const s of steers) {
+      const msg: ChatMessage = {
+        id: s.id,
+        role: 'user',
+        text: s.text,
+        displayText: s.displayText ?? s.text,
+        images: s.images,
+        createdAt: Date.now()
+      }
+      this.deps.appendMessage(msg)
+      this.deps.onEvent({ type: 'user-message', agentId, message: msg })
+    }
+    return true
+  }
+
   private async runSteps(signal?: AbortSignal): Promise<void> {
     const { agentId } = this.deps
     const system = typeof this.deps.system === 'function' ? this.deps.system() : this.deps.system
@@ -312,20 +338,7 @@ export class SessionRunner {
         this.deps.onEvent({ type: 'done', agentId, reason: 'stopped' })
         return
       }
-      const steers = this.deps.takeSteers?.() ?? []
-      if (steers.length > 0) {
-        for (const s of steers) {
-          const msg: ChatMessage = {
-            id: s.id,
-            role: 'user',
-            text: s.text,
-            displayText: s.displayText ?? s.text,
-            images: s.images,
-            createdAt: Date.now()
-          }
-          this.deps.appendMessage(msg)
-          this.deps.onEvent({ type: 'user-message', agentId, message: msg })
-        }
+      if (this.injectSteers()) {
         // Fresh step budget for the continued work, like opencode's
         // currentStep reset after promoting steers; a steer is new user
         // guidance, like a custom pause answer, so it also resets the ladder.
@@ -606,6 +619,14 @@ export class SessionRunner {
           })
           continue
         }
+        // A message queued while this step streamed its final answer is a
+        // steer, not the start of a new turn: inject it and keep the turn
+        // running. Only a real ending (stop, error, stuck) gets past this.
+        if (this.injectSteers()) {
+          steps = 0
+          this.recovery.reset()
+          continue
+        }
         const reason = isLastStep ? 'max-steps' : classifyFinish(finishReason)
         if (reason === 'complete' && this.blockedByOpenTodos()) continue
         if (await this.blockedByStopHook(textBuffer)) {
@@ -616,6 +637,11 @@ export class SessionRunner {
         return
       }
       if (isLastStep) {
+        if (this.injectSteers()) {
+          steps = 0
+          this.recovery.reset()
+          continue
+        }
         if (await this.blockedByStopHook(textBuffer)) {
           steps = 0
           continue
