@@ -43,6 +43,11 @@ handlers and the app lifecycle.
   `cancelBackgroundSubagent(agentId, taskId)` (the `agent:subagent-cancel` IPC) aborts one background
   sub-agent through the handle `onBackgroundStart` stored; a foreground sub-agent belongs to the parent's
   turn and returns `false`, so only the turn's Stop ends it.
+  `subagentMessage(agentId, taskId, text)` (the `agent:subagent-message` IPC) is the sub-agent pane's
+  composer: it enqueues a steer on the agent's latest `TaskTool` while that task runs (the runner takes
+  it at its next step boundary) or resumes a finished session through `task_id`; `removeSubagentQueued`
+  (`agent:subagent-queue-remove`) drops a queued steer. The manager keeps the latest `task` tool per
+  agent (`taskTools`) because the session map and the steer queue live on the tool.
   Failed turns are persisted: `emitError(agentId, message, retryable)` appends an `error` transcript item
   and emits the `error` `ChatEvent` with `errorId`/`retryable`; `retryTurn(agentId, errorId)` (the
   `chat:retry` IPC) removes that item, emits `error-removed`, and starts a new turn with

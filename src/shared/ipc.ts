@@ -118,6 +118,8 @@ export const Channels = {
   MonitorsList: 'procs:monitors',
   MonitorsCancel: 'procs:monitors-cancel',
   SubagentCancel: 'agent:subagent-cancel',
+  SubagentMessage: 'agent:subagent-message',
+  SubagentQueueRemove: 'agent:subagent-queue-remove',
   EventMonitorsChanged: 'procs:monitors-changed',
   BackgroundProcKill: 'procs:kill',
   BackgroundProcSubscribe: 'procs:subscribe',
@@ -339,6 +341,14 @@ export interface AgentApi {
   monitorsCancel(id: string): Promise<void>
   /** Stops one background sub-agent; false when it is part of the parent's turn. */
   subagentCancel(agentId: string, taskId: string): Promise<boolean>
+  /**
+   * Sends a message from the sub-agent pane: queued as a steer while the
+   * sub-agent runs (injected at its next step boundary) or resumes a finished
+   * session with the follow-up. Both stream back as `subagent-event`s.
+   */
+  subagentMessage(agentId: string, taskId: string, text: string): Promise<void>
+  /** Drops a message still waiting in a running sub-agent's steer queue. */
+  subagentQueueRemove(agentId: string, taskId: string, id: string): Promise<void>
   onMonitorsChanged(cb: (e: { agentId: string }) => void): () => void
   backgroundProcKill(id: string): Promise<void>
   backgroundProcSubscribe(id: string): Promise<{ backlog: string; status: 'running' | 'exited'; exitCode: number | null } | null>

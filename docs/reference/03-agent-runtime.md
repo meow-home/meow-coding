@@ -690,13 +690,27 @@ differs from the parent's, `maxOutputTokensWire` is the `DEFAULT_OUTPUT_WIRE_CAP
 - Usage is reported with the subagent's *own* model so tokens are priced correctly, and it does
   **not** overwrite `lastUsageByAgent` (that drives the parent's overflow check, and the subagent
   runs in a separate context).
-- Progress is surfaced as `subagent-event` (`start` / `delta` / `tool` / `tool-end` / `done`) with
-  `parentTaskId`, so the UI can draw a subagent tree; `start` also carries `model` when the
-  subagent runs on a model other than the parent's, plus the task `description` and `prompt` the
-  UI shows as the sub-agent's title and first card. Each `tool` event carries the call's `toolId`
-  and a one-line `toolDetail` (command, path, pattern, …), and its matching `tool-end` closes that
-  step — the sub-agent pane's running pill names the step in flight.
-- Sessions are resumable via `task_id` and bounded at `DEFAULT_MAX_SESSIONS = 20` (LRU).
+- Progress is surfaced as `subagent-event` (`start` / `delta` / `tool` / `tool-end` / `done` / `user` /
+  `queue`) with `parentTaskId`, so the UI can draw a subagent tree; the loop's `emitSubagent` bridge
+  spreads the whole tool event (it used to forward only six fields, which stripped the prompt, model,
+  reasoning and tool ids before the renderer saw them). `start` carries `model` when the subagent runs
+  on a model other than the parent's, plus the task `description` (the title) and `prompt` (the first
+  user message of the pane, or the follow-up that resumed the session). Each `tool` event carries the
+  call's `toolId` and a one-line `toolDetail` (command, path, pattern, …), and its matching `tool-end`
+  closes that step. A steered message the runner injects arrives as `user` (the runner's own
+  `user-message` event, forwarded), and `queue` carries the pending steers.
+- Sessions are resumable via `task_id` and bounded at `DEFAULT_MAX_SESSIONS = 20` (LRU); every run
+  remembers its `description`, `subagentType` and `background` flag (`TaskTool.taskMeta`) so a
+  follow-up resumes it the same way.
+- **Messaging from the pane.** `createTaskTool` returns a `TaskTool` handle over the tool: `isRunning`,
+  `enqueueSteer` / `removeSteer` (a per-task `QueuedMessage[]` the subagent runner reads through its own
+  `takeSteers` at the next step boundary — the same open-loop steering as the main chat; `takeSteers`
+  emits `queue: []` before the runner's `user-message` turns), `taskMeta`, and `resume(taskId, text, ctx)`
+  (runs `task` again with `task_id`, so the model sees the prior session). `MeowAgentManager.subagentMessage`
+  (`agent:subagent-message`) enqueues while the task is running or calls `resume` once it has finished —
+  a resumed background task registers its own cancel handle as usual, a resumed foreground one is held
+  in `backgroundTasks` by the manager until it settles. `removeSubagentQueued`
+  (`agent:subagent-queue-remove`) drops a queued steer.
 - Result rendering: `<task id="..." state="completed|incomplete" reason="max-steps|length">…</task>`,
   where the text is the last non-empty assistant message.
 

@@ -6340,90 +6340,76 @@ body.pane-resizing, body.pane-resizing * { cursor: col-resize !important; user-s
 .title-bar-tools .icon-btn.active { background: var(--bg-active); color: var(--text-strong); }
 .title-bar-tools .icon-btn:disabled { opacity: 0.4; }
 
-/* The sub-agent pane: a calm streaming chat frame with no header of its own —
-   the title-bar tab already names it. The body is the task prompt as a folded
-   block, the model line, the run state and the transcript as prose. */
+/* The sub-agent pane reads as the chat feed with no header of its own — the
+   title-bar tab names it (the task description). The task prompt is the first
+   user bubble, then reasoning, tool clusters, prose and any steered user
+   message in event order; the composer + footer (role · model · scope + run
+   state) close the pane. Bubbles, prose, reasoning, clusters, the queue card
+   and the input card reuse the chat's own classes, so both surfaces stay in
+   step across themes. */
 .sa-pane { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; background: var(--bg-chat); }
 
-.sa-pane-body {
+/* The feed keeps the chat's row rhythm (.833333rem) on a pane inset; the feed
+   is the scrolling element and the composer stays put under it. */
+.sa-feed {
   flex: 1 1 auto; min-height: 0; overflow-y: auto;
-  padding: 1rem 1.1rem 1.25rem;
-  display: flex; flex-direction: column; gap: 0.9rem;
+  padding: 0.9rem 0.9rem 0.9rem;
+  display: flex; flex-direction: column;
 }
+.sa-feed > * + * { margin-top: 0.833333rem; }
+/* The chat lanes give reasoning its own bottom margin; inside the pane the
+   feed gap is the only rhythm. */
+.sa-feed .chat-reasoning { margin: 0; }
 
-/* The task prompt: a quiet block with a label row, folded behind a fade. */
-.sa-pane-task {
-  border: 0.083333rem solid var(--hairline);
-  border-radius: var(--radius);
-  background: var(--bg-raised);
-  padding: 0.6rem 0.75rem 0.7rem;
+/* Step rows inside a sub-agent cluster: badge + one-line detail. Events carry
+   no input, output or diff stats, so the opener stays a light list. */
+.sa-step {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.333333rem 0.833333rem;
+  font-size: calc(var(--fs-md) * var(--fs-mono-scale)); line-height: 1.35rem;
+  color: var(--text-dim);
 }
-.sa-pane-task-toggle {
-  margin-top: 0.4rem; padding: 0; border: 0; background: transparent;
-  font: inherit; font-size: var(--fs-sm); color: var(--text-faint); cursor: pointer;
+.sa-step + .sa-step { border-top: 0.083333rem solid var(--hairline); }
+.sa-step-badge {
+  flex: 0 0 auto; font-family: var(--font-mono); font-weight: var(--fw-medium);
+  padding: 0.083333rem 0.333333rem; border-radius: var(--radius-sm);
+  background: var(--bg-code); color: var(--accent);
 }
-.sa-pane-task-toggle:hover { color: var(--text-dim); text-decoration: underline; }
-.sa-pane-task-text { font-size: var(--fs-base); line-height: 1.55; color: var(--text-dim); user-select: text; }
-.sa-pane-task-text.collapsed {
-  max-height: 5.2rem; overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.4rem), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.4rem), transparent);
-}
+.sa-step-detail { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); }
 
-/* Model line, then the run state as one quiet line. */
-.sa-pane-meta {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem;
+.sa-placeholder { color: var(--text-faint); font-size: var(--fs-base); font-style: italic; }
+.sa-placeholder.error { color: var(--red); font-style: normal; }
+
+/* Composer + footer: the chat's input card (reused classes), with the cue of
+   what Enter will do while the sub-agent runs. */
+.sa-composer { flex: 0 0 auto; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem 0.9rem 0.75rem; background: var(--bg-chat); }
+.sa-input .chat-input-field { min-height: 1.5rem; }
+.sa-input-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 0.5rem; font-size: var(--fs-sm); color: var(--text-faint); }
+.sa-composer .chat-queue-head { cursor: default; }
+.sa-composer .chat-queue-head:hover { background: none; }
+
+.sa-footer {
+  display: flex; align-items: center; gap: 0.333333rem; min-width: 0;
+  height: 1.666667rem; padding-inline: 0.166667rem;
   font-size: var(--fs-sm); color: var(--text-faint);
 }
-.sa-pane-meta b { color: var(--text-dim); font-weight: var(--fw-medium); }
-.sa-pane-sep { color: var(--hairline-strong); }
-
-.sa-pane-run {
-  display: flex; align-items: center; gap: 0.4rem; min-width: 0;
-  font-family: var(--font-mono); font-size: calc(var(--fs-sm) * var(--fs-mono-scale));
-  color: var(--text-faint);
+.sa-footer-role { color: var(--text-strong); font-weight: var(--fw-semibold); white-space: nowrap; }
+.sa-footer-sep { color: var(--hairline-strong); }
+.sa-footer-model {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-dim);
 }
-.sa-pane-run.state-running { color: var(--accent-strong); }
-.sa-pane-run.state-completed { color: var(--text-dim); }
-.sa-pane-run.state-error { color: var(--red); }
-.sa-pane-run.state-cancelled { color: var(--text-faint); }
-.sa-pane-run-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sa-pane-dot {
-  flex: 0 0 auto; width: 0.4rem; height: 0.4rem; border-radius: 50%;
-  background: var(--accent-strong); animation: sa-pulse 1.6s ease-in-out infinite;
+.sa-footer-scope { white-space: nowrap; }
+.sa-footer-state {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 0.333333rem; min-width: 0; white-space: nowrap;
+  font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-faint);
 }
-.sa-pane-dots { flex: 0 0 auto; display: inline-flex; gap: 0.18rem; }
-.sa-pane-dots i { width: 0.22rem; height: 0.22rem; border-radius: 50%; background: var(--orange); animation: sa-pulse 1.3s ease-in-out infinite; }
-.sa-pane-dots i:nth-child(2) { animation-delay: 0.2s; }
-.sa-pane-dots i:nth-child(3) { animation-delay: 0.4s; }
-
-/* The transcript is prose: MarkdownText renders the chat bubble (.chat-text) by
-   default, so the pane strips that chrome and lets the text run full width. */
-.sa-pane-transcript {
-  max-width: 46rem;
-  font-size: var(--fs-chat); line-height: 1.65; color: var(--text);
-  user-select: text;
-}
-.sa-pane .chat-text {
-  max-width: 100%; padding: 0; margin: 0;
-  background: transparent; border: 0; border-radius: 0; box-shadow: none;
-  color: inherit; font-size: inherit; line-height: inherit;
-}
-.sa-pane-placeholder { color: var(--text-faint); font-size: var(--fs-base); font-style: italic; }
-.sa-pane-placeholder.error { color: var(--red); font-style: normal; }
-
-.sa-pane-composer {
-  display: flex; align-items: center; gap: 0.5rem;
-  margin: 0 0.85rem 0.85rem;
-  padding: 0.55rem 0.7rem;
-  background: var(--bg-raised);
-  border: 0.083333rem solid var(--hairline);
-  border-radius: var(--radius);
-  color: var(--text-faint); font-size: var(--fs-base);
-  cursor: not-allowed;
-}
-.sa-pane-composer-placeholder { flex: 1 1 auto; min-width: 0; }
-.sa-pane-composer-lock { flex: 0 0 auto; display: inline-flex; }
+.sa-footer-state > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sa-footer-state.state-running { color: var(--accent-strong); }
+.sa-footer-state.state-completed { color: var(--text-dim); }
+.sa-footer-state.state-error { color: var(--red); }
+.sa-footer-state.state-cancelled { color: var(--text-faint); }
+.sa-footer-state .subagent-dot { width: 0.4rem; height: 0.4rem; }
 
 .files-body { flex: 1; min-height: 0; display: flex; }
 .files-side {

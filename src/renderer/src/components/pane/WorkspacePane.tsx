@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Activity, GitBranch, Globe, PanelRightClose, PanelRightOpen, SquareTerminal, X } from 'lucide-react'
 import type { TerminalInfo } from '@shared/types'
 import type { BrowserTabInfo } from '@shared/browser-types'
-import { SubagentStatusIcon, subagentTabLabel } from '../chat/SubagentOverlay'
+import { SubagentStatusIcon, subagentTitle } from '../chat/SubagentOverlay'
 import { useSubagents } from '../chat/subagentStore'
 import { browserTabTitle } from '../browser/BrowserTabBody'
 import { beginOcclusion, endOcclusion } from '../common/useBrowserOcclusion'
@@ -197,7 +197,7 @@ export default function WorkspacePane({
         return { key, kind: 'git', title: 'Git', label: 'Git', icon: <GitBranch size={14} aria-hidden="true" /> }
       case 'subagent': {
         const item = subagents.find(i => i.taskId === tab.taskId)
-        const label = item ? subagentTabLabel(item) : `sub-agent ${tab.taskId.slice(0, 6)}`
+        const label = item ? subagentTitle(item) : `sub-agent ${tab.taskId.slice(0, 6)}`
         return {
           key,
           kind: 'subagent',

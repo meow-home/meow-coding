@@ -245,6 +245,10 @@ const api: AgentApi = {
   monitorsCancel: (id: string) => ipcRenderer.invoke(Channels.MonitorsCancel, id),
   subagentCancel: (agentId: string, taskId: string) =>
     ipcRenderer.invoke(Channels.SubagentCancel, agentId, taskId),
+  subagentMessage: (agentId: string, taskId: string, text: string) =>
+    ipcRenderer.invoke(Channels.SubagentMessage, agentId, taskId, text),
+  subagentQueueRemove: (agentId: string, taskId: string, id: string) =>
+    ipcRenderer.invoke(Channels.SubagentQueueRemove, agentId, taskId, id),
   onMonitorsChanged: (cb: (e: { agentId: string }) => void) =>
     subscribe(Channels.EventMonitorsChanged, cb),
   backgroundProcKill: (id: string) => ipcRenderer.invoke(Channels.BackgroundProcKill, id),

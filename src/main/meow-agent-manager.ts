@@ -53,7 +53,7 @@ import { ModelsCatalog } from './models-catalog'
 import { formatModelCandidates, modelLabel, resolveModelQuery } from './model-select'
 import type { VariantBody, VariantDescriptor } from './model-variants'
 import { revertTool } from './agent/tools/revert'
-import { createTaskTool, DEFAULT_SUBAGENT } from './agent/tools/task'
+import { createTaskTool, DEFAULT_SUBAGENT, type TaskTool } from './agent/tools/task'
 import { createDelegateSessionTool } from './agent/tools/delegate-session'
 import { createDelegateCliTool } from './agent/tools/delegate-cli'
 import { createDelegateResultTool } from './agent/tools/delegate-result'
@@ -63,7 +63,7 @@ import type { SessionDelegation, TurnEndReason } from '../shared/types'
 import type { DelegationAgent } from './session-delegation-service'
 import type { DelegatedTurnInput, DelegationResultInput, AgentTurnResult } from './agent/run-context'
 import type { AccountEndpointResolver } from './agent/config'
-import type { ToolDefinition } from './agent/tools/types'
+import type { ToolContext, ToolDefinition } from './agent/tools/types'
 import type { NotificationService } from './notification-service'
 import type { Vault } from './vault'
 import { HooksExecutor, loadProjectHooks, mergeHooksConfig } from './agent/hooks'
@@ -181,6 +181,9 @@ export class MeowAgentManager {
   // Background subagents outlive the turn that spawned them, so the turn's
   // controller can't stop them. Keyed by agentId -> taskId -> cancel handle.
   private backgroundTasks = new Map<string, Map<string, { sessionId: string; cancel: () => void }>>()
+  // The latest `task` tool per agent, so the pane can steer a running
+  // sub-agent or resume a finished one (its session map lives on the tool).
+  private taskTools = new Map<string, TaskTool>()
   // A delegation that finishes while its source is mid-turn cannot wake it
   // (a wake would be steered into the running turn). It is parked here and
   // drained when that turn settles, so "you are woken when it finishes" is
@@ -660,6 +663,61 @@ export class MeowAgentManager {
     if (!entry) return false
     entry.cancel()
     return true
+  }
+
+  /**
+   * A message from the sub-agent pane. While the sub-agent runs it is queued
+   * as a steer and injected at the next step boundary (the runner's
+   * takeSteers); once the run is over the same message resumes the session
+   * through the `task` tool's `task_id` path and keeps streaming into the
+   * same pane.
+   */
+  subagentMessage(agentId: string, taskId: string, text: string): void {
+    const handle = this.taskTools.get(agentId)
+    const agent = this.agents.get(agentId)
+    const trimmed = text.trim()
+    if (!handle || !agent || !trimmed) return
+    if (handle.isRunning(taskId)) {
+      const queue = handle.enqueueSteer(taskId, trimmed)
+      this.emit({ type: 'subagent-event', agentId, taskId, sub: 'queue', queue })
+      return
+    }
+    const controller = new AbortController()
+    const background = Boolean(handle.taskMeta(taskId)?.background)
+    // A resumed background run registers its own cancel handle inside the
+    // tool; a resumed foreground one would otherwise be unstoppable, so the
+    // manager owns the controller for it until the run settles.
+    if (!background) {
+      const forAgent = this.backgroundTasks.get(agentId) ?? new Map()
+      forAgent.set(taskId, { sessionId: this.activeSessionId(agentId), cancel: () => controller.abort() })
+      this.backgroundTasks.set(agentId, forAgent)
+    }
+    const ctx: ToolContext = {
+      cwd: agent.cwd,
+      ask: async () => null,
+      agentId,
+      signal: controller.signal,
+      emitSubagent: (id, e) => this.emit({ type: 'subagent-event', agentId, taskId: id, ...e })
+    }
+    void handle.resume(taskId, trimmed, ctx)
+      .then((result) => {
+        if (result.error) this.emit({ type: 'subagent-event', agentId, taskId, sub: 'done', state: 'error', text: result.error })
+      })
+      .catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : String(err)
+        this.emit({ type: 'subagent-event', agentId, taskId, sub: 'done', state: 'error', text: message })
+      })
+      .finally(() => {
+        if (!background) this.backgroundTasks.get(agentId)?.delete(taskId)
+      })
+  }
+
+  /** Drops a message still waiting in a running sub-agent's steer queue. */
+  removeSubagentQueued(agentId: string, taskId: string, id: string): void {
+    const handle = this.taskTools.get(agentId)
+    if (!handle) return
+    const queue = handle.removeSteer(taskId, id)
+    this.emit({ type: 'subagent-event', agentId, taskId, sub: 'queue', queue })
   }
 
   killBackgroundProc(id: string): void {
@@ -1897,6 +1955,7 @@ ${content}` : content
       },
       runContext: () => this.activeRunCtx(agent.id)
     })
+    this.taskTools.set(agent.id, taskTool)
     const runnerTools = new Map<string, ToolDefinition>([...this.tools])
     runnerTools.set('task', taskTool)
     runnerTools.set('delegate_session', delegateTool)

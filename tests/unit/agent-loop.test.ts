@@ -3203,3 +3203,27 @@ describe('SessionRunner turn context', () => {
     expect(String(h.llm.calls[0].messages[0].content)).toContain(renderContext(s2))
   })
 })
+
+describe('subagent-event bridge', () => {
+  it('forwards every field of a tool-emitted sub-agent event', async () => {
+    const payload = {
+      sub: 'start' as const, parentTaskId: 'parent', subagentType: 'auditor', model: 'm',
+      text: 'hello', tool: 'read', description: 'Audit', prompt: 'Do it', toolId: 'c1',
+      toolDetail: 'a.ts', reasoning: 'why', background: true, result: 'res',
+      queue: [{ id: 'q1', text: 'next' }], state: 'completed' as const
+    }
+    const h = makeHarness({
+      tools: new Map([['task', stubTool('task', async (_input, ctx) => {
+        ctx.emitSubagent?.('t1', payload)
+        return { output: 'ok' }
+      })]])
+    })
+    h.llm.queue = [
+      [{ kind: 'tool-call', toolCallId: 'tc1', toolName: 'task', toolInput: {} }, { kind: 'finish' }],
+      textParts('done')
+    ]
+    await h.runner.run()
+    const forwarded = h.events.find(e => e.type === 'subagent-event')
+    expect(forwarded).toEqual({ type: 'subagent-event', agentId: 'a1', taskId: 't1', ...payload })
+  })
+})

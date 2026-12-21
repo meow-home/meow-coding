@@ -24,7 +24,7 @@ import ContextFooter from './ContextFooter'
 import BaseDropdown from '../common/BaseDropdown'
 import { SubagentFeedCard, type SubagentOverlayItem } from './SubagentOverlay'
 import { clearSubagents, upsertSubagent } from './subagentStore'
-import type { SubagentState, SubagentStep } from './subagent-model'
+import { foldSubagentEvent } from './subagent-model'
 import { countWords } from './reasoning'
 import { useT } from '../../i18n'
 import { useRichT } from '../../i18n/rich'
@@ -37,7 +37,7 @@ type FeedItem =
   | { kind: 'compaction'; id: string; running?: boolean; failed?: boolean }
   | { kind: 'retry'; id: string; attempt: number; maxAttempts: number; delayMs: number; unbounded?: boolean }
   | { kind: 'notice'; id: string; text: string }
-  | { kind: 'subagent'; taskId: string; subagentType?: string; model?: string; description?: string; prompt?: string; text: string; reasoning?: string; result?: string; background?: boolean; tools: string[]; steps?: SubagentStep[]; startedAt: number; endedAt?: number; state: SubagentState }
+  | ({ kind: 'subagent' } & SubagentOverlayItem)
 
 type SubagentFeedItem = Extract<FeedItem, { kind: 'subagent' }>
 
@@ -717,39 +717,11 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
       // folded without reading React state (an updater must stay pure).
       const at = Date.now()
       const base: SubagentFeedItem = subagentItemsRef.current.get(e.taskId) ?? {
-        kind: 'subagent', taskId: e.taskId, text: '', tools: [], steps: [], startedAt: at, state: 'running'
+        kind: 'subagent', taskId: e.taskId, text: '', tools: [], steps: [], parts: [], startedAt: at, state: 'running'
       }
-      const next: SubagentFeedItem = { ...base }
-      if (e.sub === 'delta' && e.text) next.text += e.text
-      if (e.sub === 'delta' && e.reasoning) next.reasoning = (next.reasoning ?? '') + e.reasoning
-      if (e.sub === 'start') {
-        if (e.subagentType) next.subagentType = e.subagentType
-        if (e.model) next.model = e.model
-        if (e.background) next.background = true
-        if (e.description) next.description = e.description
-        if (e.prompt) next.prompt = e.prompt
-      }
-      if (e.sub === 'tool' && e.tool) {
-        if (!next.tools.includes(e.tool)) next.tools = [...next.tools, e.tool]
-        const stepId = e.toolId ?? `${e.tool}:${at}`
-        const steps = next.steps ?? []
-        if (!steps.some(step => step.id === stepId)) {
-          next.steps = [...steps, { id: stepId, name: e.tool, detail: e.toolDetail, startedAt: at }]
-        }
-      }
-      if (e.sub === 'tool-end' && e.toolId) {
-        next.steps = (next.steps ?? []).map(step =>
-          step.id === e.toolId && step.endedAt === undefined ? { ...step, endedAt: at } : step)
-      }
-      if (e.sub === 'done') {
-        next.state = e.state ?? 'completed'
-        next.endedAt = at
-        if (e.result) next.result = e.result
-        // A failed subagent carries the real reason on the done event; show it
-        // in place of any partial text so the card and the pane surface the
-        // cause instead of a bare "error".
-        if (e.state === 'error' && e.text) next.text = e.text
-      }
+      // One pure fold keeps the feed card, the tasks list and the pane on the
+      // same object (text, reasoning, steps, ordered parts, steer queue).
+      const next: SubagentFeedItem = foldSubagentEvent(base, e, at)
       subagentItemsRef.current.set(e.taskId, next)
       upsertSubagent({ ...next, agentId })
       setItems(prev => {

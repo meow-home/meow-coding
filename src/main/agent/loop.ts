@@ -840,12 +840,10 @@ export class SessionRunner {
             type: 'subagent-event',
             agentId: this.deps.agentId,
             taskId,
-            parentTaskId: e.parentTaskId,
-            sub: e.sub,
-            subagentType: e.subagentType,
-            text: e.text,
-            tool: e.tool,
-            state: e.state
+            // Spread the whole event: dropping fields here used to strip the
+            // sub-agent's prompt, model, reasoning, tool ids and queue before
+            // the renderer ever saw them.
+            ...e
           }),
           ask: async (question: QuestionPrompt) => {
             const promptId = randomUUID()

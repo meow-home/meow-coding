@@ -4,7 +4,7 @@ import type { BackgroundProcessStore } from '../background-process-store'
 import type { MonitorStore } from '../monitor-store'
 import type { PollMonitorStore } from '../poll-monitor-store'
 import type { AgentRunContext } from '../run-context'
-import type { ArtifactEntry, QuestionPrompt, TodoItem } from '../../../shared/types'
+import type { ArtifactEntry, QuestionPrompt, QueuedMessage, TodoItem } from '../../../shared/types'
 
 export type ToolSchema = z.ZodType | Record<string, unknown>
 
@@ -60,7 +60,7 @@ export interface ToolContext {
 }
 
 export interface SubagentToolEvent {
-  sub: 'start' | 'delta' | 'tool' | 'tool-end' | 'done'
+  sub: 'start' | 'delta' | 'tool' | 'tool-end' | 'done' | 'user' | 'queue'
   parentTaskId?: string
   subagentType?: string
   model?: string
@@ -68,7 +68,7 @@ export interface SubagentToolEvent {
   tool?: string
   /** The task description the parent asked for — the sub-agent's title. */
   description?: string
-  /** The full task prompt, shown as the pane's first card. */
+  /** The full task prompt (first run) or the follow-up that resumed the session. */
   prompt?: string
   /** The tool call a `tool` / `tool-end` event belongs to. */
   toolId?: string
@@ -77,6 +77,8 @@ export interface SubagentToolEvent {
   reasoning?: string
   background?: boolean
   result?: string
+  /** Steered messages waiting for the next step boundary (`sub: 'queue'`). */
+  queue?: QueuedMessage[]
   state?: 'running' | 'completed' | 'cancelled' | 'error'
 }
 

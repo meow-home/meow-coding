@@ -809,6 +809,12 @@ export class MainApp {
   subagentCancel(agentId: string, taskId: string): boolean {
     return this.meowAgent.cancelBackgroundSubagent(agentId, taskId)
   }
+  subagentMessage(agentId: string, taskId: string, text: string): void {
+    this.meowAgent.subagentMessage(agentId, taskId, text)
+  }
+  subagentQueueRemove(agentId: string, taskId: string, id: string): void {
+    this.meowAgent.removeSubagentQueued(agentId, taskId, id)
+  }
   killBackgroundProc(id: string): void { this.meowAgent.killBackgroundProc(id) }
   subscribeBackgroundProc(id: string) { return this.meowAgent.subscribeBackgroundProc(id) }
   unsubscribeBackgroundProc(id: string): void { this.meowAgent.unsubscribeBackgroundProc(id) }
@@ -1148,6 +1154,10 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.MonitorsCancel, (_e, id: string) => mainApp.monitorsCancel(id))
   ipcMain.handle(Channels.SubagentCancel, (_e, agentId: string, taskId: string) =>
     mainApp.subagentCancel(agentId, taskId))
+  ipcMain.handle(Channels.SubagentMessage, (_e, agentId: string, taskId: string, text: string) =>
+    mainApp.subagentMessage(agentId, taskId, text))
+  ipcMain.handle(Channels.SubagentQueueRemove, (_e, agentId: string, taskId: string, id: string) =>
+    mainApp.subagentQueueRemove(agentId, taskId, id))
   ipcMain.handle(Channels.BackgroundProcKill, (_e, id: string) => mainApp.killBackgroundProc(id))
   ipcMain.handle(Channels.BackgroundProcSubscribe, (_e, id: string) => mainApp.subscribeBackgroundProc(id))
   ipcMain.handle(Channels.BackgroundProcUnsubscribe, (_e, id: string) => mainApp.unsubscribeBackgroundProc(id))

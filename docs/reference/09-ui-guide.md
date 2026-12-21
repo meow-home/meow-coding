@@ -85,21 +85,32 @@ restores a shell or a browser view.
 
 A **sub-agent** tab (`SubagentDetails`) opens in the pane of the session that spawned it when the user
 clicks the sub-agent card in the chat, the row in the Background tasks tab, or that row's `View transcript` link. The live
-record — description, prompt, model, state, steps, streamed text — lives in `chat/subagentStore.ts`, a
-module-level registry fed by the `subagent-event`s of every mounted `ChatPanel` and read through
-`useSubagent` / `useSubagents`, so the tab label, its status icon, the Tasks list and the pane all keep
-updating while the run is in flight (the pane used to be a snapshot taken when it was opened). A tab reads
-`sub-agent <id6>` for the built-in type (`subagent`) and `<name> <id6>` for a custom agent. The chat feed card
-follows the same rule — `sub-agent`, `sub-agent (<name>)`, then ` · <model>` — and the model comes from the
-`subagent-event` `start` event.
+record — description, prompt, model, state, steps, streamed text, ordered `parts` and the steer `queue` — lives in
+`chat/subagentStore.ts`, a module-level registry fed by the `subagent-event`s of every mounted `ChatPanel` and
+read through `useSubagent` / `useSubagents`, so the tab label, its status icon, the Tasks list and the pane
+all keep updating while the run is in flight (the pane used to be a snapshot taken when it was opened). A tab
+reads the task description (`subagentTitle`, truncated by the tab) and falls back to `sub-agent <id6>` for the
+built-in type (`subagent`) or `<name> <id6>` for a custom agent. The chat feed card keeps the short rule —
+`sub-agent`, `sub-agent (<name>)`, then ` · <model>` — and the model comes from the `subagent-event` `start`
+event.
 
-The pane has **no header of its own** — its title-bar tab already names it (and carries the close button), so
-the body starts right under the strip: the task prompt as a folded card (`Show more` past a few lines), a
-`Model <name> · Background/Foreground` line, the run state as one quiet line — `Running <current
-step>` with pulsing dots, or `Finished in` / `Failed after` / `Cancelled after <time>` — then the transcript as
-prose (markdown, no bubble: the pane strips `.chat-text`'s chat-bubble chrome). A background sub-agent repeats
-its answer as `result`; that block only renders when nothing streamed, so the answer never appears twice. The
-composer is **read-only**, because a sub-agent takes no messages and the field says so.
+The pane has **no header of its own** — its title-bar tab already names it (and carries the close button) — and it
+reads as the chat feed, reusing the chat's own classes (`.chat-msg`, `.chat-text`, `.chat-md`,
+`.chat-reasoning`, `.tool-cluster`, `.chat-queue`, `.chat-input`): the task prompt is the **first user bubble**
+(the chat's 5-line collapse + `Show more`), then the ordered `parts` stream in event order — a `Thought` line with
+its word count, a tool-cluster line (`Read 3 files, searched the code`, or the step in flight with `n/m`),
+markdown prose with the hover copy action, and any steered message as its own user bubble. Sub-agent clusters
+expand to light `name + detail` rows (`.sa-step`) — the events carry no input, output or diff stats. A failed
+run's message is appended as the last text part (or `(No output recorded)` when nothing streamed); a background
+sub-agent's repeated `result` only renders when nothing streamed, so the answer never appears twice.
+
+The composer is the chat's input card. While the sub-agent runs, Enter queues the message as a steer — the
+queued-messages card above the input (`Queued Messages`, `Sends at the next step`, edit / remove) — and the
+runner injects it at its next step boundary, where it lands in the transcript as a user bubble; once the run is
+over, Enter resumes the session with the follow-up through `task_id` and the answer streams into the same feed
+(`subagentMessage` / `subagentQueueRemove`). A quiet footer under the card carries the role, the model (or
+`session model`), `Background`/`Foreground`, and the run state on the right — pulsing dot + `Running <step> ·
+0:42` (or `Thinking…`), `Finished in`, `Failed after` or `Cancelled after <time>`.
 
 The previous `RightPanel` (directory tree + artifacts) is parked in the source — its components, CSS, state and
 the artifact store/IPC remain, but nothing renders it.

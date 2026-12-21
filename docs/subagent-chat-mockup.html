@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meow — Sub-agent pane as a chat feed — mockup</title>
+  <style>
+    :root {
+      /* Real app metrics: :root { font-size: 12px } in src/renderer/src/styles.css, so every rem
+         below lands on the same px the app renders. Tokens are the One Dark Pro defaults. */
+      font-size: 12px;
+      --bg: #1e2227;
+      --bg-panel: #1e2227;
+      --bg-chat: #23272e;
+      --bg-sidebar: #1e2227;
+      --bg-raised: #2c313a;
+      --bg-hover: #323842;
+      --bg-active: #3a4150;
+      --bg-input: #2c313a;
+      --bg-code: #1d1f23;
+      --code-text: #e5c07b;
+      --bg-bubble: #2c313a;
+      --chat-text: #bec5d2;
+      --text: #bec5d2;
+      --text-strong: #e6e9ef;
+      --text-dim: #b0b8c6;
+      --text-faint: #9198a3;
+      --accent: #4d78cc;
+      --accent-hover: #3f66b0;
+      --accent-strong: #61afef;
+      --accent-dim: rgba(97, 175, 239, 0.15);
+      --accent-border: rgba(97, 175, 239, 0.45);
+      --focus-ring: rgba(97, 175, 239, 0.40);
+      --on-accent: #ffffff;
+      --green: #98c379;
+      --yellow: #e5c07b;
+      --red: #e06c75;
+      --hairline: rgba(255, 255, 255, 0.10);
+      --hairline-strong: rgba(255, 255, 255, 0.18);
+      --menu-hover: rgba(255, 255, 255, 0.06);
+      --radius-xs: 0.25rem;
+      --radius-sm: 0.333333rem;
+      --radius: 0.5rem;
+      --radius-lg: 0.666667rem;
+      --shadow-1: 0 0.083333rem 0.166667rem rgba(0, 0, 0, 0.28);
+      --shadow-2: 0 1rem 2.666667rem rgba(0, 0, 0, 0.55);
+      --font-ui: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', 'JetBrainsMono Nerd Font Mono', ui-monospace, Consolas, monospace;
+      --font-display: var(--font-ui);
+      --fs-xs: 0.8rem;
+      --fs-sm: 0.8667rem;
+      --fs-base: 0.9333rem;
+      --fs-md: 1rem;
+      --fs-lg: 1.2rem;
+      --fs-chat: 1.1rem;
+      --fs-mono-scale: 0.9;
+      --fw-regular: 400;
+      --fw-medium: 500;
+      --fw-semibold: 600;
+    }
+    [data-theme='light'] {
+      --bg: #ffffff;
+      --bg-panel: #fafafa;
+      --bg-chat: #ffffff;
+      --bg-sidebar: #fafafa;
+      --bg-raised: #f3f3f3;
+      --bg-hover: #ececec;
+      --bg-active: #e3e3e3;
+      --bg-input: #ffffff;
+      --bg-code: #f5f5f5;
+      --code-text: #b26a00;
+      --bg-bubble: #f3f3f3;
+      --chat-text: #1e1e1e;
+      --text: #1e1e1e;
+      --text-strong: #111111;
+      --text-dim: #4b4b4b;
+      --text-faint: #7d7d7d;
+      --accent: #4d78cc;
+      --accent-hover: #3f66b0;
+      --accent-strong: #2f6fb5;
+      --accent-dim: rgba(77, 120, 204, 0.12);
+      --accent-border: rgba(77, 120, 204, 0.38);
+      --focus-ring: rgba(77, 120, 204, 0.30);
+      --on-accent: #ffffff;
+      --green: #2e7d32;
+      --yellow: #b26a00;
+      --red: #c62828;
+      --hairline: rgba(0, 0, 0, 0.10);
+      --hairline-strong: rgba(0, 0, 0, 0.18);
+      --menu-hover: rgba(0, 0, 0, 0.05);
+      --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.06);
+      --shadow-2: 0 0.75rem 2rem rgba(0, 0, 0, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; }
+    svg { display: block; }
+    .i14 { width: 14px; height: 14px; flex: none; }
+    .i12 { width: 12px; height: 12px; flex: none; }
+
+    /* ================= page chrome (documentation around the frames) ================= */
+    .page { max-width: 112rem; margin: 0 auto; padding: 1.7rem 1.5rem 4.5rem; }
+    .page-head { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.1rem; }
+    .eyebrow { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+    .page h1 { font-size: 21px; font-weight: 700; margin: 3px 0 6px; letter-spacing: -0.01em; color: var(--text-strong); }
+    .lede { color: var(--text-dim); margin: 0; max-width: 98ch; font-size: 13px; }
+    .lede b { color: var(--text-strong); font-weight: 600; }
+    .lede code, .note code, .cap code, td code {
+      font-family: var(--font-mono); font-size: 11px;
+      background: var(--bg-raised); border: 1px solid var(--hairline);
+      border-radius: var(--radius-xs); padding: 0 0.25rem; color: var(--text-dim);
+    }
+    .toolbar { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; flex-wrap: wrap; }
+    .toolbar button {
+      background: var(--bg-raised); border: 1px solid var(--hairline); color: var(--text-dim);
+      border-radius: var(--radius-sm); padding: 5px 10px; font-size: 11px; cursor: pointer;
+    }
+    .toolbar button:hover { background: var(--bg-hover); color: var(--text); }
+    .block { margin-top: 1.9rem; }
+    .block-head h2 { font-size: 15px; margin: 0 0 3px; color: var(--text-strong); display: flex; align-items: baseline; gap: 0.5rem; }
+    .block-head h2 .num { font-family: var(--font-mono); font-size: 10px; color: var(--text-faint); letter-spacing: 0.08em; }
+    .block-head h2 .pick { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent-strong); border: 1px solid var(--accent-border); background: var(--accent-dim); border-radius: var(--radius-xs); padding: 1px 5px; }
+    .block-head p { margin: 0 0 0.8rem; color: var(--text-dim); font-size: 12.5px; max-width: 100ch; }
+    .block-head p b { color: var(--text-strong); font-weight: 600; }
+    .cap { margin: 0.7rem 0 0; color: var(--text-dim); font-size: 12px; max-width: 104ch; }
+    .cap b { color: var(--text-strong); font-weight: 600; }
+    .cap ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+    .cap li + li { margin-top: 0.2rem; }
+
+    .notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+    .note { border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--bg-panel); padding: 0.85rem 1rem; }
+    .note.wide { grid-column: 1 / -1; }
+    .note h3 { margin: 0 0 0.4rem; font-size: 12.5px; color: var(--text-strong); display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+    .note h3 .tag { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); border: 1px solid var(--hairline); border-radius: var(--radius-xs); padding: 1px 5px; font-weight: 400; }
+    .note h3 .tag.bug { color: var(--red); border-color: rgba(224, 108, 117, 0.4); }
+    .note h3 .tag.ok { color: var(--green); border-color: rgba(152, 195, 121, 0.35); }
+    .note p, .note li { font-size: 12px; color: var(--text-dim); }
+    .note p { margin: 0 0 0.4rem; }
+    .note p:last-child { margin-bottom: 0; }
+    .note ul { margin: 0.2rem 0 0; padding-left: 1.1rem; }
+    .note li + li { margin-top: 0.22rem; }
+    .note b { color: var(--text-strong); font-weight: 600; }
+    .note .bad { color: var(--red); }
+
+    .flowline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.55rem; }
+    .flowline .part { font-family: var(--font-mono); font-size: 10.5px; border: 1px solid var(--hairline); border-radius: var(--radius-xs); padding: 2px 6px; background: var(--bg); color: var(--text-dim); }
+    .flowline .part.user { color: var(--on-accent); background: var(--accent); border-color: transparent; }
+    .flowline .part.tool { color: var(--accent-strong); border-color: var(--accent-border); background: var(--accent-dim); }
+    .flowline .part.text { color: var(--text-strong); }
+    .flowline .arrow { color: var(--text-faint); font-family: var(--font-mono); font-size: 10px; }
+
+    table.spec { width: 100%; border-collapse: collapse; font-size: 12px; }
+    table.spec th {
+      text-align: left; font-weight: 600; color: var(--text-faint); font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.08em; padding: 0.25rem 0.6rem 0.35rem 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+    table.spec td { padding: 0.34rem 0.6rem 0.34rem 0; border-bottom: 1px solid var(--hairline); color: var(--text-dim); vertical-align: top; }
+    table.spec tr:last-child td { border-bottom: 0; }
+    table.spec td:first-child { color: var(--text-strong); }
+    table.spec td.num { font-family: var(--font-mono); font-size: 11px; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    table.spec td .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 0.35rem; vertical-align: 1px; }
+    table.spec td .dot.low { background: var(--green); }
+    table.spec td .dot.mid { background: var(--yellow); }
+    table.spec td .dot.high { background: var(--red); }
+
+    /* ================= app frame ================= */
+    .appframe {
+      position: relative; height: 58rem; display: flex; flex-direction: column;
+      border: 1px solid var(--hairline-strong); border-radius: var(--radius-lg);
+      overflow: hidden; background: var(--bg); box-shadow: var(--shadow-2);
+      font-size: 1rem;
+    }
+    .tb { height: 2.833333rem; flex: 0 0 2.833333rem; display: grid; grid-template-columns: 22.333333rem minmax(0, 1fr) 40rem; background: var(--bg-chat); }
+    .tb-brand {
+      display: flex; align-items: center; gap: 0.666667rem; padding-left: 0.833333rem;
+      background: var(--bg-sidebar); border-right: 1px solid var(--hairline);
+      font-family: var(--font-mono); font-size: 0.916667rem; color: var(--text-strong);
+    }
+    .tb-logo {
+      width: 1.333333rem; height: 1.333333rem; border-radius: 0.25rem;
+      background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+      display: grid; place-items: center; color: #fff; font-size: 0.66rem; font-weight: 700;
+      box-shadow: 0 0 0.5rem var(--accent-dim);
+    }
+    .tb-session { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding-left: 0.833333rem; font-size: var(--fs-md); color: var(--text-dim); }
+    .tb-session .status-dot { width: 0.416667rem; height: 0.416667rem; border-radius: 50%; background: var(--accent-strong); flex: none; animation: pulse 1.6s ease-in-out infinite; }
+    .tb-session .name { color: var(--text-strong); font-weight: var(--fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tb-pane { display: flex; align-items: center; gap: 0.166667rem; padding: 0 0.25rem 0 0.5rem; border-left: 1px solid var(--hairline); min-width: 0; }
+    .ptabs { display: flex; align-items: center; gap: 0.166667rem; min-width: 0; overflow: hidden; flex: 1; }
+    .ptab {
+      flex: 0 0 auto; min-width: 5.5rem; max-width: 13rem; height: 2rem; display: flex; align-items: center;
+      gap: 0.5rem; padding: 0 0.416667rem 0 0.666667rem; border-radius: var(--radius);
+      color: var(--text-dim); white-space: nowrap; font-size: var(--fs-base);
+    }
+    .ptab.active { background: var(--bg-active); color: var(--text-strong); }
+    .ptab .ico { display: inline-flex; flex: none; align-items: center; }
+    .ptab .lbl { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .ptab .x { flex: 0 0 1.5rem; width: 1.5rem; height: 1.5rem; display: inline-grid; place-items: center; border-radius: var(--radius-xs); color: var(--text-dim); }
+    .ptab.active .x { color: var(--text-strong); }
+    .ptab:not(.active) .x { opacity: 0; }
+    .tb-pane .tb-add { width: 1.75rem; height: 1.75rem; display: grid; place-items: center; color: var(--text); border-radius: var(--radius-sm); flex: none; }
+    .tb-pane .tb-max { margin-left: auto; width: 1.75rem; height: 1.75rem; display: grid; place-items: center; color: var(--text-dim); flex: none; }
+
+    .app-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 22.333333rem minmax(0, 1fr) 40rem; }
+
+    /* sidebar */
+    .sb { background: var(--bg-sidebar); border-right: 1px solid var(--hairline); display: flex; flex-direction: column; padding: 0.833333rem; gap: 0.166667rem; min-height: 0; overflow: hidden; }
+    .sb-head { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); padding: 0 0.5rem 0.45rem; }
+    .sb-proj { display: flex; align-items: center; gap: 0.35rem; padding: 0.333333rem 0.5rem 0.15rem; font-size: var(--fs-base); color: var(--text-dim); font-weight: var(--fw-semibold); }
+    .sb-row { display: flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.5rem; border-radius: var(--radius-sm); font-size: var(--fs-base); color: var(--text-dim); }
+    .sb-row.active { background: var(--bg-hover); color: var(--text-strong); }
+    .sb-dot { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--text-faint); flex: none; }
+    .sb-dot.run { background: var(--green); animation: pulse 1.6s ease-in-out infinite; }
+    .sb-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sb-meta { margin-left: auto; font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-faint); }
+
+    /* ================= chat feed chrome (copied from styles.css, real values) ================= */
+    .chat-msg { display: flex; flex-direction: column; gap: 0.333333rem; min-width: 0; }
+    .chat-msg.user { align-items: flex-end; }
+    .chat-msg.assistant { align-items: flex-start; width: 100%; position: relative; }
+    .chat-text {
+      --chat-pad-x: 1rem;
+      --chat-pad-y: 0.666667rem;
+      max-width: 92%; white-space: pre-wrap; word-break: break-word;
+      padding: var(--chat-pad-y) var(--chat-pad-x);
+      background: var(--bg-bubble); color: var(--chat-text);
+      border: 1px solid var(--hairline); border-radius: var(--radius-lg);
+      line-height: 1.45; font-size: var(--fs-chat); box-shadow: var(--shadow-1);
+    }
+    .chat-msg.user .chat-text {
+      background: var(--accent); border: none; color: var(--on-accent); box-shadow: none;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .chat-msg.assistant .chat-text {
+      background: transparent; border: none; box-shadow: none; padding: 0; max-width: 100%;
+      color: var(--chat-text); white-space: normal;
+    }
+    .chat-text-body.collapsed {
+      max-height: calc(5 * 1lh); overflow: hidden;
+      -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2lh), transparent);
+      mask-image: linear-gradient(to bottom, #000 calc(100% - 2lh), transparent);
+    }
+    .chat-msg-footer { display: flex; margin: 0 calc(-1 * var(--chat-pad-x)) calc(-1 * var(--chat-pad-y)); }
+    .chat-msg-toggle-btn {
+      width: 100%; background: none; border: none; color: inherit; font-family: var(--font-ui);
+      font-size: var(--fs-xs); font-weight: var(--fw-semibold); text-align: left; cursor: pointer;
+      padding: 0.5rem var(--chat-pad-x); display: inline-flex; align-items: center; gap: 0.333333rem; opacity: 0.8;
+    }
+    .chat-msg-actions { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.35rem; opacity: 0; transition: opacity 0.15s ease-in-out; }
+    .chat-msg.assistant:hover .chat-msg-actions { opacity: 1; }
+    .chat-action-btn { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: var(--radius-sm); color: var(--text-faint); }
+
+    .chat-md { line-height: 1.5; white-space: normal; }
+    .chat-md p { margin: 0 0 0.5rem; }
+    .chat-md p:last-child { margin-bottom: 0; }
+    .chat-md ul { margin: 0.166667rem 0 0.333333rem; padding-left: 1.5rem; }
+    .chat-md li { margin: 0.166667rem 0; }
+    .chat-md li::marker { color: var(--text-faint); }
+    .chat-md code {
+      background: var(--bg-code); padding: 0.083333rem 0.416667rem; color: var(--code-text);
+      border: 1px solid var(--hairline); border-radius: var(--radius-sm);
+      font-size: 0.88em; font-family: var(--font-mono);
+    }
+    .chat-md strong { color: var(--text-strong); font-weight: var(--fw-semibold); }
+
+    /* reasoning: chrome-less details line (.chat-reasoning) */
+    details.rline { margin: 0.083333rem 0 0; }
+    details.rline > summary {
+      display: flex; align-items: center; gap: 0.333333rem; padding: 0.166667rem 0;
+      list-style: none; cursor: pointer; user-select: none;
+      font-family: var(--font-ui); font-size: var(--fs-md); color: var(--text-dim);
+    }
+    details.rline > summary::-webkit-details-marker { display: none; }
+    details.rline > summary:hover { color: var(--text-strong); }
+    .rline .lbl { font-weight: var(--fw-medium); }
+    .rline .meta { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .rline .caps { flex: none; display: inline-flex; color: inherit; transition: transform 120ms ease; }
+    details[open].rline > summary .caps { transform: rotate(90deg); }
+
+    /* tool cluster line (.tool-cluster) */
+    details.cline { margin: 0; }
+    details.cline > summary {
+      display: flex; align-items: center; gap: 0.5rem; padding: 0.166667rem 0;
+      list-style: none; cursor: pointer; user-select: none;
+      font-family: var(--font-ui); font-size: var(--fs-md); color: var(--text-dim);
+    }
+    details.cline > summary::-webkit-details-marker { display: none; }
+    details.cline.live > summary { color: var(--text); }
+    .cline .ctitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cline .cprog { flex: none; font-family: var(--font-mono); font-size: calc(var(--fs-md) * var(--fs-mono-scale)); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+    .cline .cchev { flex: none; display: inline-flex; color: inherit; transition: transform 120ms ease; }
+    details[open].cline > summary .cchev { transform: rotate(90deg); }
+    .spin { flex: none; width: 1rem; height: 1rem; color: var(--yellow); animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .cluster-body {
+      margin-top: 0.333333rem; display: flex; flex-direction: column;
+      background: var(--bg-panel); border: 1px solid var(--hairline); border-radius: var(--radius); overflow: hidden;
+    }
+    .step {
+      display: flex; align-items: center; gap: 0.5rem; padding: 0.333333rem 0.833333rem;
+      font-size: calc(var(--fs-md) * var(--fs-mono-scale)); line-height: 1.35rem; color: var(--text-dim);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .step:last-child { border-bottom: 0; }
+    .step .badge {
+      flex: none; font-family: var(--font-mono); font-weight: var(--fw-medium);
+      font-size: calc(var(--fs-md) * var(--fs-mono-scale));
+      padding: 0.083333rem 0.333333rem; border-radius: var(--radius-sm);
+      background: var(--bg-code); color: var(--accent);
+    }
+    .step .det { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); color: var(--text-dim); }
+
+    /* ================= main chat column (context, only the essentials) ================= */
+    .maincol { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-chat); }
+    .feed-main { flex: 1; min-height: 0; overflow: hidden; padding: 1.166667rem 1.166667rem 0; display: flex; flex-direction: column; }
+    .feed-main > * + * { margin-top: 0.833333rem; }
+
+    .sa-card {
+      display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.4rem 0.6rem;
+      background: var(--bg-raised); border: 1px solid var(--hairline); border-radius: var(--radius);
+      font-size: var(--fs-base); text-align: left;
+    }
+    .sa-card .sa-state-ico { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; }
+    .sa-card .sa-name { flex: none; color: var(--text-strong); font-weight: var(--fw-semibold); }
+    .sa-card .sa-model { flex: 0 1 auto; min-width: 0; color: var(--text-faint); font-size: var(--fs-sm); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sa-card .sa-time { margin-left: auto; font-family: var(--font-mono); font-size: calc(var(--fs-sm) * var(--fs-mono-scale)); color: var(--accent-strong); white-space: nowrap; }
+    .sa-card .sa-go { flex: none; color: var(--text-faint); }
+    .subagent-dot { width: 0.416667rem; height: 0.416667rem; border-radius: 50%; background: var(--accent-strong); animation: pulse 1.6s ease-in-out infinite; }
+    .icon-completed { color: var(--green); }
+
+    .composer-main { padding: 0.833333rem 1.166667rem 0.9rem; display: flex; flex-direction: column; gap: 0.4rem; }
+    .chat-input {
+      display: flex; flex-direction: column; border: 1px solid var(--hairline-strong); background: var(--bg-raised);
+      border-radius: 1.166667rem; padding: 0.416667rem 0.416667rem 0.333333rem;
+    }
+    .chat-input-field { padding: 0.416667rem 0.5rem 0.5rem; font-size: var(--fs-chat); line-height: 1.5; color: var(--text-faint); }
+    .chat-input-bar { display: flex; align-items: center; gap: 0.166667rem; }
+    .chat-input-send {
+      flex: none; width: 2rem; height: 2rem; margin-left: auto; border-radius: 50%;
+      display: grid; place-items: center; background: var(--bg-active); color: var(--text-faint);
+    }
+    .chat-footer { display: flex; align-items: center; gap: 0.4rem; padding-inline: 0.166667rem; height: 1.666667rem; font-size: var(--fs-sm); color: var(--text-faint); }
+    .chat-footer .ft-strong { color: var(--text-strong); font-weight: var(--fw-semibold); }
+    .chat-footer .ft-branch { font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-strong); }
+    .chat-footer .ft-right { margin-left: auto; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-faint); }
+
+    /* ================= the sub-agent pane (the mockup) ================= */
+    .pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-left: 1px solid var(--hairline); background: var(--bg-chat); }
+    .sa-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+    /* the feed: pane inset, chat row rhythm (.chat-feed-content > * + * = .833333rem) */
+    .sa-feed { flex: 1; min-height: 0; overflow: hidden; padding: 0.9rem 0.9rem 0.9rem; display: flex; flex-direction: column; }
+    .sa-feed > * + * { margin-top: 0.833333rem; }
+
+    /* composer: the chat's input card, one row, plus the footer line that carries model + state */
+    .sa-composer { flex: none; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem 0.9rem 0.75rem; background: var(--bg-chat); }
+    .sa-input-card {
+      display: flex; flex-direction: column; border: 1px solid var(--hairline-strong); background: var(--bg-raised);
+      border-radius: 1.166667rem; padding: 0.416667rem 0.416667rem 0.333333rem;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .sa-input-card.focused { border-color: var(--accent-border); box-shadow: 0 0 0 0.125rem var(--focus-ring); }
+    .sa-input-card.locked { cursor: not-allowed; }
+    .sa-input-field {
+      padding: 0.416667rem 0.5rem 0.5rem; font-size: var(--fs-chat); line-height: 1.5; color: var(--text);
+      min-height: 1.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .sa-input-field.placeholder { color: var(--text-faint); }
+    .sa-caret { display: inline-block; width: 1px; height: 1.05em; margin-left: 1px; background: var(--accent-strong); vertical-align: text-bottom; animation: blink 1.1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .sa-input-bar { display: flex; align-items: center; gap: 0.166667rem; min-width: 0; }
+    .sa-input-hint { padding-left: 0.5rem; font-size: var(--fs-sm); color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .sa-send {
+      flex: none; width: 2rem; height: 2rem; margin-left: auto; border-radius: 50%;
+      display: grid; place-items: center; color: #fff; background: var(--accent);
+    }
+    .sa-send.muted { background: var(--bg-active); color: var(--text-faint); }
+
+    .sa-footer { display: flex; align-items: center; gap: 0.333333rem; min-width: 0; height: 1.666667rem; padding-inline: 0.166667rem; font-size: var(--fs-sm); color: var(--text-faint); }
+    .sa-footer .role { color: var(--text-strong); font-weight: var(--fw-semibold); white-space: nowrap; }
+    .sa-footer .model { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sa-footer .scope { color: var(--text-faint); white-space: nowrap; }
+    .sa-footer .sep { color: var(--hairline-strong); }
+    .sa-state { margin-left: auto; display: inline-flex; align-items: center; gap: 0.333333rem; font-family: var(--font-mono); font-size: var(--fs-xs); white-space: nowrap; }
+    .sa-state.running { color: var(--accent-strong); }
+    .sa-state.completed { color: var(--text-dim); }
+    .sa-state .pdot { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: currentColor; animation: pulse 1.6s ease-in-out infinite; }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; margin-top: 0.55rem; font-size: 11px; color: var(--text-faint); }
+    .legend b { color: var(--text-dim); font-weight: 600; }
+
+    @media (max-width: 1180px) {
+      .notes { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header class="page-head">
+    <div>
+      <div class="eyebrow">Design mockup · Sub-agent pane · real tokens &amp; metrics (12px root, 480px pane)</div>
+      <h1>Sub-agent pane → a real chat feed</h1>
+      <p class="lede">
+        Today the pane shows the task prompt as a folded card, a meta line, a run line, <b>one flat prose block</b> and a
+        locked composer. The proposal: the task prompt becomes the <b>first user message</b>; reasoning, tool steps and
+        prose stream in order with the chat's own chrome (<b>Thought</b> line, <b>tool-cluster</b> line, bubble rules,
+        hover copy); a quiet footer carries model, scope and run state. Three options for the composer — read-only,
+        live follow-up, or follow-up after it finishes — with what each one costs in the runtime.
+      </p>
+    </div>
+    <div class="toolbar">
+      <button id="themeBtn" type="button">Light / Dark</button>
+    </div>
+  </header>
+
+  <!-- ================= 01 research ================= -->
+  <section class="block" id="research">
+    <div class="block-head">
+      <h2><span class="num">01</span> What the code does today — the research</h2>
+      <p>Read before drawing: <code>SubagentOverlay.tsx</code>, <code>subagentStore.ts</code>, <code>subagent-model.ts</code>,
+        <code>ChatPanel.tsx</code> (the <code>subagent-event</code> fold), <code>src/main/agent/tools/task.ts</code>,
+        <code>src/main/agent/loop.ts</code> (<code>emitSubagent</code>), <code>meow-agent-manager.ts</code>.</p>
+    </div>
+
+    <div class="notes">
+      <div class="note">
+        <h3>What the pane renders now <span class="tag">SubagentDetails</span></h3>
+        <ul>
+          <li><b>Prompt card</b> — one folded block (<code>.sa-pane-task</code>) with a <i>Show more</i> toggle.</li>
+          <li><b>Meta line</b> — <code>Model &lt;name&gt; · Background/Foreground</code>.</li>
+          <li><b>Run line</b> — <code>Running &lt;step&gt;</code> with dots, or <code>Finished in …</code>.</li>
+          <li><b>Transcript</b> — <code>item.text</code> rendered as one markdown block. <b>Reasoning is never shown</b>,
+            tool steps are never shown, and the order between prose and tool calls does not exist.</li>
+          <li><b>Composer</b> — a disabled box with a lock: <i>“Sub-agents do not take messages.”</i></li>
+        </ul>
+      </div>
+
+      <div class="note">
+        <h3>The store flattens the stream <span class="tag bug">renderer</span></h3>
+        <p>
+          <code>ChatPanel</code>'s <code>subagent-event</code> fold appends text deltas to one string
+          (<code>item.text</code>), reasoning deltas to <code>item.reasoning</code> (unused by the pane) and keeps
+          <code>item.steps</code> as a separate list. The events arrive <b>in order</b>, so the renderer can rebuild a
+          chat transcript without touching main: append to the tail part on each delta, open a new part when the kind
+          changes, upsert tool parts by <code>toolId</code>.
+        </p>
+        <div class="flowline" aria-hidden="true">
+          <span class="part user">user (prompt)</span><span class="arrow">→</span>
+          <span class="part">reasoning</span><span class="arrow">→</span>
+          <span class="part tool">tool</span><span class="arrow">→</span>
+          <span class="part tool">tool</span><span class="arrow">→</span>
+          <span class="part text">text</span><span class="arrow">→</span>
+          <span class="part user">user (steer)</span><span class="arrow">→</span>
+          <span class="part">reasoning</span><span class="arrow">→</span>
+          <span class="part tool">tool</span><span class="arrow">→</span>
+          <span class="part text">text</span>
+        </div>
+      </div>
+
+      <div class="note">
+        <h3>The bridge drops half the event <span class="tag bug">bug in loop.ts</span></h3>
+        <p>
+          <code>task.ts</code> emits rich events (<code>start</code> with <code>description</code>, <code>prompt</code>,
+          <code>model</code>, <code>background</code>; <code>tool</code> with <code>toolId</code>, <code>toolDetail</code>;
+          <code>delta</code> with <code>reasoning</code>; <code>done</code> with <code>result</code>), but the
+          <code>emitSubagent</code> bridge built in <code>SessionRunner.runTool</code> (<code>loop.ts</code> ~line 839)
+          forwards only <b>six fields</b>: <code>parentTaskId, sub, subagentType, text, tool, state</code>.
+        </p>
+        <p>
+          Consequence today: the pane <b class="bad">never receives its own prompt, model, description, reasoning, tool
+          detail or result</b>. The unit tests mock <code>ctx.emitSubagent</code> directly, so they pass. One-line fix:
+          spread the event (<code>{ type: 'subagent-event', agentId, taskId, ...e }</code>) and cover it with a
+          <code>SessionRunner</code>-level test.
+        </p>
+      </div>
+
+      <div class="note">
+        <h3>Can the pane message a sub-agent? <span class="tag">runtime</span></h3>
+        <ul>
+          <li>No API today — the composer says so and there is no IPC channel for it.</li>
+          <li><b>Mid-run steer is already supported by the runner</b>: <code>SessionRunner</code> calls
+            <code>takeSteers()</code> at every step boundary and injects the messages as user turns (this is how the
+            main chat's open-loop queue works). <code>task.ts</code> simply does not pass <code>takeSteers</code> to the
+            sub-agent's runner. Wiring a per-task queue + a <code>subagentMessage</code> IPC is the whole change.</li>
+          <li><b>Resume after it finishes exists too</b>: the <code>task</code> tool keeps each session's transcript in
+            memory, keyed by task id, and <code>task_id</code> resumes it with a new user message. It is bounded
+            (20 sessions, in-memory only — lost on restart).</li>
+          <li>Foreground sub-agents are blocked on the parent's turn; a steer reaches them directly through their own
+            runner, not the parent's.</li>
+        </ul>
+      </div>
+
+      <div class="note wide">
+        <h3>Fidelity limits to design around <span class="tag">honest clusters</span></h3>
+        <p>
+          A sub-agent event carries the tool <b>name</b>, a one-line <b>detail</b> (command / path / pattern) and
+          start/end times — not the full input, output, diff stats or error. So the pane's tool cluster can copy the
+          chat's <b>line</b> (summary by tool name, e.g. <i>Read 3 files, searched the code</i>) and the chat's
+          <b>step rows</b> (badge + detail), but it cannot show <code>+12 −4</code> diff counts or expand to tool output.
+          The prompt, prose and reasoning are full markdown / text and render identically to the chat.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 02 variant A ================= -->
+  <section class="block" id="variant-a">
+    <div class="block-head">
+      <h2><span class="num">02</span> Variant A — Chat feed, read-only composer <span class="pick">lowest cost</span></h2>
+      <p>
+        Same reading as the chat feed, prompt first. The prompt is the first user bubble (right-aligned, accent, the
+        chat's 5-line collapse + <i>Show more</i>). Assistant output streams in order: <i>Thought</i> line, tool-cluster
+        line, markdown prose, the live cluster line while a step runs. The composer is the chat's input card in its
+        disabled state: <b>the lock sits where Send sits</b> and the field says why. Model, scope and run state move to a
+        quiet footer under the card — the pane's tab already names the task.
+      </p>
+    </div>
+
+    <div class="appframe" data-variant="a">
+      <div class="tb">
+        <div class="tb-brand"><span class="tb-logo">m</span><span>meow</span></div>
+        <div class="tb-session"><span class="status-dot"></span><span class="name">Fix sidebar session order</span></div>
+        <div class="tb-pane">
+          <div class="ptabs">
+            <div class="ptab active">
+              <span class="ico"><span class="subagent-dot"></span></span>
+              <span class="lbl">Audit sub-agent pane</span>
+              <span class="x"><svg class="i12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+            </div>
+            <div class="ptab">
+              <span class="ico"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+              <span class="lbl">Tasks</span>
+            </div>
+            <div class="ptab">
+              <span class="ico"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg></span>
+              <span class="lbl">Terminal</span>
+            </div>
+          </div>
+          <span class="tb-add"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span>
+          <span class="tb-max"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></span>
+        </div>
+      </div>
+
+      <div class="app-body">
+        <aside class="sb">
+          <div class="sb-head">Sessions</div>
+          <div class="sb-proj"><span>▾</span><span>meow-coding</span></div>
+          <div class="sb-row active"><span class="sb-dot run"></span><span class="sb-name">Fix sidebar session order</span><span class="sb-meta">now</span></div>
+          <div class="sb-row"><span class="sb-dot"></span><span class="sb-name">Settings polish</span><span class="sb-meta">2h</span></div>
+          <div class="sb-row"><span class="sb-dot"></span><span class="sb-name">Browser bridge docs</span><span class="sb-meta">1d</span></div>
+          <div class="sb-row"><span class="sb-dot"></span><span class="sb-name">Pane tabs cleanup</span><span class="sb-meta">3d</span></div>
+        </aside>
+
+        <main class="maincol">
+          <div class="feed-main">
+            <div class="chat-msg user">
+              <div class="chat-text">The sub-agent pane still renders the transcript as one flat block. Make it read like the chat feed — and check whether we can message a sub-agent.</div>
+            </div>
+            <div class="chat-msg assistant">
+              <div class="chat-text chat-md"><p>I'll have a sub-agent audit the renderer and the runtime, then we pick a shape.</p></div>
+            </div>
+            <details class="cline">
+              <summary>
+                <span class="ctitle">Read 2 files, searched the code</span>
+                <span class="cchev"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+              </summary>
+            </details>
+            <div class="sa-card">
+              <span class="sa-state-ico"><span class="subagent-dot"></span></span>
+              <span class="sa-name">Sub Agent</span>
+              <span class="sa-model">claude-sonnet-4-5</span>
+              <span class="sa-time">0:42</span>
+              <span class="sa-go"><svg class="i12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+            </div>
+          </div>
+          <div class="composer-main">
+            <div class="chat-input">
+              <div class="chat-input-field">Message Meow…</div>
+              <div class="chat-input-bar">
+                <span class="chat-input-send"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></span>
+              </div>
+            </div>
+            <div class="chat-footer">
+              <span class="ft-strong">meow-coding</span>
+              <span class="ft-branch">master</span>
+              <span class="ft-right">72% context</span>
+            </div>
+          </div>
+        </main>
+
+        <section class="pane">
+          <div class="sa-chat">
+            <div class="sa-feed">
+              <!-- the task prompt is the first message -->
+              <div class="chat-msg user">
+                <div class="chat-text">
+                  <div class="chat-text-body collapsed">Audit how the sub-agent pane renders its transcript. Read SubagentOverlay.tsx, subagentStore.ts and the emitSubagent bridge in loop.ts, then list what stops the pane from streaming like the chat feed: ordering, reasoning, tool steps, prompt placement, the locked composer. Compare with ChatPanel's FeedMessage and ToolCluster so the pieces line up. Don't edit anything yet.</div>
+                  <div class="chat-msg-footer">
+                    <button class="chat-msg-toggle-btn" type="button">
+                      <svg class="i12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                      Show more
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <details class="rline">
+                <summary>
+                  <span class="lbl">Thought</span>
+                  <span class="meta">48 words</span>
+                  <span class="caps"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+              </details>
+
+              <details class="cline">
+                <summary>
+                  <span class="ctitle">Read 3 files, searched the code</span>
+                  <span class="cchev"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+              </details>
+
+              <div class="chat-msg assistant">
+                <div class="chat-text chat-md">
+                  <p>The pane flattens the stream. <code>subagentStore</code> keeps one <code>text</code> string and a separate <code>steps</code> list, so the order between prose and tool calls is lost — and the <code>emitSubagent</code> bridge in <code>loop.ts</code> drops <code>reasoning</code>, <code>prompt</code>, <code>model</code> and <code>toolId</code> before they reach the renderer.</p>
+                </div>
+                <div class="chat-msg-actions">
+                  <span class="chat-action-btn"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span>
+                </div>
+              </div>
+
+              <details class="cline live" open>
+                <summary>
+                  <svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                  <span class="ctitle">Running a command…</span>
+                  <span class="cprog">2/3</span>
+                  <span class="cchev"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+              </details>
+            </div>
+
+            <div class="sa-composer">
+              <div class="sa-input-card locked" title="Sub-agents do not take messages">
+                <div class="sa-input-field placeholder">Sub-agents do not take messages</div>
+                <div class="sa-input-bar">
+                  <span class="sa-send muted"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                </div>
+              </div>
+              <div class="sa-footer">
+                <span class="role">Sub Agent</span><span class="sep">·</span>
+                <span class="model">claude-sonnet-4-5</span><span class="sep">·</span>
+                <span class="scope">Background</span>
+                <span class="sa-state running"><span class="pdot"></span>Running a command · 0:42</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <p class="cap">
+      <b>What it buys:</b> the pane reads as one conversation — prompt, thought, tools, prose — with the exact row
+      rhythm and chrome of the main feed (including the hover copy action on assistant text).
+      <b>What it costs:</b> renderer only — fix the <code>emitSubagent</code> bridge in <code>loop.ts</code>, add an
+      ordered <code>parts[]</code> to <code>SubagentOverlayItem</code> built in <code>ChatPanel</code>'s fold, and
+      render the parts with the chat's own classes. No IPC and no manager change; the sub-agent contract stays
+      “one prompt, no messages”.
+    </p>
+  </section>
+
+  <!-- ================= 03 variant B ================= -->
+  <section class="block" id="variant-b">
+    <div class="block-head">
+      <h2><span class="num">03</span> Variant B — Chat feed with a live follow-up composer <span class="pick">most capable</span></h2>
+      <p>
+        Same feed as A, but the composer works while the sub-agent runs. Enter queues the message — the main chat's
+        queued-messages card above the input (<i>Queued 1 · Sends at the next step</i>, with send-now / edit / remove);
+        at the next step boundary the runner injects it and it appears <b>in the transcript as a user bubble</b>, right
+        where it landed. Once the run is over, Send resumes the same sub-agent session through <code>task_id</code>.
+      </p>
+    </div>
+
+    <div class="appframe" data-variant="b">
+      <div class="tb">
+        <div class="tb-brand"><span class="tb-logo">m</span><span>meow</span></div>
+        <div class="tb-session"><span class="status-dot"></span><span class="name">Fix sidebar session order</span></div>
+        <div class="tb-pane">
+          <div class="ptabs">
+            <div class="ptab active">
+              <span class="ico"><span class="subagent-dot"></span></span>
+              <span class="lbl">Audit sub-agent pane</span>
+              <span class="x"><svg class="i12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+            </div>
+            <div class="ptab">
+              <span class="ico"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+              <span class="lbl">Tasks</span>
+            </div>
+            <div class="ptab">
+              <span class="ico"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg></span>
+              <span class="lbl">Terminal</span>
+            </div>
+          </div>
+          <span class="tb-add"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span>
+          <span class="tb-max"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></span>
+        </div>
+      </div>
+
+      <div class="app-body">
+        <aside class="sb">
+          <div class="sb-head">Sessions</div>
+          <div class="sb-proj"><span>▾</span><span>meow-coding</span></div>
+          <div class="sb-row active"><span class="sb-dot run"></span><span class="sb-name">Fix sidebar session order</span><span class="sb-meta">now</span></div>
+          <div class="sb-row"><span class="sb-dot"></span><span class="sb-name">Settings polish</span><span class="sb-meta">2h</span></div>
+          <div class="sb-row"><span class="sb-dot"></span><span class="sb-name">Browser bridge docs</span><span class="sb-meta">1d</span></div>
+          <div class="sb-row"><span class="sb-dot"></span><span class="sb-name">Pane tabs cleanup</span><span class="sb-meta">3d</span></div>
+        </aside>
+
+        <main class="maincol">
+          <div class="feed-main">
+            <div class="chat-msg user">
+              <div class="chat-text">The sub-agent pane still renders the transcript as one flat block. Make it read like the chat feed — and check whether we can message a sub-agent.</div>
+            </div>
+            <div class="chat-msg assistant">
+              <div class="chat-text chat-md"><p>I'll have a sub-agent audit the renderer and the runtime, then we pick a shape.</p></div>
+            </div>
+            <details class="cline">
+              <summary>
+                <span class="ctitle">Read 2 files, searched the code</span>
+                <span class="cchev"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+              </summary>
+            </details>
+            <div class="sa-card">
+              <span class="sa-state-ico"><span class="subagent-dot"></span></span>
+              <span class="sa-name">Sub Agent</span>
+              <span class="sa-model">claude-sonnet-4-5</span>
+              <span class="sa-time">0:42</span>
+              <span class="sa-go"><svg class="i12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+            </div>
+          </div>
+          <div class="composer-main">
+            <div class="chat-input">
+              <div class="chat-input-field">Message Meow…</div>
+              <div class="chat-input-bar">
+                <span class="chat-input-send"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></span>
+              </div>
+            </div>
+            <div class="chat-footer">
+              <span class="ft-strong">meow-coding</span>
+              <span class="ft-branch">master</span>
+              <span class="ft-right">72% context</span>
+            </div>
+          </div>
+        </main>
+
+        <section class="pane">
+          <div class="sa-chat">
+            <div class="sa-feed">
+              <div class="chat-msg user">
+                <div class="chat-text">
+                  <div class="chat-text-body collapsed">Audit how the sub-agent pane renders its transcript. Read SubagentOverlay.tsx, subagentStore.ts and the emitSubagent bridge in loop.ts, then list what stops the pane from streaming like the chat feed: ordering, reasoning, tool steps, prompt placement, the locked composer. Compare with ChatPanel's FeedMessage and ToolCluster so the pieces line up. Don't edit anything yet.</div>
+                  <div class="chat-msg-footer">
+                    <button class="chat-msg-toggle-btn" type="button">
+                      <svg class="i12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                      Show more
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <details class="rline">
+                <summary>
+                  <span class="lbl">Thought</span>
+                  <span class="meta">48 words</span>
+                  <span class="caps"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+              </details>
+
+              <details class="cline">
+                <summary>
+                  <span class="ctitle">Read 3 files, searched the code</span>
+                  <span class="cchev"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+              </details>
+
+              <div class="chat-msg assistant">
+                <div class="chat-text chat-md">
+                  <p>The store keeps one flat <code>text</code> string and a separate <code>steps</code> list — prose and tool calls lose their order before the pane ever sees them.</p>
+                </div>
+              </div>
+
+              <!-- a steered message: the user sent it mid-run; it landed at the next step boundary -->
+              <div class="chat-msg user">
+                <div class="chat-text">Skip the composer for now — the feed order matters most.</div>
+              </div>
+
+              <details class="rline">
+                <summary>
+                  <span class="lbl">Thought</span>
+                  <span class="meta">31 words</span>
+                  <span class="caps"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+              </details>
+
+              <div class="chat-msg assistant">
+                <div class="chat-text chat-md">
+                  <p>The bridge forwards six fields, so the pane never sees</p>
+                </div>
+              </div>
+
+              <details class="cline live" open>
+                <summary>
+                  <svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                  <span class="ctitle">Running a command…</span>
+                  <span class="cprog">1/2</span>
+                  <span class="cchev"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+              </details>
+            </div>
+
+            <div class="sa-composer">
+              <div class="sa-input-card focused">
+                <div class="sa-input-field">Also rename the tab to the task description<span class="sa-caret" aria-hidden="true"></span></div>
+                <div class="sa-input-bar">
+                  <span class="sa-input-hint">Sends at the next step</span>
+                  <span class="sa-send"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></span>
+                </div>
+              </div>
+              <div class="sa-footer">
+                <span class="role">Sub Agent</span><span class="sep">·</span>
+                <span class="model">claude-sonnet-4-5</span><span class="sep">·</span>
+                <span class="scope">Foreground</span>
+                <span class="sa-state running"><span class="pdot"></span>Running a command · 0:42</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <p class="cap">
+      <b>What it buys:</b> the sub-agent becomes a steerable worker — course-correct it mid-run, or ask a follow-up
+      after it finishes, without leaving the pane.
+      <b>What it costs:</b> a per-task steer queue passed into the sub-agent's <code>SessionRunner</code> as
+      <code>takeSteers</code>, an optional <code>pendingSteers</code> field on <code>SubagentOverlayItem</code> so the
+      pane can render the queue card, and a <code>subagentMessage</code> IPC that either enqueues (running) or resumes
+      through <code>task_id</code> (finished). Medium change; the fold, the feed card and the tasks list all read the
+      same store, so the steered bubble shows up everywhere. Open question: append the follow-up's answer to the
+      parent session for background sub-agents (as <code>onBackgroundResult</code> does today) or keep it in the pane
+      only — the mockup assumes pane-only for foreground, note for background.
+    </p>
+  </section>
+
+  <!-- ================= 04 variant C ================= -->
+  <section class="block" id="variant-c">
+    <div class="block-head">
+      <h2><span class="num">04</span> Variant C — Chat feed, follow-up after it finishes <span class="pick">middle cost</span></h2>
+      <p>
+        While the sub-agent runs, the composer is locked exactly like Variant A. Once the run is over it unlocks:
+        Send resumes the in-memory sub-agent session with the follow-up and the answer streams into the same feed.
+        The finished state also shows what an <b>expanded cluster</b> looks like with the lighter sub-agent rows
+        (name + one-line detail — no diff stats, no output, see the fidelity note in 01).
+      </p>
+    </div>
+
+    <div class="appframe" data-variant="c">
+      <div class="tb">
+        <div class="tb-brand"><span class="tb-logo">m</span><span>meow</span></div>
+        <div class="tb-session"><span class="status-dot" style="animation:none;opacity:.35"></span><span class="name">Fix sidebar session order</span></div>
+        <div class="tb-pane">
+          <div class="ptabs">
+            <div class="ptab active">
+              <span class="ico"><svg class="i14 icon-completed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span>
+              <span class="lbl">Audit sub-agent pane</span>
+              <span class="x"><svg class="i12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+            </div>
+            <div class="ptab">
+              <span class="ico"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+              <span class="lbl">Tasks</span>
+            </div>
+            <div class="ptab">
+              <span class="ico"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg></span>
+              <span class="lbl">Terminal</span>
+            </div>
+          </div>
+          <span class="tb-add"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span>
+          <span class="tb-max"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></span>
+        </div>
+      </div>
+
+      <div class="app-body">
+        <aside class="sb">
+          <div class="sb-head">Sessions</div>
+          <div class="sb-proj"><span>▾</span><span>meow-coding</span></div>
+          <div class="sb-row active"><span class="sb-dot"></span><span class="sb-name">Fix sidebar session order</span><span class="sb-meta">now</span></div>
+          <div class="sb-row"><span class="sb-dot"></span><span class="sb-name">Settings polish</span><span class="sb-meta">2h</span></div>
+          <div class="sb-row"><span class="sb-dot"></span><span class="sb-name">Browser bridge docs</span><span class="sb-meta">1d</span></div>
+          <div class="sb-row"><span class="sb-dot"></span><span class="sb-name">Pane tabs cleanup</span><span class="sb-meta">3d</span></div>
+        </aside>
+
+        <main class="maincol">
+          <div class="feed-main">
+            <div class="chat-msg user">
+              <div class="chat-text">The sub-agent pane still renders the transcript as one flat block. Make it read like the chat feed — and check whether we can message a sub-agent.</div>
+            </div>
+            <div class="chat-msg assistant">
+              <div class="chat-text chat-md"><p>I'll have a sub-agent audit the renderer and the runtime, then we pick a shape.</p></div>
+            </div>
+            <details class="cline">
+              <summary>
+                <span class="ctitle">Read 2 files, searched the code</span>
+                <span class="cchev"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+              </summary>
+            </details>
+            <div class="sa-card">
+              <span class="sa-state-ico"><svg class="i12 icon-completed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span>
+              <span class="sa-name">Sub Agent</span>
+              <span class="sa-model">claude-sonnet-4-5</span>
+              <span class="sa-time" style="color:var(--green)">done · 1:23</span>
+              <span class="sa-go"><svg class="i12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+            </div>
+          </div>
+          <div class="composer-main">
+            <div class="chat-input">
+              <div class="chat-input-field">Message Meow…</div>
+              <div class="chat-input-bar">
+                <span class="chat-input-send"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></span>
+              </div>
+            </div>
+            <div class="chat-footer">
+              <span class="ft-strong">meow-coding</span>
+              <span class="ft-branch">master</span>
+              <span class="ft-right">72% context</span>
+            </div>
+          </div>
+        </main>
+
+        <section class="pane">
+          <div class="sa-chat">
+            <div class="sa-feed">
+              <div class="chat-msg user">
+                <div class="chat-text">
+                  <div class="chat-text-body collapsed">Audit how the sub-agent pane renders its transcript. Read SubagentOverlay.tsx, subagentStore.ts and the emitSubagent bridge in loop.ts, then list what stops the pane from streaming like the chat feed: ordering, reasoning, tool steps, prompt placement, the locked composer. Compare with ChatPanel's FeedMessage and ToolCluster so the pieces line up. Don't edit anything yet.</div>
+                  <div class="chat-msg-footer">
+                    <button class="chat-msg-toggle-btn" type="button">
+                      <svg class="i12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                      Show more
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <details class="rline">
+                <summary>
+                  <span class="lbl">Thought</span>
+                  <span class="meta">52 words</span>
+                  <span class="caps"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+              </details>
+
+              <details class="cline" open>
+                <summary>
+                  <span class="ctitle">Read 3 files, searched the code</span>
+                  <span class="cchev"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+                <div class="cluster-body">
+                  <div class="step"><span class="badge">read</span><span class="det">src/renderer/src/components/chat/SubagentOverlay.tsx</span></div>
+                  <div class="step"><span class="badge">read</span><span class="det">src/renderer/src/components/chat/subagentStore.ts</span></div>
+                  <div class="step"><span class="badge">grep</span><span class="det">emitSubagent (src/main)</span></div>
+                </div>
+              </details>
+
+              <div class="chat-msg assistant">
+                <div class="chat-text chat-md">
+                  <p>The events already carry everything a chat read needs — the loss is on the way in and in the store.</p>
+                </div>
+              </div>
+
+              <details class="cline">
+                <summary>
+                  <span class="ctitle">Ran a command</span>
+                  <span class="cchev"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                </summary>
+              </details>
+
+              <div class="chat-msg assistant">
+                <div class="chat-text chat-md">
+                  <p>Three things block the chat read:</p>
+                  <ul>
+                    <li><code>loop.ts</code> forwards 6 fields — spread the event.</li>
+                    <li><code>subagentStore</code> keeps ordered <code>parts</code>, not one string.</li>
+                    <li>Reuse the chat's Thought line and tool-cluster chrome.</li>
+                  </ul>
+                </div>
+                <div class="chat-msg-actions">
+                  <span class="chat-action-btn"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sa-composer">
+              <div class="sa-input-card">
+                <div class="sa-input-field placeholder">Send a follow-up — resumes this sub-agent</div>
+                <div class="sa-input-bar">
+                  <span class="sa-send muted"><svg class="i14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></span>
+                </div>
+              </div>
+              <div class="sa-footer">
+                <span class="role">Sub Agent</span><span class="sep">·</span>
+                <span class="model">claude-sonnet-4-5</span><span class="sep">·</span>
+                <span class="scope">Foreground</span>
+                <span class="sa-state completed"><svg class="i12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Finished in 1:23</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <p class="cap">
+      <b>What it buys:</b> a follow-up loop on a finished sub-agent without the steering work — it reuses the
+      <code>task</code> tool's existing <code>task_id</code> resume.
+      <b>What it costs:</b> a manager handle to the per-agent <code>task</code> tool, a <code>subagentMessage</code> IPC
+      that re-runs the session with the new prompt and emits events on the same <code>taskId</code>, and a
+      “started” transition so the store flips the item back to <code>running</code> (and appends the new user part).
+      Caveat: the session map is in memory and bounded to 20 — after a restart the follow-up cannot resume, and the
+      composer should say so (disabled: <i>This sub-agent is no longer in memory</i>).
+    </p>
+  </section>
+
+  <!-- ================= 05 anatomy ================= -->
+  <section class="block" id="anatomy">
+    <div class="block-head">
+      <h2><span class="num">05</span> Shared anatomy, measurements &amp; scope</h2>
+      <p>Every height below is measured from the frames on this page (Playwright, Chromium, 12px root, 480px pane,
+        Variant A / C). Nothing is guessed.</p>
+    </div>
+
+    <div class="notes">
+      <div class="note">
+        <h3>Parts &amp; measured heights</h3>
+        <table class="spec">
+          <thead><tr><th>Part</th><th>Height</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Feed inset</td><td class="num" data-m="feed-inset">10.8 px</td><td>0.9rem sides; row gap 0.833rem (the chat's rhythm)</td></tr>
+            <tr><td>Prompt bubble (collapsed)</td><td class="num" data-m="prompt">157.3 px</td><td>user bubble, max 92%, 5 lines + mask + Show more bar</td></tr>
+            <tr><td>Thought line</td><td class="num" data-m="thought">22 px</td><td><code>.chat-reasoning</code>: label + mono word count + caret</td></tr>
+            <tr><td>Tool-cluster line</td><td class="num" data-m="cluster">22 px</td><td><code>.tool-cluster</code> header: title + caret (spinner + n/m while live)</td></tr>
+            <tr><td>Expanded cluster (3 steps)</td><td class="num" data-m="cluster-open">108.4 px</td><td>header + <code>.cluster-body</code> with badge + detail rows</td></tr>
+            <tr><td>Composer card (1 line)</td><td class="num" data-m="card">65.8 px</td><td><code>.chat-input</code> card: field line + bar with the round button</td></tr>
+            <tr><td>Footer line</td><td class="num" data-m="footer">20 px</td><td>role · model · scope, state on the right</td></tr>
+            <tr><td>Composer block</td><td class="num" data-m="composer">106.8 px</td><td>card + gap + footer + padding</td></tr>
+            <tr><td>Feed viewport (58rem frame)</td><td class="num" data-m="viewport">553.3 px</td><td>frame − title bar (2.833rem) − composer block</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <h3>What each variant changes</h3>
+        <table class="spec">
+          <thead><tr><th>Variant</th><th>Renderer</th><th>Main / IPC</th><th>Cost</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>A · read-only chat</td>
+              <td>ordered <code>parts[]</code> in the fold + <code>SubagentDetails</code> rewrite; <code>loop.ts</code> bridge spread</td>
+              <td>none</td>
+              <td><span class="dot low"></span>low</td>
+            </tr>
+            <tr>
+              <td>C · follow-up after finish</td>
+              <td>as A + running transition on resume</td>
+              <td><code>subagentMessage</code> IPC + manager → task tool <code>task_id</code> resume</td>
+              <td><span class="dot mid"></span>medium</td>
+            </tr>
+            <tr>
+              <td>B · live follow-up</td>
+              <td>as C + queue card + steered bubbles in <code>parts[]</code></td>
+              <td>as C + per-task <code>takeSteers</code> queue wired into the sub-agent runner</td>
+              <td><span class="dot mid"></span>medium+</td>
+            </tr>
+          </tbody>
+        </table>
+        <p style="margin-top:.45rem">
+          Shared by all three: the <code>emitSubagent</code> bridge fix, the ordered parts model, the pane tab label
+          using the task description (<code>subagentTitle</code>) instead of <code>Sub Agent a1b2c3</code>, and the
+          footer carrying model · scope · run state so the body is only conversation.
+        </p>
+      </div>
+
+      <div class="note wide">
+        <h3>Open questions before implementation</h3>
+        <ul>
+          <li><b>Tab label.</b> Use the task description (<i>Audit sub-agent pane</i>, truncated by <code>.pane-tab-label</code>)
+            — the mockups assume yes; fallback stays <code>Sub Agent &lt;id6&gt;</code> when the description is missing.</li>
+          <li><b>Prompt bubble after the first answer.</b> Keep it at the top as the first message (assumed), or fold it to
+            one line once the run finishes? Keeping it matches the chat, where user messages are never folded automatically
+            beyond the 5-line collapse.</li>
+          <li><b>Foreground Stop.</b> None in the pane: a foreground sub-agent ends with the parent's Stop, a background one
+            through <code>subagentCancel</code> (tasks list / card). Only the state is shown here.</li>
+          <li><b>Long tool output.</b> Sub-agent events carry no output, so the cluster never expands to results; if that is
+            ever wanted the event needs the call's result too — out of scope for this redesign.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const root = document.documentElement
+    root.getAttribute('data-theme') === 'light'
+      ? root.removeAttribute('data-theme')
+      : root.setAttribute('data-theme', 'light')
+  })
+</script>
+</body>
+</html>

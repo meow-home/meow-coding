@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { LlmClient } from '../llm'
 import { SessionRunner } from '../loop'
 import type { TranscriptItem } from '../message'
-import type { AgentMode, ChatEvent, ChatMessage, MessageTokens, PromptResponse, ToolCallData } from '../../../shared/types'
+import type { AgentMode, ChatEvent, ChatMessage, MessageTokens, PromptResponse, QueuedMessage, ToolCallData } from '../../../shared/types'
 import type { CompactionSettings } from '../compact'
 import type { TruncationStore } from '../truncation'
 import type { SnapshotStore } from '../snapshot'
@@ -73,6 +73,29 @@ interface SubagentResult {
   incomplete?: string
 }
 
+/** What a remembered task ran with; a follow-up from the pane resumes it the same way. */
+export interface SubagentTaskMeta {
+  description?: string
+  subagentType: string
+  background?: boolean
+}
+
+/**
+ * The `task` tool plus the handle the manager uses to talk to a sub-agent from
+ * the UI: queue a steered message into a running run (the sub-agent runner
+ * takes it at its next step boundary), or resume a finished session with a
+ * follow-up prompt through the same `task_id` path the parent model uses.
+ */
+export interface TaskTool extends ToolDefinition {
+  isRunning(taskId: string): boolean
+  /** Queues a message for the running sub-agent; returns the new queue. */
+  enqueueSteer(taskId: string, text: string): QueuedMessage[]
+  /** Drops a queued steer; returns the remaining queue. */
+  removeSteer(taskId: string, id: string): QueuedMessage[]
+  taskMeta(taskId: string): SubagentTaskMeta | undefined
+  resume(taskId: string, text: string, ctx: ToolContext): Promise<ToolRunResult>
+}
+
 export function createTaskTool(opts: {
   llm: LlmClient
   model: string
@@ -118,7 +141,7 @@ export function createTaskTool(opts: {
   // Hooks apply inside subagents too: same cwd, so the same merged config. A
   // subagent that could skip PreToolUse would be a hole in the policy.
   hooks?: () => HooksRunner
-}): ToolDefinition {
+}): TaskTool {
   // Resumable subagent sessions, keyed by task id (SDD fix loop reuses them).
   // Bounded so a long-lived agent does not accumulate transcripts forever.
   const maxSessions = opts.maxSessions ?? DEFAULT_MAX_SESSIONS
@@ -164,14 +187,28 @@ export function createTaskTool(opts: {
     }
   }
   const sessions = new Map<string, TranscriptItem[]>()
-  const remember = (id: string, items: TranscriptItem[]) => {
+  const metas = new Map<string, SubagentTaskMeta>()
+  const remember = (id: string, items: TranscriptItem[], meta: SubagentTaskMeta) => {
     sessions.delete(id)
     sessions.set(id, items)
+    metas.delete(id)
+    metas.set(id, meta)
     while (sessions.size > maxSessions) {
       const oldest = sessions.keys().next()
       if (oldest.done) break
       sessions.delete(oldest.value)
+      metas.delete(oldest.value)
     }
+  }
+  // Steered messages from the pane's composer, read by the sub-agent runner at
+  // its next step boundary (the same takeSteers hook the main chat uses).
+  const steers = new Map<string, QueuedMessage[]>()
+  const activeRuns = new Map<string, number>()
+  const markActive = (id: string) => activeRuns.set(id, (activeRuns.get(id) ?? 0) + 1)
+  const markIdle = (id: string) => {
+    const next = (activeRuns.get(id) ?? 0) - 1
+    if (next > 0) activeRuns.set(id, next)
+    else activeRuns.delete(id)
   }
 
   const runSubagent = async (
@@ -234,7 +271,11 @@ export function createTaskTool(opts: {
       // price instead of charging the parent's model rate for subagent tokens.
       onUsage: (tokens) => opts.onUsage?.(tokens, sub.used),
       onEvent: (e) => {
-        if (e.type === 'text-delta') {
+        if (e.type === 'user-message') {
+          // A steered message the runner just injected — the pane renders it as
+          // a user bubble in transcript order.
+          ctx.emitSubagent?.(id, { sub: 'user', text: e.message.text, parentTaskId: ctx.taskId })
+        } else if (e.type === 'text-delta') {
           ctx.emitSubagent?.(id, { sub: 'delta', text: e.delta, parentTaskId: ctx.taskId })
         } else if (e.type === 'reasoning-delta') {
           ctx.emitSubagent?.(id, { sub: 'delta', reasoning: e.delta, parentTaskId: ctx.taskId })
@@ -265,7 +306,14 @@ export function createTaskTool(opts: {
       },
       getItems: () => items,
       appendMessage: (m: ChatMessage) => items.push({ kind: 'message', message: m }),
-      appendTool: (t: ToolCallData) => items.push({ kind: 'tool', tool: t })
+      appendTool: (t: ToolCallData) => items.push({ kind: 'tool', tool: t }),
+      takeSteers: () => {
+        const pending = steers.get(id)
+        if (!pending || pending.length === 0) return []
+        steers.delete(id)
+        ctx.emitSubagent?.(id, { sub: 'queue', queue: [], parentTaskId: ctx.taskId })
+        return pending
+      }
     })
 
     await runner.run(signal)
@@ -310,7 +358,7 @@ export function createTaskTool(opts: {
     return { text, ...(incomplete ? { incomplete } : {}) }
   }
 
-  return {
+  const tool: TaskTool = {
     name: 'task',
     concurrencySafe: true,
     description:
@@ -350,7 +398,11 @@ export function createTaskTool(opts: {
         kind: 'message',
         message: { id: randomUUID(), role: 'user', text: prompt, createdAt: Date.now() }
       })
-      remember(id, items)
+      remember(id, items, {
+        ...(description ? { description } : {}),
+        subagentType: role.name,
+        ...(background ? { background: true } : {})
+      })
       const modelEvent = sub.used && sub.model !== opts.model ? { model: sub.model } : {}
 
       if (background) {
@@ -364,6 +416,7 @@ export function createTaskTool(opts: {
           sub: 'start', subagentType: role.name, description, prompt,
           ...modelEvent, background: true, parentTaskId: ctx.taskId
         })
+        markActive(id)
         void runSubagent({ description, prompt, role, model: sub }, ctx, id, items, true, controller.signal)
           .then(
             (result) => {
@@ -380,14 +433,47 @@ export function createTaskTool(opts: {
               opts.onBackgroundResult?.(id, '', String(err))
             }
           )
-          .finally(() => ctx.signal?.removeEventListener('abort', onParentAbort))
+          .finally(() => {
+            markIdle(id)
+            ctx.signal?.removeEventListener('abort', onParentAbort)
+          })
         return { output: `Subagent ${id} (${role.name}) running in background.`, background: true }
       }
 
       ctx.emitSubagent?.(id, { sub: 'start', subagentType: role.name, description, prompt, ...modelEvent })
-      const result = await runSubagent({ description, prompt, role, model: sub }, ctx, id, items, false, ctx.signal)
+      markActive(id)
+      let result: SubagentResult
+      try {
+        result = await runSubagent({ description, prompt, role, model: sub }, ctx, id, items, false, ctx.signal)
+      } finally {
+        markIdle(id)
+      }
       if (!result.text) return { error: result.error ?? 'task: subagent produced no answer' }
       return { output: renderOutput({ id, description: description ?? role.name, text: result.text, incomplete: result.incomplete }) }
+    },
+    isRunning: (taskId) => (activeRuns.get(taskId) ?? 0) > 0,
+    enqueueSteer: (taskId, text) => {
+      const queue = [...(steers.get(taskId) ?? []), { id: randomUUID(), text }]
+      steers.set(taskId, queue)
+      return queue
+    },
+    removeSteer: (taskId, id) => {
+      const queue = (steers.get(taskId) ?? []).filter(m => m.id !== id)
+      if (queue.length > 0) steers.set(taskId, queue)
+      else steers.delete(taskId)
+      return queue
+    },
+    taskMeta: (taskId) => metas.get(taskId),
+    resume: (taskId, text, ctx) => {
+      const meta = metas.get(taskId)
+      return tool.run({
+        prompt: text,
+        task_id: taskId,
+        ...(meta?.description ? { description: meta.description } : {}),
+        ...(meta ? { subagent_type: meta.subagentType } : {}),
+        ...(meta?.background ? { background: true } : {})
+      }, ctx)
     }
   }
+  return tool
 }
