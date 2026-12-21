@@ -248,7 +248,7 @@ export default function ContextTab({
                   placeholder={auto('toolOutputMaxChars')}
                   onChange={e => setComp({ toolOutputMaxChars: numOrUndefined(e.target.value) })}
                 />
-                <span className="context-field-hint">{t('Tool results sent to model truncated to chars.')}</span>
+                <span className="context-field-hint">{t('Tool results are cut to this length in the text that compaction summarizes.')}</span>
               </div>
 
               <div className="context-field-item">

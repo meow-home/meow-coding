@@ -106,23 +106,25 @@ export function browserReminderLines(b: BrowserReminderState): string[] {
   ]
 }
 
-// Dynamic context: a <system-reminder> user message prepended at turn start,
-// recomputed every run so it is always fresh. Not written to the store.
-export function buildTurnReminder(env: EnvSnapshot, memory: MemoryIndex, browser?: BrowserReminderState | null): string {
-  const lines = [
-    '<system-reminder>',
-    `Environment: platform=${env.platform}, shell=${env.shell}, cwd=${env.cwd}, date=${env.date}`
-  ]
+// Dynamic context split into the sections a turn reminder is made of. Keys stay
+// in this order; an empty section has no key.
+export function turnContextSections(
+  env: EnvSnapshot,
+  memory: MemoryIndex,
+  browser?: BrowserReminderState | null
+): Record<string, string> {
+  const sections: Record<string, string> = {
+    environment: `Environment: platform=${env.platform}, shell=${env.shell}, cwd=${env.cwd}, date=${env.date}`
+  }
   if (env.git) {
     const branch = env.git.branch ?? '(detached)'
-    lines.push(`Git: on ${branch}, ${env.git.dirtyCount} dirty file(s).`)
+    sections.git = `Git: on ${branch}, ${env.git.dirtyCount} dirty file(s).`
   }
   if (memory.lines.length > 0) {
-    lines.push('', `Memory index (${memory.path}):`)
-    lines.push(...memory.lines)
+    const lines = [`Memory index (${memory.path}):`, ...memory.lines]
     if (memory.truncated) lines.push('(index truncated)')
+    sections.memory = lines.join('\n')
   }
-  if (browser) lines.push('', ...browserReminderLines(browser))
-  lines.push('</system-reminder>')
-  return lines.join('\n')
+  if (browser) sections.browser = browserReminderLines(browser).join('\n')
+  return sections
 }

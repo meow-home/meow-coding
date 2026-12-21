@@ -1,7 +1,6 @@
 import type { FlexibleSchema, ModelMessage, Tool } from 'ai'
 import { jsonSchema, tool } from 'ai'
 import type { ChatMessage, ChatTranscriptItem, ImageAttachment, ToolCallData } from '../../shared/types'
-import { COMPACTION_MARKER, truncateToolOutput } from './compact'
 import type { ToolDefinition, ToolSchema } from './tools/types'
 
 export type TranscriptItem = ChatTranscriptItem
@@ -9,42 +8,13 @@ export type TranscriptItem = ChatTranscriptItem
 type AssistantPart = { type: 'text'; text: string } | { type: 'tool-call'; toolCallId: string; toolName: string; input: unknown } | { type: 'reasoning'; text: string }
 
 export interface ToLlmOptions {
-  toolOutputMaxChars?: number
-  /**
-   * Tool results in the last N user turns are exempt from `toolOutputMaxChars`
-   * and reach the model at full size (still subject to `truncate`). Older
-   * results stay capped, which is what keeps a long session inside its budget.
-   * Defaults to 0 — every result capped — so callers opt into keeping context.
-   */
-  keepFullTurns?: number
   truncate?: (toolId: string, text: string) => string
-  /**
-   * Per-turn dynamic context (environment snapshot + memory index) rendered as
-   * a `<system-reminder>` block. Prepended as the first user message so the
-   * static system prompt stays provider-cached. Injected at transform time
-   * only — never written to the session store.
-   */
-  turnContext?: string
   /**
    * Replay the reasoning of every assistant message, not only the current tool
    * loop, and send an empty `reasoning_content` for messages that have none.
    * DeepSeek thinking mode requires this for any request that carries tools.
    */
   echoAllReasoning?: boolean
-}
-
-// Index of the first item belonging to the last `keepFullTurns` user turns.
-// Compaction markers are not real turns, mirroring `turns()` in compact.ts.
-function recentTurnStart(items: TranscriptItem[], keepFullTurns: number): number {
-  if (keepFullTurns <= 0) return items.length
-  let seen = 0
-  for (let i = items.length - 1; i >= 0; i--) {
-    const item = items[i]
-    if (item.kind !== 'message' || item.message.role !== 'user') continue
-    if (item.message.text === COMPACTION_MARKER) continue
-    if (++seen === keepFullTurns) return i
-  }
-  return 0
 }
 
 // OpenAI-compatible providers stream `function.arguments` as a raw JSON string;
@@ -98,7 +68,6 @@ export function withAttachedFiles(text: string, attachments?: ImageAttachment[])
 
 export function toLlmMessages(items: TranscriptItem[], opts?: ToLlmOptions): ModelMessage[] {
   const result: ModelMessage[] = []
-  if (opts?.turnContext) result.push({ role: 'user', content: opts.turnContext })
   let pendingAssistant: { text: string; calls: ToolCallData[]; reasoning?: string } | null = null
   let pendingResults: ModelMessage[] = []
 
@@ -135,9 +104,7 @@ export function toLlmMessages(items: TranscriptItem[], opts?: ToLlmOptions): Mod
     pendingResults = []
   }
 
-  const maxOutput = opts?.toolOutputMaxChars
   const truncate = opts?.truncate
-  const fullFrom = recentTurnStart(items, opts?.keepFullTurns ?? 0)
 
   // Reasoning is echoed only inside the current tool loop (after the last user
   // message), matching DeepSeek/Anthropic semantics. Replaying every past
@@ -155,13 +122,15 @@ export function toLlmMessages(items: TranscriptItem[], opts?: ToLlmOptions): Mod
       if (item.message.role === 'user') {
         const images = (item.message.images ?? []).filter(img => Boolean(img.dataUrl))
         const text = withAttachedFiles(llmTextFor(item.message), item.message.images)
-        const hasText = text.trim().length > 0
+        const note = item.message.context?.note ?? ''
+        const content = note ? (text.trim() ? `${note}\n\n${text}` : note) : text
+        const hasText = content.trim().length > 0
         if (images.length === 0) {
-          result.push({ role: 'user', content: text })
+          result.push({ role: 'user', content })
         } else {
           const parts: Array<{ type: 'text'; text: string } | { type: 'image'; image: string }> = []
           if (hasText) {
-            parts.push({ type: 'text', text })
+            parts.push({ type: 'text', text: content })
           }
           for (const img of images) {
             parts.push({ type: 'image', image: img.dataUrl })
@@ -183,7 +152,6 @@ export function toLlmMessages(items: TranscriptItem[], opts?: ToLlmOptions): Mod
       if (!pendingAssistant) continue
       pendingAssistant.calls.push(item.tool)
       let value = item.tool.output ?? 'ok'
-      if (maxOutput !== undefined && index < fullFrom) value = truncateToolOutput(value, maxOutput)
       if (truncate) value = truncate(item.tool.id, value)
       const error = item.tool.error
       const output: { type: 'text'; value: string } | { type: 'error-text'; value: string } =

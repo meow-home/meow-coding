@@ -6,7 +6,6 @@ import type { ModelMessage } from 'ai'
 import type { MessageTokens } from '../../shared/types'
 import { normalizeToolInput, toToolDefinition } from './message'
 import { repairToolCall } from './tool-input-repair'
-import { COMPACTION_MARKER } from './compact'
 import type { ToolDefinition } from './tools/types'
 import { resolveSampling } from './sampling'
 import type { SamplingOverrides } from './sampling'
@@ -149,33 +148,29 @@ function opencodeSessionId(): string {
   return `ses_${timeBytes.toString('hex')}${entropy}`
 }
 
-const ANTHROPIC_CACHE_BREAKPOINT = { anthropic: { cacheControl: { type: 'ephemeral' } } } as const
+const ANTHROPIC_CACHE_BREAKPOINT: StreamProviderOptions = { anthropic: { cacheControl: { type: 'ephemeral' } } }
 
 // Anthropic needs explicit cache breakpoints to reuse the prompt prefix across
-// turns (0.1x input price instead of 1.0x). Tag the end of the stable prefix
-// (the anchored summary when the session has been compacted, otherwise the first
-// message) and the last message, so the cache grows one turn at a time. Other
-// providers cache automatically or reject unknown cache_control fields, so they
-// are left untouched.
+// turns (0.1x input price instead of 1.0x). The system prompt and the last tool
+// definition carry their own (see rawStream); here tag the last user message
+// and the last message when it is not that user message (e.g. a tool-result
+// tail), so the cache grows one turn at a time. Other providers cache
+// automatically or reject unknown cache_control fields, so they are left
+// untouched.
 export function withCacheBreakpoints(messages: ModelMessage[], provider: string): ModelMessage[] {
   if (provider !== 'anthropic' || messages.length === 0) return messages
   const tagged = messages.map(m => ({ ...m }))
   const mark = (i: number): void => {
     tagged[i] = { ...tagged[i], providerOptions: { ...tagged[i].providerOptions, ...ANTHROPIC_CACHE_BREAKPOINT } }
   }
-  // A compacted transcript opens with the marker plus the summary. Breaking on
-  // the marker alone cached a one-line message and threw away the summary, the
-  // most valuable stable prefix there is — break after the summary instead.
-  mark(summaryEnd(messages))
+  let lastUser = -1
+  for (let i = tagged.length - 1; i >= 0; i--) {
+    if (tagged[i].role === 'user') { lastUser = i; break }
+  }
+  if (lastUser >= 0) mark(lastUser)
   const last = tagged.length - 1
-  if (last !== 0) mark(last)
+  if (last !== lastUser) mark(last)
   return tagged
-}
-
-function summaryEnd(messages: ModelMessage[]): number {
-  const first = messages[0]
-  const isMarker = first.role === 'user' && typeof first.content === 'string' && first.content === COMPACTION_MARKER
-  return isMarker && messages[1]?.role === 'assistant' ? 1 : 0
 }
 
 export function createAnthropicLlm(apiKey: string): LlmClient {
@@ -229,21 +224,17 @@ export function createLlm(provider: string, apiKey: string, baseUrl?: string, re
       yield { kind: 'error', error: 'Invalid API key: it contains non-ASCII characters. API keys must be ASCII — re-enter the key in Providers.' }
       return
     }
-    const tools = Object.fromEntries(opts.tools.map(def => [def.name, toToolDefinition(def)]))
-    // Anthropic: top-level cacheControl caches the system prompt (sent on
-    // every request); message breakpoints cache the growing history prefix.
-    const variant = opts.variantOptions as StreamProviderOptions | undefined
-    let providerOptions: StreamProviderOptions | undefined
-    if (provider === 'anthropic') {
-      providerOptions = {
-        anthropic: {
-          cacheControl: { type: 'ephemeral' },
-          ...(variant?.anthropic as Record<string, unknown> | undefined)
-        }
-      }
-    } else {
-      providerOptions = variant
+    const defs = opts.tools.map(def => toToolDefinition(def))
+    // Anthropic caches the tool definitions through a breakpoint on the last one.
+    if (provider === 'anthropic' && defs.length > 0) {
+      const last = defs.length - 1
+      defs[last] = { ...defs[last], providerOptions: { ...defs[last].providerOptions, ...ANTHROPIC_CACHE_BREAKPOINT } }
     }
+    const tools = Object.fromEntries(opts.tools.map((def, i) => [def.name, defs[i]]))
+    // The top-level provider options only carry the caller's variant overrides:
+    // Anthropic's cache breakpoints live on the last tool, the system message
+    // and the messages themselves.
+    const providerOptions = opts.variantOptions as StreamProviderOptions | undefined
     // Anthropic and Google keep their own tuned defaults; sampling is only for
     // the OpenAI-compatible branch that serves open models.
     const samplingParams = provider === 'anthropic' || provider === 'google'
@@ -251,7 +242,9 @@ export function createLlm(provider: string, apiKey: string, baseUrl?: string, re
       : resolveSampling(opts.model, sampling, { antiRepetition: opts.antiRepetition })
     const result = streamText({
       model: model(opts.model),
-      system: opts.system,
+      system: provider === 'anthropic' && opts.system !== ''
+        ? { role: 'system' as const, content: opts.system, providerOptions: ANTHROPIC_CACHE_BREAKPOINT }
+        : opts.system,
       messages: withCacheBreakpoints(opts.messages, provider),
       tools,
       // Open models (DeepSeek, MiniMax, …) stream malformed `function.arguments`

@@ -20,6 +20,13 @@ vi.mock('@ai-sdk/openai-compatible', () => ({
 
 import { createAnthropicLlm, createLlm, createOpenAICompatibleLlm, formatLlmError, toMessageTokens, withCacheBreakpoints } from '../../src/main/agent/llm'
 import type { LlmStreamPart } from '../../src/main/agent/llm'
+import type { ToolDefinition } from '../../src/main/agent/tools/types'
+
+const BREAK = { anthropic: { cacheControl: { type: 'ephemeral' } } }
+
+function stubTool(name: string): ToolDefinition {
+  return { name, description: name, schema: {} as never, run: async () => ({}) }
+}
 
 function fakeFullStream(parts: Array<Record<string, unknown>>) {
   return {
@@ -56,7 +63,7 @@ describe('createAnthropicLlm', () => {
       { kind: 'finish', finishReason: 'stop' }
     ])
     const call = streamTextMock.mock.calls[0][0]
-    expect(call.system).toBe('sys')
+    expect(call.system).toEqual({ role: 'system', content: 'sys', providerOptions: BREAK })
     expect(call.abortSignal).toBeUndefined()
   })
 
@@ -116,27 +123,53 @@ describe('createAnthropicLlm', () => {
     expect(out[2]).toEqual({ kind: 'finish', finishReason: 'stop', tokens: { input: 10, output: 5, total: 15 } })
   })
 
-  it('adds anthropic cache breakpoints on the system and first/last messages', async () => {
+  it('puts cache breakpoints on the last tool, the system message and the last user message', async () => {
     streamTextMock.mockReturnValue({
       fullStream: fakeFullStream([{ type: 'finish', finishReason: 'stop' }])
     })
     const llm = createAnthropicLlm('sk-test')
     const messages = [
       { role: 'user' as const, content: 'first' },
-      { role: 'user' as const, content: 'mid' },
+      { role: 'assistant' as const, content: [{ type: 'text' as const, text: 'working' }] },
       { role: 'user' as const, content: 'last' }
+    ]
+    for await (const p of llm.stream({
+      model: 'claude-x', system: 'sys', messages,
+      tools: [stubTool('read'), stubTool('bash')]
+    })) {
+      void p
+    }
+    const call = streamTextMock.mock.calls[0][0]
+    expect(call.providerOptions).toBeUndefined()
+    expect(call.system).toEqual({ role: 'system', content: 'sys', providerOptions: BREAK })
+    expect(call.tools.read.providerOptions).toBeUndefined()
+    expect(call.tools.bash.providerOptions).toEqual(BREAK)
+    expect(call.messages[0].providerOptions).toBeUndefined()
+    expect(call.messages[1].providerOptions).toBeUndefined()
+    expect(call.messages[2].providerOptions).toEqual(BREAK)
+  })
+
+  it('adds two message breakpoints when the history ends with a tool result', async () => {
+    streamTextMock.mockReturnValue({
+      fullStream: fakeFullStream([{ type: 'finish', finishReason: 'stop' }])
+    })
+    const llm = createAnthropicLlm('sk-test')
+    const messages = [
+      { role: 'user' as const, content: 'question' },
+      { role: 'assistant' as const, content: [{ type: 'tool-call' as const, toolCallId: 'tc1', toolName: 'read', input: {} }] },
+      { role: 'tool' as const, content: [{ type: 'tool-result' as const, toolCallId: 'tc1', toolName: 'read', output: { type: 'text' as const, value: 'x' } }] }
     ]
     for await (const p of llm.stream({ model: 'claude-x', system: 'sys', messages, tools: [] })) {
       void p
     }
     const call = streamTextMock.mock.calls[0][0]
-    expect(call.providerOptions).toEqual({ anthropic: { cacheControl: { type: 'ephemeral' } } })
-    expect(call.messages[0].providerOptions).toEqual({ anthropic: { cacheControl: { type: 'ephemeral' } } })
+    expect(call.messages[0].providerOptions).toEqual(BREAK)
     expect(call.messages[1].providerOptions).toBeUndefined()
-    expect(call.messages[2].providerOptions).toEqual({ anthropic: { cacheControl: { type: 'ephemeral' } } })
+    expect(call.messages[2].providerOptions).toEqual(BREAK)
+    expect(call.system).toEqual({ role: 'system', content: 'sys', providerOptions: BREAK })
   })
 
-  it('adds a single breakpoint when the history has one message and merges variant options', async () => {
+  it('adds a single message breakpoint for one user message and passes variant options at the top level', async () => {
     streamTextMock.mockReturnValue({
       fullStream: fakeFullStream([{ type: 'finish', finishReason: 'stop' }])
     })
@@ -149,14 +182,24 @@ describe('createAnthropicLlm', () => {
       void p
     }
     const call = streamTextMock.mock.calls[0][0]
-    expect(call.providerOptions).toEqual({
-      anthropic: {
-        cacheControl: { type: 'ephemeral' },
-        thinking: { type: 'enabled', budgetTokens: 1024 }
-      }
-    })
+    expect(call.providerOptions).toEqual({ anthropic: { thinking: { type: 'enabled', budgetTokens: 1024 } } })
     expect(call.messages).toHaveLength(1)
-    expect(call.messages[0].providerOptions).toEqual({ anthropic: { cacheControl: { type: 'ephemeral' } } })
+    expect(call.messages[0].providerOptions).toEqual(BREAK)
+    expect(call.tools).toEqual({})
+  })
+
+  it('leaves an empty system prompt as a plain string without a breakpoint', async () => {
+    streamTextMock.mockReturnValue({
+      fullStream: fakeFullStream([{ type: 'finish', finishReason: 'stop' }])
+    })
+    const llm = createAnthropicLlm('sk-test')
+    const messages = [{ role: 'user' as const, content: 'hi' }]
+    for await (const p of llm.stream({ model: 'claude-x', system: '', messages, tools: [] })) {
+      void p
+    }
+    const call = streamTextMock.mock.calls[0][0]
+    expect(call.system).toBe('')
+    expect(call.messages[0].providerOptions).toEqual(BREAK)
   })
 
   it('does not add cache breakpoints for openai-compatible providers', async () => {
@@ -168,11 +211,17 @@ describe('createAnthropicLlm', () => {
       { role: 'user' as const, content: 'first' },
       { role: 'user' as const, content: 'last' }
     ]
-    for await (const p of llm.stream({ model: 'llama3', system: 's', messages, tools: [] })) {
+    for await (const p of llm.stream({
+      model: 'llama3', system: 's', messages, tools: [stubTool('read'), stubTool('bash')]
+    })) {
       void p
     }
     const call = streamTextMock.mock.calls[0][0]
     expect(call.providerOptions).toBeUndefined()
+    expect(call.system).toBe('s')
+    expect(call.tools.read.providerOptions).toBeUndefined()
+    expect(call.tools.bash.providerOptions).toBeUndefined()
+    expect(call.messages).toEqual(messages)
     expect(call.messages[0].providerOptions).toBeUndefined()
     expect(call.messages[1].providerOptions).toBeUndefined()
   })
@@ -459,31 +508,43 @@ describe('output token budget', () => {
   })
 })
 
-describe('cache breakpoints after compaction', () => {
-  const BREAK = { anthropic: { cacheControl: { type: 'ephemeral' } } }
-
-  it('caches through the anchored summary, not just the marker', () => {
+describe('withCacheBreakpoints', () => {
+  it('marks the last user message and the last message for anthropic', () => {
     const messages = [
       { role: 'user' as const, content: 'What did we do so far?' },
       { role: 'assistant' as const, content: [{ type: 'text' as const, text: 'the summary' }] },
       { role: 'user' as const, content: 'next question' },
-      { role: 'user' as const, content: 'latest' }
+      { role: 'assistant' as const, content: [{ type: 'text' as const, text: 'working' }] },
+      { role: 'tool' as const, content: [{ type: 'tool-result' as const, toolCallId: 'tc1', toolName: 'read', output: { type: 'text' as const, value: 'x' } }] }
     ]
     const out = withCacheBreakpoints(messages, 'anthropic')
-    expect(out[1].providerOptions).toEqual(BREAK)
-    expect(out[3].providerOptions).toEqual(BREAK)
+    expect(out[2].providerOptions).toEqual(BREAK)
+    expect(out[4].providerOptions).toEqual(BREAK)
+    expect(out.filter(m => m.providerOptions)).toHaveLength(2)
   })
 
-  it('leaves the plain first/last breakpoints alone without a compaction pair', () => {
+  it('marks only the last message when it is a user message', () => {
     const messages = [
       { role: 'user' as const, content: 'first' },
       { role: 'user' as const, content: 'mid' },
       { role: 'user' as const, content: 'last' }
     ]
     const out = withCacheBreakpoints(messages, 'anthropic')
-    expect(out[0].providerOptions).toEqual(BREAK)
+    expect(out[0].providerOptions).toBeUndefined()
     expect(out[1].providerOptions).toBeUndefined()
     expect(out[2].providerOptions).toEqual(BREAK)
+  })
+
+  it('marks a single user message once', () => {
+    const out = withCacheBreakpoints([{ role: 'user' as const, content: 'only' }], 'anthropic')
+    expect(out).toHaveLength(1)
+    expect(out[0].providerOptions).toEqual(BREAK)
+  })
+
+  it('returns messages unchanged for other providers and empty histories', () => {
+    const messages = [{ role: 'user' as const, content: 'hi' }]
+    expect(withCacheBreakpoints(messages, 'openai')).toBe(messages)
+    expect(withCacheBreakpoints([], 'anthropic')).toEqual([])
   })
 })
 

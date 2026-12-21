@@ -239,7 +239,8 @@ does not produce a second copy of the answer. The gate fires at most once per ru
 `max-steps`, `length`, or `refusal` endings.
 
 A list still open when a run starts (left by an earlier turn) is restated in the turn context via
-`todoCarryOverNote` (ephemeral, appended to `turnContext`, never stored), asking the model to keep
+`todoCarryOverNote` (appended to the `note` of the user message's stored `context`, not part of its
+`state`; when the context itself is unchanged, only the note is stored), asking the model to keep
 updating it if it belongs to the new request and otherwise complete, cancel or replace it first.
 A runner without `getTodos` (a subagent) never nudges, gates, or gets the carry-over note.
 

@@ -10,8 +10,9 @@ import type { LlmClient, LlmStreamOptions, LlmStreamPart } from '../../src/main/
 import type { ToolDefinition, ToolRunResult } from '../../src/main/agent/tools/types'
 import type { HooksRunner, PostToolUseResult, PreToolUseResult, StopResult } from '../../src/main/agent/hooks'
 import type { TranscriptItem } from '../../src/main/agent/message'
-import type { ChatEvent, ChatMessage, TodoItem, ToolCallData } from '../../src/shared/types'
-import { TODO_NUDGE_AFTER_CALLS } from '../../src/main/agent/todo-nudge'
+import type { ChatEvent, ChatMessage, ChatTurnContext, TodoItem, ToolCallData } from '../../src/shared/types'
+import { TODO_NUDGE_AFTER_CALLS, todoCarryOverNote } from '../../src/main/agent/todo-nudge'
+import { renderContext, renderContextUpdate } from '../../src/main/agent/turn-context'
 import { questionTool } from '../../src/main/agent/tools/question'
 
 class StubLlm implements LlmClient {
@@ -713,30 +714,31 @@ describe('SessionRunner', () => {
     expect(JSON.stringify(toolMsg)).toContain('o'.repeat(5000))
   })
 
-  it('truncates tool output from older turns when sending to the model', async () => {
-    const h = makeHarness({
-      tools: new Map([['bash', stubTool('bash', async () => ({ output: 'n'.repeat(5000) }))]]),
-      compaction: { auto: true, buffer: 20000, keepTokens: 8000, tailTurns: 1, toolOutputMaxChars: 50 },
-      maxContextTokens: 200000
-    })
-    h.items.push(
-      { kind: 'message', message: { id: 'u1', role: 'user', text: 'old question', createdAt: 1 } },
-      { kind: 'message', message: { id: 'a1', role: 'assistant', text: 'working', createdAt: 1 } },
-      { kind: 'tool', tool: { id: 'old1', tool: 'bash', input: { command: 'old' }, permission: 'allowed', output: 'O'.repeat(5000) } },
-      { kind: 'message', message: { id: 'u2', role: 'user', text: 'new question', createdAt: 1 } }
-    )
-    h.llm.queue = [
-      [{ kind: 'tool-call', toolCallId: 'tc1', toolName: 'bash', toolInput: { command: 'x' } }, { kind: 'finish' }],
-      textParts('done')
-    ]
-    h.runner.run()
-    await new Promise(r => setTimeout(r, 30))
-    const secondMessages = h.llm.calls[1]?.messages ?? []
-    const toolMsgs = secondMessages.filter(m => m.role === 'tool')
-    expect(toolMsgs).toHaveLength(2)
-    expect(JSON.stringify(toolMsgs[0])).toContain('[truncated]')
-    expect(JSON.stringify(toolMsgs[0])).not.toContain('O'.repeat(5000))
-    expect(JSON.stringify(toolMsgs[1])).toContain('n'.repeat(5000))
+  it('sends old tool outputs in full whatever compaction.toolOutputMaxChars is', async () => {
+    for (const toolOutputMaxChars of [50, 2000, undefined] as Array<number | undefined>) {
+      const h = makeHarness({
+        tools: new Map([['bash', stubTool('bash', async () => ({ output: 'n'.repeat(5000) }))]]),
+        compaction: { auto: true, buffer: 20000, keepTokens: 8000, tailTurns: 1, toolOutputMaxChars },
+        maxContextTokens: 200000
+      })
+      h.items.push(
+        { kind: 'message', message: { id: 'u1', role: 'user', text: 'old question', createdAt: 1 } },
+        { kind: 'message', message: { id: 'a1', role: 'assistant', text: 'working', createdAt: 1 } },
+        { kind: 'tool', tool: { id: 'old1', tool: 'bash', input: { command: 'old' }, permission: 'allowed', output: 'O'.repeat(5000) } },
+        { kind: 'message', message: { id: 'u2', role: 'user', text: 'new question', createdAt: 1 } }
+      )
+      h.llm.queue = [
+        [{ kind: 'tool-call', toolCallId: 'tc1', toolName: 'bash', toolInput: { command: 'x' } }, { kind: 'finish' }],
+        textParts('done')
+      ]
+      await h.runner.run()
+      const secondMessages = h.llm.calls[1]?.messages ?? []
+      const toolMsgs = secondMessages.filter(m => m.role === 'tool')
+      expect(toolMsgs).toHaveLength(2)
+      expect(JSON.stringify(toolMsgs[0])).toContain('O'.repeat(5000))
+      expect(JSON.stringify(toolMsgs[0])).not.toContain('[truncated]')
+      expect(JSON.stringify(toolMsgs[1])).toContain('n'.repeat(5000))
+    }
   })
 
   it('persists provider token usage on the assistant message', async () => {
@@ -933,19 +935,6 @@ describe('SessionRunner', () => {
       .filter((i): i is { kind: 'tool'; tool: ToolCallData } => i.kind === 'tool')
       .map(i => i.tool.output ?? '')
     expect(toolOutputs.join('\n')).not.toContain('<system-reminder>')
-  })
-
-  it('prepends the turn-context reminder to the messages and not the transcript', async () => {
-    const h = makeHarness({ turnContext: async () => '<system-reminder>Environment: win32</system-reminder>' })
-    h.llm.queue = [textParts('done')]
-    h.runner.run()
-    await new Promise(r => setTimeout(r, 20))
-    const first = h.llm.calls[0].messages[0]
-    expect(first.role).toBe('user')
-    expect(String(first.content)).toContain('<system-reminder>')
-    expect(String(first.content)).toContain('win32')
-    const stored = h.items.filter(i => i.kind === 'message')
-    expect(stored.every(i => !i.message.text.includes('<system-reminder>'))).toBe(true)
   })
 
   it('appends a memory-sync reminder after writing into the memory dir', async () => {
@@ -2936,5 +2925,208 @@ describe('SessionRunner progress-based and manual compaction', () => {
     await h.runner.compactNow()
     await h.runner.run()
     expect(llm.prompts).toHaveLength(1)
+  })
+})
+
+describe('SessionRunner turn context', () => {
+  const base = {
+    environment: 'Environment: platform=win32, shell=cmd.exe, cwd=C:\proj, date=2026-12-21',
+    git: 'Git: on main, 0 dirty file(s).'
+  }
+
+  function contextHarness(overrides: Partial<LoopDeps> = {}) {
+    let items: TranscriptItem[] = []
+    const contextCalls: Array<{ messageId: string; context: ChatTurnContext }> = []
+    const h = makeHarness({
+      getItems: () => items,
+      appendMessage: (m: ChatMessage) => { items.push({ kind: 'message', message: m }) },
+      appendTool: (t: ToolCallData) => { items.push({ kind: 'tool', tool: t }) },
+      replaceItems: (next) => { items = next },
+      setMessageContext: (messageId, context) => {
+        contextCalls.push({ messageId, context })
+        items = items.map(it => it.kind === 'message' && it.message.id === messageId
+          ? { ...it, message: { ...it.message, context } }
+          : it)
+      },
+      ...overrides
+    })
+    return { ...h, current: () => items, contextCalls }
+  }
+
+  const user = (id: string, text: string, context?: ChatTurnContext): TranscriptItem => ({
+    kind: 'message',
+    message: { id, role: 'user', text, createdAt: 1, ...(context ? { context } : {}) }
+  })
+  const assistant = (id: string, text: string): TranscriptItem => ({
+    kind: 'message',
+    message: { id, role: 'assistant', text, createdAt: 1 }
+  })
+  const findMessage = (items: TranscriptItem[], id: string): ChatMessage | undefined => {
+    const item = items.find(i => i.kind === 'message' && i.message.id === id)
+    return item?.kind === 'message' ? item.message : undefined
+  }
+
+  it('attaches the full baseline to the first user message', async () => {
+    const h = contextHarness({ turnContext: async () => base })
+    h.current().push(user('u1', 'hi'))
+    h.llm.queue = [textParts('done')]
+    await h.runner.run()
+    const msg = findMessage(h.current(), 'u1')
+    expect(msg?.context).toEqual({ note: renderContext(base), state: base })
+    expect(msg?.text).toBe('hi')
+    expect(h.contextCalls.map(c => c.messageId)).toEqual(['u1'])
+    const first = h.llm.calls[0].messages[0]
+    expect(first.role).toBe('user')
+    expect(first.content).toBe(`${renderContext(base)}\n\nhi`)
+  })
+
+  it('attaches only the changed section on the second turn', async () => {
+    const firstState = { ...base, memory: 'Memory index (m):\n- [A](a.md) — a hook' }
+    const nextState = { ...firstState, git: 'Git: on main, 2 dirty file(s).' }
+    const h = contextHarness({ turnContext: async () => nextState })
+    h.current().push(
+      user('u1', 'first', { note: renderContext(firstState), state: firstState }),
+      assistant('a1', 'ok'),
+      user('u2', 'second')
+    )
+    h.llm.queue = [textParts('done')]
+    await h.runner.run()
+    const msg = findMessage(h.current(), 'u2')
+    expect(msg?.context).toEqual({ note: renderContextUpdate(firstState, nextState), state: nextState })
+    expect(msg?.context?.note).toContain('Context update (replaces the earlier values):')
+    expect(msg?.context?.note).toContain('Git: on main, 2 dirty file(s).')
+    expect(msg?.context?.note).not.toContain('Environment:')
+    expect(msg?.context?.note).not.toContain('Memory index')
+    expect(findMessage(h.current(), 'u1')?.context?.note).toBe(renderContext(firstState))
+    expect(h.llm.calls[0].messages[0].content).toBe(`${renderContext(firstState)}\n\nfirst`)
+  })
+
+  it('stores no context when nothing changed', async () => {
+    const h = contextHarness({ turnContext: async () => ({ ...base }) })
+    h.current().push(
+      user('u1', 'first', { note: renderContext(base), state: base }),
+      assistant('a1', 'ok'),
+      user('u2', 'second')
+    )
+    h.llm.queue = [textParts('done')]
+    await h.runner.run()
+    expect(findMessage(h.current(), 'u2')?.context).toBeUndefined()
+    expect(h.contextCalls).toHaveLength(0)
+  })
+
+  it('does not attach again on a retry', async () => {
+    const h = contextHarness({ turnContext: async () => ({ ...base, git: 'Git: on main, 5 dirty file(s).' }) })
+    h.current().push(
+      user('u1', 'hi', { note: 'NOTE', state: base }),
+      { kind: 'error', error: { id: 'e1', message: 'API Error: 500', createdAt: 2, retryable: true } }
+    )
+    h.llm.queue = [textParts('done')]
+    await h.runner.run()
+    expect(findMessage(h.current(), 'u1')?.context).toEqual({ note: 'NOTE', state: base })
+    expect(h.contextCalls).toHaveLength(0)
+    expect(h.llm.calls[0].messages[0].content).toBe('NOTE\n\nhi')
+  })
+
+  it('attaches nothing when the last item is an assistant message', async () => {
+    const h = contextHarness({ turnContext: async () => base })
+    h.current().push(user('u1', 'hi'), assistant('a1', 'background wake'))
+    h.llm.queue = [textParts('done')]
+    await h.runner.run()
+    expect(findMessage(h.current(), 'u1')?.context).toBeUndefined()
+    expect(h.contextCalls).toHaveLength(0)
+    expect(h.llm.calls[0].messages[0].content).toBe('hi')
+  })
+
+  it('stores only the carry-over todo note when the context is unchanged', async () => {
+    const todos: TodoItem[] = [{ content: 'finish the task', status: 'in_progress' }]
+    const h = contextHarness({
+      turnContext: async () => ({ ...base }),
+      getTodos: () => todos,
+      maxSteps: 1
+    })
+    h.current().push(
+      user('u1', 'first', { note: renderContext(base), state: base }),
+      assistant('a1', 'ok'),
+      user('u2', 'second')
+    )
+    h.llm.queue = [textParts('done')]
+    await h.runner.run()
+    expect(findMessage(h.current(), 'u2')?.context).toEqual({ note: todoCarryOverNote(todos), state: base })
+  })
+
+  it('does not fail the turn when the context snapshot throws', async () => {
+    const h = contextHarness({ turnContext: async () => { throw new Error('git exploded') } })
+    h.current().push(user('u1', 'hi'))
+    h.llm.queue = [textParts('done')]
+    await h.runner.run()
+    expect(findMessage(h.current(), 'u1')?.context).toBeUndefined()
+    expect(h.events.some(e => e.type === 'error')).toBe(false)
+    expect(doneEvent(h.events).reason).toBe('complete')
+  })
+
+  it('still attaches the carry-over todo note when the context snapshot fails', async () => {
+    const todos: TodoItem[] = [{ content: 'finish the task', status: 'in_progress' }]
+    const h = contextHarness({
+      turnContext: async () => { throw new Error('git exploded') },
+      getTodos: () => todos,
+      maxSteps: 1
+    })
+    h.current().push(user('u1', 'hi'))
+    h.llm.queue = [textParts('done')]
+    await h.runner.run()
+    expect(findMessage(h.current(), 'u1')?.context).toEqual({ note: todoCarryOverNote(todos), state: {} })
+    expect(h.events.some(e => e.type === 'error')).toBe(false)
+  })
+
+  it('re-attaches a baseline to the compaction marker after compaction', async () => {
+    const s1 = { ...base }
+    const s2 = { ...base, git: 'Git: on main, 1 dirty file(s).' }
+    const s3 = { ...base, git: 'Git: on main, 2 dirty file(s).' }
+    const h = contextHarness({
+      maxContextTokens: 300,
+      compaction: { auto: true, buffer: 50, keepTokens: 400, tailTurns: 1, toolOutputMaxChars: 2000 },
+      maxSteps: 0,
+      turnContext: async () => s3
+    })
+    h.current().push(
+      user('u1', 'first question', { note: renderContext(s1), state: s1 }),
+      assistant('a1', 'x'.repeat(1200)),
+      user('u2', 'second question', { note: renderContextUpdate(s1, s2)!, state: s2 }),
+      assistant('a2', 'y'.repeat(1200)),
+      user('u3', 'third question')
+    )
+    h.llm.queue = [textParts('summary'), textParts('done')]
+    await h.runner.run()
+    const items = h.current()
+    expect(items[0].kind === 'message' && items[0].message.text).toBe(COMPACTION_MARKER)
+    const marker = items[0].kind === 'message' ? items[0].message : undefined
+    expect(marker?.context).toEqual({ note: renderContext(s3), state: s3 })
+    expect(items.filter(i => i.kind === 'message' && i.message.context)).toHaveLength(1)
+    expect(String(h.llm.calls[1].messages[0].content)).toBe(`${renderContext(s3)}\n\n${COMPACTION_MARKER}`)
+  })
+
+  it('re-attaches a baseline after hard truncation', async () => {
+    const s1 = { ...base }
+    const s2 = { ...base, git: 'Git: on main, 1 dirty file(s).' }
+    const h = contextHarness({
+      maxContextTokens: 200,
+      compaction: { auto: true, buffer: 20, keepTokens: 100000, tailTurns: 2, toolOutputMaxChars: 2000 },
+      maxSteps: 1
+    })
+    h.current().push(
+      user('u1', 'question', { note: renderContext(s1), state: s1 }),
+      assistant('a1', 'working'),
+      { kind: 'tool', tool: { id: 't1', tool: 'bash', input: {}, permission: 'allowed', output: 'x'.repeat(20000) } },
+      user('u2', 'more', { note: renderContextUpdate(s1, s2)!, state: s2 }),
+      assistant('a2', 'working more'),
+      { kind: 'tool', tool: { id: 't2', tool: 'bash', input: {}, permission: 'allowed', output: 'y'.repeat(20000) } }
+    )
+    h.llm.queue = [textParts('done')]
+    await h.runner.run()
+    const items = h.current()
+    const firstUser = items.find(i => i.kind === 'message' && i.message.role === 'user')
+    expect(firstUser?.kind === 'message' && firstUser.message.context).toEqual({ note: renderContext(s2), state: s2 })
+    expect(items.filter(i => i.kind === 'message' && i.message.context)).toHaveLength(1)
+    expect(String(h.llm.calls[0].messages[0].content)).toContain(renderContext(s2))
   })
 })

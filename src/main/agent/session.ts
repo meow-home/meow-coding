@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { ChatErrorItem, ChatMessage, ChatTranscriptItem, SessionSummary, TodoItem, ToolCallData, TranscriptWindow, TranscriptWindowOpts, UsageSummary } from '../../shared/types'
+import type { ChatErrorItem, ChatMessage, ChatTranscriptItem, ChatTurnContext, SessionSummary, TodoItem, ToolCallData, TranscriptWindow, TranscriptWindowOpts, UsageSummary } from '../../shared/types'
 import { SessionFileStore } from './session-file-store'
 
 export const DEFAULT_SESSION_TITLE = 'New session'
@@ -134,6 +134,17 @@ export class SessionStore {
   replaceItems(id: string, items: ChatTranscriptItem[]): void {
     const s = this.store.get(id); if (!s) return
     s.items = items
+    s.updatedAt = this.nextUpdatedAt()
+    this.store.rewrite(s)
+  }
+
+  /** Stores the turn context on one message (replacing it with a copy) and rewrites the session file. */
+  setMessageContext(id: string, messageId: string, context: ChatTurnContext): void {
+    const s = this.store.get(id); if (!s) return
+    const index = s.items.findIndex(it => it.kind === 'message' && it.message.id === messageId)
+    const item = index >= 0 ? s.items[index] : undefined
+    if (!item || item.kind !== 'message') return
+    s.items = s.items.map((it, i) => (i === index ? { ...item, message: { ...item.message, context } } : it))
     s.updatedAt = this.nextUpdatedAt()
     this.store.rewrite(s)
   }

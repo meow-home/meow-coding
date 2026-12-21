@@ -303,7 +303,8 @@ interface AgentState  { agentId; status: AgentStatus; exitCode: number|null; las
 interface Workspace   { projectPath; name; agents: AgentConfig[] }
 interface WorkspaceRuntime { workspace: Workspace; agents: AgentState[]; git: GitStatus|null }
 
-interface ChatMessage { id; role: 'user'|'assistant'; text; displayText?; reasoning?; tokens?; images?; createdAt }
+interface ChatTurnContext { note; state: Record<string, string> }
+interface ChatMessage { id; role: 'user'|'assistant'; text; displayText?; reasoning?; tokens?; images?; context?: ChatTurnContext; createdAt }
 interface ToolCallData { id; tool; input; output?; error?; permission: 'pending'|'allowed'|'denied' }
 type ChatTranscriptItem = { kind:'message'; message: ChatMessage } | { kind:'tool'; tool: ToolCallData }
                         | { kind:'error'; error: ChatErrorItem }

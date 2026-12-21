@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { ArtifactEntry, ChatEvent, ChatMessage, MessageTokens, PendingPromptInfo, PromptResponse, QuestionPrompt, QueuedMessage, TodoItem, ToolCallData } from '../../shared/types'
+import type { ArtifactEntry, ChatEvent, ChatMessage, ChatTurnContext, MessageTokens, PendingPromptInfo, PromptResponse, QuestionPrompt, QueuedMessage, TodoItem, ToolCallData } from '../../shared/types'
 import { appendStreamDelta } from '../../shared/text'
 import type { LlmClient, LlmStreamPart } from './llm'
 import type { AgentRunContext } from './run-context'
@@ -21,6 +21,7 @@ import { classifyContextOverflowError } from './limits'
 import { toolLoopDetector } from './repetition'
 import type { ToolLoopDetector, ToolLoopVerdict } from './repetition'
 import { todoCarryOverNote, todoEndOfTurnNote, todoNudgeDetector } from './todo-nudge'
+import { lastContextState, rebaseContext, renderContext, renderContextUpdate } from './turn-context'
 import type { TodoNudgeDetector } from './todo-nudge'
 import { createResponseGuard, MAX_TOOL_CALLS_PER_RESPONSE } from './response-guard'
 import type { GuardVerdict } from './response-guard'
@@ -50,12 +51,11 @@ export interface LoopDeps {
   system: string | (() => string)
   systemInstructionPaths?: ReadonlySet<string>
   /**
-   * Per-turn dynamic context (environment snapshot + memory index) rendered as
-   * a `<system-reminder>` block. Resolved once per run and prepended to the LLM
-   * messages on every step; never written to the session store. Return '' to
-   * inject nothing.
+   * Per-turn dynamic context sections (environment snapshot, git, memory index,
+   * browser state). Resolved once per run; the runner stores the baseline or an
+   * update on the last user message. Return {} to skip.
    */
-  turnContext?: () => Promise<string>
+  turnContext?: () => Promise<Record<string, string>>
 /** Fixed identity of the run that started this turn. Resolved once per run and
  *  snapshot per tool invocation so the `delegate_session` tool can correlate
  *  the source run (a delegated turn carries its own `AgentRunContext`). */
@@ -106,6 +106,8 @@ export interface LoopDeps {
   getItems: () => TranscriptItem[]
   appendMessage: (msg: ChatMessage) => void
   appendTool: (tool: ToolCallData) => void
+  /** Stores the turn context on one stored message (a copy replaces it). */
+  setMessageContext?: (messageId: string, context: ChatTurnContext) => void
   // Returns and clears all pending steered messages (injected at the next step
   // boundary while a turn is running, opencode-style).
   takeSteers?: () => QueuedMessage[]
@@ -126,7 +128,6 @@ export interface LoopDeps {
 }
 
 const DEFAULT_MAX_STEPS = 0
-const DEFAULT_KEEP_FULL_TURNS = 2
 // Cost guard only: MIN_COMPACTION_GAIN is what normally stops repeated compaction.
 const MAX_COMPACT_PER_RUN = 10
 const MAX_OVERFLOW_RETRIES = 2
@@ -195,6 +196,11 @@ function appendHookContext(output: string | undefined, ...parts: (string | undef
   return output ? `${output}\n${extra}` : extra
 }
 
+// An empty section counts as absent, the way turnContextSections omits it.
+function nonEmptySections(sections: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(sections).filter(([, text]) => Boolean(text)))
+}
+
 export class SessionRunner {
   private readonly maxSteps: number
   private compactedThisRun = 0
@@ -222,8 +228,6 @@ export class SessionRunner {
   // AGENTS.md paths already attached to a read output this session; cross-message
   // dedupe so instructions are not repeated across turns (opencode claims set).
   private attachedInstructions = new Set<string>()
-  // Per-turn dynamic context, resolved once per run (see LoopDeps.turnContext).
-  private turnContext = ''
   // Hooks for this run, resolved once so config edits land on the next turn.
   private hooks: HooksRunner | undefined
   // Consecutive Stop-hook blocks in this run; capped by MAX_STOP_BLOCKS.
@@ -298,9 +302,7 @@ export class SessionRunner {
     this.hooks = this.deps.hooks?.()
     this.compaction = this.resolveCompaction()
     const runUsage = { input: 0, output: 0, total: 0, cacheRead: 0, cacheWrite: 0 }
-    this.turnContext = signal?.aborted ? '' : await this.snapshotTurnContext()
-    const carryOver = this.deps.getTodos ? todoCarryOverNote(this.deps.getTodos()) : null
-    if (carryOver) this.turnContext = this.turnContext ? `${this.turnContext}\n\n${carryOver}` : carryOver
+    await this.attachTurnContext(signal)
     this.runContext = this.deps.runContext?.()
     while (true) {
       if (signal?.aborted) {
@@ -647,12 +649,48 @@ export class SessionRunner {
     return true
   }
 
-  private async snapshotTurnContext(): Promise<string> {
+  // The turn context rides on the last user message, so every earlier request
+  // stays a byte-identical prefix of the next one. A retry (the message already
+  // carries a context) and a wake-up whose last item is not a user message
+  // attach nothing; the next user message carries the update.
+  private async attachTurnContext(signal?: AbortSignal): Promise<void> {
+    const setContext = this.deps.setMessageContext
+    if (!setContext || signal?.aborted) return
+    const items = this.deps.getItems()
+    let last: TranscriptItem | undefined
+    for (let i = items.length - 1; i >= 0; i--) {
+      if (items[i].kind === 'error') continue
+      last = items[i]
+      break
+    }
+    if (!last || last.kind !== 'message' || last.message.role !== 'user' || last.message.context) return
+    const sections = nonEmptySections(await this.snapshotTurnContext())
+    if (signal?.aborted) return
+    const todoNote = this.deps.getTodos ? todoCarryOverNote(this.deps.getTodos()) : null
+    const stored = lastContextState(items)
+    const prev = stored && Object.keys(stored).length > 0 ? stored : undefined
+    let note: string | null = null
+    let state: Record<string, string> | undefined
+    if (Object.keys(sections).length > 0) {
+      if (prev) {
+        note = renderContextUpdate(prev, sections)
+        state = note ? sections : prev
+      } else {
+        note = renderContext(sections) || null
+        state = note ? sections : undefined
+      }
+    }
+    if (!note && !todoNote) return
+    const parts = [note, todoNote].filter((p): p is string => Boolean(p))
+    setContext(last.message.id, { note: parts.join('\n\n'), state: state ?? prev ?? {} })
+  }
+
+  private async snapshotTurnContext(): Promise<Record<string, string>> {
     try {
-      return (await this.deps.turnContext?.()) ?? ''
+      return (await this.deps.turnContext?.()) ?? {}
     } catch {
       // A failed snapshot (slow git, unreadable index) must never block a turn.
-      return ''
+      return {}
     }
   }
 
@@ -975,14 +1013,18 @@ export class SessionRunner {
     )
     const items = this.deps.getItems()
     const opts = this.toLlmOpts()
+    // The newest state may live in a message the replacement drops, so capture
+    // it before rewriting; every replacement is rebased with it.
+    const state = lastContextState(items)
     const measure = (its: TranscriptItem[]) => estimateUsage(toLlmMessages(its, opts))
+    const measureRebased = (its: TranscriptItem[]) => measure(rebaseContext(its, state))
     const replace = (next: TranscriptItem[]) => {
-      replaceItems(next)
+      replaceItems(rebaseContext(next, state))
       // Provider usage described the transcript just replaced.
       this.lastTokens = undefined
     }
     const shrink = (): CompactOutcome => {
-      const truncated = hardTruncate(items, usable, measure)
+      const truncated = hardTruncate(items, usable, measureRebased)
       if (truncated === items) return { kind: 'nothing' }
       replace(truncated)
       return { kind: 'truncated' }
@@ -1026,11 +1068,12 @@ export class SessionRunner {
     const before = measure(items)
     let next: TranscriptItem[] = [markerItem, summaryItem, ...plan.keep]
     // Still over after summarizing: truncate now, or the next step compacts again.
-    if (measure(next) >= usable) next = hardTruncate(next, usable, measure)
+    if (measureRebased(next) >= usable) next = hardTruncate(next, usable, measureRebased)
     replace(next)
     this.deps.onEvent({ type: 'compacted', agentId, summary })
 
-    const gain = before > 0 ? (before - measure(next)) / before : 0
+    const after = measureRebased(next)
+    const gain = before > 0 ? (before - after) / before : 0
     if (gain >= MIN_COMPACTION_GAIN) this.compactionStalled = false
     else if (manual) this.deps.onEvent({ type: 'notice', agentId, text: t(LOW_GAIN_COMPACT) })
     else this.compactionStalled = true
@@ -1059,14 +1102,11 @@ export class SessionRunner {
   }
 
   // Prompt-building options shared by buildMessages and the overflow estimate,
-  // so what we measure is exactly what we send. Tool results in the recent tail
-  // reach the model at full size; only older ones are capped, which is what
-  // lets a `read` or a test run actually be useful to the model.
+  // so what we measure is exactly what we send. Tool outputs stay as first
+  // sent (only the truncation store's per-output cap applies), so every
+  // earlier request remains a prefix of the next one.
   private toLlmOpts(): ToLlmOptions {
     return {
-      toolOutputMaxChars: this.compaction?.toolOutputMaxChars,
-      keepFullTurns: this.compaction?.tailTurns ?? DEFAULT_KEEP_FULL_TURNS,
-      ...(this.turnContext ? { turnContext: this.turnContext } : {}),
       ...(this.deps.llm.echoAllReasoning?.(this.deps.model) ? { echoAllReasoning: true } : {}),
       ...this.truncationOpts()
     }

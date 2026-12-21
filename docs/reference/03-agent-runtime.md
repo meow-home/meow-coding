@@ -115,7 +115,7 @@ system: () => buildSystemPrompt({
 ```
 
 so a newly added skill or an edited `AGENTS.md` takes effect on the next turn without a reload.
-Each turn the runner also resolves a per-run `turnContext` (env snapshot + memory index) and prepends it to the LLM messages as a `<system-reminder>`.
+Each turn the runner also resolves the dynamic context sections once per run (`turnContext`: env snapshot + memory index + browser state, split into ordered sections by `turnContextSections`) and attaches the baseline or an update to the last user message's `context` (`turn-context.ts`); `toLlmMessages` renders it in front of that message's text, so every earlier request stays a prefix of the next one.
 
 ## 3.3 Sending a message
 
@@ -249,7 +249,6 @@ Notable details:
 | `MAX_OVERFLOW_RETRIES` | 2 | `loop.ts` |
 | `MIN_COMPACTION_GAIN` | 0.2 | `loop.ts` |
 | `MAX_LENGTH_RESUMES` | 3 | `loop.ts` |
-| `DEFAULT_KEEP_FULL_TURNS` | 2 | `loop.ts` |
 | `MAX_QUEUE` | 5 | `meow-agent-manager.ts` |
 | `MAX_TOOL_CALLS_PER_RESPONSE` | 32 | `response-guard.ts` |
 | `MAX_TOOL_CONCURRENCY` | 10 | `tool-scheduler.ts` |
@@ -305,9 +304,8 @@ before the question and make a reload disagree with the live feed. An unanswered
 question carries no metadata and is not echoed.
 
 The model genuinely receives the answer twice (the `User answered: X` tool result and the user turn
-`X`), which has two knock-on effects: `toLlmMessages`' `lastUserIndex` moves to the echo, so the
-question step's reasoning is no longer replayed on the next step, and the extra turn boundary makes
-`recentTurnStart` (compaction) truncate older tool output slightly sooner.
+`X`), which has a knock-on effect: `toLlmMessages`' `lastUserIndex` moves to the echo, so the
+question step's reasoning is no longer replayed on the next step.
 
 ### Instruction attachment on read
 
@@ -431,7 +429,7 @@ The same split is what the UI's context panel reports (`agent/context-report.ts`
 (`systemPromptSections`, one line per labeled part), the memory index, every tool definition
 (`toolDefinitionTokens` — name + description + JSON schema, zod converted via `z.toJSONSchema` so a
 zod tool is not counted as `{}`), the built-in and MCP buckets split on the `mcp__` prefix, and the
-transcript via `estimateUsage(toLlmMessages(items, opts))` with the same compaction options.
+transcript via `estimateUsage(toLlmMessages(items))`.
 
 ### Ladder
 
@@ -450,7 +448,10 @@ transcript via `estimateUsage(toLlmMessages(items, opts))` with the same compact
      Relevant Files).
    - On success the transcript is replaced with `[marker user message, summary assistant message,
      ...tail]` and `compacted` is emitted. The marker text is the constant
-     `COMPACTION_MARKER = 'What did we do so far?'`.
+     `COMPACTION_MARKER = 'What did we do so far?'`. Every replacement is rebased: `rebaseContext`
+     strips all stored contexts and re-attaches the full baseline for the newest state — captured
+     before the replacement — to the first user message (the marker, or the first kept request).
+     Sizes compared with `usable` include the rebased context.
    - If the result is still over the target it is hard-truncated in the same call. A compaction that
      shrinks the context by less than `MIN_COMPACTION_GAIN` (20%) marks the run stalled: later
      automatic compactions in that run only truncate. `MAX_COMPACT_PER_RUN` (10) is a cost guard.
@@ -458,7 +459,8 @@ transcript via `estimateUsage(toLlmMessages(items, opts))` with the same compact
    - On failure `compaction-failed` is emitted and the ladder falls through to step 2.
 2. **Hard truncate** (`hardTruncate`) — last resort when the head is empty, the run is stalled or the
    cost guard is spent, or the summary call failed: clear every tool output, then drop the oldest
-   turns, then the oldest steps of the final turn, always keeping its request and last step.
+   turns, then the oldest steps of the final turn, always keeping its request and last step. The
+   replacement is rebased like a compaction, so the kept transcript still carries a baseline.
 
 ### Self-healing on provider rejection
 
@@ -496,12 +498,12 @@ in flight (including the idle auto-compactor) is refused with a `notice`
 with the slot free the manager calls its `onAgentAvailable` dep, which `index.ts` wires to
 `delegationService.notifyAgentAvailable` so a delegation parked on the busy session resumes.
 
-### Tool-output caps (two different mechanisms)
+### Tool-output caps
 
 | Mechanism | Scope | Config | Effect |
 |---|---|---|---|
 | `TruncationStore.truncate` | At prompt-build time, per tool result | `toolOutput.maxBytes` (51 200), `toolOutput.maxLines` (2 000) | Writes the full output to `userData/truncation/<agentId>-<toolId>.txt` and puts a head+tail preview with the file path in the prompt; JSON payloads are pretty-printed so the line-based `read` tool can page them |
-| `toolOutputMaxChars` | Older tool results only | auto or explicit | Recent tail turns (`keepFullTurns = tailTurns`) reach the model at full size; older ones are capped, so a `read` or a test run stays useful while it matters |
+| `toolOutputMaxChars` | Compaction summary prompt only | auto or explicit | Caps each tool result in the text given to the summarizer; requests carry every tool output exactly as first sent (no turn-window cap), so an earlier request stays a prefix of the next one |
 | MCP output cap | MCP tools only | `mcpOutput.maxTokens` (default 25 000) | Same head/tail + file preview, applied inside the MCP `run` wrapper |
 
 ## 3.9 Context and output limits
@@ -547,13 +549,16 @@ the auto-compact threshold to zero.
 
 | `provider` value | SDK | Notes |
 |---|---|---|
-| `anthropic` | `@ai-sdk/anthropic` | Adds `cacheControl: ephemeral` at the top level (caches the system prompt) plus message-level cache breakpoints |
+| `anthropic` | `@ai-sdk/anthropic` | Up to four `cacheControl: ephemeral` breakpoints: the last tool definition, the system message, the last user message and the last message (when it is not that user message); variant options pass through at the top level without `cacheControl` |
 | `google` | `@ai-sdk/google` | — |
 | anything else | `@ai-sdk/openai-compatible` | `baseURL` defaults to `https://api.openai.com/v1`; always `includeUsage: true` (streamed usage); DeepSeek endpoints also get a custom usage converter for `prompt_cache_hit_tokens` |
 
-**Anthropic cache breakpoints** (`withCacheBreakpoints`): the end of the stable prefix and the last
-message are tagged. For a compacted transcript the break is placed *after the summary*, not on the
-one-line marker, since the summary is the most valuable stable prefix.
+**Anthropic cache breakpoints**: up to four, all `ephemeral` — the last tool definition
+(`providerOptions` on the tool), the system prompt (sent as a `{ role: 'system' }` message with
+`providerOptions`; an empty system string stays a plain string without a breakpoint), the last user
+message and the last message when it is not that user message (e.g. a tool-result tail), the last
+two tagged by `withCacheBreakpoints`. The top-level `providerOptions` only carries the caller's
+variant options. Other providers are unchanged.
 
 **API key validation**: keys must be printable ASCII (`/^[\x21-\x7E]+$/`). A non-ASCII key would
 otherwise blow up inside undici with `Cannot convert argument to a ByteString`; both
@@ -745,12 +750,12 @@ reference, but the next turn must see the new mode.
 
 ## 3.15 Harness prompt, environment, and memory
 
-- **Static/dynamic split:** static content (identity, project instructions, memory rules, skills, mode, reply language, precedence) goes into the system prompt via `buildSystemPrompt` (provider-cached); dynamic content (env snapshot + memory index + browser state) goes into `<system-reminder>` messages via `buildTurnReminder`, recomputed per run. The browser block (`browserReminderLines`) is added only when the runner has `browser_start`; it reports the session's current backend (settings default or switched), the settings default and Chrome pairing (from `MeowAgentManagerDeps.browserState`, composed in `index.ts` from `BrowserRouter.targetFor` + the bridge status), and tells the agent to pick a backend per task: builtin for localhost/dev servers/previews/public pages, Chrome for the user's own sign-ins, the user's named browser when given, and fall back to the other one only when `browser_start` fails.
+- **Static/dynamic split:** static content (identity, project instructions, memory rules, skills, mode, reply language, precedence) goes into the system prompt via `buildSystemPrompt` (provider-cached); dynamic content (env snapshot + memory index + browser state) is built by `turnContextSections` and sent as a `<system-reminder>` note stored on the user message's `context` (`turn-context.ts`), recomputed per run: the first message carries the full baseline (`renderContext`), later ones only the changed, added or removed sections (`renderContextUpdate`), and nothing is attached on a retry or when the last non-error transcript item is not a user message. The browser block (`browserReminderLines`) is added only when the runner has `browser_start`; it reports the session's current backend (settings default or switched), the settings default and Chrome pairing (from `MeowAgentManagerDeps.browserState`, composed in `index.ts` from `BrowserRouter.targetFor` + the bridge status), and tells the agent to pick a backend per task: builtin for localhost/dev servers/previews/public pages, Chrome for the user's own sign-ins, the user's named browser when given, and fall back to the other one only when `browser_start` fails.
 - **Precedence:** `AGENTS.md`/`CLAUDE.md` > memory > skills > base `systemPrompt`.
 - **Reply language:** `languageNote(cfg.language)` adds a `Language` section only for a translated language (currently `vi`), asking for prose in that language while code, identifiers, paths, commit messages and repository files stay English. English needs no section, so its cached prompt prefix is unchanged.
-- **Environment:** `snapshotEnvironment(cwd)` captures platform, shell, cwd, date, and git `{branch, dirtyCount}` (`null` when not a repo); `GitStatusService` has a 5s timeout, so slow/missing git never blocks a turn.
+- **Environment:** `snapshotEnvironment(cwd)` captures platform, shell, cwd, date (the local calendar day `YYYY-MM-DD`, not a UTC timestamp), and git `{branch, dirtyCount}` (`null` when not a repo); `GitStatusService` has a 5s timeout, so slow/missing git never blocks a turn.
 - **Memory:** per-project `<cwd>/.meow/memory/`, gitignored. `MEMORY.md` index (≤ 200 lines) shown at turn start; the agent `read`s a fact file when relevant. Fact files have frontmatter (`name`, `description`, `metadata.type`) and `[[name]]` links; the agent writes them with the existing `write`/`edit` tools (no new tool). The index is data, not instructions. Toggle: `agents.<name>.memory: false` disables memory.
-- **Reminder injection:** turn start (once per run, via `toLlmOptions.turnContext`, never written to the session store); tool results — `read` attaches nearby instructions (existing), `git` and git-like `bash` append a freshness reminder, `write`/`edit` into the memory dir append a MEMORY.md sync reminder, and a stale todo list appends a `todowrite` nudge (see [04 — `todowrite`](04-tool-catalog.md#todowrite)).
+- **Reminder injection:** turn start (once per run: the sections are resolved and stored as `context` on the last user message — the baseline when no earlier state exists, an update against the newest stored state otherwise, compared against the transcript rather than a cached value; a failed snapshot attaches no context, but the carry-over todo note is still stored in `note`; `context` is persisted with the message and never shown in the UI); tool results — `read` attaches nearby instructions (existing), `git` and git-like `bash` append a freshness reminder, `write`/`edit` into the memory dir append a MEMORY.md sync reminder, and a stale todo list appends a `todowrite` nudge (see [04 — `todowrite`](04-tool-catalog.md#todowrite)).
 
 ## 3.16 Hooks
 
