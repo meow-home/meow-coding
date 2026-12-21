@@ -125,10 +125,10 @@ writes it through `settingsToConfig`.
   // ── Compaction ───────────────────────────────────────────────────────────
   "compaction": {
     "auto": true,               // enable automatic compaction
-    "tailTurns": 2,             // turns kept verbatim (also = keepFullTurns for tool-output caps)
+    "tailTurns": 2,             // turns kept verbatim during compaction
     "buffer": null,             // undefined/absent = auto (15% of context, floor 10000)
     "keepTokens": null,         // undefined = auto (6%, floor 4000, clamped to half usable)
-    "toolOutputMaxChars": null  // undefined = auto (1.5%, floor 1500)
+    "toolOutputMaxChars": null  // undefined = auto (1.5%, floor 1500); caps tool results only in the text compaction summarizes
   },
 
   // ── Tool output ──────────────────────────────────────────────────────────
@@ -212,7 +212,7 @@ userData/
   | type | shape | semantics |
   |---|---|---|
   | `meta` | `{ type:'meta', v:1, sessionId, agentId, projectPath, title, createdAt }` | Always the first line. Carries `agentId` (the pane link) and `projectPath` (source of truth) |
-  | `message` | `{ type:'message', uuid, parentUuid, ts, message }` | A transcript message |
+  | `message` | `{ type:'message', uuid, parentUuid, ts, message }` | A transcript message. A user message may carry `context` (`ChatTurnContext`: `note` + `state`, the turn-context baseline or update sent in front of its text); it is persisted with the message, never shown in the UI, and old files without it load as is |
   | `tool` | `{ type:'tool', uuid, parentUuid, ts, tool }` | A transcript tool call |
   | `error` | `{ type:'error', uuid, parentUuid, ts, error }` | A persisted failed-turn notice (`ChatErrorItem`: `id`, `message`, `createdAt`, `retryable`). Rendered as an error card with a Retry button; dropped by `removeError` when the retry succeeds |
   | `title` | `{ type:'title', ts, title }` | Latest-wins |

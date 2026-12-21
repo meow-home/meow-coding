@@ -33,7 +33,7 @@ import { loadUserTools } from './agent/plugin'
 import { instructionsText, loadInstructions } from './agent/instructions'
 import { snapshotEnvironment } from './agent/env'
 import { loadMemoryIndex, memoryDir, memoryRulesText } from './agent/memory'
-import { buildSystemPrompt, buildTurnReminder, languageNote, systemPromptSections, type BrowserReminderState } from './agent/prompt'
+import { buildSystemPrompt, languageNote, systemPromptSections, turnContextSections, type BrowserReminderState } from './agent/prompt'
 import { t } from './i18n'
 import { buildContextSections, sumTokens, type ToolLike } from './agent/context-report'
 import { toLlmMessages } from './agent/message'
@@ -1223,7 +1223,7 @@ ${content}` : content
     const compactThreshold = cfg.compaction.auto && limit
       ? usableContextTokens(limit, compaction.buffer, outputTokens)
       : null
-    const sections = await this.buildContextSections(agent, resolved, cfg, compaction)
+    const sections = await this.buildContextSections(agent, resolved, cfg)
     return {
       limit,
       compactThreshold,
@@ -1240,8 +1240,7 @@ ${content}` : content
   private async buildContextSections(
     agent: AgentConfig,
     resolved: ResolvedAgentConfig,
-    cfg: MeowConfig,
-    compaction: ReturnType<typeof resolveCompactionSettings>
+    cfg: MeowConfig
   ): Promise<ContextSection[]> {
     const mode = this.modes.get(agent.id) ?? agent.mode ?? 'build'
     const instructions = loadInstructions(agent.cwd)
@@ -1263,12 +1262,7 @@ ${content}` : content
       schema: t.schema
     }))
     const items = this.deps.store.get(this.runSessionId(agent.id))?.items ?? []
-    const messagesTokens = items.length === 0
-      ? null
-      : estimateUsage(toLlmMessages(items, {
-          toolOutputMaxChars: compaction.toolOutputMaxChars,
-          keepFullTurns: compaction.tailTurns
-        }))
+    const messagesTokens = items.length === 0 ? null : estimateUsage(toLlmMessages(items))
     return buildContextSections({
       system,
       memoryIndex: memoryIndex?.lines.join('\n'),
@@ -1977,7 +1971,7 @@ ${content}` : content
             : Promise.resolve({ path: memoryDir(agent.cwd), lines: [] as string[], truncated: false })
         ])
         const browser = runnerTools.has('browser_start') ? this.deps.browserState?.(agent.id) ?? null : null
-        return buildTurnReminder(env, memory, browser)
+        return turnContextSections(env, memory, browser)
       },
       runContext: () => this.activeRunCtx(agent.id),
       memoryDir: agentMemoryDir,
@@ -2016,6 +2010,8 @@ ${content}` : content
       getItems: () => this.deps.store.get(this.runSessionId(agent.id))?.items ?? [],
       appendMessage: (msg) => this.deps.store.appendMessage(this.runSessionId(agent.id), msg),
       appendTool: (tool) => this.deps.store.appendTool(this.runSessionId(agent.id), tool),
+      setMessageContext: (messageId, context) =>
+        this.deps.store.setMessageContext(this.runSessionId(agent.id), messageId, context),
       backgroundProcs: this.backgroundProcs,
       monitors: this.monitors,
       pollMonitors: this.pollMonitors,

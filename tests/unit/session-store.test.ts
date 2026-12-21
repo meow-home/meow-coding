@@ -150,6 +150,38 @@ describe('SessionStore', () => {
     expect(store.transcript(a.id)[0].kind).toBe('message')
   })
 
+  it('stores a turn context on a message copy and persists it across a reload', () => {
+    const store = makeStore(dir)
+    const s = store.create('agent1', '/p')
+    const msg = userMessage('hi')
+    store.appendMessage(s.id, msg)
+    const before = store.transcript(s.id)[0]
+    const context = { note: '<system-reminder>\nEnvironment: x\n</system-reminder>', state: { environment: 'Environment: x' } }
+    store.setMessageContext(s.id, msg.id, context)
+
+    const after = store.transcript(s.id)[0]
+    expect(after).not.toBe(before)
+    expect(after.kind === 'message' && after.message.context).toEqual(context)
+    expect(after.kind === 'message' && after.message.text).toBe('hi')
+    // The original message object is untouched.
+    expect(msg.context).toBeUndefined()
+    expect(before.kind === 'message' && before.message.context).toBeUndefined()
+
+    const reloaded = makeStore(dir)
+    const fromDisk = reloaded.transcript(s.id)[0]
+    expect(fromDisk.kind === 'message' && fromDisk.message.context).toEqual(context)
+  })
+
+  it('ignores setMessageContext when the session or message is missing', () => {
+    const store = makeStore(dir)
+    const s = store.create('agent1', '/p')
+    store.appendMessage(s.id, userMessage('hi'))
+    store.setMessageContext('missing-session', 'm', { note: 'N', state: {} })
+    store.setMessageContext(s.id, 'missing-message', { note: 'N', state: {} })
+    const item = store.transcript(s.id)[0]
+    expect(item.kind === 'message' && item.message.context).toBeUndefined()
+  })
+
 })
 
 describe('SessionStore persistence shape', () => {

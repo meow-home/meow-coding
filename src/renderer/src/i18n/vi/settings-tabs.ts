@@ -37,8 +37,8 @@ const viSettingsTabs: Record<string, string> = {
   'Tail turns': 'Số lượt cuối',
   'Recent turns kept verbatim during compaction.': 'Số lượt gần đây được giữ nguyên khi nén.',
   'Tool output max chars': 'Ký tự tối đa của đầu ra công cụ',
-  'Tool results sent to model truncated to chars.':
-    'Kết quả công cụ gửi cho model bị cắt còn số ký tự này.',
+  'Tool results are cut to this length in the text that compaction summarizes.':
+    'Kết quả công cụ bị cắt còn số ký tự này trong phần văn bản mà bước nén tóm tắt.',
   'Tool output max bytes': 'Byte tối đa của đầu ra công cụ',
   'Threshold for writing tool output preview file.': 'Ngưỡng để ghi tệp xem trước đầu ra công cụ.',
   'Tool output max lines': 'Dòng tối đa của đầu ra công cụ',

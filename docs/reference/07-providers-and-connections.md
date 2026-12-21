@@ -81,10 +81,11 @@ validation, so they never see these shapes — the repair hook is the only place
 failing the schema) is passed on with `invalid: true` and `invalidReason`. The loop records it
 with an error and never executes it.
 
-**Anthropic prompt caching** is explicit: `providerOptions.anthropic.cacheControl = ephemeral` caches
-the system prompt, and `withCacheBreakpoints` tags the end of the stable prefix plus the last message
-so the cache grows one turn at a time (0.1× input price instead of 1.0×). For a compacted transcript
-the break goes *after* the summary, not on the one-line marker.
+**Anthropic prompt caching** is explicit: at most four `cacheControl: ephemeral` breakpoints — the
+last tool definition, the system message, the last user message and the last message when it is
+not that user message (e.g. a tool-result tail) — so tools, the system prompt and the growing
+conversation cache separately (0.1× input price instead of 1.0×). There is no top-level
+`cacheControl`; the top-level `providerOptions` only carries the variant options.
 
 ### Connecting a provider (`MeowAgentManager.connectProvider`)
 

@@ -20,10 +20,27 @@ describe('snapshotEnvironment', () => {
       expect(env.platform).toBe(process.platform)
       expect(env.shell).toBeTruthy()
       expect(env.cwd).toBe(dir)
-      expect(env.date).toBeTruthy()
+      expect(env.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(env.git).toEqual({ branch: 'main', dirtyCount: 1 })
     } finally {
       rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+    }
+  })
+
+  it('reports the date as the local calendar day', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'meow-env-date-'))
+    try {
+      const localDay = () => {
+        const now = new Date()
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+      }
+      const before = localDay()
+      const env = await snapshotEnvironment(dir)
+      const after = localDay()
+      expect(env.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect([before, after]).toContain(env.date)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
     }
   })
 

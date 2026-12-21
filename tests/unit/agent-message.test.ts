@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { z } from 'zod'
-import { normalizeToolInput, toLlmMessages, toToolDefinition } from '../../src/main/agent/message'
+import { normalizeToolInput, toLlmMessages, toToolDefinition, type TranscriptItem } from '../../src/main/agent/message'
 import type { ChatMessage, ToolCallData } from '../../src/shared/types'
 import type { ToolDefinition } from '../../src/main/agent/tools/types'
 
@@ -80,17 +80,65 @@ describe('toLlmMessages', () => {
     expect(llm[1]).toEqual({ role: 'assistant', content: [{ type: 'text', text: 'hello' }] })
   })
 
-  it('prepends the turn-context reminder as the first user message when set', () => {
-    const items = [{ kind: 'message' as const, message: msg('user', 'hi') }]
-    const llm = toLlmMessages(items, { turnContext: '<system-reminder>Environment: win32</system-reminder>' })
-    expect(llm).toHaveLength(2)
-    expect(llm[0]).toEqual({ role: 'user', content: '<system-reminder>Environment: win32</system-reminder>' })
-    expect(llm[1]).toEqual({ role: 'user', content: 'hi' })
-  })
-
-  it('does not prepend anything when turnContext is absent', () => {
+  it('keeps a user message without context as a single message', () => {
     const items = [{ kind: 'message' as const, message: msg('user', 'hi') }]
     expect(toLlmMessages(items)).toHaveLength(1)
+  })
+
+  it('renders a stored context note in front of the message text', () => {
+    const items: TranscriptItem[] = [{
+      kind: 'message',
+      message: {
+        ...msg('user', 'hello'),
+        context: { note: '<system-reminder>\nEnvironment: win32\n</system-reminder>', state: { environment: 'Environment: win32' } }
+      }
+    }]
+    const msgs = toLlmMessages(items)
+    expect(msgs).toHaveLength(1)
+    expect(msgs[0]).toEqual({
+      role: 'user',
+      content: '<system-reminder>\nEnvironment: win32\n</system-reminder>\n\nhello'
+    })
+  })
+
+  it('sends just the note when the message text is empty', () => {
+    const items: TranscriptItem[] = [{
+      kind: 'message',
+      message: { ...msg('user', ''), context: { note: 'NOTE', state: {} } }
+    }]
+    expect(toLlmMessages(items)[0]).toEqual({ role: 'user', content: 'NOTE' })
+  })
+
+  it('renders the context note in the text part of a message with images', () => {
+    const items: TranscriptItem[] = [{
+      kind: 'message',
+      message: {
+        ...msg('user', 'fix this'),
+        context: { note: 'NOTE', state: {} },
+        images: [{ id: 'i1', name: 'a.png', mimeType: 'image/png', dataUrl: 'data:image/png;base64,AAA', size: 3 }]
+      }
+    }]
+    const content = toLlmMessages(items)[0].content as Array<{ type: string; text?: string; image?: string }>
+    expect(content).toEqual([
+      { type: 'text', text: 'NOTE\n\nfix this' },
+      { type: 'image', image: 'data:image/png;base64,AAA' }
+    ])
+  })
+
+  it('keeps the note as the text part when an image message has no text', () => {
+    const items: TranscriptItem[] = [{
+      kind: 'message',
+      message: {
+        ...msg('user', ''),
+        context: { note: 'NOTE', state: {} },
+        images: [{ id: 'i1', name: 'a.png', mimeType: 'image/png', dataUrl: 'data:image/png;base64,AAA', size: 3 }]
+      }
+    }]
+    const content = toLlmMessages(items)[0].content as Array<{ type: string; text?: string; image?: string }>
+    expect(content).toEqual([
+      { type: 'text', text: 'NOTE' },
+      { type: 'image', image: 'data:image/png;base64,AAA' }
+    ])
   })
 
   it('skips persisted error items instead of sending them to the model', () => {
@@ -422,35 +470,21 @@ describe('toLlmMessages tool output truncation', () => {
     ]
   }
 
-  function toolValues(items: ReturnType<typeof turn>) {
-    return items
-  }
-
-  it('keeps tool output from the most recent turns in full and truncates only older turns', () => {
+  it('sends old tool output in full and only applies the truncation store', () => {
     const items = [...turn('old question', 'c1'), ...turn('new question', 'c2')]
-    const llm = toLlmMessages(items, { toolOutputMaxChars: 50, keepFullTurns: 1 })
-    const results = llm.filter(m => m.role === 'tool')
+    const results = toLlmMessages(items).filter(m => m.role === 'tool')
     expect(results).toHaveLength(2)
-    expect(JSON.stringify(results[0])).toContain('[truncated]')
-    expect(JSON.stringify(results[1])).not.toContain('[truncated]')
-    const value = (results[1].content as Array<{ output: { value: string } }>)[0].output.value
-    expect(value).toBe(long)
+    for (const result of results) {
+      expect(JSON.stringify(result)).not.toContain('[truncated]')
+      const value = (result.content as Array<{ output: { value: string } }>)[0].output.value
+      expect(value).toBe(long)
+    }
   })
 
-  it('truncates every turn when keepFullTurns is 0', () => {
-    const items = [...turn('old question', 'c1'), ...turn('new question', 'c2')]
-    const llm = toLlmMessages(items, { toolOutputMaxChars: 50, keepFullTurns: 0 })
-    const results = llm.filter(m => m.role === 'tool')
-    expect(JSON.stringify(results[0])).toContain('[truncated]')
-    expect(JSON.stringify(results[1])).toContain('[truncated]')
-  })
-
-  it('still applies the truncation store to full-size recent output', () => {
+  it('still applies the truncation store to full-size output', () => {
     const items = turn('new question', 'c1')
     const seen: string[] = []
     toLlmMessages(items, {
-      toolOutputMaxChars: 50,
-      keepFullTurns: 1,
       truncate: (_id, text) => { seen.push(text); return 'stored' }
     })
     expect(seen).toEqual([long])

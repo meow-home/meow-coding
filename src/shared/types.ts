@@ -263,6 +263,13 @@ export interface DelegationChangedEvent {
   delegation: SessionDelegationSummary
 }
 
+export interface ChatTurnContext {
+  /** Text sent to the model in front of the message text. Never re-rendered. */
+  note: string
+  /** Every section as of this message, used to compute the next update. */
+  state: Record<string, string>
+}
+
 export interface ChatMessage {
   id: string
   role: ChatRole
@@ -274,6 +281,8 @@ export interface ChatMessage {
   tokens?: MessageTokens
   images?: ImageAttachment[]
   delegation?: ChatDelegationMeta
+  /** Dynamic turn context sent in front of `text`; never shown in the UI. */
+  context?: ChatTurnContext
   createdAt: number
 }
 
