@@ -62,6 +62,31 @@ describe('BrowserOcclusionController', () => {
     expect(t.calls).toEqual(['freeze'])
   })
 
+  it('shows a view that started hidden when the overlay closes before the attach returns', () => {
+    const t = setup()
+    t.controller.add('modal', 'overlay')
+    expect(t.controller.beginAttach()).toBe(true)
+    t.controller.remove('modal')
+    t.controller.setAttached(true)
+    expect(t.calls).toEqual(['unfreeze'])
+  })
+
+  it('shows a view that started hidden when the overlay closes before the freeze returns', () => {
+    const t = setup()
+    t.controller.add('modal', 'overlay')
+    t.controller.beginAttach()
+    t.controller.setAttached(true)
+    t.controller.remove('modal')
+    expect(t.calls).toEqual(['freeze', 'unfreeze'])
+  })
+
+  it('does not start hidden without a reason', () => {
+    const t = setup()
+    expect(t.controller.beginAttach()).toBe(false)
+    t.controller.setAttached(true)
+    expect(t.calls).toEqual([])
+  })
+
   it('is order-independent for overlay and cover reasons', async () => {
     const a = setup()
     a.controller.setAttached(true)

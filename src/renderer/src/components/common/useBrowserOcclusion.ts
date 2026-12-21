@@ -40,6 +40,16 @@ export class BrowserOcclusionController {
 
   constructor(private readonly deps: OcclusionDeps) {}
 
+  /**
+   * Called right before the attach request. Returns whether the view must start hidden, and
+   * remembers it: a last reason that leaves before a freeze has hidden the view still has to
+   * show it again.
+   */
+  beginAttach(): boolean {
+    this.hiding = this.reasons.size > 0
+    return this.hiding
+  }
+
   /** Called by BrowserViewport when its placeholder is mounted / unmounted. */
   setAttached(attached: boolean): void {
     if (this.attached === attached) return
@@ -210,8 +220,8 @@ export function setBrowserViewportElement(el: HTMLElement | null): void {
   viewportEl = el
 }
 
-export function hasActiveOcclusion(): boolean {
-  return (controller?.reasonCount ?? 0) > 0
+export function beginBrowserPanelAttach(): boolean {
+  return getController().beginAttach()
 }
 
 export function confirmFrozenImagePainted(): void {
