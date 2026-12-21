@@ -15,6 +15,13 @@ export interface BuildSystemPromptArgs {
 export const PRECEDENCE_NOTE =
   'Precedence: project instructions (AGENTS.md/CLAUDE.md) > memory > skills > base system prompt.'
 
+// Always appended to the system section (not stored in meow.json) so existing
+// installs get it without a config migration.
+export const CHAT_MEDIA_NOTE =
+  'To show an image or video to the user in the chat feed, include it in your reply with markdown ' +
+  'image syntax and a local file path (relative to the project or absolute) or URL, e.g. ' +
+  '![preview](out/still.png); video files (.mp4, .webm, .mov) render as a player.'
+
 /** Which part of the prompt a section is, so callers can label it for the user. */
 export type SystemPromptSectionKey = 'system' | 'instructions' | 'memory' | 'skills' | 'mode' | 'language'
 
@@ -29,8 +36,9 @@ export interface SystemPromptSection {
 // no mode note). Exported so the context readout can measure each part with the
 // exact text the model receives instead of re-deriving it.
 export function systemPromptSections(a: BuildSystemPromptArgs): SystemPromptSection[] {
+  const base = a.baseSystemPrompt.trim()
   const sections: SystemPromptSection[] = [
-    { key: 'system', title: 'Identity & how to work', text: a.baseSystemPrompt.trim() },
+    { key: 'system', title: 'Identity & how to work', text: base ? `${base}\n\n${CHAT_MEDIA_NOTE}` : CHAT_MEDIA_NOTE },
     { key: 'instructions', title: 'Project instructions', text: a.instructionText.trim() },
     { key: 'memory', title: 'Memory', text: a.memoryRules.trim() },
     { key: 'skills', title: 'Skills', text: a.skillsText.trim() },

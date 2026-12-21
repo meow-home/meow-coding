@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, Copy, FileText, Folder, FolderPlus, GitBranch, MessageSquare, Pencil, RotateCw, Trash2, X } from 'lucide-react'
 import type { AgentMode, ChatDelegationMeta, ChatEvent, ChatMessage, ChatTranscriptItem, Command, ContextSection, ImageAttachment, QuestionOption, QueuedMessage, TodoItem, ToolCallData } from '@shared/types'
 import { DRAFT_SESSION_ID } from '@shared/types'
@@ -16,6 +16,8 @@ import ToolCallCard from './ToolCallCard'
 import ToolCluster, { type ClusterStep } from './ToolCluster'
 import TodoCard from './TodoCard'
 import MarkdownText from './MarkdownText'
+import ChatMedia from './ChatMedia'
+import { splitChatMedia } from './chatMediaBlocks'
 import { openFilePreview } from '../preview/open-preview'
 import { useBrowserOcclusion } from '../common/useBrowserOcclusion'
 import ContextFooter from './ContextFooter'
@@ -149,21 +151,26 @@ function MentionText({ text, commands }: { text: string; commands: Command[] }) 
 // Owns the per-message subtree so streamed deltas only re-render the message
 // that changed, not the whole feed. Props are primitives or stable state
 // references (commands), so React.memo works.
-const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, commands, messageId, delegation, onOpenImage, onOpenFile, onRunCommand }: {
+const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, commands, messageId, cwd, delegation, onOpenImage, onOpenFile, onRunCommand }: {
   role: ChatMessage['role']
   text: string
   reasoning?: string
   images?: ImageAttachment[]
   commands: Command[]
   messageId: string
+  cwd: string
   delegation?: ChatDelegationMeta
-  onOpenImage?: (dataUrl: string) => void
+  onOpenImage?: (url: string) => void
   onOpenFile?: (path: string) => void
   onRunCommand?: (command: string) => void
 }) {
   const t = useT()
   const [copied, setCopied] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const blocks = useMemo(
+    () => (role === 'assistant' ? splitChatMedia(text, cwd) : []),
+    [role, text, cwd]
+  )
 
   const isLongUserMsg = role === 'user' && (text.split('\n').length > 6 || text.length > 350)
 
@@ -188,7 +195,9 @@ const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, c
               <div className="chat-reasoning-text">{reasoning}</div>
             </details>
           ) : null}
-          {text.trim() !== '' && <MarkdownText text={text} onOpenFile={onOpenFile} onRunCommand={onRunCommand} />}
+          {text.trim() !== '' && blocks.map((block, i) => block.kind === 'media'
+            ? <ChatMedia key={i} media={block} onOpenImage={onOpenImage} />
+            : <MarkdownText key={i} text={block.text} onOpenFile={onOpenFile} onRunCommand={onRunCommand} />)}
           {text.trim() !== '' && (
             <div className="chat-msg-actions">
               <button
@@ -1333,6 +1342,7 @@ if (e.type === 'usage') {
                 images={item.images}
                 delegation={item.delegation}
                 commands={commands}
+                cwd={cwd}
                 onOpenImage={setLightboxUrl}
                 onOpenFile={openFile}
                 onRunCommand={onRunCommand}
@@ -1348,7 +1358,9 @@ if (e.type === 'usage') {
               firstId={item.id}
               steps={item.steps}
               live={running && index === feedRows.length - 1}
+              cwd={cwd}
               onOpenChanges={openGitView}
+              onOpenImage={setLightboxUrl}
             />
           }
           if (item.kind === 'subagent') {

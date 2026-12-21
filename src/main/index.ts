@@ -65,6 +65,7 @@ import { ExternalApiManager } from './external-api/manager'
 import { ExternalDelegationFacade } from './external-api/facade'
 import { AntigravityCli } from './cli-agents'
 import { registerCliAgentsIpc } from './cli-agents/ipc'
+import { registerMediaProtocol, registerMediaScheme } from './media-protocol'
 import { Channels } from '../shared/ipc'
 import { formatLogArg, safeJson } from '../shared/log-helpers'
 import type { AgentState, AppTheme, Command, FileOpenResult, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, ProjectSearchHit, PromptResponse, SessionDelegation, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent, Workspace, WorkspaceRuntime } from '../shared/types'
@@ -83,6 +84,9 @@ function binaryName(): string {
 let tray: TrayManager | null = null
 
 if (process.env.MEOW_USER_DATA) app.setPath('userData', process.env.MEOW_USER_DATA)
+
+// Custom scheme for chat media must be registered before the app is ready.
+registerMediaScheme()
 
 // Only one instance may run at a time. While the app is hidden to the tray,
 // double-clicking the desktop icon would otherwise spawn a second process
@@ -1329,6 +1333,7 @@ export function registerIpcHandlers(): void {
 
 app.whenReady().then(async () => {
   if (!gotTheLock) return // secondary instance — already quitting
+  registerMediaProtocol()
   hardenBrowserPartition({ controlOf: id => mainApp.embeddedBrowser.controlOf(id) })
   // A handoff in a session the user is not looking at still needs their attention.
   mainApp.embeddedBrowser.onHandoffRequest((agentId, _tabId, reason) => {

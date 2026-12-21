@@ -1,8 +1,9 @@
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { ChevronRight, Loader2 } from 'lucide-react'
 import type { ToolCallData } from '@shared/types'
 import ToolCallCard from './ToolCallCard'
 import { describeRunning, diffStats, summarizeCalls } from './toolSummary'
+import { clusterImageThumbs, type ClusterImageThumb } from './chatMediaBlocks'
 import { useT } from '../../i18n'
 
 export type ClusterStep =
@@ -18,8 +19,34 @@ interface Props {
   // The cluster is the newest feed row of a running turn: with no tool pending,
   // the agent is thinking, and the header says so instead of the past-tense summary.
   live?: boolean
+  /** Session working directory, used to resolve image paths touched by the steps. */
+  cwd?: string
   /** Shortcut to the Git Changes view, wired to the diff stats in the header. */
   onOpenChanges?: () => void
+  /** Opens a cluster thumbnail in the shared image lightbox. */
+  onOpenImage?: (url: string) => void
+}
+
+function ClusterThumb({ thumb, onOpenImage }: { thumb: ClusterImageThumb; onOpenImage?: (url: string) => void }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return null
+  return (
+    <img
+      className="tool-cluster-thumb"
+      src={thumb.url}
+      alt={thumb.name}
+      title={thumb.name}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      onClick={e => {
+        e.preventDefault()
+        e.stopPropagation()
+        onOpenImage?.(thumb.url)
+      }}
+      onError={() => setFailed(true)}
+    />
+  )
 }
 
 function ThoughtStep({ text }: { text: string }) {
@@ -42,9 +69,10 @@ function ThoughtStep({ text }: { text: string }) {
 // ToolCluster folds a run of tool calls — and the thinking between them — into
 // one collapsed, chrome-less line ("Read 2 files, ran a command  +12 −3"), so a
 // long run no longer stretches the feed. While a step runs, the line names it.
-export default memo(function ToolCluster({ steps, live, onOpenChanges }: Props) {
+export default memo(function ToolCluster({ steps, live, cwd, onOpenChanges, onOpenImage }: Props) {
   const t = useT()
   const calls = steps.flatMap(s => (s.kind === 'tool' ? [s.call] : []))
+  const thumbs = clusterImageThumbs(calls, cwd ?? '')
   const running = calls.filter(c => c.permission === 'pending')
   const failed = calls.filter(c => c.permission === 'denied' || c.error !== undefined).length
   const { added, removed } = diffStats(calls)
@@ -80,6 +108,11 @@ export default memo(function ToolCluster({ steps, live, onOpenChanges }: Props) 
         ))}
         {failed > 0 && <span className="tool-cluster-failed">· {t('{count} failed', { count: failed })}</span>}
         <ChevronRight className="tool-cluster-chevron" aria-hidden="true" />
+        {thumbs.length > 0 && (
+          <span className="tool-cluster-thumbs">
+            {thumbs.map(thumb => <ClusterThumb key={thumb.path} thumb={thumb} onOpenImage={onOpenImage} />)}
+          </span>
+        )}
       </summary>
       <div className="tool-cluster-body">
         {steps.map(s => s.kind === 'thought'

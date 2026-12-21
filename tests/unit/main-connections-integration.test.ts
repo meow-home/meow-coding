@@ -43,6 +43,10 @@ vi.mock('electron', () => ({
     focus: vi.fn()
   },
   BrowserWindow: class {},
+  protocol: {
+    registerSchemesAsPrivileged: vi.fn(),
+    handle: vi.fn()
+  },
   ipcMain: {
     handle: (channel: string, fn: (...args: unknown[]) => unknown) => hoisted.handlers.set(channel, fn)
   },

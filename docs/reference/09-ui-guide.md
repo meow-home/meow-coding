@@ -370,6 +370,20 @@ Chat conventions:
   `queue-updated` then clears `editTarget` if it pointed at that message, so the composer returns to
   Send/Stop instead of staying in `Save edit` and routing the next Enter to `editQueued` for a
   message that no longer exists (which cleared the field and sent nothing).
+- **Chat media from the agent.** Assistant replies are split by `splitChatMedia` (`chatMediaBlocks.ts`)
+  into markdown and media blocks: markdown image syntax `![alt](src)` (images and videos), markdown
+  links to video files, and `<img>`/`<video>` tags. Local paths resolve against the session cwd,
+  `file://` is unwrapped, and `https?://`/`data:` URLs pass through; media syntax inside fenced or
+  inline code is left as text. Images render clickable into the shared `ImageLightbox`
+  (`.chat-media-img`), videos as a `<video controls>` player (`.chat-media-video`), and a failed load
+  falls back to a muted filename chip. Local files stream through the `meow-media://media/<encoded path>`
+  custom protocol (main: `media-protocol.ts`, 206 range responses for video seeking, `no-store` so a
+  rewritten file reloads); the renderer CSP allows `meow-media:`, `https:`, `http:`, `blob:` and `data:`
+  in `img-src` and `media-src`. A tool-call cluster whose steps touched image files
+  (`read`/`edit`/`write`/`apply-patch`) shows up to four 2rem thumbnails at the right edge of its
+  summary line (`.tool-cluster-thumbs`); clicking one opens the lightbox without toggling the cluster.
+  The system prompt's identity section (`CHAT_MEDIA_NOTE` in `src/main/agent/prompt.ts`) tells the
+  model to reference local images/videos with markdown image syntax.
 - **Tool-call clustering.** Every `tool` item renders inside a `.tool-cluster` group at render time
   (see `ToolCluster.tsx`) — even a lone tool call gets a 1-tool cluster. The cluster is a single
   collapsed summary line (`Read 2 files, ran a command  +12 −3 ›`), not a card, so a long run of tool

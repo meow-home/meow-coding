@@ -3422,6 +3422,25 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .chat-msg-images { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .chat-thumb { width: 10rem; height: 10rem; object-fit: cover; display: block; border-radius: var(--radius); cursor: zoom-in; border: 0.083333rem solid var(--hairline); }
 .chat-thumb:hover { border-color: var(--accent); }
+/* Inline images/videos the agent puts in a reply (markdown image syntax or
+   <img>/<video> tags). Local files load through the meow-media: protocol. */
+.chat-media { max-width: 100%; }
+.chat-media-img {
+  display: block; max-width: min(100%, 30rem); max-height: 26rem;
+  width: auto; height: auto; object-fit: contain;
+  border-radius: var(--radius); border: 0.083333rem solid var(--hairline);
+  background: var(--bg-panel); cursor: zoom-in;
+}
+.chat-media-img:hover { border-color: var(--accent); }
+.chat-media-video {
+  display: block; max-width: min(100%, 34rem); max-height: 26rem;
+  border-radius: var(--radius); background: #000;
+}
+.chat-media-failed {
+  display: inline-block; padding: 0.25rem 0.5rem;
+  border: 0.083333rem solid var(--hairline); border-radius: var(--radius-sm);
+  font-family: var(--font-mono); font-size: var(--fs-md); color: var(--text-dim);
+}
 .chat-msg-files { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .chat-msg-file { display: inline-flex; align-items: center; gap: 0.5rem; max-width: 18.333333rem; padding: 0.333333rem 0.666667rem; background: var(--bg-panel); border: 0.083333rem solid var(--hairline); border-radius: var(--radius); color: var(--text-dim); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 .chat-msg-file:hover { border-color: var(--accent); color: var(--text); }
@@ -3707,6 +3726,15 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .tool-cluster-diff:hover, .tool-cluster-diff:focus-visible { background: var(--menu-hover); outline: none; }
 .tool-cluster-removed, .tool-call-removed { color: var(--red); }
 .tool-cluster-failed { color: var(--red); font-family: var(--font-ui); font-size: var(--fs-md); }
+/* Image files touched by the cluster's steps, tucked at the right edge of the
+   summary line; a click opens the shared lightbox without toggling the group. */
+.tool-cluster-thumbs { margin-left: auto; display: inline-flex; align-items: center; gap: 0.25rem; flex-shrink: 0; }
+.tool-cluster-thumb {
+  width: 2rem; height: 2rem; object-fit: cover; display: block;
+  border-radius: 0.25rem; border: 0.083333rem solid var(--hairline);
+  background: var(--bg-panel); cursor: zoom-in;
+}
+.tool-cluster-thumb:hover { border-color: var(--accent); }
 .tool-cluster-body {
   display: flex; flex-direction: column;
   margin-top: 0.333333rem;

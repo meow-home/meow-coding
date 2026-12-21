@@ -9,6 +9,7 @@ Shared contract between main / preload / renderer.
 - `ipc.ts` — `Channels` (all channel strings) + `AgentApi` (API interface) + event payload types, including the built-in browser tab/panel channels and their push events
   (`AgentStateEvent`, `GitStatusEvent`).
 - `image.ts` — image extension list (`IMAGE_EXTENSIONS`) and MIME mapping helper (`imageMimeType`).
+- `media.ts` — chat media helpers: `mediaKind`/`mediaMimeType` (image extensions incl. svg, plus video extensions `mp4`/`m4v`/`webm`/`mov`/`ogv`), `mediaUrl`/`parseMediaUrlPath` for the `meow-media:` custom protocol, and `resolveLocalPath`/`resolveChatMediaSrc` (relative paths resolved against cwd, `file://`, remote and data URLs).
 - `browser-types.ts` — types specific to the browser bridge and the built-in browser (extension approval, snapshot, `BrowserTabInfo` / `BrowserTabControl`).
 - `browser-ax-snapshot.ts` — pure accessibility-tree helpers shared by both browser backends: `axTreeToSnapshot`, `mergeFrameAxTrees`, and the `send`-parameterized `waitForPageSettle` / `collectFrameAx` / `readInteractiveTree` (no Chrome or Electron imports).
 - `browser-evaluate.ts` — `browser_evaluate` helpers shared by both browser backends: `evaluateParams` (`Runtime.evaluate` with `awaitPromise`, `returnByValue`, `replMode`), `formatEvaluateResult` (exception → `script error: …`, values capped at `MAX_EVALUATE_RESULT_CHARS`), the per-call `evaluatePrompt` (`Run once` / `Deny`) and `MAX_EVALUATE_EXPRESSION_CHARS`. Also in `tsconfig.extension.json`, so it imports nothing but `browser-types.ts`.
