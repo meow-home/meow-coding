@@ -18,10 +18,12 @@ async function startGatedMockLlm(turn: MockTurn): Promise<{
   server: http.Server
   port: number
   firstCall: Promise<void>
+  callCount: () => number
   release: () => void
 }> {
   let resolveCall: () => void = () => {}
   const firstCall = new Promise<void>(resolve => { resolveCall = resolve })
+  let calls = 0
   let pendingRelease: (() => void) | null = null
   const server = http.createServer((req, res) => {
     if (req.method !== 'POST' || !req.url?.endsWith('/chat/completions')) {
@@ -39,6 +41,7 @@ async function startGatedMockLlm(turn: MockTurn): Promise<{
       const send = (obj: unknown): void => {
         res.write(`data: ${JSON.stringify(obj)}\n\n`)
       }
+      calls++
       resolveCall()
       pendingRelease = () => {
         send({ id: 'mock-1', choices: [{ delta: { role: 'assistant', content: turn.content } }] })
@@ -54,7 +57,7 @@ async function startGatedMockLlm(turn: MockTurn): Promise<{
       resolve(typeof addr === 'object' && addr ? addr.port : 0)
     })
   })
-  return { server, port, firstCall, release: () => pendingRelease?.() }
+  return { server, port, firstCall, callCount: () => calls, release: () => pendingRelease?.() }
 }
 
 // Electron leaves cache file handles open briefly after app.close() on Windows;
@@ -561,7 +564,7 @@ test('removing a queued message being edited leaves the composer clean and sends
 })
 
 test('a queued message being edited that drains into a turn does not swallow the next send', async () => {
-  const { server, port, firstCall, release } = await startGatedMockLlm({ content: 'held answer', usage: USAGE })
+  const { server, port, firstCall, callCount, release } = await startGatedMockLlm({ content: 'held answer', usage: USAGE })
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
   try {
@@ -592,6 +595,10 @@ test('a queued message being edited that drains into a turn does not swallow the
       await expect(window.locator('.chat-msg.user').last()).toContainText('queued text')
       await expect(card.locator('.chat-input-stop')).toBeVisible()
       await expect(field).toHaveValue('')
+
+      // Until the drained turn's request is out, a new message joins that turn
+      // instead of waiting in the queue.
+      await expect.poll(callCount).toBe(2)
 
       // The next message reaches main (queued behind the running turn) instead
       // of being swallowed by the stale edit target.
