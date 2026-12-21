@@ -103,7 +103,7 @@ BrowserBridge (main)                    Meow Browser Bridge (Chrome MV3 extensio
 |---|---|---|
 | ext → bridge | `{ type: 'hello', extensionId, version? }` | Announce the extension id on connect |
 | bridge → ext | `{ type: 'hello_result', ok, paired, pending?, error? }` | Trusted (silent pair), pending approval, or rejected |
-| bridge → ext | `{ type: 'cmd', id, name, params }` | Execute a command |
+| bridge → ext | `{ type: 'cmd', id, name, params, ownerId?, overlayLabels? }` | Execute a command; `ownerId` selects the session's working tab, `overlayLabels` carries the localized overlay strings |
 | ext → bridge | `{ type: 'result', id, ok, data? \| error }` | Command result |
 | ext → bridge | `{ type: 'event', name, data }` | `console`, `network`, `domChanged`, `tabUpdated`, `status` |
 | ext ↔ bridge | `ping` / `pong` | Keepalive |
@@ -151,9 +151,33 @@ Manifest V3, name **Meow Browser Bridge**.
 | `content_scripts` | `content.js` on `<all_urls>` at `document_idle` |
 | `action` | `popup.html` — bridge port and connection status |
 
-Other sources: `debug-session.ts` (Chrome debugger attach for console/network capture) and
+Other sources: `debug-session.ts` (Chrome debugger attach for console/network capture), `tab-policy.ts`
+(pure working-tab reuse/cap rules) and `overlay.ts` (the shadow-DOM control overlay), plus
 `src/shared/browser-ax-snapshot.ts` (accessibility-tree snapshot producing `role "name" [ref]` lines, plus the
 settle → collect → merge → read sequence that both browser backends share).
+
+**Tab reuse & cap** (`tab-policy.ts` + `background.ts`): working tabs are keyed per session
+(`ownerId`, persisted as `meowWorkingTabs` in `chrome.storage.session`), so a subagent shares its
+parent's tab while unrelated sessions do not hijack each other's. `navigate` picks, in order: the
+session's working tab (`chrome.tabs.update` instead of a new tab), an idle Meow-group tab on the same
+normalized URL (hash/trailing slash ignored), the oldest idle Meow-group tab (same window first, least
+recently accessed, never active/pinned/paused/another session's working tab), and only then a new tab in
+the **Meow** group (`reused: true` on the result when an existing tab was used). `openTab` really opens
+a new tab until the group reaches `MAX_MEOW_TABS` (6), where it reuses that same idle candidate instead
+of growing the group without bound.
+
+**Control overlay** (`overlay.ts` + `content.ts`): while the extension acts on a tab it shows a
+shadow-DOM overlay (`#meow-control-overlay`, `pointer-events: none` except its own buttons):
+a 2px frame around the viewport, a top-centre status pill (`Meow is controlling this tab` / localized
+by main via `overlayLabels`, with a **Stop** button), and — for click/type/select/scroll/wait targets —
+a ring around the element, an arrow cursor, an action label (`click · button "Save changes"`) and a
+click ripple. CDP ref actions measure the node in `Runtime.callFunctionOn` before dispatching; selector
+and coordinate actions highlight from the content script. The state is held per tab, renewed by a 15 s
+lease like the built-in shield, and re-synced after navigation (`overlaySync`, `tabs.onUpdated`).
+`browser_evaluate` sends an `overlay` command with `mode: 'approval'` while the chat prompt is open
+(amber) and clears it on denial/abort; Stop pauses control of that tab (a paused pill with **Resume**,
+and commands targeting it fail with a paused error) until the user resumes. The overlay needs no extra
+Chrome permissions and respects `prefers-reduced-motion`.
 
 Build: `npm run build:extension` (esbuild, `scripts/build-extension.mjs`) → `out/browser-extension`.
 This runs automatically via `predev` / `prebuild` / `predist*`.

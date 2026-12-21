@@ -128,7 +128,7 @@ describe('browser tools', () => {
     expect(prompt.question).toContain('browser_evaluate on Chrome tab 5 (https://jira.example.com/)')
     expect(prompt.question).toContain('document.title')
     expect(prompt.options.map(o => o.label)).toEqual(['Run once', 'Deny'])
-    expect(bridge.execute).toHaveBeenLastCalledWith('evaluate', { expression: 'document.title', tabId: 5 }, undefined)
+    expect(bridge.execute).toHaveBeenLastCalledWith('evaluate', { expression: 'document.title', tabId: 5 }, undefined, { ownerId: 'agent-1' })
   })
 
   it('the Chrome backend runs the script without asking when the tool-level permission is allow', async () => {
@@ -163,7 +163,31 @@ describe('browser tools', () => {
       ownerId: 'agent-1', ask: async () => { throw new Error('no prompt channel') }
     })
     expect(failed.ok).toBe(false)
-    expect(bridge.calls).toEqual([])
+    expect(bridge.calls.some(c => c.name === 'evaluate')).toBe(false)
+  })
+
+  it('the Chrome backend shows the amber approval overlay while the script prompt is open', async () => {
+    const order: string[] = []
+    const bridge = fakeBridge({
+      execute: async (name, params) => {
+        order.push(name === 'overlay' ? `overlay:${String(params?.mode)}` : name)
+        return { ok: true as const, data: {} }
+      }
+    })
+    const chrome = new ChromeBackend({ bridge, launcher: fakeLauncher() })
+    await chrome.execute('evaluate', { expression: 'x', tabId: 9 }, {
+      ownerId: 'agent-1',
+      ask: async () => { order.push('ask'); return 'Deny' }
+    })
+    expect(order).toEqual(['listTabs', 'overlay:approval', 'ask', 'overlay:idle'])
+
+    order.length = 0
+    const ok = await chrome.execute('evaluate', { expression: 'x', tabId: 9 }, {
+      ownerId: 'agent-1',
+      ask: async () => { order.push('ask'); return 'Run once' }
+    })
+    expect(ok.ok).toBe(true)
+    expect(order).toEqual(['listTabs', 'overlay:approval', 'ask', 'evaluate'])
   })
 
   it('browser_navigate validates the url scheme', async () => {

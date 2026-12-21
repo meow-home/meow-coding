@@ -28,7 +28,7 @@ The tool registry for the native Meow agent. Each file exports a `ToolDefinition
 | `revert.ts` | Revert files via snapshot store. |
 | `skill.ts` | Load a skill into context. |
 | `websearch.ts` / `webfetch.ts` | Web search / page fetch (need API keys). |
-| `browser.ts` | `browser_*` tools over a `BrowserRouterLike`: owner is `snapshotAgentId ?? agentId` (no owner → `browser: no session context`), `browser_start` can switch the session between `builtin` (default) and `chrome`; `browser_console`/`browser_network` accept an optional `tabId`; `browser_handoff` hands the tab to the user (built-in only); `browser_evaluate` runs a script in the page (≤ 20 000 characters, default 30 s timeout), each call approved by the user in the backend unless `ctx.preapproved` (`browser_*` allowed without prompting) is set. |
+| `browser.ts` | `browser_*` tools over a `BrowserRouterLike`: owner is `snapshotAgentId ?? agentId` (no owner → `browser: no session context`), `browser_start` can switch the session between `builtin` (default) and `chrome`; `browser_navigate` reuses the working tab / idle Meow-group tab on Chrome while `browser_open_tab` respects the extension's Meow-group tab cap; `browser_console`/`browser_network` accept an optional `tabId`; `browser_handoff` hands the tab to the user (built-in only); `browser_evaluate` runs a script in the page (≤ 20 000 characters, default 30 s timeout), each call approved by the user in the backend unless `ctx.preapproved` (`browser_*` allowed without prompting) is set. |
 | `office.ts` | Create/read/edit Office documents via the officecli CLI. |
 | `lsp.ts` | LSP diagnostics for a file (via `../lsp/`). |
 | `snapshot-util.ts` | Snapshot helpers for tools. |

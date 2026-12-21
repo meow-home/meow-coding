@@ -1,4 +1,7 @@
-import type { BrowserCommandName } from '../../src/shared/browser-types'
+import type { BrowserCommandName, BrowserOverlayLabels, BrowserOverlayState } from '../../src/shared/browser-types'
+import { createOverlay } from './overlay'
+
+const overlay = createOverlay()
 
 declare global {
   interface XMLHttpRequest {
@@ -13,6 +16,43 @@ interface CmdRequest {
   kind: 'cmd'
   name: BrowserCommandName
   params: Record<string, unknown>
+}
+
+interface OverlayMessage {
+  kind: 'overlay'
+  state: BrowserOverlayState
+  labels?: BrowserOverlayLabels
+}
+
+function elementLabel(el: Element): { role: string; name: string } {
+  const tag = el.tagName.toLowerCase()
+  const role = tag === 'select'
+    ? 'combobox'
+    : (tag === 'input' || tag === 'textarea')
+      ? 'textbox'
+      : tag === 'a'
+        ? 'link'
+        : el.getAttribute('role') || tag || 'element'
+  const raw = el.getAttribute('aria-label') ||
+    el.getAttribute('placeholder') ||
+    el.getAttribute('title') ||
+    el.getAttribute('name') ||
+    (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement
+      ? ''
+      : (el.textContent ?? ''))
+  const name = raw.replace(/\s+/g, ' ').trim().slice(0, 60)
+  return { role, name }
+}
+
+function highlightElement(el: Element, verb: string, ripple: boolean): void {
+  const rect = el.getBoundingClientRect()
+  const { role, name } = elementLabel(el)
+  overlay.highlight(
+    { x: rect.left, y: rect.top, w: rect.width, h: rect.height },
+    verb,
+    `${role}${name ? ` "${name}"` : ''}`,
+    ripple
+  )
 }
 
 function query(selector: string): Element | null {
@@ -62,12 +102,16 @@ async function execute(name: BrowserCommandName, params: Record<string, unknown>
         const el = query(String(params.selector))
         if (!el) return { ok: false, error: `selector not found: ${params.selector}` }
         scrollIntoView(el)
+        highlightElement(el, 'click', true)
         ;(el as HTMLElement).click()
         return { ok: true, data: { selector: params.selector } }
       }
       if (params.x != null && params.y != null) {
-        const el = document.elementFromPoint(Number(params.x), Number(params.y))
+        const x = Number(params.x)
+        const y = Number(params.y)
+        const el = document.elementFromPoint(x, y)
         if (!el) return { ok: false, error: `no element at (${params.x}, ${params.y})` }
+        overlay.highlight({ x: x - 20, y: y - 20, w: 40, h: 40 }, 'click', `at ${x},${y}`, true)
         ;(el as HTMLElement).click()
         return { ok: true, data: { x: params.x, y: params.y } }
       }
@@ -77,6 +121,7 @@ async function execute(name: BrowserCommandName, params: Record<string, unknown>
       if (params.selector == null) return { ok: false, error: 'type requires selector' }
       const el = query(String(params.selector))
       if (!el) return { ok: false, error: `selector not found: ${params.selector}` }
+      highlightElement(el, 'type', false)
       const text = String(params.text ?? '')
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
         el.focus()
@@ -91,6 +136,7 @@ async function execute(name: BrowserCommandName, params: Record<string, unknown>
       if (params.selector == null) return { ok: false, error: 'select requires selector' }
       const el = query(String(params.selector))
       if (!el) return { ok: false, error: `selector not found: ${params.selector}` }
+      highlightElement(el, 'select', true)
       const select = el as HTMLSelectElement
       select.value = String(params.value)
       select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -101,6 +147,7 @@ async function execute(name: BrowserCommandName, params: Record<string, unknown>
         const el = query(String(params.selector))
         if (!el) return { ok: false, error: `selector not found: ${params.selector}` }
         scrollIntoView(el)
+        highlightElement(el, 'scroll', false)
         return { ok: true }
       }
       const dir = String(params.direction ?? 'down')
@@ -113,6 +160,7 @@ async function execute(name: BrowserCommandName, params: Record<string, unknown>
     case 'waitFor': {
       const el = await waitForEl(String(params.selector), Number(params.timeoutMs ?? 10000))
       if (!el) return { ok: false, error: `timeout waiting for selector: ${params.selector}` }
+      highlightElement(el, 'wait', false)
       return { ok: true, data: { selector: params.selector } }
     }
     case 'watchStart': {
@@ -128,59 +176,9 @@ async function execute(name: BrowserCommandName, params: Record<string, unknown>
   }
 }
 
-// ---- console intercept ----
+// ---- console/network capture + watch + overlay messaging ---------------
 function sendEvent(name: string, data: unknown): void {
   chrome.runtime.sendMessage({ kind: 'event', name, data }).catch(() => {})
-}
-
-const consoleLevels = ['log', 'info', 'warn', 'error', 'debug'] as const
-const originalConsole: Record<string, (...args: unknown[]) => void> = {}
-for (const level of consoleLevels) {
-  originalConsole[level] = console[level].bind(console)
-  console[level] = (...args: unknown[]) => {
-    originalConsole[level](...args)
-    sendEvent('console', { level, text: args.map(String).join(' ').slice(0, 4000), ts: Date.now() })
-  }
-}
-
-window.addEventListener('error', (e) => {
-  sendEvent('console', { level: 'error', text: String(e.message), ts: Date.now() })
-})
-window.addEventListener('unhandledrejection', (e) => {
-  sendEvent('console', { level: 'error', text: `Unhandled rejection: ${String(e.reason)}`, ts: Date.now() })
-})
-
-// ---- network intercept ----
-const originalFetch = window.fetch.bind(window)
-window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-  const method = (init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : undefined) ?? 'GET')
-  const start = performance.now()
-  return originalFetch(input, init).then(res => {
-    sendEvent('network', { method, url, status: res.status, ms: Math.round(performance.now() - start), ts: Date.now() })
-    return res
-  }).catch(err => {
-    sendEvent('network', { method, url, status: 0, ms: Math.round(performance.now() - start), error: String(err), ts: Date.now() })
-    throw err
-  })
-}
-
-const origOpen = XMLHttpRequest.prototype.open
-const origSend = XMLHttpRequest.prototype.send
-XMLHttpRequest.prototype.open = function (
-  this: XMLHttpRequest, method: string, url: string | URL, async: boolean = true,
-  username?: string | null, password?: string | null
-): void {
-  this.__meowMethod = method
-  this.__meowUrl = String(url)
-  origOpen.call(this, method, url, async, username, password)
-}
-XMLHttpRequest.prototype.send = function (this: XMLHttpRequest, body?: Document | XMLHttpRequestBodyInit | null): void {
-  const start = performance.now()
-  this.addEventListener('loadend', () => {
-    sendEvent('network', { method: this.__meowMethod, url: this.__meowUrl, status: this.status, ms: Math.round(performance.now() - start), ts: Date.now() })
-  })
-  origSend.call(this, body)
 }
 
 // ---- MutationObserver (watch) ----
@@ -208,19 +206,89 @@ function stopObserver(): void {
   }
 }
 
-window.addEventListener('load', () => {
-  sendEvent('tabUpdated', { status: 'complete', url: location.href, ts: Date.now() })
-})
+function install(): void {
+  const consoleLevels = ['log', 'info', 'warn', 'error', 'debug'] as const
+  const originalConsole: Record<string, (...args: unknown[]) => void> = {}
+  for (const level of consoleLevels) {
+    originalConsole[level] = console[level].bind(console)
+    console[level] = (...args: unknown[]) => {
+      originalConsole[level](...args)
+      sendEvent('console', { level, text: args.map(String).join(' ').slice(0, 4000), ts: Date.now() })
+    }
+  }
 
-chrome.runtime.onMessage.addListener((msg: CmdRequest, _sender, sendResponse) => {
-  if (msg?.kind !== 'cmd') return false
-  void execute(msg.name, msg.params ?? {}).then(sendResponse)
-  return true
-})
+  window.addEventListener('error', (e) => {
+    sendEvent('console', { level: 'error', text: String(e.message), ts: Date.now() })
+  })
+  window.addEventListener('unhandledrejection', (e) => {
+    sendEvent('console', { level: 'error', text: `Unhandled rejection: ${String(e.reason)}`, ts: Date.now() })
+  })
 
-// Keep the MV3 service worker alive while a page is open so its WebSocket to the app
-// survives Chrome's idle suspension (otherwise the bridge drops to "not connected").
-const keepalivePort = chrome.runtime.connect({ name: 'meow-keepalive' })
-keepalivePort.onDisconnect.addListener(() => {
-  if (!chrome.runtime.lastError) void chrome.runtime.connect({ name: 'meow-keepalive' })
-})
+  const originalFetch = window.fetch.bind(window)
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const method = (init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : undefined) ?? 'GET')
+    const start = performance.now()
+    return originalFetch(input, init).then(res => {
+      sendEvent('network', { method, url, status: res.status, ms: Math.round(performance.now() - start), ts: Date.now() })
+      return res
+    }).catch(err => {
+      sendEvent('network', { method, url, status: 0, ms: Math.round(performance.now() - start), error: String(err), ts: Date.now() })
+      throw err
+    })
+  }
+
+  const origOpen = XMLHttpRequest.prototype.open
+  const origSend = XMLHttpRequest.prototype.send
+  XMLHttpRequest.prototype.open = function (
+    this: XMLHttpRequest, method: string, url: string | URL, async: boolean = true,
+    username?: string | null, password?: string | null
+  ): void {
+    this.__meowMethod = method
+    this.__meowUrl = String(url)
+    origOpen.call(this, method, url, async, username, password)
+  }
+  XMLHttpRequest.prototype.send = function (this: XMLHttpRequest, body?: Document | XMLHttpRequestBodyInit | null): void {
+    const start = performance.now()
+    this.addEventListener('loadend', () => {
+      sendEvent('network', { method: this.__meowMethod, url: this.__meowUrl, status: this.status, ms: Math.round(performance.now() - start), ts: Date.now() })
+    })
+    origSend.call(this, body)
+  }
+
+  window.addEventListener('load', () => {
+    sendEvent('tabUpdated', { status: 'complete', url: location.href, ts: Date.now() })
+  })
+
+  chrome.runtime.onMessage.addListener((msg: CmdRequest | OverlayMessage, _sender, sendResponse) => {
+    if (msg?.kind === 'overlay') {
+      overlay.apply(msg.state, msg.labels)
+      sendResponse({ ok: true })
+      return false
+    }
+    if (msg?.kind !== 'cmd') return false
+    void execute(msg.name, msg.params ?? {}).then(sendResponse)
+    return true
+  })
+
+  // A page that just loaded asks the service worker what its overlay state is
+  // (the agent may have navigated into it while holding the control lease).
+  void chrome.runtime.sendMessage({ kind: 'overlaySync' }).then((res: { state?: BrowserOverlayState; labels?: BrowserOverlayLabels } | undefined) => {
+    if (res?.state) overlay.apply(res.state, res.labels)
+  }).catch(() => {})
+
+  // Keep the MV3 service worker alive while a page is open so its WebSocket to the app
+  // survives Chrome's idle suspension (otherwise the bridge drops to "not connected").
+  const keepalivePort = chrome.runtime.connect({ name: 'meow-keepalive' })
+  keepalivePort.onDisconnect.addListener(() => {
+    if (!chrome.runtime.lastError) void chrome.runtime.connect({ name: 'meow-keepalive' })
+  })
+}
+
+// scripting.executeScript can inject this file into a tab that already runs the
+// manifest content script: only the first copy may wrap the page and listen.
+const bootFlag = window as unknown as { __meowBridgeBooted?: boolean }
+if (!bootFlag.__meowBridgeBooted) {
+  bootFlag.__meowBridgeBooted = true
+  install()
+}

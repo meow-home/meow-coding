@@ -30,6 +30,14 @@ describe('main-process i18n', () => {
     expect(t('[meow] Nothing to compact yet.')).toBe('[meow] Chưa có gì để nén.')
   })
 
+  it('translates the Chrome control overlay labels', () => {
+    setMainLanguage('vi')
+    expect(t('Meow is controlling this tab')).toBe('Meow đang điều khiển tab này')
+    expect(t('Waiting for your approval in chat')).toBe('Đang chờ bạn duyệt trong chat')
+    expect(t('Stop')).toBe('Dừng')
+    expect(t('Resume')).toBe('Tiếp tục')
+  })
+
   it('treats an unknown or missing language as English', () => {
     setMainLanguage('vi')
     setMainLanguage(undefined)

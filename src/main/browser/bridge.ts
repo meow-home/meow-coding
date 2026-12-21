@@ -4,8 +4,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { WebSocketServer, WebSocket } from 'ws'
 import type {
-  BrowserCommandName, BrowserCommandResult, BrowserEvent, BrowserStatus, BrowserStatusInfo,
-  ExtensionToBridge, HelloMessage, HelloResultMessage, PendingExtensionInfo, SnapshotNode, TrustedExtension
+  BrowserCommandName, BrowserCommandResult, BrowserEvent, BrowserOverlayLabels, BrowserStatus, BrowserStatusInfo,
+  CmdMessage, ExtensionToBridge, HelloMessage, HelloResultMessage, PendingExtensionInfo, SnapshotNode, TrustedExtension
 } from '../../shared/browser-types'
 import { TrustedExtensionStore } from './trusted-store'
 import { writeSnapshotFile } from './snapshot-output'
@@ -19,6 +19,13 @@ export interface BridgeDeps {
   createServer?: () => Server
   trusted?: TrustedExtensionStore
   pendingTtlMs?: number
+  /** Localized overlay strings stamped on every command (the extension has no i18n). */
+  overlayLabels?: () => BrowserOverlayLabels
+}
+
+export interface BridgeExecuteOptions {
+  /** Session issuing the command: the extension keys its working tab by owner. */
+  ownerId?: string
 }
 
 interface PendingCommand {
@@ -113,7 +120,8 @@ export class BrowserBridge {
   execute(
     name: BrowserCommandName,
     params?: Record<string, unknown>,
-    timeoutMs = DEFAULT_TIMEOUT_MS
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    opts: BridgeExecuteOptions = {}
   ): Promise<BrowserCommandResult> {
     if (!this.isPaired || !this.socket) {
       return Promise.resolve({ ok: false, error: "Chrome is not connected — run browser_start, or browser_start({ target: 'builtin' }) when the task does not need the user's Chrome sign-ins" })
@@ -125,7 +133,12 @@ export class BrowserBridge {
         resolve({ ok: false, error: `browser command timed out: ${name}` })
       }, timeoutMs)
       this.pending.set(id, { resolve, timer })
-      this.socket!.send(JSON.stringify({ type: 'cmd', id, name, params }))
+      const cmd: CmdMessage = {
+        type: 'cmd', id, name, params,
+        ...(opts.ownerId ? { ownerId: opts.ownerId } : {}),
+        ...(this.deps.overlayLabels ? { overlayLabels: this.deps.overlayLabels() } : {})
+      }
+      this.socket!.send(JSON.stringify(cmd))
     })
   }
 

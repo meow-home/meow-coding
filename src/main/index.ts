@@ -176,7 +176,15 @@ export class MainApp {
     snapshotDir: path.join(app.getPath('userData'), 'browser-snapshots'),
     trusted: new TrustedExtensionStore(
       createJsonStore<TrustedExtension>(path.join(app.getPath('userData'), 'browser-trusted.json'))
-    )
+    ),
+    // The extension has no i18n of its own: main stamps its current language on every command.
+    overlayLabels: () => ({
+      controlling: t('Meow is controlling this tab'),
+      approval: t('Waiting for your approval in chat'),
+      stop: t('Stop'),
+      paused: t('Meow stopped controlling this tab'),
+      resume: t('Resume')
+    })
   })
   browserLauncher = createChromeLauncher({
     getWindow: () => win,

@@ -47,11 +47,49 @@ export type BrowserCommandName =
   | 'navigate' | 'openTab' | 'switchTab' | 'closeTab' | 'reload' | 'listTabs'
   | 'click' | 'type' | 'select' | 'scroll' | 'read' | 'screenshot'
   | 'waitFor' | 'watchStart' | 'watchStop' | 'getConsoleLogs' | 'getNetworkLogs' | 'handoff' | 'evaluate'
+  | 'overlay'
 
 export interface BrowserCommand {
   id: string
   name: BrowserCommandName
   params?: Record<string, unknown>
+}
+
+/** Viewport-space box the Chrome overlay rings (CSS px from `getBoundingClientRect`). */
+export interface BrowserOverlayTarget {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export type BrowserOverlayMode = 'idle' | 'agent' | 'approval' | 'paused'
+
+/** What the content script's shadow-DOM overlay draws on a Chrome tab. */
+export interface BrowserOverlayState {
+  mode: BrowserOverlayMode
+  target?: BrowserOverlayTarget
+  /** Short action verb shown before the target label (`click`, `type`, `select`, …). */
+  verb?: string
+  /** Target description, e.g. `button "Save changes"`. */
+  label?: string
+  ripple?: boolean
+}
+
+/** Overlay strings localized by main and sent with every bridge command. */
+export interface BrowserOverlayLabels {
+  controlling: string
+  approval: string
+  stop: string
+  paused: string
+  resume: string
+}
+
+export interface CmdMessage extends BrowserCommand {
+  type: 'cmd'
+  /** Session that issued the command; the extension keeps one working tab per owner. */
+  ownerId?: string
+  overlayLabels?: BrowserOverlayLabels
 }
 
 export type BrowserCommandResult =
@@ -75,7 +113,6 @@ export interface HelloResultMessage {
 }
 export interface PingMessage { type: 'ping' }
 export interface PongMessage { type: 'pong' }
-export interface CmdMessage extends BrowserCommand { type: 'cmd' }
 export type ResultMessage = { type: 'result'; id: string } & BrowserCommandResult
 export interface EventMessage extends BrowserEvent { type: 'event' }
 

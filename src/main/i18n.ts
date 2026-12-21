@@ -39,7 +39,14 @@ const DICTIONARIES: Record<AppLanguage, Record<string, string>> = {
       '[meow] Nén không tiết kiệm được nhiều ngữ cảnh — phần lớn nội dung nằm ở các bước gần đây.',
     '[meow] Compaction already in progress.': '[meow] Đang nén ngữ cảnh rồi.',
     stopped: 'đã dừng',
-    'code {code}': 'mã {code}'
+    'code {code}': 'mã {code}',
+
+    // Chrome control overlay (content script strings sent with bridge commands)
+    'Meow is controlling this tab': 'Meow đang điều khiển tab này',
+    'Waiting for your approval in chat': 'Đang chờ bạn duyệt trong chat',
+    Stop: 'Dừng',
+    'Meow stopped controlling this tab': 'Meow đã dừng điều khiển tab này',
+    Resume: 'Tiếp tục'
   }
 }
 

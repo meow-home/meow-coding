@@ -52,7 +52,8 @@ export function createBrowserTools(router: BrowserRouterLike): ToolDefinition[] 
       name: 'browser_navigate',
       description:
         'Open a URL in this session\'s browser. The built-in browser navigates the working tab (creating one when ' +
-        'the session has none); Chrome opens a new background tab and never reuses an existing one. ' +
+        'the session has none); Chrome reuses this session\'s working tab, or an idle tab in the Meow group ' +
+        '(same URL first, else the oldest idle one), and only opens a new tab when none is reusable. ' +
         'Returns a tabId for other browser_* tools.',
       schema: z.object({
         url: z.string().describe('The URL or local file path to open.')
@@ -69,7 +70,8 @@ export function createBrowserTools(router: BrowserRouterLike): ToolDefinition[] 
     {
       name: 'browser_open_tab',
       description:
-        'Open a URL in a new tab of this session\'s browser without switching the visible tab. ' +
+        'Open a URL in a new tab of this session\'s browser without switching the visible tab. On Chrome the ' +
+        'Meow tab group is capped: at the cap the oldest idle Meow tab is reused instead of opening another one. ' +
         'Returns a tabId for other browser_* tools.',
       schema: z.object({
         url: z.string().describe('The URL or local file path to open.')

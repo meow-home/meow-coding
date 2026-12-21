@@ -99,7 +99,10 @@ export function browserReminderLines(b: BrowserReminderState): string[] {
       'accounts or Chrome sign-ins → chrome; if the user names a browser, use that one. Switch back when the next task fits the other.',
     'A backend is unavailable only when browser_start for it fails; then say so in one line and continue in the other. ' +
       'A blocked site, a declined approval or a sign-in page is not a reason to switch. ' +
-      'Treat Chrome sign-ins as the user\'s: never sign out or change account settings beyond what the task needs.'
+      'Treat Chrome sign-ins as the user\'s: never sign out or change account settings beyond what the task needs.',
+    'On Chrome, browser_navigate reuses this session\'s working tab (and the extension caps the Meow tab group); ' +
+      'use browser_open_tab only when a second tab is really needed, browser_list_tabs/browser_switch_tab to reuse ' +
+      'an open tab, and browser_close_tab when done with one.'
   ]
 }
 

@@ -345,8 +345,8 @@ A call with no session identity (`snapshotAgentId ?? agentId`) returns `browser:
 | Tool | Input | Behavior |
 |---|---|---|
 | `browser_start` | `{ target?: builtin\|chrome }` | Ensure the browser is ready. Built-in returns immediately; Chrome opens, shows the extension install steps, and waits for the user to approve the extension in Meow. `target` switches the session's backend first; a target that is not available in this build returns an error and keeps the previous one. |
-| `browser_navigate` | `{ url, ... }` | Built-in: navigates the working tab (creating one when the session has none). Chrome: opens a new background tab and never reuses an existing one. Returns a `tabId`. |
-| `browser_open_tab` | `{ url, ... }` | Opens a new tab of the session's browser without switching the visible tab. |
+| `browser_navigate` | `{ url, ... }` | Built-in: navigates the working tab (creating one when the session has none). Chrome: reuses this session's working tab, an idle Meow-group tab on the same URL, or the oldest idle Meow-group tab (and only then creates one). Returns a `tabId`. |
+| `browser_open_tab` | `{ url, ... }` | Opens a new tab of the session's browser without switching the visible tab. On Chrome the Meow tab group is capped (6): at the cap the oldest idle Meow tab is reused (`reused: true`) instead of opening another one. |
 | `browser_click` | `{ ref? , selector?, x?, y? }` | Click by snapshot ref (preferred), CSS selector, or viewport coordinates. |
 | `browser_type` | `{ ref?, selector?, text, ... }` | Type into an input/textarea/select. |
 | `browser_select` | `{ ref?, selector?, value }` | Select an option in a `<select>`. |
@@ -367,7 +367,7 @@ timeout); a `tabId` from another session is rejected with `no such tab`. On the 
 (`Allow once` / `Allow this site for the session` / `Deny`; `browser.siteApproval: 'off'` disables the
 prompt — see 8.3b; a tool-level `allow` for `browser_*` skips it too), and `browser_type`/`browser_select` refuse password and payment fields, pointing at
 `browser_handoff`. Chrome commands time out after 30 s at the bridge level; when the Chrome backend is
-not paired, every command returns `Chrome is not connected — run browser_start, or browser_start({ target: 'builtin' }) …`, and a `browser_start` that waits 60 s without pairing points at the built-in browser the same way.
+not paired, every command returns `Chrome is not connected — run browser_start, or browser_start({ target: 'builtin' }) …`, and a `browser_start` that waits 60 s without pairing points at the built-in browser the same way. The Chrome extension also keeps one working tab per session and draws the control overlay (frame, target ring, cursor, label and status pill) on the tab it is acting on — see [08 — Chrome browser bridge](08-integrations.md#83-chrome-browser-bridge).
 
 `browser_evaluate` acts with the page's signed-in session, so it has its own prompt on **every** call, on
 both backends, on every origin (loopback included) and whatever `browser.siteApproval` says: "Run a script

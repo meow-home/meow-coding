@@ -65,6 +65,25 @@ describe('BrowserBridge', () => {
     expect(r.error).toContain('not connected')
   })
 
+  it('stamps the owner id and localized overlay labels on every command', async () => {
+    const b = newTrustedBridge({
+      overlayLabels: () => ({ controlling: 'Dang dieu khien', approval: 'Cho duyet', stop: 'Dung', paused: 'Da dung', resume: 'Tiep tuc' })
+    })
+    const port = await b.start()
+    const ws = await connectTrusted(port)
+
+    const done = b.execute('read', {}, 1000, { ownerId: 'agent-1' })
+    const cmd = await nextMsg(ws) as Extract<BridgeToExtension, { type: 'cmd' }>
+    expect(cmd).toMatchObject({
+      type: 'cmd',
+      name: 'read',
+      ownerId: 'agent-1',
+      overlayLabels: { controlling: 'Dang dieu khien', stop: 'Dung' }
+    })
+    ws.send(JSON.stringify({ type: 'result', id: cmd.id, ok: true, data: {} }))
+    await done
+  })
+
   it('routes a command to the extension and resolves the result', async () => {
     const b = newTrustedBridge()
     const port = await b.start()

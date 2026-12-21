@@ -8,6 +8,8 @@ export interface ChromeBackendDeps {
   launcher: BrowserLauncherLike
 }
 
+const OVERLAY_TIMEOUT_MS = 5_000
+
 /** The paired-Chrome extension backend: today's browser bridge and launcher. */
 export class ChromeBackend implements BrowserBackend {
   constructor(private readonly deps: ChromeBackendDeps) {}
@@ -29,7 +31,7 @@ export class ChromeBackend implements BrowserBackend {
       return Promise.resolve({ ok: false, error: 'browser_handoff is only available in the built-in browser' })
     }
     if (name === 'evaluate') return this.evaluate(params, call, timeoutMs)
-    return this.deps.bridge.execute(name, params, timeoutMs)
+    return this.deps.bridge.execute(name, params, timeoutMs, { ownerId: call.ownerId })
   }
 
   /**
@@ -40,21 +42,38 @@ export class ChromeBackend implements BrowserBackend {
   private async evaluate(params: Record<string, unknown>, call: BrowserCall, timeoutMs?: number): Promise<BrowserCommandResult> {
     const expression = String(params.expression ?? '')
     if (!expression.trim()) return { ok: false, error: 'evaluate requires expression' }
-    const site = await this.describeTab(params.tabId)
+    const tabId = params.tabId
+    const site = await this.describeTab(tabId, call.ownerId)
     if (call.signal?.aborted) return { ok: false, error: 'browser command aborted: evaluate' }
     if (!call.preapproved) {
+      // Amber "waiting for approval" overlay on the Chrome tab while the answer
+      // is pending in the chat feed (best effort: the prompt runs regardless).
+      await this.setOverlay('approval', tabId, call.ownerId)
       const answer = await call.ask(evaluatePrompt(site, expression)).catch(() => null)
-      if (call.signal?.aborted) return { ok: false, error: 'browser command aborted: evaluate' }
-      if (answer !== EVALUATE_RUN_ONCE) return { ok: false, error: `script not approved on ${site}` }
+      if (call.signal?.aborted) {
+        await this.setOverlay('idle', tabId, call.ownerId)
+        return { ok: false, error: 'browser command aborted: evaluate' }
+      }
+      if (answer !== EVALUATE_RUN_ONCE) {
+        await this.setOverlay('idle', tabId, call.ownerId)
+        return { ok: false, error: `script not approved on ${site}` }
+      }
     }
-    return this.deps.bridge.execute('evaluate', params, timeoutMs)
+    return this.deps.bridge.execute('evaluate', params, timeoutMs, { ownerId: call.ownerId })
   }
 
   /** Best effort: the extension picks the working tab itself when no id is given. */
-  private async describeTab(tabId: unknown): Promise<string> {
+  private async setOverlay(mode: 'approval' | 'idle', tabId: unknown, ownerId: string): Promise<void> {
+    const params: Record<string, unknown> = { mode }
+    if (tabId != null) params.tabId = tabId
+    await this.deps.bridge.execute('overlay', params, OVERLAY_TIMEOUT_MS, { ownerId }).catch(() => undefined)
+  }
+
+  /** Best effort: the extension picks the working tab itself when no id is given. */
+  private async describeTab(tabId: unknown, ownerId: string): Promise<string> {
     if (tabId == null) return 'the working Chrome tab'
     const id = Number(tabId)
-    const listed = await this.deps.bridge.execute('listTabs', {}).catch(() => null)
+    const listed = await this.deps.bridge.execute('listTabs', {}, undefined, { ownerId }).catch(() => null)
     const tabs = listed?.ok && Array.isArray(listed.data) ? listed.data as Array<{ id?: number; url?: string }> : []
     const url = tabs.find(tab => tab.id === id)?.url
     return url ? `Chrome tab ${id} (${url})` : `Chrome tab ${id}`

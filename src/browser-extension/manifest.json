@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Meow Browser Bridge",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "description": "Bridge between Meow Coding and Chrome: lets agents read/control pages on your real Chrome profile.",
   "permissions": ["tabs", "scripting", "storage", "debugger", "tabGroups", "alarms"],
   "host_permissions": ["<all_urls>"],

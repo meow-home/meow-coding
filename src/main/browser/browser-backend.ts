@@ -4,7 +4,12 @@ import type { ToolRunResult } from '../agent/tools/types'
 
 export interface BrowserBridgeLike {
   getStatus(): BrowserStatusInfo
-  execute(name: BrowserCommandName, params?: Record<string, unknown>, timeoutMs?: number): Promise<BrowserCommandResult>
+  execute(
+    name: BrowserCommandName,
+    params?: Record<string, unknown>,
+    timeoutMs?: number,
+    opts?: { ownerId?: string }
+  ): Promise<BrowserCommandResult>
   waitForPaired(timeoutMs: number): Promise<boolean>
   getConsoleLogs(limit?: number): unknown[]
   getNetworkLogs(limit?: number): unknown[]

@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chrome — overlay Meow đang điều khiển (mockup)</title>
+<style>
+  :root {
+    --font-ui: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+    --page: #14171c;
+    --card: #1b1f25;
+    --card-border: rgba(255, 255, 255, 0.08);
+    --label: #e6e9ef;
+    --muted: #9198a3;
+
+    --ov-accent: #1f9cf0;        /* same blue as the built-in browser shield */
+    --ov-approval: #f5a623;      /* waiting for the user in chat */
+    --ov-ink: rgba(18, 21, 26, 0.9);
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 14px; }
+  body {
+    margin: 0;
+    padding: 2rem 2.5rem 3.25rem;
+    background: var(--page);
+    color: var(--label);
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  h1 { margin: 0 0 0.5rem; font-size: 1.55rem; letter-spacing: -0.015em; }
+  .lede { margin: 0 0 1.4rem; max-width: 66rem; color: var(--muted); line-height: 1.6; }
+  .lede code, .notes code { font-family: var(--font-mono); font-size: 0.88em; color: #c9d6e6; }
+
+  .toolbar {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem;
+    margin-bottom: 1.1rem;
+  }
+  .toolbar-label {
+    margin-right: 0.3rem; font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+  }
+  .spacer { flex: 1; }
+  .chip {
+    font: inherit; font-size: 0.86rem; padding: 0.32rem 0.78rem; border-radius: 999px;
+    background: transparent; border: 1px solid var(--card-border); color: var(--muted); cursor: pointer;
+  }
+  .chip:hover { color: var(--label); border-color: color-mix(in srgb, var(--label) 28%, transparent); }
+  .chip.active { background: var(--label); border-color: var(--label); color: var(--page); font-weight: 600; }
+  .chip.play { border-color: color-mix(in srgb, var(--ov-accent) 55%, transparent); color: var(--ov-accent); }
+  .chip.play:hover { background: color-mix(in srgb, var(--ov-accent) 14%, transparent); color: #7dc7ff; }
+
+  /* ── Fake Chrome window ─────────────────────────────────────────────── */
+  .chrome {
+    max-width: 1020px;
+    margin: 0 auto;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #202124;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 26px 60px -22px rgba(0, 0, 0, 0.75);
+  }
+  .chrome-tabs {
+    display: flex; align-items: flex-end; gap: 2px;
+    height: 40px; padding: 6px 10px 0;
+    background: #1b1c1f; border-bottom: 1px solid #151619;
+    font-size: 0.78rem; color: #c7ccd4;
+  }
+  .chrome-tab {
+    display: flex; align-items: center; gap: 0.4rem;
+    height: 34px; padding: 0 0.7rem; max-width: 195px;
+    border-radius: 9px 9px 0 0; background: transparent; color: #9aa0a8;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .chrome-tab .fav { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+  .chrome-tab.active { background: #323639; color: #fff; }
+  .chrome-group {
+    display: flex; align-items: flex-end; gap: 2px;
+    align-self: stretch; padding: 0 5px 0 6px; margin-bottom: 0;
+    border-top: 3px solid #1f9cf0; border-radius: 9px 9px 0 0;
+    background: rgba(31, 156, 240, 0.16);
+  }
+  .chrome-group-label {
+    align-self: center; font-size: 0.72rem; font-weight: 600;
+    color: #6bc0ff; margin-right: 0.25rem;
+  }
+  .chrome-tab.in-group { height: 31px; padding: 0 0.55rem; }
+  .chrome-newtab {
+    width: 26px; height: 26px; margin: 0 0 4px 6px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #9aa0a8; font-size: 1.05rem;
+  }
+  .chrome-addressbar {
+    display: flex; align-items: center; gap: 0.6rem;
+    padding: 7px 12px 8px; background: #323639; color: #e8eaed; font-size: 0.82rem;
+  }
+  .chrome-nav { display: inline-flex; gap: 0.55rem; color: #9aa0a8; font-size: 0.9rem; }
+  .chrome-url {
+    flex: 1; height: 26px; display: flex; align-items: center; gap: 0.4rem;
+    padding: 0 0.65rem; border-radius: 999px; background: #202124;
+    color: #cfd4da; font-size: 0.78rem;
+  }
+  .chrome-url .lock { color: #81c995; font-size: 0.72rem; }
+  .chrome-meow-chip {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    height: 22px; padding: 0 0.5rem; border-radius: 999px;
+    background: rgba(31, 156, 240, 0.18); color: #8fd0ff; font-size: 0.72rem; font-weight: 600;
+  }
+
+  /* ── Page viewport ──────────────────────────────────────────────────── */
+  .viewport {
+    position: relative; height: 470px; overflow: hidden;
+    --p-bg: #f4f6f9;
+    --p-panel: #ffffff;
+    --p-border: #dfe4ea;
+    --p-text: #1c2430;
+    --p-muted: #6a7684;
+    --p-soft: #eef2f6;
+    --p-input: #ffffff;
+    --p-accent: #2563eb;
+    background: var(--p-bg); color: var(--p-text);
+    transition: background 0.2s, color 0.2s;
+  }
+  .viewport[data-page="dark"] {
+    --p-bg: #11161d;
+    --p-panel: #171d26;
+    --p-border: #263140;
+    --p-text: #e6edf5;
+    --p-muted: #8b98a9;
+    --p-soft: #1d2632;
+    --p-input: #0e141b;
+    --p-accent: #4da3ff;
+  }
+  .site {
+    display: grid; grid-template-columns: 178px 1fr; height: 100%;
+    font-size: 0.86rem;
+  }
+  .site-side {
+    padding: 0.9rem 0.75rem; border-right: 1px solid var(--p-border);
+    background: var(--p-panel);
+  }
+  .site-brand { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; margin-bottom: 1rem; font-size: 0.92rem; }
+  .site-brand .mark { width: 20px; height: 20px; border-radius: 6px; background: var(--p-accent); opacity: 0.85; }
+  .site-nav-item {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.42rem 0.5rem; border-radius: 7px; color: var(--p-muted); margin-bottom: 0.15rem;
+  }
+  .site-nav-item.on { background: var(--p-soft); color: var(--p-text); font-weight: 600; }
+  .site-nav-item i { width: 12px; height: 12px; border-radius: 4px; background: currentColor; opacity: 0.55; }
+  .site-main { padding: 1.05rem 1.4rem; overflow: hidden; }
+  .site-crumb { color: var(--p-muted); font-size: 0.74rem; margin-bottom: 0.25rem; }
+  .site-title { margin: 0 0 0.15rem; font-size: 1.22rem; font-weight: 700; letter-spacing: -0.01em; }
+  .site-sub { margin: 0 0 1.05rem; color: var(--p-muted); font-size: 0.8rem; }
+  .site-card {
+    background: var(--p-panel); border: 1px solid var(--p-border); border-radius: 10px;
+    padding: 1rem 1.05rem 1.05rem; max-width: 560px;
+  }
+  .site-card h3 { margin: 0 0 0.85rem; font-size: 0.92rem; }
+  .field { margin-bottom: 0.8rem; }
+  .field label { display: block; font-size: 0.74rem; font-weight: 600; color: var(--p-muted); margin-bottom: 0.28rem; }
+  .field input, .field select {
+    width: 100%; height: 34px; padding: 0 0.65rem; border-radius: 7px;
+    border: 1px solid var(--p-border); background: var(--p-input); color: var(--p-text);
+    font: inherit; font-size: 0.84rem; outline: none;
+  }
+  .field input.filled { border-color: color-mix(in srgb, var(--ov-accent) 55%, var(--p-border)); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .site-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.2rem; }
+  .p-btn {
+    height: 32px; padding: 0 0.85rem; border-radius: 7px; border: 1px solid var(--p-border);
+    background: transparent; color: var(--p-text); font: inherit; font-size: 0.8rem; font-weight: 600;
+  }
+  .p-btn.primary { background: var(--p-accent); border-color: var(--p-accent); color: #fff; }
+  .p-btn.pressed { transform: translateY(1px) scale(0.985); filter: brightness(1.12); }
+  .site-toast {
+    position: absolute; right: 16px; bottom: 16px; z-index: 4;
+    padding: 7px 12px; border-radius: 8px;
+    background: #1f9d55; color: #fff; font-size: 0.78rem; font-weight: 600;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+    opacity: 0; transform: translateY(6px); transition: opacity 0.18s, transform 0.18s;
+  }
+  .site-toast.show { opacity: 1; transform: none; }
+
+  /* ── The overlay (what the content script injects, inside a shadow root) ── */
+  .overlay {
+    --ov: var(--ov-accent);
+    position: absolute; inset: 0; z-index: 6; pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  .overlay[data-mode="approval"] { --ov: var(--ov-approval); }
+  .overlay[data-mode="idle"] { opacity: 0; }
+
+  .ov-frame {
+    position: absolute; inset: 3px; border: 2px solid var(--ov); border-radius: 11px;
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.55),
+      0 0 0 5px color-mix(in srgb, var(--ov) 16%, transparent),
+      inset 0 0 26px color-mix(in srgb, var(--ov) 9%, transparent);
+    animation: ov-breathe 2.4s ease-in-out infinite;
+  }
+  @keyframes ov-breathe {
+    0%, 100% { opacity: 0.78; }
+    50% { opacity: 1; }
+  }
+
+  .ov-badge {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: 0.42rem;
+    height: 28px; padding: 0 0.4rem 0 0.62rem;
+    border-radius: 999px; background: var(--ov-ink); color: #fff;
+    font-size: 0.74rem; font-weight: 600; letter-spacing: 0.005em;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ov) 55%, transparent), 0 8px 22px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+  }
+  .ov-dot {
+    position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--ov); flex: none;
+  }
+  .ov-dot::after {
+    content: ''; position: absolute; inset: -4px; border-radius: 50%;
+    border: 1.5px solid var(--ov); opacity: 0;
+    animation: ov-ping 1.7s ease-out infinite;
+  }
+  @keyframes ov-ping {
+    0% { transform: scale(0.55); opacity: 0.75; }
+    70%, 100% { transform: scale(1.35); opacity: 0; }
+  }
+  .ov-badge-text { white-space: nowrap; }
+  .ov-badge-text .sub { color: rgba(255, 255, 255, 0.62); font-weight: 500; }
+  .ov-stop {
+    height: 20px; padding: 0 0.5rem; margin-left: 0.1rem; border-radius: 999px;
+    border: 0; background: rgba(255, 255, 255, 0.12); color: #fff;
+    font: inherit; font-size: 0.68rem; font-weight: 600; cursor: pointer;
+  }
+  .ov-stop:hover { background: rgba(255, 255, 255, 0.22); }
+
+  .ov-ring {
+    position: absolute; border: 2px solid var(--ov); border-radius: 6px;
+    background: color-mix(in srgb, var(--ov) 10%, transparent);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.7),
+      0 0 0 5px color-mix(in srgb, var(--ov) 16%, transparent);
+    transition: left 0.24s cubic-bezier(0.22, 0.8, 0.3, 1), top 0.24s cubic-bezier(0.22, 0.8, 0.3, 1),
+      width 0.24s cubic-bezier(0.22, 0.8, 0.3, 1), height 0.24s cubic-bezier(0.22, 0.8, 0.3, 1),
+      opacity 0.14s ease;
+  }
+  .ov-ring.hidden { opacity: 0; }
+
+  .ov-cursor {
+    position: absolute; width: 22px; height: 26px; margin: 0;
+    transform: translate(-2px, -2px);
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4));
+    transition: left 0.24s cubic-bezier(0.22, 0.8, 0.3, 1), top 0.24s cubic-bezier(0.22, 0.8, 0.3, 1),
+      opacity 0.14s ease;
+  }
+  .ov-cursor.hidden { opacity: 0; }
+  .ov-cursor .pointer { fill: var(--ov); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
+
+  .ov-label {
+    position: absolute; max-width: 260px;
+    padding: 3px 7px; border-radius: 5px;
+    background: var(--ov); color: #fff;
+    font: 600 11px/1.35 var(--font-ui);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55), 0 6px 16px rgba(0, 0, 0, 0.28);
+    transition: left 0.24s cubic-bezier(0.22, 0.8, 0.3, 1), top 0.24s cubic-bezier(0.22, 0.8, 0.3, 1),
+      opacity 0.14s ease;
+  }
+  .ov-label .verb { opacity: 0.78; font-weight: 500; }
+  .ov-label.hidden { opacity: 0; }
+
+  .ov-ripple {
+    position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px;
+    border-radius: 50%; border: 2px solid var(--ov);
+    background: color-mix(in srgb, var(--ov) 22%, transparent);
+    opacity: 0; pointer-events: none;
+  }
+  .ov-ripple.go { animation: ov-click 0.52s ease-out 1; }
+  @keyframes ov-click {
+    0% { transform: scale(0.6); opacity: 0.85; }
+    100% { transform: scale(3.6); opacity: 0; }
+  }
+
+  /* ── Notes / spec cards ─────────────────────────────────────────────── */
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; max-width: 1020px; margin: 1.6rem auto 0; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .note-col { background: var(--card); border: 1px solid var(--card-border); border-radius: 10px; padding: 1rem 1.05rem; }
+  .note-col h2 { margin: 0 0 0.55rem; font-size: 0.92rem; letter-spacing: 0.01em; }
+  .note-col ul { margin: 0; padding-left: 1.05rem; color: var(--muted); font-size: 0.86rem; line-height: 1.65; }
+  .note-col li { margin-bottom: 0.3rem; }
+  .note-col li b { color: var(--label); font-weight: 600; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.65rem; }
+  .swatch { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.74rem; color: var(--muted); font-family: var(--font-mono); }
+  .swatch i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+  .states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; max-width: 1020px; margin: 1rem auto 0; }
+  @media (max-width: 760px) { .states { grid-template-columns: 1fr; } }
+  .state {
+    display: flex; gap: 0.75rem; align-items: flex-start;
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 10px; padding: 0.8rem 0.9rem;
+  }
+  .state-dot { flex: none; width: 22px; height: 22px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; }
+  .state h3 { margin: 0 0 0.15rem; font-size: 0.86rem; }
+  .state p { margin: 0; font-size: 0.8rem; color: var(--muted); line-height: 1.55; }
+  .mini-frame { width: 100%; height: 100%; border: 2px solid var(--ov-accent); border-radius: 5px; }
+  .mini-frame.approval { border-color: var(--ov-approval); }
+  .mini-frame.faint { opacity: 0.35; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ov-frame, .ov-dot::after { animation: none; }
+    .ov-ring, .ov-cursor, .ov-label { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <h1>Chrome — overlay “Meow đang điều khiển”</h1>
+  <p class="lede">
+    Cùng ngôn ngữ với shield của built-in browser: <b>khung điều khiển</b> mảnh quanh viewport, <b>vòng sáng</b> quanh
+    phần tử sắp thao tác, <b>con trỏ</b> hình mũi tên + <b>nhãn hành động</b> và một <b>pill trạng thái</b> để biết tab đang
+    bị Meow điều khiển. Vì đây là trang Chrome thật, overlay nằm trong Shadow DOM của content script —
+    <code>pointer-events: none</code>, không đụng CSS của trang, không cần thêm quyền Chrome.
+  </p>
+
+  <div class="toolbar">
+    <span class="toolbar-label">Trạng thái</span>
+    <button class="chip" data-state="navigate">Điều hướng</button>
+    <button class="chip" data-state="type">Nhập</button>
+    <button class="chip" data-state="select">Chọn</button>
+    <button class="chip active" data-state="click">Click</button>
+    <button class="chip" data-state="approval">Chờ duyệt</button>
+    <button class="chip" data-state="idle">Nhả tab</button>
+    <button class="chip play" id="play">▶ Chạy thử</button>
+    <span class="spacer"></span>
+    <span class="toolbar-label">Trang</span>
+    <button class="chip active" data-page="light">Sáng</button>
+    <button class="chip" data-page="dark">Tối</button>
+  </div>
+
+  <div class="chrome">
+    <div class="chrome-tabs">
+      <div class="chrome-tab"><span class="fav" style="background:#ea4335"></span><span>Inbox — Gmail</span></div>
+      <div class="chrome-tab"><span class="fav" style="background:#34a853"></span><span>Analytics</span></div>
+      <div class="chrome-group">
+        <span class="chrome-group-label">Meow</span>
+        <div class="chrome-tab in-group"><span class="fav" style="background:#1f9cf0"></span><span>Acme — Settings</span></div>
+        <div class="chrome-tab in-group active"><span class="fav" style="background:#1f9cf0"></span><span>Acme — Settings</span></div>
+      </div>
+      <div class="chrome-newtab">+</div>
+    </div>
+    <div class="chrome-addressbar">
+      <span class="chrome-nav">← → ↻</span>
+      <div class="chrome-url"><span class="lock">🔒</span><span>https://app.acme.test/settings</span></div>
+      <span class="chrome-meow-chip"><span style="width:6px;height:6px;border-radius:50%;background:#1f9cf0;display:inline-block"></span>Meow</span>
+    </div>
+
+    <div class="viewport" id="viewport" data-page="light">
+      <div class="site">
+        <aside class="site-side">
+          <div class="site-brand"><span class="mark"></span>Acme Console</div>
+          <div class="site-nav-item"><i></i>Overview</div>
+          <div class="site-nav-item on"><i></i>Team settings</div>
+          <div class="site-nav-item"><i></i>Members</div>
+          <div class="site-nav-item"><i></i>Billing</div>
+          <div class="site-nav-item"><i></i>Integrations</div>
+        </aside>
+        <main class="site-main">
+          <div class="site-crumb">Workspace / Settings</div>
+          <h2 class="site-title">Team settings</h2>
+          <p class="site-sub">Manage the workspace profile and default role for new invitations.</p>
+          <section class="site-card">
+            <h3>Workspace profile</h3>
+            <div class="field-row">
+              <div class="field">
+                <label for="fullname">Full name</label>
+                <input id="fullname" value="Linh Tran" readonly>
+              </div>
+              <div class="field">
+                <label for="email">Email</label>
+                <input id="email" value="" placeholder="name@acme.test" readonly>
+              </div>
+            </div>
+            <div class="field">
+              <label for="role">Default role</label>
+              <select id="role" disabled>
+                <option>Member</option>
+                <option>Admin</option>
+                <option>Viewer</option>
+              </select>
+            </div>
+            <div class="site-actions">
+              <button class="p-btn" type="button">Cancel</button>
+              <button class="p-btn primary" id="save" type="button">Save changes</button>
+            </div>
+          </section>
+        </main>
+      </div>
+      <div class="site-toast" id="toast">✓ Đã lưu thay đổi</div>
+
+      <div class="overlay" id="overlay" data-mode="agent" aria-hidden="true">
+        <div class="ov-frame"></div>
+        <div class="ov-badge">
+          <span class="ov-dot"></span>
+          <span class="ov-badge-text" id="badgeText">Meow đang điều khiển</span>
+          <button class="ov-stop" type="button" title="Dừng điều khiển tab này">Dừng</button>
+        </div>
+        <div class="ov-ring" id="ring"></div>
+        <svg class="ov-cursor" id="cursor" viewBox="0 0 22 26" aria-hidden="true">
+          <path class="pointer" d="M2.5 2.2 L2.5 21.4 L7.9 16.6 L11.4 24.2 L14.6 22.7 L11.2 15.3 L18.8 14.7 Z"/>
+        </svg>
+        <div class="ov-label" id="label"></div>
+        <div class="ov-ripple" id="ripple"></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="grid">
+    <div class="note-col">
+      <h2>Ngôn ngữ hình ảnh</h2>
+      <ul>
+        <li><b>Khung ngoài</b> 2px, inset 3px, bo 11px, breathe nhẹ 2.4s — chỉ để báo “tab này đang bị điều khiển”.</li>
+        <li><b>Vòng mục tiêu</b> 2px + nền 10% quanh phần tử, glow kép (viền trắng 1px + quầng accent 16%) để không chìm trên nền sáng/tối.</li>
+        <li><b>Con trỏ</b> mũi tên accent viền trắng 1.6px, dời mượt 240ms giữa các thao tác; click có gợn sóng 520ms.</li>
+        <li><b>Nhãn</b> đi kèm con trỏ: <code>verb · role "name"</code> (vd. <code>type · textbox "Email"</code>).</li>
+        <li><b>Pill trạng thái</b> trên giữa: dot ping + “Meow đang điều khiển” + nút <b>Dừng</b>; khi chờ duyệt đổi sang màu hổ phách.</li>
+      </ul>
+      <div class="swatches">
+        <span class="swatch"><i style="background:#1f9cf0"></i>#1f9cf0 đang điều khiển</span>
+        <span class="swatch"><i style="background:#f5a623"></i>#f5a623 chờ duyệt</span>
+        <span class="swatch"><i style="background:#12151a"></i>ink pill</span>
+      </div>
+    </div>
+
+    <div class="note-col">
+      <h2>Cách hoạt động</h2>
+      <ul>
+        <li>Content script dựng host <code>#meow-control-overlay</code> + <b>shadow root</b>, <code>position: fixed; inset: 0; z-index: 2147483647</code>; mọi thứ bên trong dùng <code>pointer-events: none</code>, chỉ nút Dừng nhận click.</li>
+        <li>Background service worker gửi <code>overlay</code> qua <code>chrome.tabs.sendMessage</code> (tự inject lại content script nếu tab mở trước khi reload extension, giống <code>sendToTab</code>).</li>
+        <li><b>Lease 15s</b> như built-in <code>CONTROL_LEASE_MS</code>: mỗi lệnh gia hạn; hết hạn thì khung + pill fade out. <code>reload</code>/đóng tab/đổi URL thì ẩn ngay.</li>
+        <li>Target lấy từ <code>getBoundingClientRect()</code>: ref qua CDP trả rect trong <code>callOnNode</code>, selector do content script tự đo, click x/y thì vẽ vòng nhỏ quanh điểm click.</li>
+        <li>Trạng thái <code>approval</code> (chờ duyệt <code>browser_evaluate</code> trong chat) dùng cùng overlay nhưng đổi accent sang hổ phách và ẩn con trỏ.</li>
+        <li><code>prefers-reduced-motion</code> tắt breathe/ping và bỏ transition dời con trỏ.</li>
+      </ul>
+    </div>
+
+    <div class="note-col">
+      <h2>Vì sao không dùng CDP Overlay</h2>
+      <ul>
+        <li><code>Overlay.showHighlight</code> không có con trỏ, không có nhãn, không đổi được bo góc/animation và không bấm “Dừng” được.</li>
+        <li>Shadow DOM cho cùng kết quả trên mọi trang, kể cả trang chặn CSP inline style vì style nằm trong shadow root, không chèn vào DOM trang.</li>
+        <li>Overlay phải sống sót qua điều hướng: content script chạy lại ở <code>document_idle</code> và tự hỏi trạng thái hiện tại của tab khi mount.</li>
+        <li>Khi Meow đổi tab đang điều khiển (working tab), tab cũ nhận <code>release</code> và fade out.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="states">
+    <div class="state">
+      <span class="state-dot"><span class="mini-frame"></span></span>
+      <div>
+        <h3>Điều hướng / đọc trang</h3>
+        <p>Chỉ có khung ngoài + pill: “Meow đang điều khiển”. Không có vòng mục tiêu hay con trỏ vì chưa tác động vào phần tử nào.</p>
+      </div>
+    </div>
+    <div class="state">
+      <span class="state-dot"><span class="mini-frame"></span></span>
+      <div>
+        <h3>Click / nhập / chọn</h3>
+        <p>Vòng quanh phần tử + con trỏ dời mượt tới giữa phần tử + nhãn <code>click · button "Save changes"</code>; click kèm gợn sóng.</p>
+      </div>
+    </div>
+    <div class="state">
+      <span class="state-dot"><span class="mini-frame approval"></span></span>
+      <div>
+        <h3>Chờ duyệt</h3>
+        <p>Accent chuyển hổ phách, pill đổi thành “Meow đang chờ bạn duyệt trong chat”, con trỏ ẩn để không gây hiểu nhầm là đang thao tác.</p>
+      </div>
+    </div>
+    <div class="state">
+      <span class="state-dot"><span class="mini-frame faint"></span></span>
+      <div>
+        <h3>Nhả tab</h3>
+        <p>Hết lease 15s hoặc bấm <b>Dừng</b>: toàn bộ overlay fade out 220ms; tab vẫn nằm trong nhóm <b>Meow</b> để dùng lại ở lệnh sau.</p>
+      </div>
+    </div>
+  </section>
+
+<script>
+  const viewport = document.getElementById('viewport')
+  const overlay = document.getElementById('overlay')
+  const ring = document.getElementById('ring')
+  const cursor = document.getElementById('cursor')
+  const label = document.getElementById('label')
+  const ripple = document.getElementById('ripple')
+  const badgeText = document.getElementById('badgeText')
+  const saveBtn = document.getElementById('save')
+  const emailInput = document.getElementById('email')
+  const roleSelect = document.getElementById('role')
+  const toast = document.getElementById('toast')
+
+  const stateChips = [...document.querySelectorAll('[data-state]')]
+  const pageChips = [...document.querySelectorAll('[data-page]')]
+  let playTimer = null
+  let typeTimer = null
+  let currentState = 'click'
+
+  function relRect(el) {
+    const v = viewport.getBoundingClientRect()
+    const r = el.getBoundingClientRect()
+    return { x: r.left - v.left, y: r.top - v.top, w: r.width, h: r.height }
+  }
+
+  function moveTo(target, opts = {}) {
+    if (!target) {
+      ring.classList.add('hidden')
+      cursor.classList.add('hidden')
+      label.classList.add('hidden')
+      return
+    }
+    const rect = target.w != null ? target : relRect(target)
+    ring.classList.remove('hidden')
+    ring.style.left = rect.x + 'px'
+    ring.style.top = rect.y + 'px'
+    ring.style.width = rect.w + 'px'
+    ring.style.height = rect.h + 'px'
+
+    const cx = rect.x + rect.w / 2
+    const cy = rect.y + rect.h / 2
+    cursor.classList.remove('hidden')
+    cursor.style.left = cx + 'px'
+    cursor.style.top = cy + 'px'
+
+    if (opts.text) {
+      label.classList.remove('hidden')
+      label.innerHTML = opts.text
+      // Wait a frame so offsetWidth reflects the text, then clamp inside the viewport.
+      const lw = label.offsetWidth
+      const lh = label.offsetHeight
+      let lx = cx + 14
+      let ly = cy + 16
+      if (lx + lw > viewport.clientWidth - 10) lx = Math.max(10, cx - lw - 14)
+      if (ly + lh > viewport.clientHeight - 10) ly = Math.max(10, cy - lh - 14)
+      label.style.left = lx + 'px'
+      label.style.top = ly + 'px'
+    } else {
+      label.classList.add('hidden')
+    }
+
+    if (opts.ripple) {
+      ripple.style.left = cx + 'px'
+      ripple.style.top = cy + 'px'
+      ripple.classList.remove('go')
+      void ripple.offsetWidth
+      ripple.classList.add('go')
+    }
+  }
+
+  function setBadge(mode) {
+    if (mode === 'approval') {
+      badgeText.innerHTML = 'Meow đang chờ bạn duyệt <span class="sub">trong chat</span>'
+    } else if (mode === 'idle') {
+      badgeText.textContent = 'Meow đang điều khiển'
+    } else {
+      badgeText.textContent = 'Meow đang điều khiển'
+    }
+  }
+
+  function setState(name) {
+    currentState = name
+    if (typeTimer) { clearInterval(typeTimer); typeTimer = null }
+    stateChips.forEach(c => c.classList.toggle('active', c.dataset.state === name))
+    overlay.dataset.mode = name === 'idle' ? 'idle' : (name === 'approval' ? 'approval' : 'agent')
+    setBadge(name)
+    if (name === 'navigate') {
+      moveTo(null)
+    } else if (name === 'type') {
+      emailInput.value = ''
+      emailInput.classList.remove('filled')
+      moveTo(emailInput, { text: '<span class="verb">type</span> · textbox "Email"' })
+      let i = 0
+      const text = 'linh@acme.test'
+      typeTimer = setInterval(() => {
+        if (currentState !== 'type') { clearInterval(typeTimer); typeTimer = null; return }
+        i++
+        emailInput.value = text.slice(0, i)
+        if (i >= text.length) {
+          clearInterval(typeTimer)
+          typeTimer = null
+          emailInput.classList.add('filled')
+        }
+      }, 38)
+    } else if (name === 'select') {
+      roleSelect.value = 'Member'
+      moveTo(roleSelect, { text: '<span class="verb">select</span> · combobox "Role"', ripple: true })
+      setTimeout(() => { if (currentState === 'select') roleSelect.value = 'Admin' }, 320)
+    } else if (name === 'click') {
+      toast.classList.remove('show')
+      moveTo(saveBtn, { text: '<span class="verb">click</span> · button "Save changes"', ripple: true })
+      saveBtn.classList.add('pressed')
+      setTimeout(() => saveBtn.classList.remove('pressed'), 180)
+    } else if (name === 'approval') {
+      moveTo(null)
+    } else if (name === 'idle') {
+      moveTo(null)
+    }
+  }
+
+  stateChips.forEach(chip => chip.addEventListener('click', () => {
+    if (playTimer) { clearInterval(playTimer); playTimer = null }
+    setState(chip.dataset.state)
+  }))
+
+  pageChips.forEach(chip => chip.addEventListener('click', () => {
+    pageChips.forEach(c => c.classList.toggle('active', c === chip))
+    viewport.dataset.page = chip.dataset.page
+  }))
+
+  document.getElementById('play').addEventListener('click', () => {
+    if (playTimer) { clearInterval(playTimer); playTimer = null }
+    const seq = ['navigate', 'type', 'select', 'click', 'idle']
+    let i = 0
+    setState(seq[0])
+    playTimer = setInterval(() => {
+      i++
+      if (i >= seq.length) { clearInterval(playTimer); playTimer = null; return }
+      setState(seq[i])
+    }, 1800)
+  })
+
+  setState('click')
+</script>
+</body>
+</html>
