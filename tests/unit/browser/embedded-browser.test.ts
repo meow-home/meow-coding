@@ -314,6 +314,25 @@ describe('EmbeddedBrowser events', () => {
     expect(events[events.length - 1]).toEqual({ agentId: 'a', ids: [], active: null })
   })
 
+  it('a tab clicked while a new one is still being placed keeps the screen', async () => {
+    const { browser, hosts } = makeBrowser()
+    const first = await browser.createUserTab('a')
+    await browser.attach('a', { x: 0, y: 0, width: 100, height: 100 })
+    const actives: Array<number | null> = []
+    browser.onTabsChanged((_agentId, _tabs, activeTabId) => actives.push(activeTabId))
+
+    let release: () => void = () => {}
+    const gate = new Promise<void>(resolve => { release = resolve })
+    hosts[0].setOnScreenImpl = async onScreen => { if (!onScreen) await gate }
+    const creating = browser.createUserTab('a')
+    await browser.activateTab('a', first.id)
+    release()
+    await creating
+
+    expect(actives[actives.length - 1]).toBe(first.id)
+    expect(hosts[1].setOnScreenCalls).toBe(0)
+  })
+
   it('reports the control state by page webContents id', async () => {
     const { browser, hosts } = makeBrowser()
     await browser.execute('openTab', { url: 'https://a.test/' }, call('a'))

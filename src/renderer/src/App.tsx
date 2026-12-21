@@ -341,6 +341,7 @@ export default function App() {
   const [browserAgentActiveIds, setBrowserAgentActiveIds] = useState<Set<string>>(new Set())
   const browserTabsRef = useRef<Record<string, BrowserTabInfo[]>>({})
   const browserActiveRef = useRef<Record<string, number | null>>({})
+  const browserFollowedRef = useRef<Set<number>>(new Set())
   const applyBrowserTabs = useCallback((agentId: string, tabs: BrowserTabInfo[]) => {
     browserTabsRef.current[agentId] = tabs
     setBrowserTabsBySession(prev => ({ ...prev, [agentId]: tabs }))
@@ -359,14 +360,18 @@ export default function App() {
       return next
     })
     browserTabsRef.current[event.agentId] = event.tabs
+    // Events repeat the active page for unrelated changes (title, control). Only a change of it
+    // moves the pane, or a late repeat would undo a tab the user just clicked.
+    const activeChanged = browserActiveRef.current[event.agentId] !== event.activeTabId
     browserActiveRef.current[event.agentId] = event.activeTabId
+    if (event.activeTabId != null) browserFollowedRef.current.add(event.activeTabId)
     setBrowserTabsBySession(prev => ({ ...prev, [event.agentId]: event.tabs }))
     updatePane(event.agentId, state => {
       const next = reconcile(state, 'browser', event.tabs.map(t => t.id))
       // The agent switching pages moves a pane that is already showing a page; it never pulls
       // focus away from a terminal or a file.
       const showing = next.tabs.find(tab => tabKey(tab) === next.active)
-      if (event.activeTabId != null && showing?.kind === 'browser' && showing.id !== event.activeTabId) {
+      if (activeChanged && event.activeTabId != null && showing?.kind === 'browser' && showing.id !== event.activeTabId) {
         return { ...next, active: `browser:${event.activeTabId}` }
       }
       return next
@@ -385,7 +390,12 @@ export default function App() {
   }, [openPaneTab, refreshBrowserTabs, reportPaneError])
   const createBrowserTab = useCallback(async (agentId: string) => {
     try {
+      const pane = paneRef.current[agentId]
+      const showingBrowser = !!pane?.open && !!pane.active?.startsWith('browser:')
       const created = await window.api.browserTabCreate(agentId)
+      // The tabs-changed event already moved the pane to the new page; selecting it again here
+      // would override a tab clicked since.
+      if (showingBrowser && browserFollowedRef.current.has(created.id)) return
       await openBrowserTab(agentId, created.id)
     } catch (err) {
       reportPaneError(err)

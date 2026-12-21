@@ -79,6 +79,7 @@ export class EmbeddedBrowser implements BrowserBackend {
   private panelOwner: string | null = null
   private panelBounds: PanelBounds | null = null
   private panelGeneration = 0
+  private placementSeq = 0
   private panelHidden = false
 
   constructor(private readonly deps: EmbeddedBrowserDeps) {}
@@ -224,21 +225,25 @@ export class EmbeddedBrowser implements BrowserBackend {
   }
 
   private async placeOnScreen(entry: TabEntry | null): Promise<void> {
+    // Host calls are async: a placement overtaken by a newer one (the user clicked
+    // another tab meanwhile) must stop instead of taking the screen back.
+    const seq = ++this.placementSeq
+    if (entry) this.panelActive.set(entry.ownerId, entry.tab.id)
     for (const other of this.tabs.values()) {
       if (other === entry || !other.onScreen) continue
       other.onScreen = false
       await other.tab.setOnScreen(false)
+      if (seq !== this.placementSeq) return
     }
     if (!entry) return
     entry.onScreen = true
-    this.panelActive.set(entry.ownerId, entry.tab.id)
     const applied = this.panelBounds
     // Hidden is the panel's state, not the tab's: set it both ways before placing, so
     // the host never shows a frame under an overlay and a tab hidden earlier comes back.
     entry.tab.setVisible(!this.panelHidden)
     await entry.tab.setOnScreen(true, applied ?? undefined)
     // A setBounds that arrived while the placement was in flight wins.
-    if (this.panelBounds && this.panelBounds !== applied) entry.tab.setBounds(this.panelBounds)
+    if (seq === this.placementSeq && this.panelBounds && this.panelBounds !== applied) entry.tab.setBounds(this.panelBounds)
   }
 
   async attach(agentId: string, bounds: PanelBounds, startHidden = false): Promise<void> {

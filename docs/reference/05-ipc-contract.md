@@ -193,7 +193,7 @@ function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
 | `BrowserTabHistory` | `browser-tab:history` | `browserTabHistory(tabId, 'back'\|'forward'\|'reload'\|'stop')` — same guard |
 | `BrowserTabLogs` | `browser-tab:logs` | `browserTabLogs(tabId, 'console'\|'network', limit?)` — the drawer path (includes entries captured during a hold); unknown tab → `[]` |
 | `BrowserTakeOver` / `BrowserHandBack` | `browser-tab:take-over` / `browser-tab:hand-back` | `browserTakeOver(tabId)` / `browserHandBack(tabId)` — no-ops for an unknown or just-closed id |
-| `BrowserPanelAttach` / `BrowserPanelDetach` | `browser-panel:attach` / `browser-panel:detach` | `browserPanelAttach(agentId, bounds)` / `browserPanelDetach()` — one on-screen tab per app |
+| `BrowserPanelAttach` / `BrowserPanelDetach` | `browser-panel:attach` / `browser-panel:detach` | `browserPanelAttach(agentId, bounds)` / `browserPanelDetach()` — one on-screen tab per app; the newest placement wins over one still in flight |
 | `BrowserPanelSetBounds` | `browser-panel:set-bounds` | `browserPanelSetBounds(bounds)` — CSS px, scaled by the window zoom factor |
 | `BrowserPanelFreeze` / `BrowserPanelHideFrozen` / `BrowserPanelUnfreeze` | `browser-panel:freeze` / `browser-panel:hide-frozen` / `browser-panel:unfreeze` | `browserPanelFreeze(): { generation, image: string \| null } \| null`, `browserPanelHideFrozen(generation)`, `browserPanelUnfreeze()` — the generation guard makes a stale hide a no-op |
 | `BrowserClearData` | `browser-panel:clear-data` | `browserClearData()` — clears the `persist:meow-browser` storage and cache |
@@ -240,7 +240,7 @@ captured in preload).
 | `EventTerminalsChanged` | `terminal:changed` | `TerminalsChangedEvent { agentId, terminals }` | `onTerminalsChanged` |
 | `EventBrowserStatus` | `browser:status` | `BrowserStatusInfo` | `onBrowserStatus` |
 | `EventBrowserOpenInstallGuide` | `browser:install-guide` | `BrowserInstallGuideEvent { extensionDir }` | `onBrowserOpenInstallGuide` |
-| `EventBrowserTabsChanged` | `browser-tab:changed` | `BrowserTabsChangedEvent { agentId, tabs, activeTabId }` | `onBrowserTabsChanged` |
+| `EventBrowserTabsChanged` | `browser-tab:changed` | `BrowserTabsChangedEvent { agentId, tabs, activeTabId }`; the pane follows `activeTabId` only when it changed since the last event | `onBrowserTabsChanged` |
 | `EventBrowserPanelRequest` | `browser-panel:request` | `BrowserPanelRequestEvent { agentId }` | `onBrowserPanelRequest` |
 | `EventBrowserShortcut` | `browser-panel:shortcut` | `BrowserShortcutEvent { action }` | `onBrowserShortcut` |
 | `EventPromptState` | `prompt:state-changed` | `PromptStateEvent { projectPath, agentId, pending }` — fires when an agent starts (`pending: true`) or stops (`pending: false`) waiting on user input | `onPromptState` |

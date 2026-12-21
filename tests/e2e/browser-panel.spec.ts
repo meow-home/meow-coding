@@ -107,13 +107,16 @@ function cleanupDir(dir: string): void {
   }
 }
 
+// Tests do not stop at the site approval prompt unless they are about it.
+const NO_SITE_PROMPTS = { browser: { siteApproval: 'off' } }
+
 function seedUserData(userData: string, project: string, meowConfig: Record<string, unknown>, extraAgent = false): void {
   const agents = [{ id: 'e2e-meow', name: 'meow', templateId: 'meow', cwd: project, kind: 'native' }]
   if (extraAgent) agents.push({ id: 'e2e-other', name: 'other', templateId: 'meow', cwd: project, kind: 'native' } as never)
   writeFileSync(path.join(userData, 'workspaces.json'), JSON.stringify([{
     projectPath: project, name: 'E2E Project', agents
   }], null, 2))
-  writeFileSync(path.join(userData, 'meow.json'), JSON.stringify(meowConfig, null, 2))
+  writeFileSync(path.join(userData, 'meow.json'), JSON.stringify({ ...NO_SITE_PROMPTS, ...meowConfig }, null, 2))
 }
 
 async function launch(userData: string, rowIndex = 0): Promise<{ app: ElectronApp; window: Page; sessionId: string }> {
@@ -309,7 +312,9 @@ test('the panel toggles, drives a tab, switches tabs, reloads and matches the vi
       await window.locator('.icon-btn[aria-label="New tab"]').click()
       await window.getByRole('button', { name: 'New browser tab', exact: true }).click()
       await expect(window.locator('.pane-tab[data-tab-key^="browser:"]')).toHaveCount(2, { timeout: 10000 })
+      // The new page may still be settling: the click must stick anyway.
       await window.locator('.pane-tab[data-tab-key^="browser:"]').first().click()
+      await expect(window.locator('.pane-tab[data-tab-key^="browser:"]').first()).toHaveClass(/\bactive\b/)
       await window.locator('.icon-btn[aria-label="Reload"]').click()
 
       const chatShot = await compositeShot(app, url, path.join(shots, 'browser-docked-chat.png'))
