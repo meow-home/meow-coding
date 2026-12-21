@@ -161,13 +161,16 @@ function cleanupDir(dir: string): void {
   }
 }
 
+// Tests do not stop at the site approval prompt unless they are about it.
+const NO_SITE_PROMPTS = { browser: { siteApproval: 'off' } }
+
 function seedUserData(userData: string, project: string, meowConfig: Record<string, unknown>): void {
   writeFileSync(path.join(userData, 'workspaces.json'), JSON.stringify([{
     projectPath: project,
     name: 'E2E Project',
     agents: [{ id: 'e2e-meow', name: 'meow', templateId: 'meow', cwd: project, kind: 'native' }]
   }], null, 2))
-  writeFileSync(path.join(userData, 'meow.json'), JSON.stringify(meowConfig, null, 2))
+  writeFileSync(path.join(userData, 'meow.json'), JSON.stringify({ ...NO_SITE_PROMPTS, ...meowConfig }, null, 2))
 }
 
 async function launch(userData: string): Promise<{ app: Awaited<ReturnType<typeof electron.launch>>; window: Page }> {
@@ -500,6 +503,7 @@ test('a non-loopback site needs approval: Deny blocks, session allow lets it thr
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
   try {
     seedUserData(userData, project, {
+      browser: { siteApproval: 'ask' },
       provider: { mock: { apiKey: 'test-key', baseUrl: `http://127.0.0.1:${port}`, models: ['mock-model'] } },
       model: 'mock'
     })
@@ -562,6 +566,7 @@ test('password and payment fields are refused by ref and selector without a prom
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
   try {
     seedUserData(userData, project, {
+      browser: { siteApproval: 'ask' },
       provider: { mock: { apiKey: 'test-key', baseUrl: `http://127.0.0.1:${port}`, models: ['mock-model'] } },
       model: 'mock'
     })

@@ -113,13 +113,16 @@ function cleanupDir(dir: string): void {
   }
 }
 
+// Tests do not stop at the site approval prompt unless they are about it.
+const NO_SITE_PROMPTS = { browser: { siteApproval: 'off' } }
+
 function seedUserData(userData: string, project: string, meowConfig: Record<string, unknown>): void {
   writeFileSync(path.join(userData, 'workspaces.json'), JSON.stringify([{
     projectPath: project,
     name: 'E2E Project',
     agents: [{ id: 'e2e-meow', name: 'meow', templateId: 'meow', cwd: project, kind: 'native' }]
   }], null, 2))
-  writeFileSync(path.join(userData, 'meow.json'), JSON.stringify(meowConfig, null, 2))
+  writeFileSync(path.join(userData, 'meow.json'), JSON.stringify({ ...NO_SITE_PROMPTS, ...meowConfig }, null, 2))
 }
 
 async function launch(userData: string): Promise<{ app: ElectronApp; window: Page; sessionId: string }> {

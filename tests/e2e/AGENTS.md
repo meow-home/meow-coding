@@ -2,7 +2,8 @@
 
 Playwright end-to-end smoke tests that launch the real Electron app (`_electron.launch({ args: ['.'] })`)
 with a temp `MEOW_USER_DATA` and, from `playwright.config.ts`, `MEOW_BROWSER_BRIDGE_PORT=0` (keeps the user's
-real Chrome extension away from the test app). Launches must spread `process.env`. Run after `npm run build` via `npm run e2e`; single file:
+real Chrome extension away from the test app). Launches must spread `process.env`. The browser specs seed
+`browser.siteApproval: 'off'`; a test about the approval prompt sets `'ask'` itself. Run after `npm run build` via `npm run e2e`; single file:
 `npx playwright test tests/e2e/<file>.spec.ts`.
 
 ## Key files
