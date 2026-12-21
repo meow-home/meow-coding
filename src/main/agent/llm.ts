@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { streamText } from 'ai'
 import { createAnthropic } from '@ai-sdk/anthropic'
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
@@ -41,6 +42,21 @@ export interface LlmStreamOptions {
   maxOutputTokens?: number
   /** Retry of a step discarded for repetition: add a frequency penalty where supported. */
   antiRepetition?: boolean
+  /**
+   * Stable provider-facing session id (see `sessionAffinity`). Sent per request
+   * on the OpenAI-compatible branch so the provider routes every step to the
+   * same cache; omitted leaves the client's default headers in place.
+   */
+  affinity?: string
+}
+
+/**
+ * Provider-facing id for a session: `ses_` plus the first 26 hex characters of
+ * the SHA-256 of Meow's session id. Stable across restarts and client
+ * rebuilds, and the internal session id never leaves the machine.
+ */
+export function sessionAffinity(sessionId: string): string {
+  return `ses_${createHash('sha256').update(sessionId).digest('hex').slice(0, 26)}`
 }
 
 export interface LlmClient {
@@ -240,6 +256,17 @@ export function createLlm(provider: string, apiKey: string, baseUrl?: string, re
     const samplingParams = provider === 'anthropic' || provider === 'google'
       ? {}
       : resolveSampling(opts.model, sampling, { antiRepetition: opts.antiRepetition })
+    // Per-request headers override the client's defaults (createOpenAICompatible
+    // combines its headers before the request ones), so a request with an
+    // affinity replaces the per-client x-opencode-session; requests without one
+    // keep that default. Anthropic and Google requests stay unchanged.
+    const affinityHeaders = opts.affinity && provider !== 'anthropic' && provider !== 'google'
+      ? {
+          'x-session-affinity': opts.affinity,
+          'X-Session-Id': opts.affinity,
+          ...(isOpencode ? { 'x-opencode-session': opts.affinity } : {})
+        }
+      : undefined
     const result = streamText({
       model: model(opts.model),
       system: provider === 'anthropic' && opts.system !== ''
@@ -253,6 +280,7 @@ export function createLlm(provider: string, apiKey: string, baseUrl?: string, re
       // call is already marked invalid and the loop never runs it.
       experimental_repairToolCall: repairToolCall,
       abortSignal: opts.signal,
+      ...(affinityHeaders ? { headers: affinityHeaders } : {}),
       ...(opts.maxOutputTokens !== undefined ? { maxOutputTokens: opts.maxOutputTokens } : {}),
       ...samplingParams,
       ...(providerOptions ? { providerOptions } : {})

@@ -22,6 +22,13 @@ export const CHAT_MEDIA_NOTE =
   'image syntax and a local file path (relative to the project or absolute) or URL, e.g. ' +
   '![preview](out/still.png); video files (.mp4, .webm, .mov) render as a player.'
 
+// Always appended after CHAT_MEDIA_NOTE so existing installs get it too, and
+// appended to every subagent's system prompt (see tools/task.ts).
+export const PARALLEL_TOOLS_NOTE =
+  'You can call several tools in one response: when calls are independent, put them all in the same ' +
+  'response instead of one per response, and combine related read-only shell commands into a single bash ' +
+  'call. Wait for a result only when a later call needs it to decide what to do.'
+
 /** Which part of the prompt a section is, so callers can label it for the user. */
 export type SystemPromptSectionKey = 'system' | 'instructions' | 'memory' | 'skills' | 'mode' | 'language'
 
@@ -38,7 +45,11 @@ export interface SystemPromptSection {
 export function systemPromptSections(a: BuildSystemPromptArgs): SystemPromptSection[] {
   const base = a.baseSystemPrompt.trim()
   const sections: SystemPromptSection[] = [
-    { key: 'system', title: 'Identity & how to work', text: base ? `${base}\n\n${CHAT_MEDIA_NOTE}` : CHAT_MEDIA_NOTE },
+    {
+      key: 'system',
+      title: 'Identity & how to work',
+      text: base ? `${base}\n\n${CHAT_MEDIA_NOTE}\n\n${PARALLEL_TOOLS_NOTE}` : `${CHAT_MEDIA_NOTE}\n\n${PARALLEL_TOOLS_NOTE}`
+    },
     { key: 'instructions', title: 'Project instructions', text: a.instructionText.trim() },
     { key: 'memory', title: 'Memory', text: a.memoryRules.trim() },
     { key: 'skills', title: 'Skills', text: a.skillsText.trim() },

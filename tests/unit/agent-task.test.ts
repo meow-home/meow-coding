@@ -5,6 +5,7 @@ import path from 'node:path'
 import { createTaskTool } from '../../src/main/agent/tools/task'
 import { createDefaultTools } from '../../src/main/agent/tools/registry'
 import { BUILTIN_ROLES } from '../../src/main/agent/subagent-roles'
+import { PARALLEL_TOOLS_NOTE } from '../../src/main/agent/prompt'
 import type { ToolPermissionContext } from '../../src/main/agent/permission'
 import type { LlmClient, LlmStreamOptions, LlmStreamPart } from '../../src/main/agent/llm'
 import type { ToolContext, SubagentToolEvent, ToolDefinition } from '../../src/main/agent/tools/types'
@@ -184,6 +185,62 @@ describe('task subagent roles', () => {
     })
     await tool.run({ description: 'explore', prompt: 'find it' }, ctx)
     expect(subagentRunners[0].hasHooks).toBe(false)
+  })
+
+  it('appends the parallel-tools note to every subagent system prompt', async () => {
+    const llm = new StubLlm()
+    const tool = createTaskTool({
+      llm,
+      model: 'm',
+      tools: createDefaultTools(),
+      permission: allowAll()
+    })
+    await tool.run({ description: 'explore', prompt: 'find it' }, { ...ctx, cwd: tempDir() })
+    expect(llm.calls[0]?.system).toContain(PARALLEL_TOOLS_NOTE)
+    expect(subagentRunners[0].agentId).toMatch(/^sub-subagent-/)
+
+    const custom = new StubLlm()
+    const customTool = createTaskTool({
+      llm: custom,
+      model: 'm',
+      tools: new Map([['read', stubTool('read')]]),
+      permission: allowAll()
+    })
+    const dir = agentProject('reader', 'read')
+    await customTool.run({ prompt: 'x', subagent_type: 'reader' }, { cwd: dir, ask: async () => null })
+    expect(custom.calls[0]?.system).toContain('You are reader.')
+    expect(custom.calls[0]?.system).toContain(PARALLEL_TOOLS_NOTE)
+  })
+
+  it('resolves the parent affinity when the subagent starts, so a later session switch does not change it', async () => {
+    let current = 'ses_first'
+    let resolutions = 0
+    const affinities: Array<string | undefined> = []
+    let calls = 0
+    const llm: LlmClient = {
+      async *stream(req: LlmStreamOptions): AsyncGenerator<LlmStreamPart> {
+        affinities.push(req.affinity)
+        current = 'ses_second'
+        calls++
+        if (calls === 1) yield { kind: 'tool-call', toolCallId: 'c1', toolName: 'read', toolInput: {} }
+        else yield { kind: 'text', text: 'done' }
+        yield { kind: 'finish' }
+      }
+    }
+    const tool = createTaskTool({
+      llm,
+      model: 'm',
+      tools: new Map([['read', stubTool('read')]]),
+      permission: allowAll(),
+      affinity: () => {
+        resolutions++
+        return current
+      }
+    })
+    const r = await tool.run({ prompt: 'x' }, { cwd: tempDir(), ask: async () => null })
+    expect(r.error).toBeUndefined()
+    expect(resolutions).toBe(1)
+    expect(affinities).toEqual(['ses_first', 'ses_first'])
   })
 
   it('emits subagent events with parentTaskId from the parent task context', async () => {

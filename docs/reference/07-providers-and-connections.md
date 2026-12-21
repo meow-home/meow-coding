@@ -49,7 +49,20 @@ reads cache hits from `prompt_cache_hit_tokens` rather than OpenAI's
 **opencode handling** is triggered when the provider id is `opencode`/`opencode-go` or the base URL
 hostname ends with `opencode.ai`. The Zen/Go gateway routes requests by session and rejects them with
 "Request is missing x-opencode-session" when the header is absent, so `createLlm` mints a per-client
-`ses_` session id and sends it as the `x-opencode-session` header on every request from that agent.
+`ses_` session id and sends it as the `x-opencode-session` header on the client's default headers.
+Calls made without a session affinity (hooks) keep that per-client header.
+
+**Session affinity (prompt-cache routing)** — `LlmStreamOptions.affinity` carries a stable provider-facing
+id from `sessionAffinity(sessionId)` in `src/main/agent/llm.ts`: `ses_` plus the first 26 hex characters
+of the SHA-256 of Meow's session id (stable across restarts and client rebuilds; the internal id never
+leaves the machine). `MeowAgentManager` wires it from `activeSessionId(agent.id)` to the runner and to
+`createTaskTool`; the runner resolves it once per run (and for idle/manual compaction outside a run) and
+sends it with every step and both compaction requests, and a subagent resolves the parent's affinity when
+it starts so a later session switch does not change it. On the OpenAI-compatible branch `createLlm` passes
+it as the per-request `headers` of `streamText` — `x-session-affinity`, `X-Session-Id`, and on an opencode
+endpoint also `x-opencode-session` — which override the client's default headers. Anthropic and Google
+requests are unchanged, no `prompt_cache_key` body field is sent, and without an affinity no per-request
+headers are added.
 
 **Sampling** (`agent/sampling.ts`) applies only to the OpenAI-compatible branch. `resolveSampling`
 matches the bare model id against built-in publisher presets (qwen, qwen-coder, glm, kimi,

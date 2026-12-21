@@ -125,6 +125,12 @@ export interface LoopDeps {
   // Resolved once per run, like `system`, so edits to the hooks config take
   // effect on the next turn rather than needing a restart.
   hooks?: () => HooksRunner
+  /**
+   * Provider-facing cache routing id for the session (see `sessionAffinity`).
+   * Resolved once per run (and for idle compaction) and sent with every step
+   * and both compaction requests.
+   */
+  affinity?: () => string | undefined
 }
 
 const DEFAULT_MAX_STEPS = 0
@@ -243,6 +249,8 @@ export class SessionRunner {
   private todoGateUsed = false
   // Fixed run identity for this turn; snapshot per tool invocation.
   private runContext: AgentRunContext | undefined
+  // Session affinity for this run (or the current idle compaction).
+  private affinity: string | undefined
 
   constructor(private deps: LoopDeps) {
     this.maxSteps = deps.maxSteps ?? DEFAULT_MAX_STEPS
@@ -265,6 +273,7 @@ export class SessionRunner {
   async compactNow(focus?: string, signal?: AbortSignal): Promise<CompactOutcome> {
     this.compaction = this.resolveCompaction()
     this.hooks = this.deps.hooks?.()
+    this.affinity = this.deps.affinity?.()
     const outcome = await this.compact(signal, { focus })
     if (outcome.kind === 'aborted') this.deps.onEvent({ type: 'compaction-failed', agentId: this.deps.agentId })
     return outcome
@@ -276,6 +285,7 @@ export class SessionRunner {
     this.compactionStalled = false
     this.compaction ??= this.resolveCompaction()
     this.hooks ??= this.deps.hooks?.()
+    this.affinity = this.deps.affinity?.()
     await this.compactIfOverThreshold(signal)
   }
 
@@ -330,6 +340,7 @@ export class SessionRunner {
     this.todoGateUsed = false
     this.hooks = this.deps.hooks?.()
     this.compaction = this.resolveCompaction()
+    this.affinity = this.deps.affinity?.()
     const runUsage = { input: 0, output: 0, total: 0, cacheRead: 0, cacheWrite: 0 }
     await this.attachTurnContext(signal)
     this.runContext = this.deps.runContext?.()
@@ -395,6 +406,7 @@ export class SessionRunner {
           signal: stepSignal,
           maxOutputTokens: this.deps.maxOutputTokensWire,
           variantOptions: this.deps.variantOptions,
+          ...(this.affinity ? { affinity: this.affinity } : {}),
           ...(adjust?.antiRepetition ? { antiRepetition: true } : {})
         })
         for await (const part of stream) {
@@ -1036,15 +1048,16 @@ export class SessionRunner {
 
   /**
    * Summary request that repeats the last step's request and only appends the instructions. Undefined
-   * unless the provider demonstrably serves most of that prefix from its cache: the full history costs
-   * more than the trimmed text prompt when it has to be read again.
+   * unless the provider serves at least half of that prefix from its cache: `input` is only the uncached
+   * part, so `cacheRead >= input` means half the whole prompt (input + cacheRead + cacheWrite) is cached.
+   * Below that the trimmed text prompt is cheaper.
    */
   private cachedSummaryRequest(focus: string | undefined, signal?: AbortSignal): LlmStreamOptions | undefined {
     const last = this.lastRequest
     const tokens = this.lastTokens
     const limit = this.deps.maxContextTokens
     if (!last || !tokens || !limit || Date.now() - last.at > PROMPT_CACHE_TTL_MS) return undefined
-    if ((tokens.cacheRead ?? 0) * 2 < tokens.input) return undefined
+    if ((tokens.cacheRead ?? 0) < tokens.input) return undefined
     const messages = this.buildMessages()
     const prompt = buildInlineCompactionPrompt(focus)
     const used = Math.max(estimateUsage(messages), tokens.total || tokens.input + tokens.output) + estimateTokens(prompt)
@@ -1058,7 +1071,8 @@ export class SessionRunner {
       tools: last.tools,
       signal,
       maxOutputTokens: wire === undefined ? undefined : Math.min(wire, room),
-      variantOptions: this.deps.variantOptions
+      variantOptions: this.deps.variantOptions,
+      ...(this.affinity ? { affinity: this.affinity } : {})
     }
   }
 
@@ -1111,7 +1125,7 @@ export class SessionRunner {
     const cached = this.cachedSummaryRequest(manual?.focus, signal)
     let summary = cached ? await compactWithPrefix(this.deps.llm, cached) : null
     if (!summary && !signal?.aborted) {
-      summary = await compactTranscript({ llm: this.deps.llm, model: this.deps.model, prompt, signal })
+      summary = await compactTranscript({ llm: this.deps.llm, model: this.deps.model, prompt, signal, affinity: this.affinity })
     }
     if (signal?.aborted) return { kind: 'aborted' }
     if (!summary) {

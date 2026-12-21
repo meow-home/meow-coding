@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSystemPrompt, languageNote, PRECEDENCE_NOTE, turnContextSections, type BrowserReminderState } from '../../src/main/agent/prompt'
+import { buildSystemPrompt, CHAT_MEDIA_NOTE, languageNote, PARALLEL_TOOLS_NOTE, PRECEDENCE_NOTE, turnContextSections, type BrowserReminderState } from '../../src/main/agent/prompt'
 import { renderContext } from '../../src/main/agent/turn-context'
 import type { EnvSnapshot } from '../../src/main/agent/env'
 import type { MemoryIndex } from '../../src/main/agent/memory'
@@ -53,6 +53,20 @@ describe('buildSystemPrompt', () => {
     expect(languageNote('en')).toBe('')
     expect(languageNote(undefined)).toBe('')
     expect(buildSystemPrompt(args)).not.toContain('# Language')
+  })
+
+  it('appends the parallel-tools note after the chat media note in the identity section', () => {
+    const out = buildSystemPrompt(args)
+    expect(out).toContain(PARALLEL_TOOLS_NOTE)
+    expect(out.indexOf(PARALLEL_TOOLS_NOTE)).toBeGreaterThan(out.indexOf(CHAT_MEDIA_NOTE))
+    expect(out.indexOf(PARALLEL_TOOLS_NOTE)).toBeLessThan(out.indexOf('# Project instructions'))
+  })
+
+  it('keeps the parallel-tools note when the base prompt is empty', () => {
+    const out = buildSystemPrompt({ ...args, baseSystemPrompt: '' })
+    expect(out).toContain(CHAT_MEDIA_NOTE)
+    expect(out).toContain(PARALLEL_TOOLS_NOTE)
+    expect(out.indexOf(PARALLEL_TOOLS_NOTE)).toBeGreaterThan(out.indexOf(CHAT_MEDIA_NOTE))
   })
 })
 

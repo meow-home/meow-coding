@@ -396,17 +396,20 @@ export interface CompactDeps {
   model: string
   prompt: string
   signal?: AbortSignal
+  /** Session affinity for cache routing, so the summary shares the session's cache route. */
+  affinity?: string
 }
 
 // Runs the compaction LLM call. Returns the summary text or null on failure.
 export async function compactTranscript(deps: CompactDeps): Promise<string | null> {
-  const { llm, model, prompt, signal } = deps
+  const { llm, model, prompt, signal, affinity } = deps
   const options: LlmStreamOptions = {
     model,
     system: COMPACTION_SYSTEM,
     messages: [{ role: 'user', content: prompt }],
     tools: [],
-    signal
+    signal,
+    ...(affinity ? { affinity } : {})
   }
   try {
     let text = ''

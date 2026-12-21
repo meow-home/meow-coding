@@ -18,8 +18,8 @@ vi.mock('@ai-sdk/openai-compatible', () => ({
   }
 }))
 
-import { createAnthropicLlm, createLlm, createOpenAICompatibleLlm, formatLlmError, toMessageTokens, withCacheBreakpoints } from '../../src/main/agent/llm'
-import type { LlmStreamPart } from '../../src/main/agent/llm'
+import { createAnthropicLlm, createLlm, createOpenAICompatibleLlm, formatLlmError, sessionAffinity, toMessageTokens, withCacheBreakpoints } from '../../src/main/agent/llm'
+import type { LlmStreamOptions, LlmStreamPart } from '../../src/main/agent/llm'
 import type { ToolDefinition } from '../../src/main/agent/tools/types'
 
 const BREAK = { anthropic: { cacheControl: { type: 'ephemeral' } } }
@@ -620,5 +620,58 @@ describe('sampling and invalid tool calls', () => {
     })
     const out = await drain(createLlm('openai', 'k'), { model: 'llama3' })
     expect(out[0]).not.toHaveProperty('invalid')
+  })
+})
+
+describe('sessionAffinity', () => {
+  it('is a stable ses_ id that differs per session and does not contain the session id', () => {
+    const a = sessionAffinity('session-alpha-123')
+    expect(a).toMatch(/^ses_[0-9a-f]{26}$/)
+    expect(sessionAffinity('session-alpha-123')).toBe(a)
+    expect(sessionAffinity('session-beta-456')).not.toBe(a)
+    expect(a).not.toContain('session-alpha-123')
+  })
+})
+
+describe('session affinity headers', () => {
+  const affinity = sessionAffinity('session-1')
+  const base: LlmStreamOptions = { model: 'm', system: 's', messages: [], tools: [] }
+
+  async function streamCall(llm: ReturnType<typeof createLlm>, opts: LlmStreamOptions) {
+    streamTextMock.mockReturnValue({ fullStream: fakeFullStream([{ type: 'finish', finishReason: 'stop' }]) })
+    for await (const p of llm.stream(opts)) void p
+    return streamTextMock.mock.calls[streamTextMock.mock.calls.length - 1][0] as { headers?: Record<string, string> }
+  }
+
+  it('sends x-session-affinity and X-Session-Id to a generic OpenAI-compatible endpoint', async () => {
+    const call = await streamCall(createOpenAICompatibleLlm({ apiKey: 'k', baseUrl: 'https://api.example.com/v1' }), { ...base, affinity })
+    expect(call.headers).toEqual({ 'x-session-affinity': affinity, 'X-Session-Id': affinity })
+  })
+
+  it('also sends the affinity as x-opencode-session on an opencode endpoint, overriding the client default', async () => {
+    const call = await streamCall(createLlm('opencode-go', 'k', 'https://opencode.ai/zen/go/v1'), { ...base, affinity })
+    expect(call.headers).toEqual({
+      'x-session-affinity': affinity,
+      'X-Session-Id': affinity,
+      'x-opencode-session': affinity
+    })
+    const clientOpts = createOpenAICompatibleMock.mock.calls[0][0]
+    expect(clientOpts.headers['x-opencode-session']).toMatch(/^ses_/)
+    expect(clientOpts.headers['x-opencode-session']).not.toBe(affinity)
+  })
+
+  it('keeps the client default x-opencode-session for a request without an affinity', async () => {
+    const call = await streamCall(createLlm('opencode-go', 'k', 'https://opencode.ai/zen/go/v1'), base)
+    expect(call.headers).toBeUndefined()
+  })
+
+  it('sends no per-request headers to a generic endpoint without an affinity', async () => {
+    const call = await streamCall(createOpenAICompatibleLlm({ apiKey: 'k', baseUrl: 'https://api.example.com/v1' }), base)
+    expect(call.headers).toBeUndefined()
+  })
+
+  it('leaves Anthropic and Google requests unchanged even with an affinity', async () => {
+    expect((await streamCall(createAnthropicLlm('k'), { ...base, affinity })).headers).toBeUndefined()
+    expect((await streamCall(createLlm('google', 'k'), { ...base, affinity })).headers).toBeUndefined()
   })
 })

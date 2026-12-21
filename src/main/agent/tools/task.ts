@@ -13,6 +13,7 @@ import { decide, deriveSubagentContext, isPreapproved, PLAN_RULES } from '../per
 import type { SubagentRole, ToolPermissionContext } from '../permission'
 import type { HooksRunner } from '../hooks'
 import { DEFAULT_OUTPUT_WIRE_CAP } from '../config'
+import { PARALLEL_TOOLS_NOTE } from '../prompt'
 
 const DEFAULT_MAX_SESSIONS = 20
 
@@ -141,6 +142,9 @@ export function createTaskTool(opts: {
   // Hooks apply inside subagents too: same cwd, so the same merged config. A
   // subagent that could skip PreToolUse would be a hole in the policy.
   hooks?: () => HooksRunner
+  // Parent session's cache routing id, resolved when the subagent starts so a
+  // later session switch does not change it.
+  affinity?: () => string | undefined
 }): TaskTool {
   // Resumable subagent sessions, keyed by task id (SDD fix loop reuses them).
   // Bounded so a long-lived agent does not accumulate transcripts forever.
@@ -232,11 +236,13 @@ export function createTaskTool(opts: {
     // swallowed: the panel got state:'error' with no message and the parent got
     // a generic "produced no answer". Thread it through so failures are real.
     let loopError: string | undefined
+    const affinity = opts.affinity?.()
     const runner = new SessionRunner({
       agentId: `sub-${role.name}-${id}`,
       taskId: id,
       model: sub.model,
-      system: role.system,
+      system: role.system ? `${role.system}\n\n${PARALLEL_TOOLS_NOTE}` : PARALLEL_TOOLS_NOTE,
+      affinity: () => affinity,
       cwd: ctx.cwd,
       llm: sub.llm,
       tools: safeTools,

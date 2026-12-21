@@ -117,6 +117,12 @@ system: () => buildSystemPrompt({
 so a newly added skill or an edited `AGENTS.md` takes effect on the next turn without a reload.
 Each turn the runner also resolves the dynamic context sections once per run (`turnContext`: env snapshot + memory index + browser state, split into ordered sections by `turnContextSections`) and attaches the baseline or an update to the last user message's `context` (`turn-context.ts`); `toLlmMessages` renders it in front of that message's text, so every earlier request stays a prefix of the next one.
 
+The runner and the `task` tool also receive `affinity: () => sessionAffinity(this.activeSessionId(agent.id))`
+(see [07 — providers and connections](07-providers-and-connections.md)). The loop resolves
+it once per run — and `compactNow`/`compactIdle` resolve it when they run outside a turn — then sends it
+with every step, the cached summary request and the text summary; a subagent resolves the parent's
+affinity when it starts, so a later session switch does not change it.
+
 ## 3.3 Sending a message
 
 `send(agentId, text, images?, displayText?)`:
@@ -453,10 +459,11 @@ transcript via `estimateUsage(toLlmMessages(items))`.
      the summary is requested by resending it unchanged (system, tools, messages, variant options) with
      `buildInlineCompactionPrompt` appended as a user message, so the provider reads the history from
      its prompt cache instead of billing it again. Used only when that step finished under 5 minutes
-     ago (`PROMPT_CACHE_TTL_MS`), read at least half of its prompt from cache
-     (`cacheRead * 2 >= input`), and at least `SUMMARY_MIN_OUTPUT_TOKENS` (8 000) tokens of the window
-     stay free for the summary. Forced compaction (context overflow, repetition recovery) clears the
-     saved request and always uses the text prompt; a reply that calls a tool, fails, or
+     ago (`PROMPT_CACHE_TTL_MS`), read at least half of its prompt from cache (`cacheRead >= input`:
+     `MessageTokens.input` is only the uncached part of the prompt, the whole prompt is
+     `input + cacheRead + cacheWrite`), and at least `SUMMARY_MIN_OUTPUT_TOKENS` (8 000) tokens of the
+     window stay free for the summary. Forced compaction (context overflow, repetition recovery) clears
+     the saved request and always uses the text prompt; a reply that calls a tool, fails, or
      does not contain the `## Objective` template falls back to `compactTranscript`.
    - `compactTranscript` runs a tool-less LLM call with `COMPACTION_SYSTEM` and a fixed markdown
      template (Objective / Important Details / Work State {Completed, Active, Blocked} / Next Move /
@@ -686,7 +693,8 @@ differs from the parent's, `maxOutputTokensWire` is the `DEFAULT_OUTPUT_WIRE_CAP
 
 - The subagent gets its own `SessionRunner` with `agentId = sub-<agent>-<taskId>`, its own transcript
   array, `maxSteps` from `subagentMaxSteps` (default 0 = unlimited, like the parent), and the parent's compaction/tool-output
-  budget.
+  budget. Its system prompt is the role's prompt with `PARALLEL_TOOLS_NOTE` appended, and its requests
+  carry the parent session's affinity, resolved when the subagent starts.
 - Tool set: `role.allTools ? every tool of the parent : role.tools`, minus `EXCLUDED_TOOLS`
   (`todowrite`, `question`, `monitor` — a subagent runner has no todos sink, does not talk to the
   user, and has no monitor stores). In plan mode only the names `PLAN_RULES` allows or asks about
@@ -784,6 +792,7 @@ reference, but the next turn must see the new mode.
 ## 3.15 Harness prompt, environment, and memory
 
 - **Static/dynamic split:** static content (identity, project instructions, memory rules, skills, mode, reply language, precedence) goes into the system prompt via `buildSystemPrompt` (provider-cached); dynamic content (env snapshot + memory index + browser state) is built by `turnContextSections` and sent as a `<system-reminder>` note stored on the user message's `context` (`turn-context.ts`), recomputed per run: the first message carries the full baseline (`renderContext`), later ones only the changed, added or removed sections (`renderContextUpdate`), and nothing is attached on a retry or when the last non-error transcript item is not a user message. The browser block (`browserReminderLines`) is added only when the runner has `browser_start`; it reports the session's current backend (settings default or switched), the settings default and Chrome pairing (from `MeowAgentManagerDeps.browserState`, composed in `index.ts` from `BrowserRouter.targetFor` + the bridge status), and tells the agent to pick a backend per task: builtin for localhost/dev servers/previews/public pages, Chrome for the user's own sign-ins, the user's named browser when given, and fall back to the other one only when `browser_start` fails.
+- **Identity notes:** the identity section always appends `CHAT_MEDIA_NOTE` and then `PARALLEL_TOOLS_NOTE` (both in `prompt.ts`, also when the base system prompt is empty). `PARALLEL_TOOLS_NOTE` asks the model to put independent tool calls in one response, combine related read-only shell commands, and wait only when a call needs an earlier result; the scheduler is unchanged, so calls in one response still run in model order and only concurrency-safe ones run together. Every subagent's system prompt gets the same note.
 - **Precedence:** `AGENTS.md`/`CLAUDE.md` > memory > skills > base `systemPrompt`.
 - **Reply language:** `languageNote(cfg.language)` adds a `Language` section only for a translated language (currently `vi`), asking for prose in that language while code, identifiers, paths, commit messages and repository files stay English. English needs no section, so its cached prompt prefix is unchanged.
 - **Environment:** `snapshotEnvironment(cwd)` captures platform, shell, cwd, date (the local calendar day `YYYY-MM-DD`, not a UTC timestamp), and git `{branch, dirtyCount}` (`null` when not a repo); `GitStatusService` has a 5s timeout, so slow/missing git never blocks a turn.

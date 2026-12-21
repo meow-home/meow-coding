@@ -2804,7 +2804,7 @@ describe('SessionRunner progress-based and manual compaction', () => {
           } else if (++steps <= 2) {
             yield { kind: 'tool-call', toolCallId: `c${steps}`, toolName: 'read', toolInput: { file_path: `f${steps}.ts` } }
             const input = steps === 2 ? 81_000 : 1000
-            yield { kind: 'finish', tokens: { input, output: 10, total: input + 10, cacheRead: opts.cacheRead ?? input - 100 } }
+            yield { kind: 'finish', tokens: { input, output: 10, total: input + 10, cacheRead: opts.cacheRead ?? input } }
           } else {
             yield* textParts('done')
           }
@@ -2841,6 +2841,20 @@ describe('SessionRunner progress-based and manual compaction', () => {
       expect(texts(h.current())[1]).toBe('text summary')
     })
 
+    it('repeats the request when the provider read exactly half the prompt from cache', async () => {
+      const { h, requests } = cachedRun({ cacheRead: 81_000 })
+      await h.runner.run()
+      expect(compactionOf(requests).map(r => r.system)).toEqual(['You are a test agent.'])
+      expect(texts(h.current())[1]).toBe(SUMMARY)
+    })
+
+    it('uses the text prompt just below half the prompt cached', async () => {
+      const { h, requests } = cachedRun({ cacheRead: 80_999 })
+      await h.runner.run()
+      expect(compactionOf(requests).map(r => r.system)).toEqual([COMPACTION_SYSTEM])
+      expect(texts(h.current())[1]).toBe('text summary')
+    })
+
     it('uses the text prompt when the window has no room for the summary', async () => {
       const { h, requests } = cachedRun({ limit: 86_000 })
       await h.runner.run()
@@ -2857,6 +2871,76 @@ describe('SessionRunner progress-based and manual compaction', () => {
       expect(compactionOf(requests)).toHaveLength(2)
       expect(texts(h.current())[1]).toBe('text summary')
       expect(h.events.some(e => e.type === 'compaction-failed')).toBe(false)
+    })
+  })
+
+  describe('session affinity', () => {
+    it('sends the same affinity with every step and both summary requests', async () => {
+      const affinities: Array<string | undefined> = []
+      const summaries: string[] = []
+      let steps = 0
+      let resolutions = 0
+      const llm: LlmClient = {
+        async *stream(o: LlmStreamOptions): AsyncGenerator<LlmStreamPart> {
+          affinities.push(o.affinity)
+          if (o.system === COMPACTION_SYSTEM) {
+            summaries.push('text')
+            yield* textParts('text summary')
+          } else if (String(o.messages[o.messages.length - 1].content).startsWith('Stop working on the task')) {
+            summaries.push('cached')
+            yield { kind: 'tool-call', toolCallId: 'x', toolName: 'read', toolInput: {} }
+            yield { kind: 'finish' }
+          } else if (++steps <= 2) {
+            yield { kind: 'tool-call', toolCallId: `c${steps}`, toolName: 'read', toolInput: { file_path: `f${steps}.ts` } }
+            const input = steps === 2 ? 81_000 : 1000
+            yield { kind: 'finish', tokens: { input, output: 10, total: input + 10, cacheRead: input } }
+          } else {
+            yield* textParts('done')
+          }
+        }
+      }
+      const h = harness(llm as unknown as RoutingLlm, longTurn(8, 1200), {
+        maxContextTokens: 100_000,
+        compaction: { auto: true, buffer: 20_000, keepTokens: 300, tailTurns: 2, toolOutputMaxChars: 100000 },
+        affinity: () => {
+          resolutions++
+          return resolutions === 1 ? 'ses_route' : 'ses_changed'
+        }
+      })
+      await h.runner.run()
+      expect(summaries).toEqual(['cached', 'text'])
+      expect(affinities).toHaveLength(5)
+      expect(affinities.every(a => a === 'ses_route')).toBe(true)
+      expect(resolutions).toBe(1)
+    })
+
+    it('sends the affinity with a manual compaction outside a run', async () => {
+      const affinities: Array<string | undefined> = []
+      const llm: LlmClient = {
+        async *stream(o: LlmStreamOptions): AsyncGenerator<LlmStreamPart> {
+          affinities.push(o.affinity)
+          yield* textParts('## Objective\n- manual summary')
+          yield { kind: 'finish' }
+        }
+      }
+      const h = harness(llm as unknown as RoutingLlm, longTurn(5, 1200), { affinity: () => 'ses_manual' })
+      const outcome = await h.runner.compactNow()
+      expect(outcome.kind).toBe('summarized')
+      expect(affinities).toEqual(['ses_manual'])
+    })
+
+    it('sends the affinity with an idle compaction outside a run', async () => {
+      const affinities: Array<string | undefined> = []
+      const llm: LlmClient = {
+        async *stream(o: LlmStreamOptions): AsyncGenerator<LlmStreamPart> {
+          affinities.push(o.affinity)
+          yield* textParts('idle summary')
+          yield { kind: 'finish' }
+        }
+      }
+      const h = harness(llm as unknown as RoutingLlm, longTurn(8, 1200), { affinity: () => 'ses_idle' })
+      await h.runner.compactIdle()
+      expect(affinities).toEqual(['ses_idle'])
     })
   })
 

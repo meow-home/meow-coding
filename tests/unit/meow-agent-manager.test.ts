@@ -15,6 +15,7 @@ import { CommandStore } from '../../src/main/agent/commands'
 import { SavedPermissions } from '../../src/main/agent/saved-permissions'
 import type { SavedPermission } from '../../src/main/agent/saved-permissions'
 import type { LlmClient, LlmStreamOptions, LlmStreamPart } from '../../src/main/agent/llm'
+import { sessionAffinity } from '../../src/main/agent/llm'
 import { DRAFT_SESSION_ID, type AgentConfig, type ChatEvent, type PromptResponse } from '../../src/shared/types'
 import type { ToolDefinition } from '../../src/main/agent/tools/types'
 import type { Vault } from '../../src/main/vault'
@@ -105,6 +106,7 @@ async function makeManager(opts: StubLlmOptions & {
   const llmVariants: Array<Record<string, unknown> | undefined> = []
   const llmModels: string[] = []
   const llmOutputCaps: Array<number | undefined> = []
+  const llmAffinities: Array<string | undefined> = []
   const hangState = { resolved: 0 }
   let onRetryCaptured: ((info: { attempt: number; maxAttempts: number; delayMs: number; unbounded?: boolean }) => void) | undefined
   let llmClient: LlmClient
@@ -118,6 +120,7 @@ async function makeManager(opts: StubLlmOptions & {
         llmVariants.push(request.variantOptions)
         llmModels.push(request.model)
         llmOutputCaps.push(request.maxOutputTokens)
+        llmAffinities.push(request.affinity)
         if (opts.hangUntilAbort) {
           await new Promise<void>(resolve => {
             if (request.signal?.aborted) return resolve()
@@ -165,7 +168,7 @@ async function makeManager(opts: StubLlmOptions & {
   })
   manager.setOnEvent(e => events.push(e))
   await manager.init([{ ...MEOW_AGENT }, { ...PTY_AGENT }])
-  return { manager, store, events, createLlm, savedPermissions, llmCalls, llmSystems, llmMessages, llmVariants, llmModels, llmOutputCaps, hangState, onRetryCaptured }
+  return { manager, store, events, createLlm, savedPermissions, llmCalls, llmSystems, llmMessages, llmVariants, llmModels, llmOutputCaps, llmAffinities, hangState, onRetryCaptured }
 }
 
 describe('MeowAgentManager', () => {
@@ -804,6 +807,25 @@ describe('MeowAgentManager', () => {
     expect(llmSystems[0]).toMatch(/# Identity & how to work/)
     expect(llmSystems[0]).toMatch(/# Memory/)
     expect(llmSystems[0]).toMatch(/Precedence: project instructions/)
+  })
+
+  it('sends the active session affinity and follows a session switch', async () => {
+    const { manager, llmAffinities } = await makeManager({
+      partsQueue: [
+        [{ kind: 'text', text: 'a' }, { kind: 'finish' }],
+        [{ kind: 'text', text: 'b' }, { kind: 'finish' }]
+      ]
+    })
+    await manager.send('a1', 'first')
+    const firstSession = manager.listSessions('a1')[0].id
+    expect(llmAffinities[0]).toBe(sessionAffinity(firstSession))
+    expect(llmAffinities[0]).not.toContain(firstSession)
+    manager.newSession('a1')
+    await manager.send('a1', 'second')
+    const secondSession = manager.listSessions('a1').find(s => s.id !== firstSession)?.id
+    expect(secondSession).toBeTruthy()
+    expect(llmAffinities[1]).toBe(sessionAffinity(secondSession))
+    expect(llmAffinities[1]).not.toBe(llmAffinities[0])
   })
 
   it('injects a turn-start <system-reminder> with the environment into the messages', async () => {
@@ -1721,6 +1743,24 @@ describe('MeowAgentManager', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  it('passes the active session affinity to a subagent started by the task tool', async () => {
+    const { manager, llmAffinities } = await makeManager({
+      partsQueue: [
+        [
+          { kind: 'tool-call', toolCallId: 'tc1', toolName: 'task', toolInput: { prompt: 'sub x' } },
+          { kind: 'finish' }
+        ],
+        [{ kind: 'text', text: 'sub result' }, { kind: 'finish' }],
+        [{ kind: 'text', text: 'done' }, { kind: 'finish' }]
+      ]
+    })
+    const session = manager.newSession('a1')
+    await manager.send('a1', 'sub x')
+    const expected = sessionAffinity(session.id)
+    // Parent step, the subagent's step, the parent's step after it.
+    expect(llmAffinities).toEqual([expected, expected, expected])
   })
 
   it('routes a codex account agent through the account-scoped local endpoint', async () => {

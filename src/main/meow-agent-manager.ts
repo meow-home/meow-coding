@@ -18,7 +18,7 @@ import { PollMonitorStore } from './agent/poll-monitor-store'
 import { COMPACTION_MARKER, resolveCompactionSettings, usableContextTokens } from './agent/compact'
 import { LimitsService, parseContextLimitFromError } from './agent/limits'
 import { LearnedLimitsStore, normalizeLearnedKey } from './agent/learned-limits'
-import { createLlm } from './agent/llm'
+import { createLlm, sessionAffinity } from './agent/llm'
 import type { LlmClient } from './agent/llm'
 import type { RetryOptions } from './agent/llm'
 import type { SamplingOverrides } from './agent/sampling'
@@ -1883,6 +1883,7 @@ ${content}` : content
       tools: this.tools,
       resolveModel: resolveSubagentModel,
       hooks,
+      affinity: () => sessionAffinity(this.activeSessionId(agent.id)),
       maxContextTokens: contextTokens,
       maxOutputTokens: outputReserve,
       maxOutputTokensWire: outputReserve,
@@ -2037,6 +2038,7 @@ ${content}` : content
       llm: llmClient,
       tools: runnerTools,
       hooks,
+      affinity: () => sessionAffinity(this.activeSessionId(agent.id)),
       decidePermission: (tool, input) => decidePermission(
         this.modes.get(agent.id) ?? 'build',
         cfg.permission,

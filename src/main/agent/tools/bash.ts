@@ -36,7 +36,8 @@ export const bashTool: ToolDefinition = {
     'Prefer run_in_background: true for any command that does not return promptly (dev servers, watchers, ' +
     'long builds, log tails) instead of waiting for it to finish; then read its output with bash_output and ' +
     'stop it with kill_shell. A command still running after timeoutMs moves to the background instead of being ' +
-    'killed: never start it again, you are woken when it exits.',
+    'killed: never start it again, you are woken when it exits. When commands are independent, combine related ' +
+    'read-only ones into a single call instead of running them one per response.',
   schema: z.object({
     command: z.string().describe('The shell command to run.'),
     timeoutMs: z.number().int().optional().describe('How long to wait in milliseconds before moving on (default 120000).'),

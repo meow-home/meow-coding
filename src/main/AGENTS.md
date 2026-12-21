@@ -35,6 +35,9 @@ handlers and the app lifecycle.
   promise exists.
 - `meow-agent-manager.ts` — `MeowAgentManager`: orchestrates the agent chat loop, sessions, commands,
   permissions, subagents, MCP/user tools, stats, settings. The only place that orchestrates the native agent.
+  The runner and `createTaskTool` both receive `affinity: () => sessionAffinity(this.activeSessionId(agent.id))`,
+  so every step, both compaction requests and a subagent share the active session's stable provider-facing
+  cache id (subagents resolve it when they start).
   Tracks draft session model preferences (`DRAFT_SESSION_ID`) and resolves default models for unmaterialized sessions (`defaultSessionModel()`: last used model, else the default provider — also used for sessions created by external delegation);
   `suggestFiles` for a draft session (`DRAFT_SESSION_ID`) falls back to the active project path, so `@`-file
   completion works before the session exists.

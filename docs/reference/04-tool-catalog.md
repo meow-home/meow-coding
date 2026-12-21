@@ -81,7 +81,10 @@ in Settings → Permissions.
 `websearch`, `lsp`, `skill`, `bash_output`, `task` — run in parallel (at most 10 at once) when
 the model emits them back to back and they are auto-allowed. Every other call, including MCP and
 user tools and any call that prompts for permission, runs alone. Results always reach the
-transcript in the model's call order.
+transcript in the model's call order. The system prompt's `PARALLEL_TOOLS_NOTE` asks the model to
+put independent calls in one response and combine related read-only shell commands (see
+[03 — Harness prompt](03-agent-runtime.md#315-harness-prompt-environment-and-memory)); the scheduler
+is unchanged, so one response still runs in model order.
 
 ### `read`
 
@@ -147,6 +150,9 @@ Shell selection (`buildShellCommand`):
 
 Git Bash discovery order: `MEOW_GIT_BASH_PATH` env → `<git dir>/../bin/bash.exe` resolved from
 `PATH` → `%SystemDrive%\Program Files[ (x86)]\Git\bin\bash.exe`.
+
+The tool description also tells the model to combine related read-only commands into a single call
+instead of running them one per response.
 
 Output: `stdout` plus `\n[stderr]\n<stderr>` when present, capped at 1MB per stream. Non-zero exit
 becomes an error containing the output. A missing cwd falls back to the home directory with a
@@ -271,6 +277,8 @@ and an ambiguous or unknown value returns a tool error without running anything.
 
 See [03 — Subagents](03-agent-runtime.md#311-subagents-the-task-tool). Multiple `task` calls in one
 message run in parallel (they are auto-approved, and the loop runs auto-approved calls concurrently).
+The subagent's system prompt appends `PARALLEL_TOOLS_NOTE`, and its requests carry the parent session's
+affinity resolved when the subagent starts.
 
 ### `delegate_session`
 
