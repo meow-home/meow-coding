@@ -438,21 +438,11 @@
 [data-theme="terminal"] .chat-input-bar .dropdown-trigger {
   border-radius: 0; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.1em;
 }
-[data-theme="terminal"] .chat-input-send {
-  border-radius: 0; width: 2rem; height: 2rem; background: var(--accent);
-  border: 0.083333rem solid var(--accent); color: var(--on-accent);
-}
-[data-theme="terminal"] .chat-input-send:disabled {
-  background: transparent; border-color: var(--hairline-strong); color: var(--text-faint);
-}
-[data-theme="terminal"] .chat-input-send:hover:not(:disabled) {
-  background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent);
-}
-[data-theme="terminal"] .chat-input-stop {
-  border-radius: 0; width: 2rem; height: 2rem; background: transparent;
-  border: 0.083333rem solid var(--red); color: var(--red);
-}
-[data-theme="terminal"] .chat-input-stop:hover { background: var(--red); color: var(--bg); }
+[data-theme="terminal"] .chat-input-send { border-radius: 0; color: var(--accent); }
+[data-theme="terminal"] .chat-input-send:disabled { color: var(--text-faint); }
+[data-theme="terminal"] .chat-input-send:hover:not(:disabled) { color: var(--accent-hover); }
+[data-theme="terminal"] .chat-input-stop { border-radius: 0; color: var(--red); }
+[data-theme="terminal"] .chat-input-stop:hover { color: #ff7479; }
 [data-theme="terminal"] .chat-footer {
   font-size: 0.708333rem; text-transform: uppercase; letter-spacing: 0.08em;
 }
@@ -955,21 +945,11 @@
 [data-theme="glass"] .chat-image-thumb { border-radius: 0.5rem; }
 [data-theme="glass"] .chat-input-bar .model-trigger,
 [data-theme="glass"] .chat-input-bar .dropdown-trigger { border-radius: 0.666667rem; }
-[data-theme="glass"] .chat-input-send {
-  background: linear-gradient(135deg, #b388ff, #7ce7ff); color: var(--on-accent);
-  box-shadow: 0 0.5rem 1.666667rem rgba(124, 231, 255, 0.35);
-}
-[data-theme="glass"] .chat-input-send:disabled {
-  background: rgba(255, 255, 255, 0.10); color: var(--text-faint); box-shadow: none;
-}
-[data-theme="glass"] .chat-input-send:hover:not(:disabled) {
-  background: linear-gradient(135deg, #c6a6ff, #9ff0ff); color: var(--on-accent);
-}
-[data-theme="glass"] .chat-input-stop {
-  background: rgba(251, 113, 133, 0.16); color: #fb7185;
-  border: 0.083333rem solid rgba(251, 113, 133, 0.45);
-}
-[data-theme="glass"] .chat-input-stop:hover { background: rgba(251, 113, 133, 0.28); }
+[data-theme="glass"] .chat-input-send { color: var(--accent); }
+[data-theme="glass"] .chat-input-send:disabled { color: var(--text-faint); }
+[data-theme="glass"] .chat-input-send:hover:not(:disabled) { color: var(--accent-strong); }
+[data-theme="glass"] .chat-input-stop { color: #fb7185; }
+[data-theme="glass"] .chat-input-stop:hover { color: #ff9aaa; }
 [data-theme="glass"] .workspace-pane {
   border-radius: 1.5rem; border: 0.083333rem solid var(--hairline);
   background: rgba(19, 16, 34, 0.55); backdrop-filter: blur(1.833333rem) saturate(150%);
@@ -1221,21 +1201,11 @@
   font-weight: 700; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.04em;
   background: #ffffff;
 }
-[data-theme="sticker"] .chat-input-send {
-  border-radius: 0.583333rem; width: 2.5rem; height: 2.5rem; background: var(--text-strong);
-  color: var(--bg); border: 0.166667rem solid var(--hairline);
-  box-shadow: 0.166667rem 0.166667rem 0 #14110f;
-}
-[data-theme="sticker"] .chat-input-send:disabled {
-  background: var(--bg-active); color: var(--text-faint);
-}
-[data-theme="sticker"] .chat-input-send:hover:not(:disabled) { background: #000000; color: var(--bg); }
-[data-theme="sticker"] .chat-input-stop {
-  border-radius: 0.583333rem; width: 2.5rem; height: 2.5rem; background: var(--red);
-  border: 0.166667rem solid var(--hairline); color: #ffffff;
-  box-shadow: 0.166667rem 0.166667rem 0 #14110f;
-}
-[data-theme="sticker"] .chat-input-stop:hover { background: #c2185b; }
+[data-theme="sticker"] .chat-input-send { color: var(--text-strong); }
+[data-theme="sticker"] .chat-input-send:disabled { color: var(--text-faint); }
+[data-theme="sticker"] .chat-input-send:hover:not(:disabled) { color: var(--accent); }
+[data-theme="sticker"] .chat-input-stop { color: var(--red); }
+[data-theme="sticker"] .chat-input-stop:hover { color: #c2185b; }
 [data-theme="sticker"] .chat-footer {
   text-transform: uppercase; font-weight: 700; font-size: 0.75rem; letter-spacing: 0.06em;
 }
@@ -1510,15 +1480,11 @@
 [data-theme="cobalt"] .chat-input-bar .dropdown-trigger {
   border-radius: 0; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.1em;
 }
-[data-theme="cobalt"] .chat-input-send {
-  border-radius: 0; width: 2rem; height: 2rem; background: var(--accent); color: var(--on-accent);
-}
-[data-theme="cobalt"] .chat-input-send:disabled { background: var(--bg-active); color: var(--text-faint); }
-[data-theme="cobalt"] .chat-input-send:hover:not(:disabled) { background: var(--accent-hover); color: var(--on-accent); }
-[data-theme="cobalt"] .chat-input-stop {
-  border-radius: 0; width: 2rem; height: 2rem; background: rgba(255, 107, 107, 0.16); color: var(--red);
-}
-[data-theme="cobalt"] .chat-input-stop:hover { background: var(--red); color: var(--bg); }
+[data-theme="cobalt"] .chat-input-send { border-radius: 0; color: var(--accent); }
+[data-theme="cobalt"] .chat-input-send:disabled { color: var(--text-faint); }
+[data-theme="cobalt"] .chat-input-send:hover:not(:disabled) { color: var(--accent-strong); }
+[data-theme="cobalt"] .chat-input-stop { border-radius: 0; color: var(--red); }
+[data-theme="cobalt"] .chat-input-stop:hover { color: #ff9a9a; }
 [data-theme="cobalt"] .chat-footer {
   font-size: 0.708333rem; text-transform: uppercase; letter-spacing: 0.08em;
 }
@@ -2077,15 +2043,11 @@
 [data-theme^="macos"] .chat-image-thumb { border-radius: 0.25rem; }
 [data-theme^="macos"] .chat-input-bar .model-trigger,
 [data-theme^="macos"] .chat-input-bar .dropdown-trigger { border-radius: 0.416667rem; }
-[data-theme^="macos"] .chat-input-send {
-  background: var(--accent); color: var(--on-accent);
-  box-shadow: 0 0.083333rem 0.333333rem var(--accent-dim);
-}
-[data-theme^="macos"] .chat-input-send:hover:not(:disabled) { background: var(--accent-hover); color: var(--on-accent); }
-[data-theme^="macos"] .chat-input-send:disabled {
-  background: var(--bg-active); color: var(--text-faint); box-shadow: none;
-}
-[data-theme^="macos"] .chat-input-stop { background: var(--red); color: #ffffff; }
+[data-theme^="macos"] .chat-input-send { color: var(--accent); }
+[data-theme^="macos"] .chat-input-send:hover:not(:disabled) { color: var(--accent-hover); }
+[data-theme^="macos"] .chat-input-send:disabled { color: var(--text-faint); }
+[data-theme^="macos"] .chat-input-stop { color: var(--red); }
+[data-theme^="macos"] .chat-input-stop:hover { color: #e0545d; }
 [data-theme^="macos"] .chat-footer { font-size: 0.75rem; }
 [data-theme^="macos"] .chat-footer-project,
 [data-theme^="macos"] .chat-footer-branch,
@@ -2216,17 +2178,11 @@
 [data-theme^="kuromi"] .chat-image-thumb { border-radius: 0.25rem; }
 [data-theme^="kuromi"] .chat-input-bar .model-trigger,
 [data-theme^="kuromi"] .chat-input-bar .dropdown-trigger { border-radius: 83.25rem; }
-[data-theme^="kuromi"] .chat-input-send {
-  border-radius: 50%; background: var(--accent); color: var(--on-accent);
-  box-shadow: 0 0.083333rem 0.5rem var(--accent-dim-hover);
-}
-[data-theme^="kuromi"] .chat-input-send:hover:not(:disabled) {
-  background: var(--accent-hover); color: var(--on-accent);
-}
-[data-theme^="kuromi"] .chat-input-send:disabled {
-  background: var(--bg-active); color: var(--text-faint); box-shadow: none;
-}
-[data-theme^="kuromi"] .chat-input-stop { border-radius: 50%; background: var(--red); color: #ffffff; }
+[data-theme^="kuromi"] .chat-input-send { color: var(--accent); }
+[data-theme^="kuromi"] .chat-input-send:hover:not(:disabled) { color: var(--accent-hover); }
+[data-theme^="kuromi"] .chat-input-send:disabled { color: var(--text-faint); }
+[data-theme^="kuromi"] .chat-input-stop { color: var(--red); }
+[data-theme^="kuromi"] .chat-input-stop:hover { color: var(--pink); }
 [data-theme^="kuromi"] .chat-footer-project,
 [data-theme^="kuromi"] .chat-footer-project.pickable,
 [data-theme^="kuromi"] .chat-footer-branch,
@@ -3935,18 +3891,19 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .chat-input-field::placeholder { color: var(--text-faint); }
 .chat-input-bar { display: flex; align-items: center; gap: 0.166667rem; min-width: 0; }
 .chat-input-bar-right { margin-left: auto; display: flex; align-items: center; gap: 0.083333rem; min-width: 0; }
-/* Round button at the card's trailing edge: Send, Stop, or Save edit. */
+/* Icon-only at the card's trailing edge: Send / Stop carry no fill — the glyph
+   alone takes the state colour (accent for Send, red for Stop). */
 .chat-input-send, .chat-input-stop {
   flex: 0 0 auto; width: 2rem; height: 2rem; padding: 0; margin-left: 0.166667rem;
   display: inline-flex; align-items: center; justify-content: center; line-height: 0;
-  appearance: none; border: none; border-radius: 50%;
-  color: #fff; cursor: pointer; transition: background 120ms ease, color 120ms ease;
+  appearance: none; border: none; border-radius: 50%; background: transparent;
+  cursor: pointer; transition: color 120ms ease;
 }
-.chat-input-send { background: var(--bg-active); color: var(--text-faint); }
-.chat-input-send:hover:not(:disabled) { background: var(--accent-hover); }
-.chat-input-send:disabled { background: var(--bg-active); color: var(--text-faint); cursor: default; }
-.chat-input-stop { background: var(--red); }
-.chat-input-stop:hover { background: #ff7479; }
+.chat-input-send { color: var(--accent); }
+.chat-input-send:hover:not(:disabled) { color: var(--accent-hover); }
+.chat-input-send:disabled { color: var(--text-faint); cursor: default; }
+.chat-input-stop { color: var(--red); }
+.chat-input-stop:hover { color: #ff7479; }
 /* The stop mark is a square, not a glyph: flexbox centres a span exactly, while an SVG's
    internal 3/24 viewBox padding reads as a 1px drift inside a round button. */
 .chat-stop-glyph { width: 0.75rem; height: 0.75rem; border-radius: 0.125rem; background: currentColor; }
