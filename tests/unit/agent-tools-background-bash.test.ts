@@ -46,6 +46,32 @@ describe('background bash tools', () => {
     expect(seen).toContain('BGT_OUT')
   }, 20000)
 
+  it('moves a command to the background at its timeout and lets it finish', async () => {
+    const exits: Array<number | null> = []
+    const store = new BackgroundProcessStore({ getSessionId: () => 'sess-1', onExit: info => exits.push(info.exitCode) })
+    const ctx: ToolContext = { cwd: dir, ask: async () => null, agentId: 'a1', backgroundProcs: store }
+    const r = await bashTool.run({ command: 'echo EARLY; sleep 3; echo LATE', timeoutMs: 1500 }, ctx)
+    expect(r.error).toBeUndefined()
+    expect(r.background).toBe(true)
+    expect(r.output).toContain('EARLY')
+    const id = r.output!.match(/id=([0-9a-f]{8})/)![1]
+    expect(store.count('a1')).toBe(1)
+    await waitFor(() => exits.length === 1)
+    expect(exits).toEqual([0])
+    // Only what the model has not seen yet.
+    const out = await bashOutputTool.run({ id }, ctx)
+    expect(out.output).toContain('LATE')
+    expect(out.output).not.toContain('EARLY')
+  }, 20000)
+
+  it('still kills a timed-out command when the shell limit is reached', async () => {
+    const store = new BackgroundProcessStore({ getSessionId: () => 'sess-1', onExit: () => {}, maxPerAgent: 0 })
+    const ctx: ToolContext = { cwd: dir, ask: async () => null, agentId: 'a1', backgroundProcs: store }
+    const r = await bashTool.run({ command: 'sleep 20', timeoutMs: 800 }, ctx)
+    expect(r.error).toMatch(/timeout after 800ms/)
+    expect(store.list('a1')).toEqual([])
+  }, 20000)
+
   it('bash_output and kill_shell error on unknown id', async () => {
     const { ctx } = ctxWithStore()
     const out = await bashOutputTool.run({ id: 'deadbeef' }, ctx)

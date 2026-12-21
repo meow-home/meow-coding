@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { searchProject, SEARCH_MAX_RESULTS } from '../../src/main/project-search'
+import { grepTool } from '../../src/main/agent/tools/grep'
+import { searchProject, searchProjectDetailed, SEARCH_MAX_RESULTS } from '../../src/main/project-search'
 
 function makeProject(): string {
   const root = mkdtempSync(path.join(tmpdir(), 'meow-search-'))
@@ -41,5 +43,66 @@ describe('searchProject', () => {
 
   it('exposes the agent-facing result cap', () => {
     expect(SEARCH_MAX_RESULTS).toBe(200)
+  })
+})
+
+describe('searchProjectDetailed', () => {
+  function makeRepo(): string {
+    const root = makeProject()
+    execFileSync('git', ['init', '-q'], { cwd: root })
+    writeFileSync(path.join(root, '.gitignore'), 'out/\nnode_modules/\n')
+    mkdirSync(path.join(root, 'out'))
+    writeFileSync(path.join(root, 'out', 'bundle.js'), 'foo in build output\n')
+    return root
+  }
+
+  it('finds a match past the 500th file', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'meow-search-many-'))
+    for (let i = 0; i < 620; i++) writeFileSync(path.join(root, `f${String(i).padStart(4, '0')}.txt`), i === 610 ? 'needle\n' : 'hay\n')
+    const result = await searchProjectDetailed(root, 'needle')
+    expect(result.hits.map(h => h.path)).toEqual(['f0610.txt'])
+    expect(result.incomplete).toBeUndefined()
+  })
+
+  it('skips git-ignored files, but searches an ignored directory given as the root', async () => {
+    const root = makeRepo()
+    expect((await searchProject(root, 'foo')).map(h => h.path)).toEqual(['README.md', 'src/a.ts'])
+    expect((await searchProject(root, 'foo', { include: ['**/*.js'] })).map(h => h.path)).toEqual(['out/bundle.js'])
+    expect((await searchProject(path.join(root, 'out'), 'foo')).map(h => h.path)).toEqual(['bundle.js'])
+  })
+
+  it('searches inside a nested repository', async () => {
+    const root = makeRepo()
+    mkdirSync(path.join(root, 'nested'))
+    execFileSync('git', ['init', '-q'], { cwd: path.join(root, 'nested') })
+    writeFileSync(path.join(root, 'nested', 'n.ts'), 'foo nested\n')
+    expect((await searchProject(root, 'foo')).map(h => h.path)).toContain('nested/n.ts')
+  })
+
+  it('says why it stopped early', async () => {
+    expect((await searchProjectDetailed(makeProject(), 'const', { maxResults: 1 })).incomplete).toBe('results')
+    expect((await searchProjectDetailed(makeProject(), 'const', { maxResults: 2 })).incomplete).toBeUndefined()
+    expect((await searchProjectDetailed(makeProject(), 'zzz', { timeBudgetMs: -1 })).incomplete).toBe('time')
+    expect((await searchProjectDetailed(makeProject(), 'zzz', { maxCandidates: 0 })).incomplete).toBe('files')
+  })
+
+  it('accepts a leading (?i)', async () => {
+    expect(await searchProject(makeProject(), '(?i)CONST FOO')).toHaveLength(1)
+  })
+})
+
+describe('grep tool', () => {
+  const ctx = (cwd: string) => ({ cwd, ask: async () => null })
+
+  it('searches a single file given as path and reports a missing path', async () => {
+    const root = makeProject()
+    expect((await grepTool.run({ pattern: 'foo', path: 'src/a.ts' }, ctx(root))).output).toBe('a.ts:1: const foo = 1')
+    expect((await grepTool.run({ pattern: 'foo', path: 'nope' }, ctx(root))).error).toMatch(/path not found/)
+  })
+
+  it('tells the model when only the first matches are shown', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'meow-search-cap-'))
+    writeFileSync(path.join(root, 'a.txt'), 'x\n'.repeat(SEARCH_MAX_RESULTS + 1))
+    expect((await grepTool.run({ pattern: 'x' }, ctx(root))).output).toContain('first 200 matches only')
   })
 })

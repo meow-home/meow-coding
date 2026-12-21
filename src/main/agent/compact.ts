@@ -338,6 +338,59 @@ export function buildCompactionPrompt(previousSummary: string | undefined, headT
   ].join('\n\n')
 }
 
+/** Provider prompt caches expire about this long after their last use. */
+export const PROMPT_CACHE_TTL_MS = 5 * 60_000
+/** Window that must stay free for the summary when it is appended to the full conversation. */
+export const SUMMARY_MIN_OUTPUT_TOKENS = 8000
+
+/**
+ * The instructions appended to an unchanged conversation (see compactWithPrefix). The history,
+ * an earlier summary included, is already in front of them.
+ */
+export function buildInlineCompactionPrompt(focus?: string): string {
+  const focusText = focus?.trim()
+  return [
+    'Stop working on the task and summarize the conversation above into one anchored summary that lets you resume ' +
+      'the work later. Do not call tools and do not answer or continue the conversation. The newest turns may be ' +
+      'kept verbatim next to your summary, so focus on the older context that still matters.',
+    `If the conversation opens with an earlier summary (the reply to "${COMPACTION_MARKER}"), update it: preserve ` +
+      'still-true details, remove stale details, and merge in the new facts.',
+    'Leave out what you were given rather than told: system instructions, project instructions, memory and ' +
+      'environment details. They are supplied again separately. Respond in the same language as the conversation.',
+    SUMMARY_TEMPLATE,
+    ...(focusText
+      ? [`<focus>\n${focusText}\n</focus>\nThe user asked to keep the details above in particular; preserve them in the summary.`]
+      : [])
+  ].join('\n\n')
+}
+
+/**
+ * Asks for the summary at the end of an unchanged request, so the provider reads the whole history
+ * from its prompt cache instead of billing it again. Null when the reply is not a usable summary
+ * (error, tool call, template skipped); the caller then sends the history as text.
+ */
+export async function compactWithPrefix(llm: LlmClient, options: LlmStreamOptions): Promise<string | null> {
+  const controller = new AbortController()
+  const onAbort = (): void => controller.abort()
+  if (options.signal?.aborted) return null
+  options.signal?.addEventListener('abort', onAbort, { once: true })
+  try {
+    let text = ''
+    for await (const part of llm.stream({ ...options, signal: controller.signal })) {
+      if (controller.signal.aborted || part.kind === 'error' || part.kind === 'tool-call') return null
+      if (part.kind === 'text') text += part.text
+    }
+    if (controller.signal.aborted) return null
+    return /^## Objective\s*$/m.test(text) ? text.trim() : null
+  } catch {
+    return null
+  } finally {
+    options.signal?.removeEventListener('abort', onAbort)
+    // Leaving the loop early only stops reading; this ends the provider request too.
+    controller.abort()
+  }
+}
+
 export interface CompactDeps {
   llm: LlmClient
   model: string

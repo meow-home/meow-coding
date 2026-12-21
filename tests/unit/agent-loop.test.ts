@@ -2787,6 +2787,79 @@ describe('SessionRunner progress-based and manual compaction', () => {
     expect(doneEvent(h.events).reason).toBe('complete')
   })
 
+  describe('summary from the prompt cache', () => {
+    const SUMMARY = '## Objective\n- built from the cache'
+
+    // Two read steps push the provider's count over the threshold; the third request compacts first.
+    function cachedRun(opts: { cacheRead?: number; reply?: LlmStreamPart[]; limit?: number }) {
+      const requests: LlmStreamOptions[] = []
+      let steps = 0
+      const llm: LlmClient = {
+        async *stream(o: LlmStreamOptions): AsyncGenerator<LlmStreamPart> {
+          requests.push({ ...o, messages: [...o.messages] })
+          if (o.system === COMPACTION_SYSTEM) {
+            yield* textParts('text summary')
+          } else if (String(o.messages[o.messages.length - 1].content).startsWith('Stop working on the task')) {
+            yield* opts.reply ?? textParts(SUMMARY)
+          } else if (++steps <= 2) {
+            yield { kind: 'tool-call', toolCallId: `c${steps}`, toolName: 'read', toolInput: { file_path: `f${steps}.ts` } }
+            const input = steps === 2 ? 81_000 : 1000
+            yield { kind: 'finish', tokens: { input, output: 10, total: input + 10, cacheRead: opts.cacheRead ?? input - 100 } }
+          } else {
+            yield* textParts('done')
+          }
+        }
+      }
+      const h = harness(llm as unknown as RoutingLlm, longTurn(8, 1200), {
+        maxContextTokens: opts.limit ?? 100_000,
+        compaction: { auto: true, buffer: 20_000, keepTokens: 300, tailTurns: 2, toolOutputMaxChars: 100000 },
+        variantOptions: { openai: { effort: 'high' } }
+      })
+      return { h, requests }
+    }
+
+    const compactionOf = (requests: LlmStreamOptions[]) => requests.slice(2, -1)
+
+    it('repeats the last request and only appends the instructions', async () => {
+      const { h, requests } = cachedRun({})
+      await h.runner.run()
+      const [summary, ...rest] = compactionOf(requests)
+      expect(rest).toEqual([])
+      const step = requests[1]
+      expect(summary.system).toBe(step.system)
+      expect(summary.tools).toEqual(step.tools)
+      expect(summary.variantOptions).toEqual(step.variantOptions)
+      expect(summary.messages.slice(0, step.messages.length)).toEqual(step.messages)
+      expect(texts(h.current()).slice(0, 2)).toEqual([COMPACTION_MARKER, SUMMARY])
+      expect(doneEvent(h.events).reason).toBe('complete')
+    })
+
+    it('uses the text prompt when the provider did not read the prompt from cache', async () => {
+      const { h, requests } = cachedRun({ cacheRead: 0 })
+      await h.runner.run()
+      expect(compactionOf(requests).map(r => r.system)).toEqual([COMPACTION_SYSTEM])
+      expect(texts(h.current())[1]).toBe('text summary')
+    })
+
+    it('uses the text prompt when the window has no room for the summary', async () => {
+      const { h, requests } = cachedRun({ limit: 86_000 })
+      await h.runner.run()
+      expect(compactionOf(requests).map(r => r.system)).toEqual([COMPACTION_SYSTEM])
+    })
+
+    it.each([
+      ['calls a tool', [{ kind: 'tool-call', toolCallId: 'x', toolName: 'read', toolInput: {} }, { kind: 'finish' }]],
+      ['skips the template', [{ kind: 'text', text: 'Sure, continuing.' }, { kind: 'finish' }]],
+      ['fails', [{ kind: 'error', error: 'boom' }]]
+    ] as Array<[string, LlmStreamPart[]]>)('falls back to the text prompt when the reply %s', async (_name, reply) => {
+      const { h, requests } = cachedRun({ reply })
+      await h.runner.run()
+      expect(compactionOf(requests)).toHaveLength(2)
+      expect(texts(h.current())[1]).toBe('text summary')
+      expect(h.events.some(e => e.type === 'compaction-failed')).toBe(false)
+    })
+  })
+
   it('splits a long last turn that follows a small earlier turn and keeps compacting', async () => {
     const llm = new RoutingLlm(n => `summary ${n}`, n => (n <= 3 ? readCall(n) : textParts('done')))
     const seed: TranscriptItem[] = [

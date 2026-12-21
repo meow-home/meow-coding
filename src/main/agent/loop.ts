@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { ArtifactEntry, ChatEvent, ChatMessage, ChatTurnContext, MessageTokens, PendingPromptInfo, PromptResponse, QuestionPrompt, QueuedMessage, TodoItem, ToolCallData } from '../../shared/types'
 import { appendStreamDelta } from '../../shared/text'
-import type { LlmClient, LlmStreamPart } from './llm'
+import type { LlmClient, LlmStreamOptions, LlmStreamPart } from './llm'
 import type { AgentRunContext } from './run-context'
 import { t } from '../i18n'
 import { formatLlmError } from './llm'
@@ -9,13 +9,13 @@ import { toLlmMessages } from './message'
 import type { ToLlmOptions, TranscriptItem } from './message'
 import type { ToolContext, ToolDefinition } from './tools/types'
 import type { PermissionDecision } from './permission'
-import { planCompaction, serializeItems, buildCompactionPrompt, compactTranscript, COMPACTION_MARKER, hardTruncate, usableContextTokens, fitHeadToBudget, resolveCompactionSettings } from './compact'
+import { planCompaction, serializeItems, buildCompactionPrompt, buildInlineCompactionPrompt, compactTranscript, compactWithPrefix, PROMPT_CACHE_TTL_MS, SUMMARY_MIN_OUTPUT_TOKENS, COMPACTION_MARKER, hardTruncate, usableContextTokens, fitHeadToBudget, resolveCompactionSettings } from './compact'
 import { instructionFilesForFile } from './instructions'
 import { gitFreshnessReminder } from './env'
 import { isMemoryPath } from './memory'
 import { resolveCwd } from './tools/bash'
 import type { CompactionSettings, ResolvedCompaction } from './compact'
-import { estimateUsage } from './token'
+import { estimateTokens, estimateUsage } from './token'
 import { DEFAULT_MAX_CONTEXT_TOKENS } from './config'
 import { classifyContextOverflowError } from './limits'
 import { toolLoopDetector } from './repetition'
@@ -225,6 +225,9 @@ export class SessionRunner {
   // over the transcript char estimate because it includes the system prompt and
   // tool definitions (see maybeCompact).
   private lastTokens: MessageTokens | undefined
+  // What the last finished step sent in front of its messages. Repeating it lets
+  // a compaction read the history from the provider's prompt cache.
+  private lastRequest: { system: string; tools: ToolDefinition[]; at: number } | undefined
   // AGENTS.md paths already attached to a read output this session; cross-message
   // dedupe so instructions are not repeated across turns (opencode claims set).
   private attachedInstructions = new Set<string>()
@@ -339,6 +342,7 @@ export class SessionRunner {
       await this.compactIfOverThreshold(signal)
 
       const llmMessages = this.buildMessages(isLastStep, adjust?.note === true)
+      const stepTools = isLastStep ? [] : this.visibleToolDefs()
       let textBuffer = ''
       let reasoningBuffer = ''
       let tokens: MessageTokens | undefined
@@ -374,7 +378,7 @@ export class SessionRunner {
           model: this.deps.model,
           system,
           messages: llmMessages,
-          tools: isLastStep ? [] : this.visibleToolDefs(),
+          tools: stepTools,
           signal: stepSignal,
           maxOutputTokens: this.deps.maxOutputTokensWire,
           variantOptions: this.deps.variantOptions,
@@ -421,6 +425,7 @@ export class SessionRunner {
             finishReason = part.finishReason
             if (part.tokens) {
               this.lastTokens = part.tokens
+              this.lastRequest = isLastStep ? undefined : { system, tools: stepTools, at: Date.now() }
               runUsage.input += part.tokens.input
               runUsage.output += part.tokens.output
               runUsage.total += part.tokens.total
@@ -999,7 +1004,38 @@ export class SessionRunner {
     const compaction = this.compaction
     const { replaceItems } = this.deps
     if (!compaction?.auto || !replaceItems) return
+    // The provider rejected this very conversation, or the model is looping on
+    // it: repeating it unchanged for the summary would fail the same way.
+    this.lastRequest = undefined
     await this.compact(signal)
+  }
+
+  /**
+   * Summary request that repeats the last step's request and only appends the instructions. Undefined
+   * unless the provider demonstrably serves most of that prefix from its cache: the full history costs
+   * more than the trimmed text prompt when it has to be read again.
+   */
+  private cachedSummaryRequest(focus: string | undefined, signal?: AbortSignal): LlmStreamOptions | undefined {
+    const last = this.lastRequest
+    const tokens = this.lastTokens
+    const limit = this.deps.maxContextTokens
+    if (!last || !tokens || !limit || Date.now() - last.at > PROMPT_CACHE_TTL_MS) return undefined
+    if ((tokens.cacheRead ?? 0) * 2 < tokens.input) return undefined
+    const messages = this.buildMessages()
+    const prompt = buildInlineCompactionPrompt(focus)
+    const used = Math.max(estimateUsage(messages), tokens.total || tokens.input + tokens.output) + estimateTokens(prompt)
+    const room = limit - used
+    if (room < SUMMARY_MIN_OUTPUT_TOKENS) return undefined
+    const wire = this.deps.maxOutputTokensWire
+    return {
+      model: this.deps.model,
+      system: last.system,
+      messages: [...messages, { role: 'user', content: prompt }],
+      tools: last.tools,
+      signal,
+      maxOutputTokens: wire === undefined ? undefined : Math.min(wire, room),
+      variantOptions: this.deps.variantOptions
+    }
   }
 
   private async compact(signal?: AbortSignal, manual?: { focus?: string }): Promise<CompactOutcome> {
@@ -1022,6 +1058,7 @@ export class SessionRunner {
       replaceItems(rebaseContext(next, state))
       // Provider usage described the transcript just replaced.
       this.lastTokens = undefined
+      this.lastRequest = undefined
     }
     const shrink = (): CompactOutcome => {
       const truncated = hardTruncate(items, usable, measureRebased)
@@ -1047,7 +1084,11 @@ export class SessionRunner {
     )
     await this.hooks?.runPreCompact(manual ? 'manual' : 'auto')
     this.deps.onEvent({ type: 'compaction-start', agentId })
-    const summary = await compactTranscript({ llm: this.deps.llm, model: this.deps.model, prompt, signal })
+    const cached = this.cachedSummaryRequest(manual?.focus, signal)
+    let summary = cached ? await compactWithPrefix(this.deps.llm, cached) : null
+    if (!summary && !signal?.aborted) {
+      summary = await compactTranscript({ llm: this.deps.llm, model: this.deps.model, prompt, signal })
+    }
     if (signal?.aborted) return { kind: 'aborted' }
     if (!summary) {
       this.deps.onEvent({ type: 'compaction-failed', agentId })

@@ -55,10 +55,10 @@ in Settings → Permissions.
 |---|---|---|
 | `read` | allow | Read a text file |
 | `write` | allow | Create/overwrite a file |
-| `edit` | allow | Exact-match string replace |
+| `edit` | allow | String replace (tolerant matching, `replace_all`) |
 | `apply-patch` | allow | Apply a unified diff |
 | `glob` | allow | Find files by glob |
-| `grep` | allow | Regex search file contents |
+| `grep` | allow | Regex search file contents (git file list, bounded) |
 | `todowrite` | allow | Maintain the session todo list |
 | `task` | allow | Dispatch a subagent |
 | `delegate_session` | allow | Spawn a persistent sub-session in the same project for a focused task (plan: ask) |
@@ -67,7 +67,7 @@ in Settings → Permissions.
 | `skill` | allow | Load a skill into context |
 | `question` | allow | Ask the user an interactive question |
 | `browser_*` | allow | Drive the session's browser backend (Chrome today) |
-| `bash` | **ask** | Run a shell command |
+| `bash` | **ask** | Run a shell command (timeout moves it to the background) |
 | `bash_output` | (unset → ask) | Read stdout/stderr from a background shell |
 | `kill_shell` | (unset → ask) | Stop a background shell process tree |
 | `monitor` | allow | Watch a background shell and get woken on match/exit/timeout |
@@ -100,10 +100,14 @@ Snapshots the previous content (for undo), creates parent directories, writes, r
 
 ### `edit`
 
-`{ file_path: string, old_string: string, new_string: string }`
+`{ file_path: string, old_string: string, new_string: string, replace_all?: boolean }`
 
-`old_string` must match **exactly once** — zero matches and multiple matches are both errors
-(`make it unique`). Same snapshot/artifact/diagnostics behavior as `write`.
+`old_string` must match **once** unless `replace_all` is true (several matches then all change).
+An empty `old_string` or one identical to `new_string` is an error. Matching runs on an LF view and stops
+at the first tier with a match: exact, then typographic quotes, dashes and spaces folded, then whole lines
+ignoring trailing whitespace. Line endings come from the matched region, so mixed-ending files keep their
+bytes. A miss reports either that `new_string` is already in the file or the closest lines (with line
+numbers that are not part of the text). Same snapshot/artifact/diagnostics behavior as `write`.
 
 ### `apply-patch`
 
@@ -119,9 +123,15 @@ no dotfiles, max **200** results (a `... (N more)` suffix reports the remainder)
 
 `{ pattern: string (regex), path?: string, include?: string[] }`
 
-Candidate files from `include` (default `**/*`), ignoring `node_modules`/`.git`. Scans at most
-**500 files**, skips files over **1MB**, returns at most **200** hits as `relpath:line: text`
-(each line trimmed to 160 chars).
+Candidates come from `git ls-files -co --exclude-standard` (tracked and untracked files git does not
+ignore), falling back to a glob when there is no repository or nothing is listed for the given directory
+(such as an ignored directory passed as `path`, which is then globbed). `include` globs the candidates and
+keeps only files git lists (all of them when none is listed). `path` may be a directory or a single file; a
+missing path is an error. A leading `(?i)` makes the pattern case-insensitive. Scans at most **20 000
+files** within a **20 s** budget, reading files in parallel, skips files over **1MB**, and returns at most
+**200** hits as `relpath:line: text` (each line trimmed to 160 chars). A note says when the result is
+incomplete: only the first 200 matches, or the search stopped after N files because of the file cap or the
+time budget.
 
 ### `bash`
 
@@ -144,10 +154,16 @@ becomes an error containing the output. A missing cwd falls back to the home dir
 
 **Background execution**: when `run_in_background: true` is passed, the process is spawned in the background via `BackgroundProcessStore`. It returns immediately with `output: "Background bash started. id=<id>..."` and `background: true`. Max 10 running background processes per agent.
 
-**Kill behavior**: timeout and user-abort both go through `killAfterGrace`, which on Windows waits
-until 600ms after spawn before `tree-kill`. Git Bash re-execs itself once, so a `taskkill /t`
-snapshot taken too early can miss the innermost command. This is a heuristic, not a guarantee — a
-heavy `~/.bash_profile` can push tree formation past the window.
+**Timeout**: at `timeoutMs` the running command is handed to `BackgroundProcessStore.adopt` and the call
+returns `background: true` with the shell id and the output so far (those bytes stay in the buffer but are
+not unread); the usual exit notice, `bash_output` and `kill_shell` then apply. The command is still killed
+at the timeout when there is no background store (subagents), when the per-agent shell limit is reached, or
+when the shell itself has already exited.
+
+**Kill behavior**: a user-abort (and a timeout that cannot move to the background) goes through
+`killAfterGrace`, which on Windows waits until 600ms after spawn before `tree-kill`. Git Bash re-execs
+itself once, so a `taskkill /t` snapshot taken too early can miss the innermost command. This is a
+heuristic, not a guarantee — a heavy `~/.bash_profile` can push tree formation past the window.
 
 ### `bash_output`
 

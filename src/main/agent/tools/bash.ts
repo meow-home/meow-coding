@@ -35,10 +35,11 @@ export const bashTool: ToolDefinition = {
     'Git Bash, so use unix commands (ls, pwd, cat, sed, awk, find, grep, git, npm). ' +
     'Prefer run_in_background: true for any command that does not return promptly (dev servers, watchers, ' +
     'long builds, log tails) instead of waiting for it to finish; then read its output with bash_output and ' +
-    'stop it with kill_shell.',
+    'stop it with kill_shell. A command still running after timeoutMs moves to the background instead of being ' +
+    'killed: never start it again, you are woken when it exits.',
   schema: z.object({
     command: z.string().describe('The shell command to run.'),
-    timeoutMs: z.number().int().optional().describe('Optional timeout in milliseconds.'),
+    timeoutMs: z.number().int().optional().describe('How long to wait in milliseconds before moving on (default 120000).'),
     run_in_background: z.boolean().optional()
       .describe('Run in the background and return immediately; read output with bash_output, stop with kill_shell.')
   }),
@@ -78,6 +79,13 @@ export const bashTool: ToolDefinition = {
       let timedOut = false
       let aborted = false
 
+      const onStdout = (d: Buffer): void => {
+        if (stdout.length < MAX_OUTPUT) stdout += d.toString()
+      }
+      const onStderr = (d: Buffer): void => {
+        if (stderr.length < MAX_OUTPUT) stderr += d.toString()
+      }
+
       const done = (result: ToolRunResult) => {
         if (settled) return
         settled = true
@@ -103,7 +111,32 @@ export const bashTool: ToolDefinition = {
         if (remaining > 0) setTimeout(doKill, remaining)
         else doKill()
       }
+      const output = (): string => (stdout + (stderr ? '\n[stderr]\n' + stderr : '')).trim()
+      const moveToBackground = (): boolean => {
+        // An exited shell whose pipes a grandchild still holds has nothing left to hand over.
+        if (!ctx.backgroundProcs || !ctx.agentId || child.exitCode !== null || child.signalCode !== null) return false
+        const soFar = output()
+        child.stdout.off('data', onStdout)
+        child.stderr.off('data', onStderr)
+        const res = ctx.backgroundProcs.adopt(ctx.agentId, {
+          child, command, cwd: fallbackCwd, startedAt: spawnedAt, output: soFar ? `${soFar}\n` : ''
+        })
+        if ('error' in res) {
+          child.stdout.on('data', onStdout)
+          child.stderr.on('data', onStderr)
+          return false
+        }
+        done({
+          output: `${note}The command was still running after ${timeoutMs}ms and moved to the background. id=${res.id}. ` +
+            'Do not start it again. You are woken when it exits; read new output with ' +
+            `bash_output({ id: "${res.id}" }), or stop it with kill_shell({ id: "${res.id}" }).\n` +
+            `Output so far:\n${soFar || '(none)'}`,
+          background: true
+        })
+        return true
+      }
       const timer = setTimeout(() => {
+        if (aborted || moveToBackground()) return
         timedOut = true
         killAfterGrace(() => done({ error: `bash: timeout after ${timeoutMs}ms. If this is a long-running command (a dev server, watcher, or long build), re-run it with run_in_background and read its output with bash_output.` }))
       }, timeoutMs)
@@ -116,19 +149,14 @@ export const bashTool: ToolDefinition = {
         else ctx.signal.addEventListener('abort', onAbort, { once: true })
       }
 
-      child.stdout.on('data', (d) => {
-        if (stdout.length < MAX_OUTPUT) stdout += d.toString()
-      })
-      child.stderr.on('data', (d) => {
-        if (stderr.length < MAX_OUTPUT) stderr += d.toString()
-      })
+      child.stdout.on('data', onStdout)
+      child.stderr.on('data', onStderr)
       child.on('error', (err) => done({ error: `bash: ${err.message}` }))
       child.on('close', (code) => {
         if (timedOut || aborted) return
-        const output = (stdout + (stderr ? '\n[stderr]\n' + stderr : '')).trim()
-        const body = output || '(no output)'
-        if (code === 0) return done({ output: note + body })
-        done({ error: `bash: exit code ${code}\n${note}${output}` })
+        const text = output()
+        if (code === 0) return done({ output: note + (text || '(no output)') })
+        done({ error: `bash: exit code ${code}\n${note}${text}` })
       })
     })
   }

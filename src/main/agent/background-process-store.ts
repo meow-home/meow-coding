@@ -93,12 +93,37 @@ export class BackgroundProcessStore extends EventEmitter {
       windowsHide: true,
       windowsVerbatimArguments: resolved.verbatim ?? false
     })
+    return { id: this.track({ agentId, command, cwd: dir, child, startedAt: Date.now() }) }
+  }
+
+  /**
+   * Takes over a foreground command that outlived its timeout. `output` is what the caller already
+   * returned to the model: it stays visible in the buffer but does not count as unread.
+   */
+  adopt(
+    agentId: string,
+    proc: { child: ChildProcess; command: string; cwd: string; startedAt: number; output: string }
+  ): { id: string } | { error: string } {
+    if (this.count(agentId) >= this.maxPerAgent) {
+      return { error: `bash: too many background processes (max ${this.maxPerAgent}). Stop one with kill_shell first.` }
+    }
+    return { id: this.track({ agentId, ...proc }) }
+  }
+
+  private track(proc: {
+    agentId: string; command: string; cwd: string; child: ChildProcess; startedAt: number; output?: string
+  }): string {
+    const { agentId, command, cwd, child, startedAt, output = '' } = proc
     const id = randomUUID().slice(0, 8)
     const entry: Entry = {
-      id, agentId, sessionId: this.opts.getSessionId(agentId), command, cwd: dir, startedAt: Date.now(),
+      id, agentId, sessionId: this.opts.getSessionId(agentId), command, cwd, startedAt,
       child, status: 'running', exitCode: null, buffer: '', readOffset: 0, truncatedMarked: false
     }
     this.entries.set(id, entry)
+    if (output) {
+      this.appendOutput(entry, output)
+      entry.readOffset = entry.buffer.length
+    }
     const append = (d: Buffer) => this.appendOutput(entry, d.toString())
     child.stdout?.on('data', append)
     child.stderr?.on('data', append)
@@ -111,7 +136,7 @@ export class BackgroundProcessStore extends EventEmitter {
       const timer = setTimeout(() => this.entries.delete(id), EXITED_TTL_MS)
       timer.unref?.()
     })
-    return { id }
+    return id
   }
 
   private appendOutput(entry: Entry, text: string): void {

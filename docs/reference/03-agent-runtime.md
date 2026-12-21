@@ -443,6 +443,15 @@ transcript via `estimateUsage(toLlmMessages(items))`.
      head is empty, `splitWithinTurn` summarizes the earlier turns plus the older steps of the last
      turn instead: the result is `[marker, summary, original request, recent steps…]`, cut only at
      step starts so no tool result loses its assistant message.
+   - **Cached summary** (`compactWithPrefix`) — when the last finished step's request can be repeated,
+     the summary is requested by resending it unchanged (system, tools, messages, variant options) with
+     `buildInlineCompactionPrompt` appended as a user message, so the provider reads the history from
+     its prompt cache instead of billing it again. Used only when that step finished under 5 minutes
+     ago (`PROMPT_CACHE_TTL_MS`), read at least half of its prompt from cache
+     (`cacheRead * 2 >= input`), and at least `SUMMARY_MIN_OUTPUT_TOKENS` (8 000) tokens of the window
+     stay free for the summary. Forced compaction (context overflow, repetition recovery) clears the
+     saved request and always uses the text prompt; a reply that calls a tool, fails, or
+     does not contain the `## Objective` template falls back to `compactTranscript`.
    - `compactTranscript` runs a tool-less LLM call with `COMPACTION_SYSTEM` and a fixed markdown
      template (Objective / Important Details / Work State {Completed, Active, Blocked} / Next Move /
      Relevant Files).
@@ -455,7 +464,8 @@ transcript via `estimateUsage(toLlmMessages(items))`.
    - If the result is still over the target it is hard-truncated in the same call. A compaction that
      shrinks the context by less than `MIN_COMPACTION_GAIN` (20%) marks the run stalled: later
      automatic compactions in that run only truncate. `MAX_COMPACT_PER_RUN` (10) is a cost guard.
-     `lastTokens` is cleared on every replacement so stale provider usage cannot re-trigger compaction.
+     `lastTokens` and the saved last request are cleared on every replacement so stale provider usage
+     cannot re-trigger compaction.
    - On failure `compaction-failed` is emitted and the ladder falls through to step 2.
 2. **Hard truncate** (`hardTruncate`) — last resort when the head is empty, the run is stalled or the
    cost guard is spent, or the summary call failed: clear every tool output, then drop the oldest

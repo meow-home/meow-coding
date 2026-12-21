@@ -109,6 +109,21 @@ describe('edit', () => {
     expect(r.error).toMatch(/matched 2 times/)
   })
 
+  it('replaces every match with replace_all and refuses a no-op', async () => {
+    const fs = await import('node:fs')
+    writeFileSync(path.join(dir, 'f.txt'), 'dup\ndup\n')
+    const r = await editTool.run({ file_path: 'f.txt', old_string: 'dup', new_string: 'y', replace_all: true }, ctx)
+    expect(r.output).toContain('2 replacements')
+    expect(fs.readFileSync(path.join(dir, 'f.txt'), 'utf-8')).toBe('y\ny\n')
+    expect((await editTool.run({ file_path: 'f.txt', old_string: 'y', new_string: 'y' }, ctx)).error).toMatch(/identical/)
+  })
+
+  it('points at the closest lines on a miss', async () => {
+    writeFileSync(path.join(dir, 'f.txt'), 'function f() {\n\treturn 1\n}\n')
+    const r = await editTool.run({ file_path: 'f.txt', old_string: 'function f() {\n  return 1\n}', new_string: 'z' }, ctx)
+    expect(r.error).toContain('1: function f() {')
+  })
+
   it('does not call onFileRead', async () => {
     writeFileSync(path.join(dir, 'f.txt'), 'a\nb\n')
     const onFileRead = vi.fn()
