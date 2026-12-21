@@ -432,6 +432,7 @@ see [9.7](09-ui-guide.md#97-localization-i18n)).
 | Variable | Read by | Effect |
 |---|---|---|
 | `MEOW_USER_DATA` | `src/main/index.ts` | Overrides the Electron `userData` directory (used by e2e tests) |
+| `MEOW_BROWSER_BRIDGE_PORT` | `src/main/index.ts` | Overrides the browser bridge port `3927`; `0` picks a free one (`playwright.config.ts` sets it so the user's Chrome extension cannot reach a test app) |
 | `MEOW_E2E_MOCK_CONNECTIONS=1` | `src/main/index.ts` | Serves the connection IPC channels from `E2EConnectionFixtures` instead of the real manager |
 | `MEOW_GIT_BASH_PATH` | `agent/tools/bash.ts` | Explicit Git Bash path on Windows |
 | `TAVILY_API_KEY` | `agent/tools/websearch.ts` | Required for the `websearch` tool |

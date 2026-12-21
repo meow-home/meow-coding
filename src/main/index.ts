@@ -172,6 +172,7 @@ export class MainApp {
     ? path.join(process.resourcesPath, 'skills')
     : path.join(app.getAppPath(), 'resources', 'skills')
   browserBridge = new BrowserBridge({
+    ...(process.env.MEOW_BROWSER_BRIDGE_PORT ? { preferredPort: Number(process.env.MEOW_BROWSER_BRIDGE_PORT) } : {}),
     screenshotDir: path.join(app.getPath('userData'), 'browser-screenshots'),
     snapshotDir: path.join(app.getPath('userData'), 'browser-snapshots'),
     trusted: new TrustedExtensionStore(

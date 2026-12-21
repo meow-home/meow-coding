@@ -197,7 +197,7 @@ async function compositeShot(app: ElectronApp, fixtureUrl: string, file: string)
     }>
     const page = children.find(c => !!c.webContents && c.getBounds().x < 10_000 && c.getVisible())
     if (page && page.webContents) {
-      const pageImage = await page.webContents.capturePage()
+      const pageImage = await capture(page.webContents)
       const pSize = pageImage.getSize()
       const pBitmap = pageImage.toBitmap()
       const b = page.getBounds()
