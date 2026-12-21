@@ -90,7 +90,9 @@ export default function WorkspacePane({
     if (!el || !stripHost) return
     const tools = stripHost.nextElementSibling as HTMLElement | null
     const right = tools ? tools.getBoundingClientRect().left : stripHost.getBoundingClientRect().right
-    stripHost.style.width = `${Math.max(0, Math.round(right - el.getBoundingClientRect().left))}px`
+    // Keep the fractional width: rounding to whole pixels shifted the slot's left
+    // border up to 0.5px off the pane's border below at rem-based fractional widths.
+    stripHost.style.width = `${Math.max(0, right - el.getBoundingClientRect().left)}px`
   }, [stripHost])
   useLayoutEffect(syncStripHost)
   useLayoutEffect(() => {
