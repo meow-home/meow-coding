@@ -365,7 +365,7 @@ Built-in commands run through one FIFO queue per tab and time out after 30 s (th
 timeout); a `tabId` from another session is rejected with `no such tab`. On the built-in backend,
 `browser_click`, `browser_type` and `browser_select` on a non-loopback site ask the user for approval
 (`Allow once` / `Allow this site for the session` / `Deny`; `browser.siteApproval: 'off'` disables the
-prompt — see 8.3b; a tool-level `allow` for `browser_*` skips it too), and `browser_type`/`browser_select` refuse password and payment fields, pointing at
+prompt — see 8.3b; a tool-level `allow` the user chose skips it too, the default `browser_*: allow` does not), and `browser_type`/`browser_select` refuse password and payment fields, pointing at
 `browser_handoff`. Chrome commands time out after 30 s at the bridge level; when the Chrome backend is
 not paired, every command returns `Chrome is not connected — run browser_start, or browser_start({ target: 'builtin' }) …`, and a `browser_start` that waits 60 s without pairing points at the built-in browser the same way. The Chrome extension also keeps one working tab per session and draws the control overlay (frame, target ring, cursor, label and status pill) on the tab it is acting on — see [08 — Chrome browser bridge](08-integrations.md#83-chrome-browser-bridge).
 
@@ -373,8 +373,9 @@ not paired, every command returns `Chrome is not connected — run browser_start
 both backends, on every origin (loopback included) and whatever `browser.siteApproval` says: "Run a script
 in this page?" with the site and the script (the first 4 000 characters), and `Run once` / `Deny`. Nothing is
 remembered, `Allow this site for the session` does not cover it, and any other answer (including no prompt
-channel) refuses with `script not approved on <site>`. The one exception is a tool-level `allow` for
-`browser_*` (a permission rule such as `browser_*: allow` or a saved always-allow): that reaches the tool as
+channel) refuses with `script not approved on <site>`. The one exception is a tool-level `allow` the
+user chose (a rule such as `browser_evaluate: allow`, a saved always-allow or a PreToolUse hook; the default
+`browser_*: allow` does not count, even when written in `meow.json`): that reaches the tool as
 `ToolContext.preapproved`, the script runs without a second prompt, and no site state is recorded. The built-in backend shows the tab's origin and refuses
 when it changed during the prompt; the Chrome backend shows `Chrome tab <id> (<url>)` when a `tabId` is given
 and `the working Chrome tab` otherwise. The execution timeout starts after the answer.

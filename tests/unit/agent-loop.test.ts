@@ -1899,6 +1899,44 @@ describe('loop PreToolUse hooks', () => {
     expect(lastToolResult(h.events)?.permission).toBe('allowed')
   })
 
+  describe('ToolContext.preapproved', () => {
+    const preapprovedWith = async (overrides: Partial<LoopDeps>): Promise<unknown> => {
+      const llm = new StubLlm()
+      llm.queue.push(callParts('browser_click', {}))
+      llm.queue.push(textParts('done'))
+      const run = vi.fn(async () => ({ output: 'ok' }))
+      const h = makeHarness({ llm, tools: new Map([['browser_click', stubTool('browser_click', run)]]), ...overrides })
+      await h.runner.run()
+      expect(run).toHaveBeenCalledTimes(1)
+      return (run.mock.calls as unknown as [unknown, { preapproved?: boolean }][])[0][1].preapproved
+    }
+
+    it('is not set for an allow the user did not choose', async () => {
+      expect(await preapprovedWith({})).toBe(false)
+      expect(await preapprovedWith({ isPreapproved: () => false })).toBe(false)
+    })
+
+    it('is set for an allow the user chose', async () => {
+      expect(await preapprovedWith({ isPreapproved: () => true })).toBe(true)
+    })
+
+    it('is set by a hook allow', async () => {
+      const hooks = new FakeHooks()
+      hooks.pre = async () => ({ decision: 'allow' })
+      expect(await preapprovedWith({ hooks: () => hooks })).toBe(true)
+    })
+
+    it('is not set for a prompt answer, even when a hook tightened a chosen allow', async () => {
+      const hooks = new FakeHooks()
+      hooks.pre = async () => ({ decision: 'ask' })
+      expect(await preapprovedWith({
+        hooks: () => hooks,
+        isPreapproved: () => true,
+        ask: async () => ({ allow: true })
+      })).toBe(false)
+    })
+  })
+
   // Hooks tighten, never loosen: a config deny still wins over a hook allow.
   it('cannot loosen a config deny', async () => {
     const llm = new StubLlm()

@@ -22,7 +22,7 @@ import { createLlm } from './agent/llm'
 import type { LlmClient } from './agent/llm'
 import type { RetryOptions } from './agent/llm'
 import type { SamplingOverrides } from './agent/sampling'
-import { decidePermission } from './agent/permission'
+import { decidePermission, isPreapproved } from './agent/permission'
 import type { ToolPermissionContext } from './agent/permission'
 import { collectSubagentRoles } from './agent/subagent-roles'
 import { SessionStore } from './agent/session'
@@ -1991,6 +1991,12 @@ ${content}` : content
         tool,
         input
       ),
+      isPreapproved: (tool) => isPreapproved({
+        mode: this.modes.get(agent.id) ?? 'build',
+        rules: cfg.permission,
+        isSavedAllow: (t) => this.deps.savedPermissions.isAllowed(agent.cwd, t),
+        canPrompt: true
+      }, tool),
       ask: (promptId, tool, info) => this.awaitPrompt(agent.id, promptId, tool, info),
       pauseOnStuck: true,
       maxSteps: cfg.maxSteps,

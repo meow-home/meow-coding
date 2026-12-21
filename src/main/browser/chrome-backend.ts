@@ -36,8 +36,8 @@ export class ChromeBackend implements BrowserBackend {
 
   /**
    * Every script asks first: it runs with the user's real Chrome session. A
-   * tool-level `allow` (permission rule or saved always-allow) is the user
-   * asking for no prompts on `browser_*`, so it runs straight away.
+   * tool-level `allow` the user chose (own rule, saved always-allow or hook; not
+   * the default `browser_*` allow) asks for no prompts, so it runs straight away.
    */
   private async evaluate(params: Record<string, unknown>, call: BrowserCall, timeoutMs?: number): Promise<BrowserCommandResult> {
     const expression = String(params.expression ?? '')

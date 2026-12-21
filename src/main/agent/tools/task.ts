@@ -9,7 +9,7 @@ import type { TruncationStore } from '../truncation'
 import type { SnapshotStore } from '../snapshot'
 import type { ToolContext, ToolDefinition, ToolRunResult } from './types'
 import { collectSubagentRoles } from '../subagent-roles'
-import { decide, deriveSubagentContext, PLAN_RULES } from '../permission'
+import { decide, deriveSubagentContext, isPreapproved, PLAN_RULES } from '../permission'
 import type { SubagentRole, ToolPermissionContext } from '../permission'
 import type { HooksRunner } from '../hooks'
 import { DEFAULT_OUTPUT_WIRE_CAP } from '../config'
@@ -210,6 +210,10 @@ export function createTaskTool(opts: {
         deriveSubagentContext(opts.permission?.() ?? NO_PERMISSION, role, { background }),
         tool,
         toolInput
+      ),
+      isPreapproved: (tool) => isPreapproved(
+        deriveSubagentContext(opts.permission?.() ?? NO_PERMISSION, role, { background }),
+        tool
       ),
       // A background subagent has nobody watching its prompts: asking would park a
       // pending prompt on the parent forever. Deny instead (canPrompt only gates

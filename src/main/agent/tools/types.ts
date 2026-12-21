@@ -27,9 +27,10 @@ export interface ToolContext {
   // `delegate_session` tool correlate the source run.
   runContext?: AgentRunContext
   ask(question: QuestionPrompt): Promise<string | null>
-  // The tool-level permission decision was `allow` (an allow rule, a saved
-  // always-allow or a PreToolUse hook), not a prompt answer. Tools that carry
-  // their own in-page gate (browser_*) skip that second prompt.
+  // The user chose the tool-level `allow` (a rule that is not a built-in
+  // default, a saved always-allow or a PreToolUse hook); not set for a default
+  // allow or a prompt answer. Tools that carry their own in-page gate
+  // (browser_*) skip that second prompt.
   preapproved?: boolean
   setTodos?(todos: TodoItem[]): void
   getTodos?(): TodoItem[]

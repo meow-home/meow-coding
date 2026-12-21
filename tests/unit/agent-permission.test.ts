@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decide, decidePermission, deriveSubagentContext, PLAN_RULES } from '../../src/main/agent/permission'
+import { decide, decidePermission, deriveSubagentContext, isPreapproved, PLAN_RULES } from '../../src/main/agent/permission'
 import type { SubagentRole, ToolPermissionContext } from '../../src/main/agent/permission'
 import { DEFAULT_MEOW_CONFIG } from '../../src/main/agent/config'
 import type { PermissionRule } from '../../src/main/agent/config'
@@ -68,6 +68,41 @@ describe('decidePermission (plan mode)', () => {
   it('asks for browser tools in plan mode even if config allows them', () => {
     expect(decidePermission('plan', { 'browser_*': 'allow' }, noSaved, 'browser_click')).toBe('ask')
     expect(decidePermission('plan', { 'browser_*': 'allow' }, () => true, 'browser_click')).toBe('ask')
+  })
+})
+
+describe('isPreapproved', () => {
+  const ctx = (over: Partial<ToolPermissionContext> = {}): ToolPermissionContext => ({
+    mode: 'build', rules: DEFAULT_MEOW_CONFIG.permission, isSavedAllow: noSaved, canPrompt: true, ...over
+  })
+  const withRules = (rules: Record<string, PermissionRule>) =>
+    ctx({ rules: { ...DEFAULT_MEOW_CONFIG.permission, ...rules } })
+
+  it('does not count the built-in browser allow', () => {
+    expect(decide(ctx(), 'browser_click')).toBe('allow')
+    expect(isPreapproved(ctx(), 'browser_click')).toBe(false)
+    expect(isPreapproved(ctx(), 'browser_evaluate')).toBe(false)
+  })
+
+  it('does not count a default written back by a settings save', () => {
+    expect(isPreapproved(withRules({ 'browser_*': 'allow' }), 'browser_evaluate')).toBe(false)
+  })
+
+  it('counts a saved always-allow', () => {
+    expect(isPreapproved(ctx({ isSavedAllow: t => t === 'browser_click' }), 'browser_click')).toBe(true)
+    expect(isPreapproved(ctx({ isSavedAllow: t => t === 'browser_click' }), 'browser_evaluate')).toBe(false)
+  })
+
+  it('counts a rule that is not a default, for the tools it matches only', () => {
+    expect(isPreapproved(withRules({ browser_click: 'allow' }), 'browser_click')).toBe(true)
+    expect(isPreapproved(withRules({ browser_click: 'allow' }), 'browser_evaluate')).toBe(false)
+    expect(isPreapproved(withRules({ '*': 'allow' }), 'browser_evaluate')).toBe(true)
+  })
+
+  it('is false whenever the decision is not allow', () => {
+    expect(isPreapproved(withRules({ 'browser_*': 'ask' }), 'browser_click')).toBe(false)
+    expect(isPreapproved({ ...withRules({ 'browser_*': 'deny' }), isSavedAllow: () => true }, 'browser_click')).toBe(false)
+    expect(isPreapproved(ctx({ mode: 'plan', isSavedAllow: () => true }), 'browser_click')).toBe(false)
   })
 })
 

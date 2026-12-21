@@ -278,7 +278,7 @@ Notable details:
 | `getTodos()` | Reads the session's current todo list back (a `LoopDeps` dep, also passed through to `ToolContext` so `todowrite` can compare against the previous list) so the loop can nudge a stale one and restate a carried-over list at turn start; absent for subagents, which is also why they never get the nudge |
 | `emitSubagent(taskId, e)` | Bubbles subagent progress up as `subagent-event` |
 | `ask(question)` | Emits `prompt-request` (`kind: 'question'`) and awaits the answer |
-| `preapproved` | `true` when the tool-level decision was `allow` (an allow rule, a saved always-allow or a PreToolUse hook), not a prompt answer; tools with their own in-page gate (`browser_*`) skip that second prompt |
+| `preapproved` | `true` when the user chose the tool-level `allow`: a rule that differs from the built-in defaults, a saved always-allow or a PreToolUse hook (`isPreapproved` in `permission.ts`). A default allow or a prompt answer does not set it; tools with their own in-page gate (`browser_*`) skip that second prompt |
 | `onFileRead(filePath)` | Returns a `<system-reminder>` block with nearby `AGENTS.md`/`CLAUDE.md` content, deduped across the session |
 | `onArtifact(entry)` | Records a created/edited file for the Artifacts panel |
 | `backgroundProcs` | Store for long-lived background shell processes (`bash run_in_background` / `bash_output` / `kill_shell`) |
@@ -352,6 +352,10 @@ Defaults from `DEFAULT_MEOW_CONFIG.permission`:
 |---|---|
 | `allow` | `read`, `write`, `edit`, `glob`, `grep`, `apply-patch`, `todowrite`, `task`, `revert`, `skill`, `question`, `browser_*` |
 | `ask` | `bash`, `office` |
+
+The `browser_*` default lets the tools run without a permission prompt but does not skip the browser's own
+site and script prompts. Defaults are merged into `meow.json` on every settings save, so a stored
+`browser_*: allow` is treated as the default; see `ToolContext.preapproved` in [3.5](#35-tool-execution-sessionrunnerruncall).
 
 Tools not listed anywhere fall through to `ask` (this is how MCP and user tools behave until a rule
 is added).

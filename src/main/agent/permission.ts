@@ -1,3 +1,4 @@
+import { DEFAULT_MEOW_CONFIG } from './config'
 import type { PermissionRule } from './config'
 import type { AgentMode } from '../../shared/types'
 
@@ -87,6 +88,21 @@ export function decide(
   // No channel to ask through is not the same as permission to proceed.
   if (decision === 'ask' && !ctx.canPrompt) return 'deny'
   return decision
+}
+
+/**
+ * Whether an `allow` comes from a choice of the user's, so a tool with its own
+ * in-page gate may skip it. A rule equal to a built-in default does not count:
+ * defaults are merged into the config and written back on every settings save,
+ * so `browser_*: allow` cannot be told apart from never having chosen anything.
+ */
+export function isPreapproved(ctx: ToolPermissionContext, toolName: string): boolean {
+  if (decide(ctx, toolName) !== 'allow') return false
+  if (ctx.mode !== 'plan' && ctx.isSavedAllow(toolName)) return true
+  const chosen = Object.entries(ctx.rules).filter(
+    ([pattern, rule]) => DEFAULT_MEOW_CONFIG.permission[pattern] !== rule
+  )
+  return anyRule(Object.fromEntries(chosen), toolName, 'allow')
 }
 
 export interface SubagentRole {

@@ -115,7 +115,7 @@ can discover the bridge.
 
 ### Bridge behavior
 
-- **Loopback only** (`127.0.0.1`), preferred port `3927`.
+- **Loopback only** (`127.0.0.1`), preferred port `3927` (`MEOW_BROWSER_BRIDGE_PORT` overrides it, used by e2e).
 - Exactly **one** trusted extension socket at a time; a trusted id reconnecting replaces the previous
   socket, while an unknown connection is rejected without touching the paired one.
 - Trust is an **extension-id allowlist** (`userData/browser-trusted.json`) plus an `Origin` check: a
@@ -232,15 +232,16 @@ Every session gets its own tabs inside the app window and the agent drives them 
   "Allow Meow to act on this site?" with `Allow once` / `Allow this site for the session` / `Deny`. The origin is
   read from the page at action time and re-read after the answer (a change fails with `page changed during
   approval`); `Allow once` records nothing, session approvals live per owner (a subagent shares its parent's), and
-  `browser.siteApproval: 'off'` in `meow.json` skips the check, as does a tool-level `allow` for `browser_*`
-  (`ToolContext.preapproved`). `localhost`, `127.0.0.1`, `[::1]` and `*.localhost`
+  `browser.siteApproval: 'off'` in `meow.json` skips the check, as does a tool-level `allow` the user
+  chose (`ToolContext.preapproved`; the default `browser_*: allow` does not count). `localhost`, `127.0.0.1`, `[::1]` and `*.localhost`
   are exempt, lookalikes are not. The prompt runs in the `approval` state, outside the command clock, and settles
   on abort or tab close.
 - **Script approval** (`browser-tab.ts` `scriptGate`, `chrome-backend.ts`): `evaluate` (`browser_evaluate`) asks
   "Run a script in this page?" on every call with the site and the script, `Run once` / `Deny`. Unlike site
   approval it has no session memory, no loopback exemption and ignores `browser.siteApproval: 'off'`: a script runs
-  with the page's signed-in session. Only a tool-level `allow` for `browser_*` (permission rule or saved
-  always-allow, carried as `ToolContext.preapproved`) skips the prompt — that is the user asking for no prompts on
+  with the page's signed-in session. Only a tool-level `allow` the user chose (a rule such as
+  `browser_evaluate: allow`, a saved always-allow or a hook, carried as `ToolContext.preapproved`; not the default
+  `browser_*: allow`) skips the prompt — that is the user asking for no prompts on
   the tool at all. The built-in backend uses the same `approval` state and origin re-check; the
   Chrome backend asks in `ChromeBackend` before the command reaches the bridge, and the extension runs it through
   `chrome.debugger` `Runtime.evaluate`.

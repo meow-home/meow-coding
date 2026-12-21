@@ -66,6 +66,8 @@ export interface LoopDeps {
   llm: LlmClient
   tools: Map<string, ToolDefinition>
   decidePermission: (toolName: string, input?: Record<string, unknown>) => PermissionDecision
+  /** The allow was the user's own choice, not a built-in default. Absent: in-page gates ask. */
+  isPreapproved?: (toolName: string) => boolean
   ask: (promptId: string, tool: string | undefined, info: PendingPromptInfo) => Promise<PromptResponse | null>
   /**
    * Top-level sessions pause and ask the user once automatic recovery is
@@ -167,6 +169,7 @@ interface DecidedCall {
   call: ToolCallData
   blocked: boolean
   decision: PermissionDecision
+  preapproved?: boolean
   preContext?: string
 }
 
@@ -669,7 +672,9 @@ export class SessionRunner {
     // override a config deny — hooks tighten, they do not loosen.
     if (pre?.decision === 'ask' && decision === 'allow') decision = 'ask'
     else if (pre?.decision === 'allow' && decision === 'ask') decision = 'allow'
-    return { call, blocked: false, decision, preContext: pre?.additionalContext }
+    const preapproved = decision === 'allow'
+      && (pre?.decision === 'allow' || (this.deps.isPreapproved?.(call.tool) ?? false))
+    return { call, blocked: false, decision, preapproved, preContext: pre?.additionalContext }
   }
 
   // Appends one completed call. The tool-loop check sees the tool's own result
@@ -743,7 +748,7 @@ export class SessionRunner {
   // finishCall so results reach the transcript in model order.
   private async runCall(d: DecidedCall, signal?: AbortSignal): Promise<void> {
     if (d.blocked) return
-    const { call, decision, preContext } = d
+    const { call, decision, preapproved, preContext } = d
     // A Stop during an earlier batch must not let queued calls run or prompt.
     if (signal?.aborted) {
       call.permission = 'denied'
@@ -782,7 +787,7 @@ export class SessionRunner {
           callId: call.id,
           taskId: this.deps.taskId,
           turn: this.deps.turn,
-          preapproved: decision === 'allow',
+          preapproved,
           snapshots: this.deps.snapshots,
           snapshotAgentId: this.deps.snapshotAgentId,
           diagnostics: this.deps.diagnostics,
