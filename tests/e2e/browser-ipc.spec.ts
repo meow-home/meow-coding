@@ -371,11 +371,16 @@ test('panel IPC drives bounds, metrics, freeze and logs', async () => {
       }, frozen!.generation)
       expect((await pageViewBounds(app, url))?.visible).toBe(true)
 
-      // Scheme and hold guards.
+      // Scheme and hold guards. The scheme is checked first, so a blocked one is refused
+      // even on a held tab; `file:` is an allowed scheme and only the hold stops it.
+      await expect(window.evaluate(async (tabId) => {
+        await (window as unknown as { api: { browserTabNavigate(id: number, u: string): Promise<void> } })
+          .api.browserTabNavigate(tabId, 'javascript:document.title')
+      }, info.id)).rejects.toThrow('invalid url')
       await expect(window.evaluate(async (tabId) => {
         await (window as unknown as { api: { browserTabNavigate(id: number, u: string): Promise<void> } })
           .api.browserTabNavigate(tabId, 'file:///C:/secret.txt')
-      }, info.id)).rejects.toThrow('invalid url')
+      }, info.id)).rejects.toThrow('Meow is using this tab: take over first')
       await expect(window.evaluate(async (tabId) => {
         await (window as unknown as { api: { browserTabNavigate(id: number, u: string): Promise<void> } })
           .api.browserTabNavigate(tabId, 'http://127.0.0.1:1/')

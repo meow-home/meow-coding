@@ -112,11 +112,15 @@ async function openProject(window: Page): Promise<void> {
   await expect(window.locator('.session-panes')).toBeVisible()
 }
 
-test('the project row "+" creates a session that appears in the session list', async () => {
+test('the project row "+" opens a draft that joins the session list on its first message', async () => {
+  const { server, port, firstCall, release } = await startGatedMockLlm({
+    content: 'draft answer', usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 }
+  })
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
   try {
     seedWorkspaces(userData, project, ['Alpha'])
+    seedMeowConfig(userData, port)
     const { app, window } = await launch(userData)
     try {
       await openProject(window)
@@ -129,15 +133,28 @@ test('the project row "+" creates a session that appears in the session list', a
       // aria-label `new session <project name>` (Sidebar.tsx project-actions).
       await window.getByRole('button', { name: 'new session E2E Project', exact: true }).click()
 
+      // The draft is the active session (title bar) but has no backend agent yet, so
+      // the list keeps only Alpha and no row is active.
+      await expect(window.locator('.title-bar-session-name')).toHaveText('New session')
+      await expect(window.locator('.session-list .session-row')).toHaveCount(1)
+      await expect(window.locator('.session-row.active')).toHaveCount(0)
+
+      // The first message creates the session, selects it and names it.
+      const field = window.locator('.pane-slot:not([hidden]) .chat-input-field')
+      await field.fill('name me')
+      await field.press('Enter')
       await expect(window.locator('.session-list .session-row')).toHaveCount(2)
-      // onNewSession makes the new session the project's active one.
-      await expect(window.locator('.session-row.active .session-name')).toHaveText('New session')
+      await expect(window.locator('.session-row.active .session-name')).toHaveText('name me')
+      await firstCall
+      release()
+      await expect(window.locator('.pane-slot:not([hidden]) .chat-msg.assistant')).toContainText('draft answer')
     } finally {
       await app.close()
     }
   } finally {
     cleanupDir(userData)
     cleanupDir(project)
+    server.close()
   }
 })
 
@@ -148,7 +165,7 @@ test('switching sessions does not stop the running one, and only one pane is sho
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
   try {
-    seedWorkspaces(userData, project, ['Alpha'])
+    seedWorkspaces(userData, project, ['Alpha', 'Beta'])
     seedMeowConfig(userData, port)
     const { app, window } = await launch(userData)
     try {
@@ -156,31 +173,34 @@ test('switching sessions does not stop the running one, and only one pane is sho
 
       // Start a real turn in Alpha and leave it in flight (the mock holds the
       // response open), so Alpha is genuinely 'running' when we switch away.
-      await window.locator('.chat-input-field').fill('hold the line')
-      await window.locator('.chat-input-field').press('Enter')
-      await expect(window.locator('.chat-msg.user').last()).toContainText('hold the line')
       const alphaRow = window.locator('.session-row', { hasText: 'Alpha' })
+      await alphaRow.click()
+      const field = window.locator('.pane-slot:not([hidden]) .chat-input-field')
+      await field.fill('hold the line')
+      await field.press('Enter')
+      await expect(window.locator('.chat-msg.user').last()).toContainText('hold the line')
       await expect(alphaRow.locator('.session-dot')).toHaveClass(/session-status-running/)
       await firstCall
 
-      // Create + activate a second session. Alpha's pane must stay mounted and
+      // Open a draft, then a second session. Alpha's pane must stay mounted and
       // its turn must keep running: Goal 1 is "switching a session must NOT stop
       // or pause any other session's run".
       await window.getByRole('button', { name: 'new session E2E Project', exact: true }).click()
-      const newRow = window.locator('.session-row', { hasText: 'New session' })
-      await expect(window.locator('.session-row.active .session-name')).toHaveText('New session')
+      await expect(window.locator('.title-bar-session-name')).toHaveText('New session')
       await expect(alphaRow.locator('.session-dot')).toHaveClass(/session-status-running/)
-      await expect(newRow.locator('.session-dot')).toHaveClass(/session-status-idle/)
+      const betaRow = window.locator('.session-row', { hasText: 'Beta' })
+      await betaRow.click()
+      await expect(window.locator('.session-row.active .session-name')).toHaveText('Beta')
+      await expect(alphaRow.locator('.session-dot')).toHaveClass(/session-status-running/)
+      await expect(betaRow.locator('.session-dot')).toHaveClass(/session-status-idle/)
 
-      // Switch back by clicking the pre-existing row — the `onSelectSession` path
-      // rather than `onNewSession` — so the row-click route is exercised too and a
-      // *pre-existing* session is shown to survive a switch. Then return to the new
-      // session so Alpha is the hidden one for the pane assertions below.
+      // Switch back to the running session and away again, so Alpha is the hidden one
+      // for the pane assertions below.
       await alphaRow.click()
       await expect(window.locator('.session-row.active .session-name')).toHaveText('Alpha')
       await expect(alphaRow.locator('.session-dot')).toHaveClass(/session-status-running/)
-      await newRow.click()
-      await expect(window.locator('.session-row.active .session-name')).toHaveText('New session')
+      await betaRow.click()
+      await expect(window.locator('.session-row.active .session-name')).toHaveText('Beta')
 
       // Exactly one pane is visible. The inactive slots carry `hidden`, hidden by
       // the CSS rule `.pane-slot[hidden] { display: none !important }`; without it
@@ -274,6 +294,17 @@ test('the session row menu deletes a session', async () => {
       await window.locator('.session-row', { hasText: 'Beta' })
         .getByRole('button', { name: 'Session menu', exact: true }).click()
       await window.getByRole('button', { name: 'Delete', exact: true }).click()
+
+      // Deleting asks first: Cancel keeps the session, Delete removes it.
+      const confirm = window.getByRole('alertdialog')
+      await expect(confirm).toContainText('This action cannot be undone')
+      await confirm.getByRole('button', { name: 'Cancel', exact: true }).click()
+      await expect(confirm).toHaveCount(0)
+      await expect(window.locator('.session-list .session-row')).toHaveCount(2)
+      await window.locator('.session-row', { hasText: 'Beta' })
+        .getByRole('button', { name: 'Session menu', exact: true }).click()
+      await window.getByRole('button', { name: 'Delete', exact: true }).click()
+      await confirm.getByRole('button', { name: 'Delete', exact: true }).click()
 
       await expect(window.locator('.session-list .session-row')).toHaveCount(1)
       await expect(window.locator('.session-list .session-row .session-name')).toHaveText('Alpha')

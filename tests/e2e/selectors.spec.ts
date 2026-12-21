@@ -114,7 +114,7 @@ function resolveVar(page: Page, name: string): Promise<string> {
   }, name)
 }
 
-test('a selected row is bg-active with a trailing tick in a reserved column', async () => {
+test('a selected row is menu-active with a trailing tick in a reserved column', async () => {
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
   try {
@@ -123,7 +123,7 @@ test('a selected row is bg-active with a trailing tick in a reserved column', as
     const { app, window } = await launch(userData)
     try {
       await openProject(window)
-      const bgActive = await resolveVar(window, '--bg-active')
+      const menuActive = await resolveVar(window, '--menu-active')
 
       await window.getByRole('combobox', { name: 'Mode', exact: true }).click()
       await expect(window.locator('.mode-menu')).toBeVisible()
@@ -137,7 +137,7 @@ test('a selected row is bg-active with a trailing tick in a reserved column', as
       const activeMode = window.locator('.mode-item.active')
       await expect(activeMode).toHaveCount(1)
       const activeBg = await activeMode.evaluate(e => getComputedStyle(e).backgroundColor)
-      expect(activeBg).toBe(bgActive)
+      expect(activeBg).toBe(menuActive)
 
       // The tick is the row's LAST child (not a leading marker) and carries an icon.
       const tickIsLast = await activeMode.evaluate(
@@ -147,17 +147,18 @@ test('a selected row is bg-active with a trailing tick in a reserved column', as
       await expect(activeMode.locator('.menu-item-check svg')).toHaveCount(1)
 
       // Right-aligned: the tick's right edge sits at the row's padding edge.
-      const { tickRight, rowRight } = await activeMode.evaluate(e => ({
-        tickRight: e.lastElementChild!.getBoundingClientRect().right,
-        rowRight: e.getBoundingClientRect().right
+      // The padding is `--menu-item-pad-x` (0.666667rem), so derive it from the live root.
+      const { tickGap, rootPx } = await activeMode.evaluate(e => ({
+        tickGap: e.getBoundingClientRect().right - e.lastElementChild!.getBoundingClientRect().right,
+        rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize)
       }))
-      expect(Math.round(rowRight - tickRight)).toBe(10)
+      expect(tickGap).toBeCloseTo(0.666667 * rootPx, 0)
 
-      // Reserved column: an UNSELECTED row still has a 16px check slot, so labels
-      // do not shift when selection moves.
+      // Reserved column: an UNSELECTED row still has a check slot (`--menu-icon`,
+      // 1.333333rem), so labels do not shift when selection moves.
       const inactiveTick = await window.locator('.mode-item:not(.active) .menu-item-check')
-        .evaluate(e => Math.round(e.getBoundingClientRect().width))
-      expect(inactiveTick).toBe(16)
+        .evaluate(e => e.getBoundingClientRect().width)
+      expect(inactiveTick).toBeCloseTo(1.333333 * rootPx, 0)
       await expect(window.locator('.mode-item:not(.active) .menu-item-check svg')).toHaveCount(0)
 
       // The label is the FIRST child — pickers have no leading action icon.

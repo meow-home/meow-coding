@@ -982,12 +982,13 @@ test('the pane toggles from the title bar and every tab kind sits in the one str
       // Every tab kind opens from the + menu into the same strip.
       const open = async (item: string, key: string): Promise<void> => {
         await window.getByRole('button', { name: 'New tab', exact: true }).click()
-        await window.getByRole('button', { name: item, exact: true }).click()
+        // Scoped to the menu: the empty pane's launcher has a row of the same name.
+        await window.locator('.sidebar-menu-dropdown').getByRole('button', { name: item, exact: true }).click()
         await expect(window.locator(`.pane-tab[data-tab-key^="${key}"]`)).toHaveCount(1, { timeout: 20_000 })
         await expect(window.locator(`.pane-tab.active[data-tab-key^="${key}"]`)).toBeVisible()
         await shot(`pane-tab-${key.replace(':', '')}.png`)
       }
-      await open('Tasks', 'tasks')
+      await open('Background tasks', 'tasks')
       await expect(pane.locator('.tasks-panel')).toBeVisible()
       await open('Git', 'git')
       await open('New terminal', 'terminal:')
@@ -1086,10 +1087,10 @@ test('a dirty file tab asks before discarding; hiding, maximizing and a project 
       await expect(dot).toHaveCount(1)
 
       // Maximizing, restoring and hiding the pane keep the edit: it lives in App, not in the tab body.
-      await pane.locator('[aria-label="Maximize pane"]').click()
+      await window.locator('.title-bar-tools [aria-label="Maximize pane"]').click()
       await expect(pane).toHaveClass(/maximized/)
       await expect(pane.locator('.cm-content')).toContainText('edited')
-      await pane.locator('[aria-label="Restore size"]').click()
+      await window.locator('.title-bar-tools [aria-label="Restore size"]').click()
       await expect(pane).not.toHaveClass(/maximized/)
       await expect(dot).toHaveCount(1)
       await toggle.click()

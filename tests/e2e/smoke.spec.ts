@@ -1,5 +1,5 @@
 import { test, expect, _electron as electron } from '@playwright/test'
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -26,7 +26,7 @@ test('app launches and shows the main window', async () => {
   }
 })
 
-test('settings opens below the title bar and returns to the app', async () => {
+test('settings opens as a centered dialog and returns to the app', async () => {
   const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
   try {
     const app = await electron.launch({
@@ -35,51 +35,67 @@ test('settings opens below the title bar and returns to the app', async () => {
     })
     const window = await app.firstWindow()
     try {
-      await window.getByRole('button', { name: 'Menu' }).click()
-      await window.getByRole('button', { name: 'Settings' }).click()
-      const backToApp = window.getByRole('button', { name: 'Back to app' })
-      await expect(backToApp).toBeVisible()
-      await expect(backToApp).toBeFocused()
-      await expect.poll(() => backToApp.evaluate(element => getComputedStyle(element).borderTopLeftRadius)).toBe('6px')
-      const [settingsBox, titleBarBox] = await Promise.all([
-        window.locator('.settings-screen').boundingBox(),
-        window.locator('.title-bar').boundingBox()
+      await window.getByRole('button', { name: 'Settings', exact: true }).click()
+      const settings = window.locator('.settings-modal-dialog')
+      await expect(settings).toBeVisible()
+      await expect(settings).toHaveAttribute('aria-modal', 'true')
+      const [settingsBox, backdropBox] = await Promise.all([
+        settings.boundingBox(),
+        window.locator('.dialog-backdrop').boundingBox()
       ])
-      expect(settingsBox?.y).toBeGreaterThanOrEqual((titleBarBox?.y ?? 0) + (titleBarBox?.height ?? 0))
+      // The popup is centered in the window and never spills out of it.
+      expect(settingsBox!.x).toBeGreaterThan(backdropBox!.x)
+      expect(settingsBox!.y).toBeGreaterThan(backdropBox!.y)
+      expect(settingsBox!.x + settingsBox!.width / 2).toBeCloseTo(backdropBox!.x + backdropBox!.width / 2, 0)
+      expect(settingsBox!.y + settingsBox!.height / 2).toBeCloseTo(backdropBox!.y + backdropBox!.height / 2, 0)
       const [navBox, contentBox, tabBox] = await Promise.all([
         window.locator('.settings-nav').boundingBox(),
         window.locator('.settings-content').boundingBox(),
         window.locator('.settings-content .settings-tab').first().boundingBox()
       ])
-      expect(navBox?.x).toBeLessThanOrEqual((settingsBox?.x ?? 0) + 1)
-      expect((contentBox?.x ?? 0) + (contentBox?.width ?? 0)).toBeGreaterThanOrEqual((settingsBox?.x ?? 0) + (settingsBox?.width ?? 0) - 1)
+      // Edge to edge inside the dialog's own border (one rem-derived hairline).
+      const border = await settings.evaluate(element => parseFloat(getComputedStyle(element).borderLeftWidth))
+      expect(navBox!.x).toBeLessThanOrEqual(settingsBox!.x + border + 1)
+      expect(contentBox!.x + contentBox!.width).toBeGreaterThanOrEqual(settingsBox!.x + settingsBox!.width - border - 1)
       // Content padding is symmetric: the tab is inset equally from both edges.
       expect((tabBox?.x ?? 0) - (contentBox?.x ?? 0)).toBeCloseTo(
         ((contentBox?.x ?? 0) + (contentBox?.width ?? 0)) - ((tabBox?.x ?? 0) + (tabBox?.width ?? 0)),
         0
       )
-      // Both paddings are rem-derived (.settings-nav 0.25rem, .settings-content
-      // 0.75rem) and the base font is user-configurable (8-40px), so a frozen px
+      // Both paddings are rem-derived (.settings-nav 0.75rem, .settings-content
+      // 0.833333rem) and the base font is user-configurable (8-40px), so a frozen px
       // snapshot is wrong the moment anyone changes their font size. Assert the
       // rem ratio against the live root font-size instead: still catches a
       // spacing regression, no longer breaks on a personalization setting.
       const rootPx = await window.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))
-      await expect.poll(() => window.locator('.settings-nav').evaluate(element => getComputedStyle(element).paddingTop)).toBe(`${0.25 * rootPx}px`)
-      await expect.poll(() => window.locator('.settings-content').evaluate(element => ({
-        top: getComputedStyle(element).paddingTop,
-        bottom: getComputedStyle(element).paddingBottom
-      }))).toEqual({ top: `${0.75 * rootPx}px`, bottom: `${0.75 * rootPx}px` })
+      const paddings = (selector: string): Promise<{ top: number; bottom: number }> =>
+        window.locator(selector).evaluate(element => ({
+          top: parseFloat(getComputedStyle(element).paddingTop),
+          bottom: parseFloat(getComputedStyle(element).paddingBottom)
+        }))
+      const navPadding = await paddings('.settings-nav')
+      expect(navPadding.top).toBeCloseTo(0.75 * rootPx, 1)
+      expect(navPadding.bottom).toBeCloseTo(0.75 * rootPx, 1)
+      const contentPadding = await paddings('.settings-content')
+      expect(contentPadding.top).toBeCloseTo(0.833333 * rootPx, 1)
+      expect(contentPadding.bottom).toBeCloseTo(0.833333 * rootPx, 1)
 
       await window.getByRole('button', { name: 'MCP' }).click()
-      await window.getByRole('button', { name: '+ Add server' }).click()
-      const serverPopup = window.locator('.settings-screen .dialog')
+      await window.getByRole('button', { name: 'Add Server', exact: true }).click()
+      const serverPopup = window.locator('.dialog:not(.settings-modal-dialog)')
       await expect(serverPopup).toBeVisible()
-      await expect.poll(() => serverPopup.evaluate(element => getComputedStyle(element).borderTopLeftRadius)).toBe('8px')
+      // Both popups share the one modal shell.
+      const radius = (element: Element): string => getComputedStyle(element).borderTopLeftRadius
+      const settingsRadius = await settings.evaluate(radius)
+      expect(parseFloat(settingsRadius)).toBeGreaterThan(0)
+      expect(await serverPopup.evaluate(radius)).toBe(settingsRadius)
+      // Escape closes only the topmost popup.
       await window.keyboard.press('Escape')
       await expect(serverPopup).toHaveCount(0)
+      await expect(settings).toBeVisible()
 
-      await backToApp.click()
-      await expect(backToApp).toHaveCount(0)
+      await settings.getByRole('button', { name: 'Close', exact: true }).click()
+      await expect(settings).toHaveCount(0)
     } finally {
       await app.close()
     }
@@ -121,18 +137,24 @@ test('native meow agent renders a chat panel and sends a message', async () => {
       await window.locator('.chat-input-field').press('Enter')
       await expect(window.locator('.chat-msg.user').last()).toContainText('hello meow')
 
-      await window.getByRole('combobox', { name: 'Mode', exact: true }).click()
-      await window.getByRole('button', { name: 'Plan', exact: true }).click()
-      await expect(window.locator('.chat-mode-hint')).toBeVisible()
-      await window.getByRole('combobox', { name: 'Mode', exact: true }).click()
-      await window.getByRole('button', { name: 'Build', exact: true }).click()
-      await expect(window.locator('.chat-mode-hint')).toHaveCount(0)
+      // The read-only hint is the tooltip of the Plan option and of the trigger.
+      const mode = window.getByRole('combobox', { name: 'Mode', exact: true })
+      await mode.click()
+      const plan = window.getByRole('option', { name: 'Plan', exact: true })
+      await expect(plan).toHaveAttribute('title', /read-only/)
+      await plan.click()
+      await expect(mode).toHaveText('Plan')
+      await expect(mode).toHaveAttribute('title', /read-only/)
+      await mode.click()
+      await window.getByRole('option', { name: 'Build', exact: true }).click()
+      await expect(mode).toHaveText('Build')
+      await expect(mode).not.toHaveAttribute('title', /read-only/)
 
+      // Tab only moves focus: it must not switch the mode (removed in 0.46.1).
       await window.locator('.chat-input-field').focus()
       await window.keyboard.press('Tab')
-      await expect(window.locator('.chat-mode-hint')).toBeVisible()
-      await window.keyboard.press('Tab')
-      await expect(window.locator('.chat-mode-hint')).toHaveCount(0)
+      await expect(window.locator('.chat-input-field')).not.toBeFocused()
+      await expect(mode).toHaveText('Build')
     } finally {
       await app.close()
     }
@@ -249,51 +271,59 @@ test('providers screen connects a provider and returns to the app', async () => 
     })
     const window = await app.firstWindow()
     try {
-      await window.getByRole('button', { name: 'Menu', exact: true }).click()
-      await window.getByRole('button', { name: 'Providers' }).click()
-      const backToApp = window.getByRole('button', { name: 'Back to app' })
-      await expect(backToApp).toBeVisible()
-      await expect(backToApp).toBeFocused()
-      await expect.poll(() => backToApp.evaluate(element => getComputedStyle(element).borderTopLeftRadius)).toBe('6px')
-      await expect(backToApp.locator('svg')).toBeVisible()
-      const [providersBox, titleBarBox] = await Promise.all([
-        window.locator('.settings-screen').boundingBox(),
-        window.locator('.title-bar').boundingBox()
-      ])
-      expect(providersBox?.y).toBeGreaterThanOrEqual((titleBarBox?.y ?? 0) + (titleBarBox?.height ?? 0))
+      await window.getByRole('button', { name: 'Settings', exact: true }).click()
+      const settings = window.locator('.settings-modal-dialog')
+      await expect(settings).toBeVisible()
+      await settings.getByRole('button', { name: 'Providers', exact: true }).click()
 
-      await window.locator('.provider-search').fill('deepseek')
-      await window.locator('.provider-catalog-row', { hasText: 'deepseek' }).getByRole('button', { name: 'connect' }).click()
-      const popup = window.locator('.dialog')
+      // Connect is a two-step popup over the settings: pick a preset, then configure it.
+      const popup = window.locator('.dialog:not(.settings-modal-dialog)')
+      const connect = settings.getByRole('button', { name: 'Connect Provider', exact: true })
+      await connect.click()
       await expect(popup).toBeVisible()
-      await expect.poll(() => popup.evaluate(element => getComputedStyle(element).borderTopLeftRadius)).toBe('8px')
-      await popup.locator('.provider-key').fill('sk-test')
-      await popup.locator('.submit').click()
+      await popup.locator('.provider-modal-search').fill('deepseek')
+      await expect(popup.locator('.preset-card')).toHaveCount(1)
+      await popup.locator('.preset-card', { hasText: 'deepseek' }).click()
+      await expect(popup.getByLabel('Provider ID')).toHaveValue('deepseek')
+      const submit = popup.getByRole('button', { name: 'Connect Provider', exact: true })
+      await expect(submit).toBeDisabled()
+      await popup.getByLabel('API Key').fill('sk-test')
+      await submit.click()
+      await expect(popup).toHaveCount(0)
 
-      await expect(window.locator('.provider-connected')).toContainText('deepseek')
-      await expect(window.locator('.settings-status').last()).toContainText('2 model(s) synced')
+      const deepseek = settings.locator('.provider-card', { hasText: 'deepseek' })
+      await expect(deepseek).toHaveCount(1)
+      await expect(settings.locator('.settings-status')).toContainText('2 model(s) synced')
       // deepseek is the first provider, so it auto-becomes default.
-      await expect(window.getByRole('button', { name: 'default', exact: true })).toBeVisible()
-      // Add a second provider so 'set default' is exercised on deepseek.
-      await window.getByRole('button', { name: '+ Connect provider' }).click()
-      let manualPopup = window.locator('.dialog:not(.settings-dialog)')
-      await window.keyboard.press('Escape')
-      await expect(manualPopup).toHaveCount(0)
-      await expect(window.getByRole('button', { name: 'Back to app' })).toBeVisible()
+      await expect(deepseek.locator('.badge-default')).toBeVisible()
+      await expect(deepseek.getByRole('button', { name: 'Set Default', exact: true })).toHaveCount(0)
 
-      await window.getByRole('button', { name: '+ Connect provider' }).click()
-      manualPopup = window.locator('.dialog:not(.settings-dialog)')
-      await manualPopup.getByPlaceholder('provider id (e.g. deepseek)').fill('other')
-      await manualPopup.getByPlaceholder('api key').fill('sk-other')
-      await manualPopup.locator('.submit').click()
-      await expect(window.locator('.provider-connected')).toContainText('other')
-      // 'other' auto-becomes default; deepseek now offers 'set default'.
-      await expect(window.getByRole('button', { name: 'set default' })).toBeVisible()
-      await window.getByRole('button', { name: 'set default' }).click()
-      // Clicking persists immediately and flips the label.
-      await expect(window.getByRole('button', { name: 'default', exact: true })).toBeVisible()
-      await window.getByRole('button', { name: 'Back to app' }).click()
-      await expect(window.getByRole('button', { name: 'Back to app' })).toHaveCount(0)
+      // Escape closes the connect popup alone, not the settings under it.
+      await connect.click()
+      await expect(popup).toBeVisible()
+      await window.keyboard.press('Escape')
+      await expect(popup).toHaveCount(0)
+      await expect(settings).toBeVisible()
+
+      // Add a second provider by hand so 'Set Default' is exercised on it.
+      await connect.click()
+      await popup.locator('.provider-custom-btn').click()
+      await popup.getByLabel('Provider ID').fill('other')
+      await popup.getByLabel('API Key').fill('sk-other')
+      await submit.click()
+      await expect(popup).toHaveCount(0)
+      const other = settings.locator('.provider-card', { hasText: 'other' })
+      await expect(other).toHaveCount(1)
+      // Connecting another provider keeps the current default; 'other' offers 'Set Default'.
+      await expect(deepseek.locator('.badge-default')).toBeVisible()
+      await expect(other.locator('.badge-default')).toHaveCount(0)
+      await other.getByRole('button', { name: 'Set Default', exact: true }).click()
+      // Clicking persists immediately and moves the badge.
+      await expect(other.locator('.badge-default')).toBeVisible()
+      await expect(deepseek.locator('.badge-default')).toHaveCount(0)
+      expect(JSON.parse(readFileSync(path.join(userData, 'meow.json'), 'utf8')).model).toBe('other')
+      await settings.getByRole('button', { name: 'Close', exact: true }).click()
+      await expect(settings).toHaveCount(0)
     } finally {
       await app.close()
     }
