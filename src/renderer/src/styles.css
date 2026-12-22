@@ -3118,7 +3118,7 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   overflow: hidden;
 }
 .chat-tasks-head {
-  display: flex; align-items: center; gap: 0.5rem;
+  display: flex; align-items: baseline; gap: 0.5rem;
   padding: 0.5rem 0.75rem;
   font-size: var(--fs-base);
 }
@@ -3133,7 +3133,7 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 }
 .chat-tasks-stopall:hover { color: var(--red); text-decoration: underline; }
 .chat-tasks-row {
-  display: flex; align-items: center; gap: 0.5rem;
+  display: flex; align-items: baseline; gap: 0.5rem;
   padding: 0.45rem 0.75rem;
   border-top: 0.083333rem solid var(--hairline);
   font-size: var(--fs-base);
@@ -3152,7 +3152,7 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   color: var(--text-faint); white-space: nowrap;
 }
 .chat-tasks-stop {
-  flex: 0 0 auto;
+  flex: 0 0 auto; align-self: center;
   display: inline-flex; align-items: center; justify-content: center;
   width: 1.25rem; height: 1.25rem; padding: 0;
   border: 0; border-radius: 0.25rem;
@@ -3163,13 +3163,14 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .chat-tasks-stop:focus-visible { opacity: 1; }
 .chat-tasks-stop:hover { background: rgba(224, 108, 117, 0.14); color: var(--red); }
 .chat-tasks-done {
-  display: flex; align-items: center; gap: 0.4rem; width: 100%;
+  display: flex; align-items: baseline; gap: 0.4rem; width: 100%;
   padding: 0.45rem 0.75rem;
   border: 0; border-top: 0.083333rem solid var(--hairline);
   background: transparent; color: var(--text-faint);
   font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer;
 }
 .chat-tasks-done:hover { background: var(--bg-hover); color: var(--text-dim); }
+.chat-tasks-done svg { align-self: center; }
 
 .chat-loading-older {
   width: 100%;
@@ -6313,9 +6314,10 @@ body.pane-resizing, body.pane-resizing * { cursor: col-resize !important; user-s
 .sa-composer .chat-queue-head:hover { background: none; }
 
 .sa-footer {
-  display: flex; align-items: center; gap: 0.333333rem; min-width: 0;
+  display: flex; align-items: baseline; gap: 0.333333rem; min-width: 0;
   height: 1.666667rem; padding-inline: 0.166667rem;
   font-size: var(--fs-sm); color: var(--text-faint);
+  line-height: 1.666667rem;
 }
 .sa-footer-role { color: var(--text-strong); font-weight: var(--fw-semibold); white-space: nowrap; }
 .sa-footer-sep { color: var(--hairline-strong); }
@@ -6325,9 +6327,10 @@ body.pane-resizing, body.pane-resizing * { cursor: col-resize !important; user-s
 }
 .sa-footer-scope { white-space: nowrap; }
 .sa-footer-state {
-  margin-left: auto; display: inline-flex; align-items: center; gap: 0.333333rem; min-width: 0; white-space: nowrap;
+  margin-left: auto; display: inline-flex; align-items: baseline; gap: 0.333333rem; min-width: 0; white-space: nowrap;
   font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-faint);
 }
+.sa-footer-state > svg, .sa-footer-state > .subagent-dot { align-self: center; }
 .sa-footer-state > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sa-footer-state.state-running { color: var(--accent-strong); }
 .sa-footer-state.state-completed { color: var(--text-dim); }
@@ -7207,7 +7210,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 
 /* Group caption: `Running N` with the stop-all action, `Done N` as a toggle. */
 .tasks-group-head {
-  display: flex; align-items: center; gap: 0.4rem;
+  display: flex; align-items: baseline; gap: 0.4rem;
   padding: 0.15rem 0.15rem 0.55rem;
   font-size: var(--fs-base); color: var(--text-dim);
 }
@@ -7234,7 +7237,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 .tcard.open { border-color: var(--hairline-strong); }
 .tcard.attention { border-color: rgba(229, 192, 123, 0.4); }
 .tcard-row {
-  display: flex; align-items: center; gap: 0.4rem;
+  display: flex; align-items: baseline; gap: 0.4rem;
   padding: 0.55rem 0.7rem;
   cursor: pointer;
 }
@@ -7245,7 +7248,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
   font-size: var(--fs-md); color: var(--text-strong); font-weight: var(--fw-medium);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.tcard-caret { flex: 0 0 auto; display: inline-flex; color: var(--text-faint); transition: transform 0.16s ease; }
+.tcard-caret { flex: 0 0 auto; align-self: center; display: inline-flex; color: var(--text-faint); transition: transform 0.16s ease; }
 .tcard.open .tcard-caret { transform: rotate(180deg); color: var(--text-dim); }
 .tcard-time {
   flex: 0 0 auto;
@@ -7253,7 +7256,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
   color: var(--text-faint); white-space: nowrap;
 }
 .tcard-stop {
-  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto; align-self: center; display: inline-flex; align-items: center; justify-content: center;
   width: 1.4rem; height: 1.4rem; padding: 0;
   border: 0; border-radius: var(--radius-sm);
   background: transparent; color: var(--text-faint); cursor: pointer;
@@ -7284,14 +7287,14 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 
 /* The `Done N` group: collapsed by default, its rows fold out below it. */
 .tasks-done-toggle {
-  display: flex; align-items: center; gap: 0.4rem; width: 100%;
+  display: flex; align-items: baseline; gap: 0.4rem; width: 100%;
   margin-top: 0.35rem; padding: 0.45rem 0.15rem;
   border: 0; border-radius: var(--radius);
   background: transparent; color: var(--text-faint);
   font: inherit; font-size: var(--fs-base); text-align: left; cursor: pointer;
 }
 .tasks-done-toggle:hover { color: var(--text-dim); }
-.tasks-done-caret { transition: transform 0.16s ease; }
+.tasks-done-caret { align-self: center; transition: transform 0.16s ease; }
 .tasks-done-caret.open { transform: rotate(90deg); }
 
 /* Live dot of an expanded shell's output block. */
