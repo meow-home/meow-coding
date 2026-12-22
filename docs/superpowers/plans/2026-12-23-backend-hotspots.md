@@ -1,6 +1,6 @@
 # Backend Hotspots Implementation Plan: ripgrep and SQLite
 
-Status: approved, not started
+Status: implemented; acceptance incomplete (full e2e stopped early with 5 unexplained failures, including relaunch after a kill; packaged build not launched; macOS/Linux packages not checked)
 Branch: `perf/backend-hotspots`
 
 **Goal:** stop the two measured main-process hotspots (content search, snapshot writes) and move session,
