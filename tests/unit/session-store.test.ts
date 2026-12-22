@@ -2,12 +2,12 @@ import { describe, expect, it, beforeEach, afterEach } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { SessionStore, DEFAULT_SESSION_TITLE, titleFrom } from '../../src/main/agent/session'
-import { SessionFileStore } from '../../src/main/agent/session-file-store'
+import { DEFAULT_SESSION_TITLE, titleFrom } from '../../src/main/agent/session'
+import { makeSessionStore } from '../helpers/session-store'
 import type { ChatMessage, ToolCallData } from '../../src/shared/types'
 
 function makeStore(dir: string) {
-  return new SessionStore(new SessionFileStore(dir))
+  return makeSessionStore(dir)
 }
 
 function userMessage(text: string): ChatMessage {
@@ -182,42 +182,6 @@ describe('SessionStore', () => {
     expect(item.kind === 'message' && item.message.context).toBeUndefined()
   })
 
-})
-
-describe('SessionStore persistence shape', () => {
-  let dir: string
-  beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), 'meow-sess-persist-')) })
-  afterEach(() => rmSync(dir, { recursive: true, force: true }))
-
-  it('appends one line per message rather than rewriting the transcript', () => {
-    const store = makeStore(dir)
-    const s = store.create('agent1', '/proj')
-    for (let i = 0; i < 20; i++) store.appendMessage(s.id, userMessage(`m${i}`))
-    const file = require('node:fs').readFileSync(
-      path.join(dir, 'projects', '-proj', `${s.id}.jsonl`), 'utf-8')
-    const lines = file.trimEnd().split('\n').map((l: string) => JSON.parse(l))
-    expect(lines[0].type).toBe('meta')
-    expect(lines.filter((r: { type: string }) => r.type === 'message')).toHaveLength(20)
-    expect(store.transcript(s.id)).toHaveLength(20)
-  })
-})
-
-describe('SessionStore flush', () => {
-  let dir: string
-
-  beforeEach(() => {
-    dir = mkdtempSync(path.join(tmpdir(), 'meow-sess-flush-'))
-  })
-
-  afterEach(() => rmSync(dir, { recursive: true, force: true }))
-
-  it('persists debounced index writes to disk on demand', () => {
-    const store = new SessionStore(new SessionFileStore(dir, { debounceMs: 60_000 }))
-    const s = store.create('agent1', '/proj')
-    store.appendMessage(s.id, userMessage('hi'))
-    store.flush()
-    expect(new SessionStore(new SessionFileStore(dir)).transcript(s.id)).toHaveLength(1)
-  })
 })
 
 describe('transcriptWindow', () => {

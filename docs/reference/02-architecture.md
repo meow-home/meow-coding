@@ -87,8 +87,8 @@ and the tsconfigs.
 | `json-store.ts` | — | `createJsonStore<T>()`: in-memory cache is authoritative, atomic temp+rename write with retry on Windows lock errors then in-place fallback, optional `debounceMs` batching with `flush()`, corrupt files parked as `*.corrupt`. |
 | `db/app-database.ts` + `db/migrations.ts` | `meow.db` | `AppDatabase`: the SQLite database behind a single `node:sqlite` wrapper, with versioned migrations. See [06 — Data & Storage](06-data-and-storage.md#62a-the-database-meowdb). |
 | `workspace-store.ts` | `workspaces.json` | Workspaces + their agents. |
-| `agent/session.ts` | `projects/<encoded>/<id>.jsonl` + `sessions-index.json` (debounce 250ms) | `SessionStore` over `SessionFileStore`: one append-only JSONL file per session, plus an index of summaries. Normalized once then cached. |
-| `agent/session-file-store.ts` + `session-records.ts` + `session-migrate.ts` | `projects/`, `sessions-index.json` | Per-session JSONL storage: the filesystem reads/writes, the pure record serializer/parser, and the one-time migration off the legacy `sessions.json`. |
+| `agent/session.ts` + `agent/session-db-store.ts` | `meow.db` | `SessionStore` over `SessionDbStore`: one row per session and one per transcript item; loaded sessions are cached. |
+| `agent/session-records.ts` + `agent/session-migrate.ts` + `db/import-sessions.ts` | `projects/`, `sessions-index.json`, `sessions.json` | Reading the two older session formats for the one-time import. |
 | `agent/snapshot.ts` | `meow.db` | Per-turn before/after file contents for undo/redo, capped at 50 turns per agent. |
 | `agent/saved-permissions.ts` | `permissions.json` | "Always allow" decisions per (project, tool). |
 | `agent/learned-limits.ts` | `learned-limits.json` (debounce 500ms) | Provider-verified context/output caps keyed `baseUrl\|model`; only ever tighten. |
@@ -229,16 +229,18 @@ the modal from closing.
 
 1. Bail out if this is a secondary instance (single-instance lock).
 2. `truncationCleanup()` — drop truncation files older than 7 days.
+   Storage comes before everything else in the ready chain, because starting the delegation service already
+   reads sessions. First the one-time **destructive** v0.37 model switch (`fresh-start.ts`): every project is
+   reset to exactly one fresh native session in `workspaces.json`, `userData/sessions.json` is deleted, and the
+   flag file `userData/.sessions-model-reset` is written (`try/catch`; the flag is written only on success, so a
+   failure is retried on the next launch). Then `openStorage()`: open `meow.db`, run its migrations and the
+   one-time legacy imports. If that fails the app shows a dialog and exits — see
+   [6.2a](06-data-and-storage.md#62a-the-database-meowdb).
 3. Start the `BrowserBridge` on `127.0.0.1:3927` and subscribe status → renderer; harden the built-in
    browser partition (`hardenBrowserPartition`: permissions, navigation, downloads).
 4. `ConnectionsManager.init()` — if Codex accounts exist, start the cliproxy sidecar and refresh tokens.
 5. `ensureExtensionInstalled()` — copy the built Chrome extension into `userData/browser-extension`.
-6. One-time **destructive** v0.37 model switch (`fresh-start.ts`): every project is reset to exactly one
-   fresh native session in `workspaces.json`, `userData/sessions.json` is deleted, and then the flag file
-   `userData/.sessions-model-reset` is written. Wrapped in `try/catch` — a locked/read-only `userData`
-   logs the failure and skips the migration, and because the flag is written only on success it is retried
-   on the next launch. Runs before any workspace activation (which is what first loads the session store).
-   Then `sessionFiles.migrateLegacy()`, and the one-time unlimited-steps switch (`migrateUnlimitedSteps`):
+6. One-time unlimited-steps switch (`migrateUnlimitedSteps`):
    `maxSteps: 100` / `subagentMaxSteps: 30` in `meow.json` (the old defaults, written on every settings
    save) become `0`, then `userData/.max-steps-unlimited` is written. Same flag-after-success `try/catch`.
 7. `registerIpcHandlers()`, `createWindow()`, `TrayManager.create()`.

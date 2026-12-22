@@ -4,8 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { MeowAgentManager } from '../../src/main/meow-agent-manager'
 import type { MeowAgentManagerDeps } from '../../src/main/meow-agent-manager'
-import { SessionStore } from '../../src/main/agent/session'
-import { SessionFileStore } from '../../src/main/agent/session-file-store'
+import { makeSessionStore } from '../helpers/session-store'
 import { ModelsCatalog } from '../../src/main/models-catalog'
 import { createDefaultTools } from '../../src/main/agent/tools/registry'
 import { SnapshotStore } from '../../src/main/agent/snapshot'
@@ -88,7 +87,7 @@ async function makeManager(opts: StubLlmOptions & {
       maxOutputTokens: 32000
     }))
   }
-  const store = new SessionStore(new SessionFileStore(path.join(cfgDir, 'sessions')))
+  const store = makeSessionStore()
   const snapshots = new SnapshotStore(AppDatabase.memory())
   const permEntries: SavedPermission[] = []
   const savedPermissions = new SavedPermissions({
@@ -308,7 +307,7 @@ describe('MeowAgentManager', () => {
     manager.newSession('a1')
     // rebuild manager without key
     const tmpDir = mkdtempSync(path.join(tmpdir(), 'meow-mgr-err-'))
-    const store = new SessionStore(new SessionFileStore(path.join(tmpDir, 'sessions')))
+    const store = makeSessionStore()
     const snapshots = new SnapshotStore(AppDatabase.memory())
     const permEntries: SavedPermission[] = []
     const savedPermissions = new SavedPermissions({ load: () => permEntries, save: (n) => permEntries.splice(0, permEntries.length, ...n) })

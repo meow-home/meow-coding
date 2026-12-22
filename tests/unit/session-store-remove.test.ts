@@ -2,12 +2,11 @@ import { describe, expect, it, beforeEach, afterEach } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { SessionStore } from '../../src/main/agent/session'
-import { SessionFileStore } from '../../src/main/agent/session-file-store'
+import { makeSessionStore } from '../helpers/session-store'
 import type { ChatMessage } from '../../src/shared/types'
 
 function makeStore(dir: string) {
-  return new SessionStore(new SessionFileStore(dir))
+  return makeSessionStore(dir)
 }
 
 function userMessage(text: string, id?: string): ChatMessage {

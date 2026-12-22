@@ -123,18 +123,19 @@ handlers and the app lifecycle.
   `sourceKind: 'external'` records: no source checks, no result append/wake, only `markDelivered`) and `cancel(id)`
   (queued → cancelled; running → `runtime.stopRun` or `runtime.stopCliTask`, then waits up to 5 s for the terminal status
   and returns the latest record). `validateTaskText` (trim, non-empty, ≤ 32 KiB) is exported for the external facade.
-- `session-file-store.ts` (in `agent/`) — per-session JSONL storage; `MainApp.sessionFiles` is the shared instance, and the app-ready chain calls its `migrateLegacy()` after the v0.37 reset.
+- `session-db-store.ts` (in `agent/`) — session storage in `meow.db`; `db/import-sessions.ts` imports the older per-session JSONL files once.
 - `db/app-database.ts` — `AppDatabase`: the only importer of `node:sqlite`. Opens `userData/meow.db` (WAL), runs
   `db/migrations.ts` (append-only list, `user_version`), cached `prepare`, synchronous `transaction` (nested calls
   join), `getMeta`/`setMeta`, `AppDatabase.memory()` for tests. A corrupt file is parked as `*.corrupt-<ts>` and
   replaced; any other open error, or a newer schema, throws and `openStorage()` in `index.ts` shows a dialog and
-  exits. `openStorage()` runs first in the app-ready chain, right after the legacy session steps.
+  exits. `openStorage()` runs first in the app-ready chain, right after the v0.37 reset, and
+  also runs the one-time legacy imports (`db/import-*.ts` through `importOnce` in `db/legacy-import.ts`).
 - `fresh-start.ts` — one-time **destructive** v0.37 model switch: `resetToSingleSession` replaces every
   project's agents with a single fresh native session and deletes `userData/sessions.json`. Runs once,
   guarded by the flag file `userData/.sessions-model-reset` (written only after the reset succeeds). The
   boot call in `index.ts` is wrapped in `try/catch`, so a locked/read-only `userData` skips the migration
   for that launch and retries on the next one instead of rejecting the ready chain.
-- `atomic-write.ts` — `writeFileAtomic(filePath, data)`: atomic write via temp file + rename, retrying transient Windows rename locks (EPERM/EACCES/EBUSY) with backoff before falling back to an in-place write; creates parent dirs. Shared by `json-store.ts` and the session JSONL store.
+- `atomic-write.ts` — `writeFileAtomic(filePath, data)`: atomic write via temp file + rename, retrying transient Windows rename locks (EPERM/EACCES/EBUSY) with backoff before falling back to an in-place write; creates parent dirs. Shared by `json-store.ts` and `session-migrate.ts`.
 - `json-store.ts` — `JsonStore<T>` interface + `createJsonStore` (in-memory cache, atomic temp+rename write via `writeFileAtomic`, retries the rename on transient Windows locks then falls back to an in-place write, optional `debounceMs` batching with `flush()`, parse error → `[]` after parking the file as `.corrupt`).
 - `log-manager.ts` — appends each agent's output to `userData/logs/<agentId>.log`.
 - `system-logger.ts` — appends app-wide logs (main/render/agent, INFO/WARN/ERROR) to `userData/logs/<YYYY-MM-DD>-log.txt`, prunes files older than 7 days on startup.

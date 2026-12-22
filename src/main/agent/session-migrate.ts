@@ -5,7 +5,17 @@ import { titleFrom, DEFAULT_SESSION_TITLE, type StoredSession } from './session'
 import { serializeSessionJsonl } from './session-records'
 import { encodeProjectPath } from '../project-encode'
 import { writeFileAtomic } from '../atomic-write'
-import type { SessionIndexEntry } from './session-file-store'
+
+export interface SessionIndexEntry {
+  id: string
+  agentId: string
+  projectPath: string
+  title: string
+  messageCount: number
+  createdAt: number
+  updatedAt: number
+  usage: UsageSummary
+}
 
 type RawSession = Partial<StoredSession> & Record<string, unknown>
 

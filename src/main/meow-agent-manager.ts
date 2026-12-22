@@ -26,7 +26,7 @@ import { decidePermission, isPreapproved } from './agent/permission'
 import type { ToolPermissionContext } from './agent/permission'
 import { collectSubagentRoles } from './agent/subagent-roles'
 import { SessionStore } from './agent/session'
-import type { SessionSummary, StoredSession } from './agent/session'
+import type { SessionSummary } from './agent/session'
 import { McpManager } from './agent/mcp/manager'
 import { collectSkills, skillListText } from './agent/skill'
 import { loadUserTools } from './agent/plugin'
@@ -535,22 +535,10 @@ export class MeowAgentManager {
     this.deps.store.deleteForAgent(agentId)
   }
 
-  private summary(session: StoredSession): SessionSummary {
-    return {
-      id: session.id,
-      agentId: session.agentId,
-      title: session.title,
-      messageCount: session.items.length,
-      createdAt: session.createdAt,
-      updatedAt: session.updatedAt
-    }
-  }
-
   private activeSessionId(agentId: string): string {
     const existing = this.activeSessions.get(agentId)
-    if (existing && this.deps.store.get(existing)) return existing
-    const latest = this.deps.store.latest(agentId)
-    const id = latest?.id ?? this.deps.store.create(agentId, this.agents.get(agentId)?.cwd ?? '').id
+    if (existing && this.deps.store.has(existing)) return existing
+    const id = this.deps.store.latestId(agentId) ?? this.deps.store.create(agentId, this.agents.get(agentId)?.cwd ?? '').id
     this.activeSessions.set(agentId, id)
     return id
   }
@@ -571,16 +559,15 @@ export class MeowAgentManager {
     this.stop(agentId)
     const session = this.deps.store.create(agentId, this.agents.get(agentId)?.cwd ?? '')
     this.activeSessions.set(agentId, session.id)
-    return this.summary(session)
+    return this.deps.store.summary(session.id)!
   }
 
   switchSession(agentId: string, sessionId: string): SessionSummary | null {
-    const session = this.deps.store.get(sessionId)
-    if (!session || session.agentId !== agentId) return null
+    if (this.deps.store.summary(sessionId)?.agentId !== agentId) return null
     this.stop(agentId)
     this.activeSessions.set(agentId, sessionId)
     this.deps.store.touch(sessionId)
-    return this.summary(session)
+    return this.deps.store.summary(sessionId)
   }
 
   private MAX_QUEUE = 5
@@ -1076,10 +1063,9 @@ ${content}` : content
   }
 
   renameSession(agentId: string, sessionId: string, title: string): SessionSummary | null {
-    const session = this.deps.store.get(sessionId)
-    if (!session || session.agentId !== agentId) return null
+    if (this.deps.store.summary(sessionId)?.agentId !== agentId) return null
     this.deps.store.setTitle(sessionId, title)
-    return this.summary(this.deps.store.get(sessionId)!)
+    return this.deps.store.summary(sessionId)
   }
 
   stop(agentId: string): void {
@@ -1691,7 +1677,6 @@ ${content}` : content
     this.pollMonitors.cancelAll()
     this.backgroundProcs.killAll()
     this.procSubscriptions.clear()
-    this.deps.store.flush()
     await this.mcp.closeAll()
     this.deps.lsp?.dispose()
   }

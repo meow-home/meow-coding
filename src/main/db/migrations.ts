@@ -19,5 +19,26 @@ export const MIGRATIONS: readonly string[] = [
     before BLOB,
     after BLOB,
     UNIQUE (turn_id, path)
-  );`
+  );`,
+  // seq only orders the items: gaps are fine, and item_id is not unique.
+  `CREATE TABLE sessions (
+    id TEXT NOT NULL PRIMARY KEY,
+    agent_id TEXT NOT NULL,
+    project_path TEXT NOT NULL,
+    title TEXT NOT NULL,
+    message_count INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    usage TEXT NOT NULL,
+    todos TEXT NOT NULL
+  );
+  CREATE INDEX sessions_agent ON sessions (agent_id, updated_at);
+  CREATE TABLE session_items (
+    session_id TEXT NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
+    seq INTEGER NOT NULL,
+    item_id TEXT NOT NULL,
+    json TEXT NOT NULL,
+    PRIMARY KEY (session_id, seq)
+  );
+  CREATE INDEX session_items_item ON session_items (session_id, item_id);`
 ]

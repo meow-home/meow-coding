@@ -27,8 +27,8 @@ in `src/main/index.ts`).
 | `delegations.json` | `session-delegation-store.ts` | `SessionDelegation[]` | Durable record of session-to-session delegation runs; see [6.4](#64-session-format) below |
 | `workspaces.json` | `workspace-store.ts` | `Workspace[]` | Project path, name, agents (id, name, templateId, cwd, kind, mode, variant, model, accountId, background, parentAgentId for delegated sub-sessions) |
 | `scratch/` | `ScratchFolder` handler in `index.ts` | directory | Shared working directory for "Start from scratch" sessions (chat without a project folder). Registered once in `workspaces.json` as the project named `Scratch` |
-| `projects/<encoded>/<sessionId>.jsonl` | `agent/session-file-store.ts` | JSONL records | **Current session storage** — one append-only file per session, one JSON object per line. See [6.4](#64-session-format) |
-| `sessions-index.json` | `agent/session-file-store.ts` | `SessionIndexEntry[]` | Lightweight session summaries (id, agentId, projectPath, title, messageCount, timestamps, usage) so listing does not parse every transcript. Debounced; rebuilt by scanning `projects/` when missing or corrupt (parked as `.corrupt`). See [6.4](#64-session-format) |
+| `projects/<encoded>/<sessionId>.jsonl` | nothing (legacy) | JSONL records | Session storage from before `meow.db`, imported once by `db/import-sessions.ts` and kept as a backup. Only deleting a session removes its file. See [6.4](#64-session-format) |
+| `sessions-index.json` | `agent/session-migrate.ts` (legacy) | `SessionIndexEntry[]` | Summaries of the JSONL files; the import takes `updatedAt` from it |
 | `sessions.json.migrated-bak` | `agent/session-migrate.ts` | `StoredSession[]` | The legacy single-file store, kept as a backup after the one-time migration. Never deleted |
 | `.sessions-migrated-v1` | `agent/session-migrate.ts` | timestamp text | Flag for the one-time `sessions.json` -> per-session jsonl migration (flag-guarded, idempotent) |
 | `.max-steps-unlimited` | `migrateUnlimitedSteps` in `agent/config.ts` (boot block in `index.ts`) | timestamp text | Flag for the one-time switch to unlimited step budgets: `maxSteps: 100` / `subagentMaxSteps: 30` (the old defaults) in `meow.json` become `0`; other values are kept. Written only after the migration succeeds |
@@ -81,6 +81,8 @@ SQLite through Node's built-in `node:sqlite` (no native dependency), opened by `
 
 | Table | Content |
 |---|---|
+| `sessions` | One row per session: ids, title, `message_count`, timestamps, `usage` and `todos` as JSON |
+| `session_items` | One row per transcript item: `(session_id, seq)` key, `item_id` (not unique), the item as JSON. `seq` only orders; gaps are normal |
 | `snapshot_turns`, `snapshot_files` | Undo history (`agent/snapshot.ts`): one row per turn and one per file with its `before`/`after` content as UTF-8 bytes, max 50 turns per agent. `NULL` means the path is absent from that side. Raw text that may hold a NUL character must be a `BLOB`: `node:sqlite` cuts `TEXT` there (JSON columns escape it) |
 
 **Legacy import** (`db/import-*.ts`, run by `openStorage()`): each data set that used to be JSON files is read once
@@ -212,10 +214,17 @@ else:
 
 ## 6.4 Session format
 
-### 6.4a On-disk layout (per-session JSONL)
+Sessions live in the `sessions` and `session_items` tables of `meow.db` ([6.2a](#62a-the-database-meowdb)).
+`SessionDbStore` (`agent/session-db-store.ts`) makes each change in one transaction that touches only the affected
+rows, and updates its cached copy after the commit. Listing sessions, opening one and reading a transcript window do
+not load the whole transcript; running a turn does.
 
-Sessions are **not** one array in one file. Each session is its own append-only JSONL file under an
-encoded project directory, and a side index carries the list metadata:
+### 6.4a Legacy layout (per-session JSONL)
+
+Before `meow.db`, each session was its own append-only JSONL file under an encoded project directory, with a side
+index for the list metadata. `db/import-sessions.ts` reads this layout once: it skips and logs a file it cannot
+parse, drops malformed items, keeps the newer of two copies of one session, and checks the item counts before it
+commits.
 
 ```
 userData/
@@ -246,15 +255,11 @@ userData/
   branching is reserved for future use). The in-memory `StoredSession` shape below is unchanged, so
   the manager, IPC and renderer are unaffected; `session-records.ts` is the pure conversion layer
   (`sessionToRecords` / `serializeSessionJsonl` / `parseSessionJsonl`).
-- **`SessionFileStore`** (`agent/session-file-store.ts`) owns the filesystem side: `create`/`rewrite`
-  do a full atomic write then reindex, `append` appends one line per record, `remove` deletes the file
-  and drops it from cache + index, `get(id)` parses lazily on demand (cache-backed), `list()` serves
-  from `sessions-index.json`. Index writes are debounced; `flush()` forces them.
 - **One-time migration** (`session-migrate.ts` `migrateSessions`): converts the legacy `sessions.json`
   array into `projects/<encoded>/<id>.jsonl` files + `sessions-index.json`, renames the old file to
   `sessions.json.migrated-bak` (never deletes it) and writes `.sessions-migrated-v1`. It is
-  flag-guarded and idempotent. It is **not** run from the store constructor — `index.ts` calls
-  `sessionFiles.migrateLegacy()` from the app-ready chain *after* the v0.37 reset below, which deletes
+  flag-guarded and idempotent. `importSessions` calls
+  it first, *after* the v0.37 reset below, which deletes
   `sessions.json` on the launch that performs it. Migrating earlier would back that file up before the
   delete and resurrect it.
 - **The v0.37 reset still runs first.** `resetToSingleSession` (`fresh-start.ts`, guarded by

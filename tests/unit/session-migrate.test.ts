@@ -3,7 +3,8 @@ import { mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync } from 'no
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { migrateSessions } from '../../src/main/agent/session-migrate'
-import { SessionFileStore } from '../../src/main/agent/session-file-store'
+import { readdirSync } from 'node:fs'
+import { parseSessionJsonl } from '../../src/main/agent/session-records'
 
 describe('migrateSessions', () => {
   let root: string
@@ -31,10 +32,11 @@ describe('migrateSessions', () => {
     expect(existsSync(path.join(root, 'sessions.json'))).toBe(false)
     expect(existsSync(path.join(root, 'sessions.json.migrated-bak'))).toBe(true)
 
-    const store = new SessionFileStore(root)
-    expect(store.list().map(e => e.id).sort()).toEqual(['legacy1', 's1'])
-    expect(store.get('s1')?.items).toHaveLength(2)
-    const legacy = store.get('legacy1')!
+    const dir = path.join(root, 'projects', '-p')
+    expect(readdirSync(dir).sort()).toEqual(['legacy1.jsonl', 's1.jsonl'])
+    const read = (id: string) => parseSessionJsonl(readFileSync(path.join(dir, `${id}.jsonl`), 'utf-8'))!
+    expect(read('s1').items).toHaveLength(2)
+    const legacy = read('legacy1')
     expect(legacy.agentId).toBe('legacy1')     // fell back to id
     expect(legacy.title).toBe('Hello world')   // derived from first user message
     expect(legacy.createdAt).toBe(100)          // fell back to updatedAt

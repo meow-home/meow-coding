@@ -5,7 +5,7 @@ import path from 'node:path'
 import { MeowAgentManager } from '../../src/main/meow-agent-manager'
 import type { MeowAgentManagerDeps } from '../../src/main/meow-agent-manager'
 import { SessionStore } from '../../src/main/agent/session'
-import { SessionFileStore } from '../../src/main/agent/session-file-store'
+import { makeSessionStore } from '../helpers/session-store'
 import { createDefaultTools } from '../../src/main/agent/tools/registry'
 import { SnapshotStore } from '../../src/main/agent/snapshot'
 import { AppDatabase } from '../../src/main/db/app-database'
@@ -62,7 +62,7 @@ async function makeManager(opts: StubLlmOptions & {
     maxOutputTokens: 32000,
     ...(opts.maxSteps !== undefined ? { maxSteps: opts.maxSteps } : {})
   }))
-  const store = new SessionStore(new SessionFileStore(cfgDir))
+  const store = makeSessionStore()
   const snapshots = new SnapshotStore(AppDatabase.memory())
   const permEntries: SavedPermission[] = []
   const savedPermissions = new SavedPermissions({

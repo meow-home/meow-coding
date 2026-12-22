@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { ChatErrorItem, ChatMessage, ChatTranscriptItem, ChatTurnContext, SessionSummary, TodoItem, ToolCallData, TranscriptWindow, TranscriptWindowOpts, UsageSummary } from '../../shared/types'
-import { SessionFileStore } from './session-file-store'
+import type { SessionDbStore, SessionRow } from './session-db-store'
 
 export const DEFAULT_SESSION_TITLE = 'New session'
 
@@ -38,70 +38,60 @@ export function titleFrom(text: string): string {
 }
 
 export class SessionStore {
-  private lastUpdatedAt = 0
-  constructor(private store: SessionFileStore) {}
-
-  flush(): void { this.store.flush() }
+  private lastUpdatedAt: number | null = null
+  constructor(private store: SessionDbStore) {}
 
   private nextUpdatedAt(): number {
-    const now = Date.now()
-    if (now > this.lastUpdatedAt) this.lastUpdatedAt = now
-    else this.lastUpdatedAt += 1
+    // Starts from the stored maximum, so a clock set back cannot reorder sessions.
+    const last = this.lastUpdatedAt ?? this.store.maxUpdatedAt()
+    this.lastUpdatedAt = Math.max(Date.now(), last + 1)
     return this.lastUpdatedAt
   }
 
-  private toSummary(e: { id: string; agentId: string; title: string; messageCount: number; createdAt: number; updatedAt: number }): SessionSummary {
+  private toSummary(e: SessionRow): SessionSummary {
     return { id: e.id, agentId: e.agentId, title: e.title, messageCount: e.messageCount, createdAt: e.createdAt, updatedAt: e.updatedAt }
   }
 
   list(agentId: string): SessionSummary[] {
-    return this.store.list()
-      .filter(e => e.agentId === agentId)
-      .sort((a, b) => b.updatedAt - a.updatedAt)
-      .map(e => this.toSummary(e))
+    return this.store.listForAgent(agentId).map(e => this.toSummary(e))
   }
 
   // Summary-only StoredSessions (empty items/todos) for getStats, which reads
   // id/title/agentId/usage only.
   listAll(): StoredSession[] {
-    return this.store.list().map(e => ({
-      id: e.id, agentId: e.agentId, projectPath: e.projectPath, title: e.title,
-      items: [], todos: [], usage: e.usage, createdAt: e.createdAt, updatedAt: e.updatedAt
-    }))
+    return this.store.list().map(({ messageCount: _count, ...e }) => ({ ...e, items: [], todos: [] }))
   }
 
   get(id: string): StoredSession | null { return this.store.get(id) }
 
+  has(id: string): boolean { return this.store.has(id) }
+
+  /** The session's summary, without loading its transcript. */
+  summary(id: string): SessionSummary | null {
+    const row = this.store.row(id)
+    return row ? this.toSummary(row) : null
+  }
+
+  latestId(agentId: string): string | null { return this.store.latestId(agentId) }
+
   latest(agentId: string): StoredSession | null {
-    const entry = this.store.list()
-      .filter(e => e.agentId === agentId)
-      .sort((a, b) => b.updatedAt - a.updatedAt)[0]
-    return entry ? this.store.get(entry.id) : null
+    const id = this.latestId(agentId)
+    return id ? this.store.get(id) : null
   }
 
   /** Returns the session with the given id, creating it if absent. Used so a
    *  delegated turn can target a concrete session that may not exist yet. */
   ensure(id: string, agentId: string, projectPath: string): StoredSession {
-    const existing = this.get(id)
-    if (existing) return existing
-    const session: StoredSession = {
-      id,
-      agentId,
-      projectPath,
-      title: DEFAULT_SESSION_TITLE,
-      items: [],
-      todos: [],
-      usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 },
-      createdAt: Date.now(),
-      updatedAt: this.nextUpdatedAt()
-    }
-    this.store.create(session)
-    return session
+    return this.get(id) ?? this.insert(id, agentId, projectPath)
   }
 
   create(agentId: string, projectPath: string): StoredSession {
+    return this.insert(randomUUID(), agentId, projectPath)
+  }
+
+  private insert(id: string, agentId: string, projectPath: string): StoredSession {
     const session: StoredSession = {
-      id: randomUUID(), agentId, projectPath, title: DEFAULT_SESSION_TITLE,
+      id, agentId, projectPath, title: DEFAULT_SESSION_TITLE,
       items: [], todos: [], usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 },
       createdAt: Date.now(), updatedAt: this.nextUpdatedAt()
     }
@@ -112,50 +102,38 @@ export class SessionStore {
   transcript(id: string): ChatTranscriptItem[] { return this.store.get(id)?.items ?? [] }
 
   transcriptWindow(id: string, opts?: TranscriptWindowOpts): TranscriptWindow {
-    const items = this.store.get(id)?.items ?? []
-    const limit = Math.max(1, opts?.limit ?? 50)
-    if (!opts?.beforeId) return { items: items.slice(-limit), hasMore: items.length > limit }
-    const index = items.findIndex(it => itemId(it) === opts.beforeId)
-    if (index < 0) return { items: items.slice(-limit), hasMore: items.length > limit }
-    const start = Math.max(0, index - limit + 1)
-    return { items: items.slice(start, index + 1), hasMore: start > 0 }
+    return this.store.window(id, Math.max(1, Math.trunc(opts?.limit ?? 50)), opts?.beforeId || undefined)
   }
 
-  todos(id: string): TodoItem[] { return this.store.get(id)?.todos ?? [] }
+  todos(id: string): TodoItem[] { return this.store.row(id)?.todos ?? [] }
 
   setTodos(id: string, todos: TodoItem[]): void {
-    const s = this.store.get(id); if (!s) return
-    s.todos = todos
-    s.updatedAt = this.nextUpdatedAt()
-    this.store.append(id, [{ type: 'todos', ts: s.updatedAt, todos }])
-    this.store.reindex(s)
+    if (this.store.has(id)) this.store.saveMeta(id, { todos, updatedAt: this.nextUpdatedAt() })
   }
 
   replaceItems(id: string, items: ChatTranscriptItem[]): void {
-    const s = this.store.get(id); if (!s) return
-    s.items = items
-    s.updatedAt = this.nextUpdatedAt()
-    this.store.rewrite(s)
+    if (this.store.has(id)) this.store.replaceItems(id, items, { updatedAt: this.nextUpdatedAt() })
   }
 
-  /** Stores the turn context on one message (replacing it with a copy) and rewrites the session file. */
+  /** Stores the turn context on one message, replacing it with a copy. */
   setMessageContext(id: string, messageId: string, context: ChatTurnContext): void {
     const s = this.store.get(id); if (!s) return
     const index = s.items.findIndex(it => it.kind === 'message' && it.message.id === messageId)
     const item = index >= 0 ? s.items[index] : undefined
     if (!item || item.kind !== 'message') return
-    s.items = s.items.map((it, i) => (i === index ? { ...item, message: { ...item.message, context } } : it))
-    s.updatedAt = this.nextUpdatedAt()
-    this.store.rewrite(s)
+    this.store.updateItem(id, index, { ...item, message: { ...item.message, context } }, { updatedAt: this.nextUpdatedAt() })
   }
 
   removeMessage(id: string, messageId: string): void {
-    const s = this.store.get(id); if (!s) return
-    const after = s.items.filter(it => !(it.kind === 'message' && it.message.id === messageId))
-    if (after.length === s.items.length) return
-    s.items = after
-    s.updatedAt = this.nextUpdatedAt()
-    this.store.rewrite(s)
+    this.removeWhere(id, it => it.kind === 'message' && it.message.id === messageId)
+  }
+
+  private removeWhere(id: string, match: (item: ChatTranscriptItem) => boolean): boolean {
+    const s = this.store.get(id); if (!s) return false
+    const indexes = s.items.flatMap((it, i) => (match(it) ? [i] : []))
+    if (indexes.length === 0) return false
+    this.store.deleteItems(id, indexes, { updatedAt: this.nextUpdatedAt() })
+    return true
   }
 
   truncateFromLastUser(id: string): ChatTranscriptItem[] {
@@ -166,27 +144,20 @@ export class SessionStore {
       if (item.kind === 'message' && item.message.role === 'user') { cut = i; break }
     }
     if (cut < 0) return []
-    const removed = s.items.splice(cut)
-    s.updatedAt = this.nextUpdatedAt()
-    this.store.rewrite(s)
+    const removed = s.items.slice(cut)
+    this.store.deleteItems(id, removed.map((_, i) => cut + i), { updatedAt: this.nextUpdatedAt() })
     return removed
   }
 
   appendMessage(id: string, message: ChatMessage): void {
-    const s = this.store.get(id); if (!s) return
-    s.items.push({ kind: 'message', message })
-    const records: import('./session-records').SessionRecord[] =
-      [{ type: 'message', uuid: randomUUID(), parentUuid: null, ts: message.createdAt, message }]
-    if (s.title === DEFAULT_SESSION_TITLE && message.role === 'user') {
-      const derived = titleFrom(message.displayText ?? message.text)
-      if (derived !== DEFAULT_SESSION_TITLE) {
-        s.title = derived
-        records.push({ type: 'title', ts: this.nextUpdatedAt(), title: derived })
-      }
-    }
-    s.updatedAt = this.nextUpdatedAt()
-    this.store.append(id, records)
-    this.store.reindex(s)
+    const row = this.store.row(id); if (!row) return
+    const derived = row.title === DEFAULT_SESSION_TITLE && message.role === 'user'
+      ? titleFrom(message.displayText ?? message.text)
+      : DEFAULT_SESSION_TITLE
+    this.store.appendItem(id, { kind: 'message', message }, {
+      updatedAt: this.nextUpdatedAt(),
+      ...(derived !== DEFAULT_SESSION_TITLE ? { title: derived } : {})
+    })
   }
 
   /** True when a message with the given id already exists in the session. */
@@ -210,66 +181,46 @@ export class SessionStore {
   }
 
   appendTool(id: string, tool: ToolCallData): void {
-    const s = this.store.get(id); if (!s) return
-    s.items.push({ kind: 'tool', tool })
-    s.updatedAt = this.nextUpdatedAt()
-    this.store.append(id, [{ type: 'tool', uuid: randomUUID(), parentUuid: null, ts: s.updatedAt, tool }])
-    this.store.reindex(s)
+    if (this.store.has(id)) this.store.appendItem(id, { kind: 'tool', tool }, { updatedAt: this.nextUpdatedAt() })
   }
 
   /** Persists a failed turn's error so the feed keeps its card across a reload. */
   appendError(id: string, error: ChatErrorItem): void {
-    const s = this.store.get(id); if (!s) return
-    s.items.push({ kind: 'error', error })
-    s.updatedAt = this.nextUpdatedAt()
-    this.store.append(id, [{ type: 'error', uuid: randomUUID(), parentUuid: null, ts: error.createdAt, error }])
-    this.store.reindex(s)
+    if (this.store.has(id)) this.store.appendItem(id, { kind: 'error', error }, { updatedAt: this.nextUpdatedAt() })
   }
 
   /** Drops a persisted error item (its turn was retried). False when absent. */
   removeError(id: string, errorId: string): boolean {
-    const s = this.store.get(id); if (!s) return false
-    const next = s.items.filter(it => !(it.kind === 'error' && it.error.id === errorId))
-    if (next.length === s.items.length) return false
-    s.items = next
-    s.updatedAt = this.nextUpdatedAt()
-    this.store.rewrite(s)
-    return true
+    return this.removeWhere(id, it => it.kind === 'error' && it.error.id === errorId)
   }
 
   setTitle(id: string, title: string): void {
-    const s = this.store.get(id); if (!s) return
-    s.title = title
-    s.updatedAt = this.nextUpdatedAt()
-    this.store.append(id, [{ type: 'title', ts: s.updatedAt, title }])
-    this.store.reindex(s)
+    if (this.store.has(id)) this.store.saveMeta(id, { title, updatedAt: this.nextUpdatedAt() })
   }
 
   touch(id: string): void {
-    const s = this.store.get(id); if (!s) return
-    s.updatedAt = this.nextUpdatedAt()
-    this.store.reindex(s)
+    if (this.store.has(id)) this.store.saveMeta(id, { updatedAt: this.nextUpdatedAt() })
   }
 
   getUsage(id: string): UsageSummary {
-    return this.store.get(id)?.usage ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }
+    return this.store.row(id)?.usage ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }
   }
 
   addUsage(id: string, usage: UsageSummary): void {
-    const s = this.store.get(id); if (!s) return
-    s.usage = {
-      input: s.usage.input + usage.input, output: s.usage.output + usage.output,
-      cacheRead: s.usage.cacheRead + usage.cacheRead, cacheWrite: s.usage.cacheWrite + usage.cacheWrite,
-      cost: s.usage.cost + usage.cost
-    }
-    s.updatedAt = this.nextUpdatedAt()
-    this.store.append(id, [{ type: 'usage', ts: s.updatedAt, usage: s.usage }])
-    this.store.reindex(s)
+    const current = this.store.row(id)?.usage; if (!current) return
+    this.store.saveMeta(id, {
+      usage: {
+        input: current.input + usage.input, output: current.output + usage.output,
+        cacheRead: current.cacheRead + usage.cacheRead, cacheWrite: current.cacheWrite + usage.cacheWrite,
+        cost: current.cost + usage.cost
+      },
+      updatedAt: this.nextUpdatedAt()
+    })
   }
 
   delete(id: string): void { this.store.remove(id) }
 
   deleteForAgent(agentId: string): void {
-    for (const e of this.store.list()) if (e.agentId === agentId) this.store.remove(e.id)
+    for (const e of this.store.listForAgent(agentId)) this.store.remove(e.id)
   }
 }

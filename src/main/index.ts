@@ -23,7 +23,8 @@ import { AlertService } from './alert-service'
 import { NotificationService } from './notification-service'
 import { Updater } from './updater'
 import { SessionStore, titleFrom, DEFAULT_SESSION_TITLE } from './agent/session'
-import { SessionFileStore } from './agent/session-file-store'
+import { SessionDbStore } from './agent/session-db-store'
+import { importSessions } from './db/import-sessions'
 import { SnapshotStore } from './agent/snapshot'
 import { importSnapshots } from './db/import-snapshots'
 import { TruncationStore } from './agent/truncation'
@@ -238,11 +239,10 @@ export class MainApp {
     })
   })
   db = new AppDatabase(path.join(app.getPath('userData'), 'meow.db'))
-  sessionFiles = new SessionFileStore(app.getPath('userData'), { debounceMs: 250 })
   meowAgent = new MeowAgentManager({
     configPath: path.join(app.getPath('userData'), 'meow.json'),
     vault: this.vault,
-    store: new SessionStore(this.sessionFiles),
+    store: new SessionStore(new SessionDbStore(this.db, app.getPath('userData'))),
     tools: createDefaultTools({
       getUserSkillsDir: () => path.join(app.getPath('userData'), 'skills'),
       getBuiltinSkillsDir: () => this.builtinSkillsDir,
@@ -1364,6 +1364,7 @@ function openStorage(): boolean {
   try {
     const { recovered } = mainApp.db.open()
     const log = (message: string): void => mainApp.systemLogger.log('WARN', 'main', message)
+    importSessions(mainApp.db, userData, log)
     importSnapshots(mainApp.db, userData, log)
     if (recovered) {
       mainApp.systemLogger.log('ERROR', 'main', `database was corrupt; parked it next to ${mainApp.db.file} and started a new one`)
@@ -1405,10 +1406,8 @@ app.whenReady().then(async () => {
     // degrades to "skipped this launch" and retries on the next one.
     mainApp.systemLogger.log('ERROR', 'main', `sessions model reset failed: ${err instanceof Error ? err.message : String(err)}`)
   }
-  // One-time legacy sessions.json -> per-session jsonl move. Runs *after* the
-  // v0.37 reset above so a reset that deletes sessions.json is not undone by a
-  // migration that would have backed the file up first.
-  mainApp.sessionFiles.migrateLegacy()
+  // After the v0.37 reset above, so the import cannot bring back a sessions.json
+  // that the reset is about to delete.
   if (!openStorage()) return
   registerMediaProtocol()
   hardenBrowserPartition({ controlOf: id => mainApp.embeddedBrowser.controlOf(id) })
