@@ -33,7 +33,7 @@ in `src/main/index.ts`).
 | `.sessions-migrated-v1` | `agent/session-migrate.ts` | timestamp text | Flag for the one-time `sessions.json` -> per-session jsonl migration (flag-guarded, idempotent) |
 | `.max-steps-unlimited` | `migrateUnlimitedSteps` in `agent/config.ts` (boot block in `index.ts`) | timestamp text | Flag for the one-time switch to unlimited step budgets: `maxSteps: 100` / `subagentMaxSteps: 30` (the old defaults) in `meow.json` become `0`; other values are kept. Written only after the migration succeeds |
 | `.sessions-model-reset` | `fresh-start.ts` (boot block in `index.ts`) | timestamp text | Flag for the one-time **destructive** v0.37 model switch (every project reset to one native session, `sessions.json` deleted). Written only after the reset succeeds, so an absent flag means the migration is retried on the next launch |
-| `snapshots.json` | `agent/snapshot.ts` | `SnapshotTurn[]` | `{ agentId, ts, before: {path: content}, after: {path: content} }`, max 50 turns |
+| `snapshots.json` | nothing (legacy) | `SnapshotTurn[]` | Undo history from before `meow.db`: `{ agentId, ts, before: {path: content}, after: {path: content} }`. Imported once by `db/import-snapshots.ts`, never changed |
 | `permissions.json` | `agent/saved-permissions.ts` | `SavedPermission[]` | "Always allow" decisions per (project, tool) |
 | `browser-trusted.json` | `browser/trusted-store.ts` | `TrustedExtension[]` | Approved Chrome extension ids (`{ id, version?, approvedAt }`) — the browser bridge allowlist; see [08 — Browser bridge](08-integrations.md#83-chrome-browser-bridge) |
 | `learned-limits.json` | `agent/learned-limits.ts` | `LearnedLimitEntry[]` | Debounced 500ms; keyed `baseUrl\|model`; values only ever tighten |
@@ -79,12 +79,20 @@ SQLite through Node's built-in `node:sqlite` (no native dependency), opened by `
 `PRAGMA user_version`; `db/migrations.ts` is an append-only list, each entry run in its own transaction. The
 `meta` table holds key/value markers.
 
+| Table | Content |
+|---|---|
+| `snapshot_turns`, `snapshot_files` | Undo history (`agent/snapshot.ts`): one row per turn and one per file with its `before`/`after` content as UTF-8 bytes, max 50 turns per agent. `NULL` means the path is absent from that side. Raw text that may hold a NUL character must be a `BLOB`: `node:sqlite` cuts `TEXT` there (JSON columns escape it) |
+
+**Legacy import** (`db/import-*.ts`, run by `openStorage()`): each data set that used to be JSON files is read once
+into the database. Its `meta` marker is written in the same transaction, so an interrupted import runs again. The
+legacy files are never changed and stay as a backup; an older app version still opens them.
+
 The database opens first in the app-ready chain, and the app never starts on a silently empty history:
 
 | Failure at startup | Behavior |
 |---|---|
-| Corrupt file | `meow.db`, `-wal` and `-shm` are renamed to `*.corrupt-<timestamp>`, a new database is created, the error is logged and a dialog tells the user |
-| Any other open error, or a schema newer than the app | Dialog with the reason and path, then exit; nothing on disk changes |
+| Corrupt file | `meow.db`, `-wal` and `-shm` are renamed to `*.corrupt-<timestamp>`, a new database is created, the legacy files are imported again, the error is logged and a dialog tells the user |
+| Any other open error, a schema newer than the app, or a failed import | Dialog with the reason and path, then exit; nothing on disk changes |
 
 ## 6.3 `meow.json` reference
 

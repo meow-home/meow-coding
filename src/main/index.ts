@@ -25,7 +25,7 @@ import { Updater } from './updater'
 import { SessionStore, titleFrom, DEFAULT_SESSION_TITLE } from './agent/session'
 import { SessionFileStore } from './agent/session-file-store'
 import { SnapshotStore } from './agent/snapshot'
-import type { SnapshotTurn } from './agent/snapshot'
+import { importSnapshots } from './db/import-snapshots'
 import { TruncationStore } from './agent/truncation'
 import { LearnedLimitsStore } from './agent/learned-limits'
 import type { LearnedLimitEntry } from './agent/learned-limits'
@@ -263,7 +263,7 @@ export class MainApp {
     userAgentsDir: path.join(app.getPath('userData'), 'agents'),
     userToolsDir: path.join(app.getPath('userData'), 'tools'),
     builtinSkillsDir: this.builtinSkillsDir,
-    snapshots: new SnapshotStore(createJsonStore<SnapshotTurn>(path.join(app.getPath('userData'), 'snapshots.json'))),
+    snapshots: new SnapshotStore(this.db),
     savedPermissions: new SavedPermissions(createJsonStore<SavedPermission>(path.join(app.getPath('userData'), 'permissions.json'))),
     truncation: new TruncationStore(path.join(app.getPath('userData'), 'truncation')),
     catalog: new ModelsCatalog(path.join(app.getPath('userData'), 'models.json')),
@@ -1363,6 +1363,8 @@ function openStorage(): boolean {
   } catch { /* the messages below fall back to English */ }
   try {
     const { recovered } = mainApp.db.open()
+    const log = (message: string): void => mainApp.systemLogger.log('WARN', 'main', message)
+    importSnapshots(mainApp.db, userData, log)
     if (recovered) {
       mainApp.systemLogger.log('ERROR', 'main', `database was corrupt; parked it next to ${mainApp.db.file} and started a new one`)
       dialog.showErrorBox(

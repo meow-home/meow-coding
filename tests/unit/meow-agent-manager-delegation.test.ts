@@ -8,7 +8,7 @@ import { SessionStore } from '../../src/main/agent/session'
 import { SessionFileStore } from '../../src/main/agent/session-file-store'
 import { createDefaultTools } from '../../src/main/agent/tools/registry'
 import { SnapshotStore } from '../../src/main/agent/snapshot'
-import type { SnapshotEntry } from '../../src/main/agent/snapshot'
+import { AppDatabase } from '../../src/main/db/app-database'
 import { TruncationStore } from '../../src/main/agent/truncation'
 import { CommandStore } from '../../src/main/agent/commands'
 import { SavedPermissions } from '../../src/main/agent/saved-permissions'
@@ -63,11 +63,7 @@ async function makeManager(opts: StubLlmOptions & {
     ...(opts.maxSteps !== undefined ? { maxSteps: opts.maxSteps } : {})
   }))
   const store = new SessionStore(new SessionFileStore(cfgDir))
-  const snapshotEntries: SnapshotEntry[] = []
-  const snapshots = new SnapshotStore({
-    load: () => snapshotEntries,
-    save: (next) => snapshotEntries.splice(0, snapshotEntries.length, ...next)
-  })
+  const snapshots = new SnapshotStore(AppDatabase.memory())
   const permEntries: SavedPermission[] = []
   const savedPermissions = new SavedPermissions({
     load: () => permEntries,

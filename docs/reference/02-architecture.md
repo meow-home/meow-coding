@@ -89,7 +89,7 @@ and the tsconfigs.
 | `workspace-store.ts` | `workspaces.json` | Workspaces + their agents. |
 | `agent/session.ts` | `projects/<encoded>/<id>.jsonl` + `sessions-index.json` (debounce 250ms) | `SessionStore` over `SessionFileStore`: one append-only JSONL file per session, plus an index of summaries. Normalized once then cached. |
 | `agent/session-file-store.ts` + `session-records.ts` + `session-migrate.ts` | `projects/`, `sessions-index.json` | Per-session JSONL storage: the filesystem reads/writes, the pure record serializer/parser, and the one-time migration off the legacy `sessions.json`. |
-| `agent/snapshot.ts` | `snapshots.json` | Per-turn before/after file contents for undo/redo, capped at 50 turns. |
+| `agent/snapshot.ts` | `meow.db` | Per-turn before/after file contents for undo/redo, capped at 50 turns per agent. |
 | `agent/saved-permissions.ts` | `permissions.json` | "Always allow" decisions per (project, tool). |
 | `agent/learned-limits.ts` | `learned-limits.json` (debounce 500ms) | Provider-verified context/output caps keyed `baseUrl\|model`; only ever tighten. |
 | `agent/truncation.ts` | `truncation/` | Full text of truncated tool outputs, so a preview can point at a file. Cleaned up after 7 days. |

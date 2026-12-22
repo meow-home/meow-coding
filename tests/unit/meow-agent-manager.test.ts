@@ -9,7 +9,7 @@ import { SessionFileStore } from '../../src/main/agent/session-file-store'
 import { ModelsCatalog } from '../../src/main/models-catalog'
 import { createDefaultTools } from '../../src/main/agent/tools/registry'
 import { SnapshotStore } from '../../src/main/agent/snapshot'
-import type { SnapshotEntry } from '../../src/main/agent/snapshot'
+import { AppDatabase } from '../../src/main/db/app-database'
 import { TruncationStore } from '../../src/main/agent/truncation'
 import { CommandStore } from '../../src/main/agent/commands'
 import { SavedPermissions } from '../../src/main/agent/saved-permissions'
@@ -89,11 +89,7 @@ async function makeManager(opts: StubLlmOptions & {
     }))
   }
   const store = new SessionStore(new SessionFileStore(path.join(cfgDir, 'sessions')))
-  const snapshotEntries: SnapshotEntry[] = []
-  const snapshots = new SnapshotStore({
-    load: () => snapshotEntries,
-    save: (next) => snapshotEntries.splice(0, snapshotEntries.length, ...next)
-  })
+  const snapshots = new SnapshotStore(AppDatabase.memory())
   const permEntries: SavedPermission[] = []
   const savedPermissions = new SavedPermissions({
     load: () => permEntries,
@@ -313,8 +309,7 @@ describe('MeowAgentManager', () => {
     // rebuild manager without key
     const tmpDir = mkdtempSync(path.join(tmpdir(), 'meow-mgr-err-'))
     const store = new SessionStore(new SessionFileStore(path.join(tmpDir, 'sessions')))
-    const snapEntries: SnapshotEntry[] = []
-    const snapshots = new SnapshotStore({ load: () => snapEntries, save: (n) => snapEntries.splice(0, snapEntries.length, ...n) })
+    const snapshots = new SnapshotStore(AppDatabase.memory())
     const permEntries: SavedPermission[] = []
     const savedPermissions = new SavedPermissions({ load: () => permEntries, save: (n) => permEntries.splice(0, permEntries.length, ...n) })
     const evts: ChatEvent[] = []

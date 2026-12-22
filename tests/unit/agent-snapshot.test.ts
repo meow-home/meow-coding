@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { SnapshotStore, MAX_SNAPSHOTS } from '../../src/main/agent/snapshot'
-import type { SnapshotTurn } from '../../src/main/agent/snapshot'
+import { AppDatabase } from '../../src/main/db/app-database'
 import { SavedPermissions } from '../../src/main/agent/saved-permissions'
 import type { SavedPermission } from '../../src/main/agent/saved-permissions'
 import { writeTool } from '../../src/main/agent/tools/write'
@@ -13,41 +13,49 @@ import { snapshotFile } from '../../src/main/agent/tools/snapshot-util'
 import type { ToolContext } from '../../src/main/agent/tools/types'
 
 function makeStore() {
-  const entries: SnapshotTurn[] = []
+  const db = AppDatabase.memory()
   return {
-    store: new SnapshotStore({
-      load: () => entries,
-      save: (next) => entries.splice(0, entries.length, ...next)
-    }),
-    entries
+    store: new SnapshotStore(db),
+    get entries() {
+      return db.prepare('SELECT id, agent_id AS agentId FROM snapshot_turns ORDER BY ts, id').all().map(turn => ({
+        agentId: turn.agentId,
+        before: Object.fromEntries(
+          db.prepare('SELECT path, before FROM snapshot_files WHERE turn_id = ? ORDER BY id').all(turn.id as number)
+            .map(f => [f.path, Buffer.from(f.before as Uint8Array).toString('utf-8')])
+        )
+      }))
+    }
   }
 }
 
 describe('SnapshotStore', () => {
   it('records one turn per commit and restores on undo', () => {
-    const { store, entries } = makeStore()
+    const made = makeStore()
+    const { store } = made
     store.beginTurn('a1')
     store.snapshot('a1', '/x/f.ts', 'original')
     store.snapshot('a1', '/x/f.ts', 'overwritten')
     store.commitTurn('a1')
-    expect(entries).toHaveLength(1)
-    expect(entries[0].before).toEqual({ '/x/f.ts': 'original' })
+    expect(made.entries).toHaveLength(1)
+    expect(made.entries[0].before).toEqual({ '/x/f.ts': 'original' })
     expect(store.undo('a1')).not.toBeNull()
-    expect(entries).toHaveLength(0)
+    expect(made.entries).toHaveLength(0)
     expect(store.undo('a1')).toBeNull()
   })
 
   it('keeps only the first snapshot per file within a turn', () => {
-    const { store, entries } = makeStore()
+    const made = makeStore()
+    const { store } = made
     store.beginTurn('a1')
     store.snapshot('a1', '/x/f.ts', 'first')
     store.snapshot('a1', '/x/f.ts', 'second')
     store.commitTurn('a1')
-    expect(entries[0].before['/x/f.ts']).toBe('first')
+    expect(made.entries[0].before['/x/f.ts']).toBe('first')
   })
 
   it('keeps separate agents isolated and caps history', () => {
-    const { store, entries } = makeStore()
+    const made = makeStore()
+    const { store } = made
     for (let i = 0; i < MAX_SNAPSHOTS + 5; i++) {
       store.beginTurn('a1')
       store.snapshot('a1', `/x/${i}.ts`, String(i))
@@ -56,10 +64,10 @@ describe('SnapshotStore', () => {
     store.beginTurn('a2')
     store.snapshot('a2', '/y/g.ts', 'other')
     store.commitTurn('a2')
-    expect(entries.filter(e => e.agentId === 'a1')).toHaveLength(MAX_SNAPSHOTS)
-    expect(entries.filter(e => e.agentId === 'a2')).toHaveLength(1)
+    expect(made.entries.filter(e => e.agentId === 'a1')).toHaveLength(MAX_SNAPSHOTS)
+    expect(made.entries.filter(e => e.agentId === 'a2')).toHaveLength(1)
     store.clear('a2')
-    expect(entries.every(e => e.agentId !== 'a2')).toBe(true)
+    expect(made.entries.every(e => e.agentId !== 'a2')).toBe(true)
   })
 
   it('originals returns the earliest recorded content per file', () => {
@@ -71,6 +79,54 @@ describe('SnapshotStore', () => {
     store.snapshot('a1', '/x/f.ts', 'v2')
     store.commitTurn('a1')
     expect(store.originals('a1')).toEqual([{ filePath: '/x/f.ts', content: 'v1' }])
+  })
+})
+
+describe('SnapshotStore history', () => {
+  let dir: string
+  let file: string
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'meow-snap-'))
+    file = path.join(dir, 'f.txt')
+  })
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  function edit(store: SnapshotStore, next: string): void {
+    store.beginTurn('a1')
+    store.snapshot('a1', file, readFileSync(file, 'utf-8'))
+    writeFileSync(file, next)
+    store.commitTurn('a1')
+  }
+
+  it('undoes, redoes and undoes again, also for an empty file', () => {
+    const { store } = makeStore()
+    writeFileSync(file, '')
+    edit(store, 'one')
+    edit(store, 'two')
+    const turn = store.undo('a1')!
+    expect(readFileSync(file, 'utf-8')).toBe('one')
+    expect(turn.before).toEqual({ [file]: 'one' })
+    expect(turn.after).toEqual({ [file]: 'two' })
+    store.pushTurn(turn)
+    expect(store.undo('a1')).toEqual(turn)
+    expect(store.undo('a1')?.before).toEqual({ [file]: '' })
+    expect(readFileSync(file, 'utf-8')).toBe('')
+    expect(store.originals('a1')).toEqual([])
+  })
+
+  it('keeps insertion order for turns with the same timestamp', () => {
+    const { store } = makeStore()
+    for (const n of ['1', '2', '3']) store.pushTurn({ agentId: 'a1', ts: 5, before: { [file]: n }, after: {} })
+    expect(store.originals('a1')).toEqual([{ filePath: file, content: '1' }])
+    expect(['3', '2', '1'].map(() => store.undo('a1')?.before[file])).toEqual(['3', '2', '1'])
+  })
+
+  it('drops the oldest turns of the same agent only', () => {
+    const { store } = makeStore()
+    store.pushTurn({ agentId: 'a2', ts: 0, before: { [file]: 'other' }, after: {} })
+    for (let i = 0; i < MAX_SNAPSHOTS + 3; i++) store.pushTurn({ agentId: 'a1', ts: i, before: { [file]: String(i) }, after: {} })
+    expect(store.originals('a1')[0].content).toBe('3')
+    expect(store.originals('a2')[0].content).toBe('other')
   })
 })
 

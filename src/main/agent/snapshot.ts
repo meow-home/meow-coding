@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import type { JsonStore } from '../json-store'
+import type { AppDatabase } from '../db/app-database'
 
 export interface SnapshotFile {
   filePath: string
@@ -15,36 +15,34 @@ export interface SnapshotTurn {
 
 export const MAX_SNAPSHOTS = 50
 
-type RawEntry = Partial<SnapshotTurn> & { filePath?: string; content?: string }
+function toBlob(text: string | undefined): Buffer | null {
+  return text === undefined ? null : Buffer.from(text, 'utf-8')
+}
 
-function normalize(raw: RawEntry): SnapshotTurn {
-  if (raw.before) {
-    return { agentId: raw.agentId ?? '', ts: raw.ts ?? 0, before: raw.before, after: raw.after ?? {} }
-  }
-  // Legacy per-file entry {agentId, filePath, content} → single-file turn.
-  return {
-    agentId: raw.agentId ?? '',
-    ts: 0,
-    before: raw.filePath && raw.content !== undefined ? { [raw.filePath]: raw.content } : {},
-    after: {}
-  }
+function fromBlob(blob: Uint8Array): string {
+  return Buffer.from(blob.buffer, blob.byteOffset, blob.byteLength).toString('utf-8')
 }
 
 export class SnapshotStore {
   private buffer = new Map<string, Map<string, string>>()
 
-  constructor(private store: JsonStore<SnapshotTurn>) {}
+  constructor(private db: AppDatabase) {}
 
-  private loadTurns(): SnapshotTurn[] {
-    return (this.store.load() as unknown as RawEntry[]).map(normalize)
+  private insertTurn(turn: SnapshotTurn): void {
+    const { lastInsertRowid } = this.db
+      .prepare('INSERT INTO snapshot_turns (agent_id, ts) VALUES (?, ?)')
+      .run(turn.agentId, turn.ts)
+    const insertFile = this.db.prepare('INSERT INTO snapshot_files (turn_id, path, before, after) VALUES (?, ?, ?, ?)')
+    for (const filePath of new Set([...Object.keys(turn.before), ...Object.keys(turn.after)])) {
+      insertFile.run(lastInsertRowid, filePath, toBlob(turn.before[filePath]), toBlob(turn.after[filePath]))
+    }
   }
 
-  private saveTurns(turns: SnapshotTurn[]): void {
-    this.store.save(turns)
-  }
-
-  private turnsFor(agentId: string): SnapshotTurn[] {
-    return this.loadTurns().filter(t => t.agentId === agentId)
+  /** Adds turns as they are, without applying the history cap; for the legacy import. */
+  importTurns(turns: SnapshotTurn[]): void {
+    this.db.transaction(() => {
+      for (const turn of turns) this.insertTurn(turn)
+    })
   }
 
   beginTurn(agentId: string): void {
@@ -76,28 +74,29 @@ export class SnapshotStore {
         after[filePath] = content
       }
     }
-    const all = this.loadTurns()
-    const others = all.filter(t => t.agentId !== agentId)
-    const mine = all.filter(t => t.agentId === agentId)
-    mine.push({ agentId, ts: Date.now(), before, after })
-    mine.sort((a, b) => a.ts - b.ts)
-    this.saveTurns([...others, ...mine.slice(-MAX_SNAPSHOTS)])
+    this.pushTurn({ agentId, ts: Date.now(), before, after })
     return Object.keys(after)
   }
 
   // Pops the latest turn and restores its pre-change (before) contents.
   undo(agentId: string): SnapshotTurn | null {
-    const all = this.loadTurns()
-    let idx = -1
-    for (let i = all.length - 1; i >= 0; i--) {
-      if (all[i].agentId === agentId) {
-        idx = i
-        break
+    const turn = this.db.transaction((): SnapshotTurn | null => {
+      const row = this.db
+        .prepare('SELECT id, ts FROM snapshot_turns WHERE agent_id = ? ORDER BY ts DESC, id DESC LIMIT 1')
+        .get(agentId) as { id: number; ts: number } | undefined
+      if (!row) return null
+      const found: SnapshotTurn = { agentId, ts: row.ts, before: {}, after: {} }
+      const files = this.db
+        .prepare('SELECT path, before, after FROM snapshot_files WHERE turn_id = ? ORDER BY id')
+        .all(row.id) as unknown as Array<{ path: string; before: Uint8Array | null; after: Uint8Array | null }>
+      for (const f of files) {
+        if (f.before !== null) found.before[f.path] = fromBlob(f.before)
+        if (f.after !== null) found.after[f.path] = fromBlob(f.after)
       }
-    }
-    if (idx < 0) return null
-    const [turn] = all.splice(idx, 1)
-    this.saveTurns(all)
+      this.db.prepare('DELETE FROM snapshot_turns WHERE id = ?').run(row.id)
+      return found
+    })
+    if (!turn) return null
     for (const [filePath, content] of Object.entries(turn.before)) {
       try {
         writeFileSync(filePath, content)
@@ -110,27 +109,28 @@ export class SnapshotStore {
 
   // Re-inserts a turn (used by redo so the change can be undone again).
   pushTurn(turn: SnapshotTurn): void {
-    const all = this.loadTurns()
-    const others = all.filter(t => t.agentId !== turn.agentId)
-    const mine = all.filter(t => t.agentId === turn.agentId)
-    mine.push(turn)
-    mine.sort((a, b) => a.ts - b.ts)
-    this.saveTurns([...others, ...mine.slice(-MAX_SNAPSHOTS)])
+    this.db.transaction(() => {
+      this.insertTurn(turn)
+      this.db.prepare(`
+        DELETE FROM snapshot_turns WHERE id IN (
+          SELECT id FROM snapshot_turns WHERE agent_id = ? ORDER BY ts DESC, id DESC LIMIT -1 OFFSET ?
+        )`).run(turn.agentId, MAX_SNAPSHOTS)
+    })
   }
 
   // Earliest recorded pre-change content per file across history (for revert).
   originals(agentId: string): SnapshotFile[] {
+    const rows = this.db.prepare(`
+      SELECT f.path, f.before FROM snapshot_files f JOIN snapshot_turns t ON t.id = f.turn_id
+      WHERE t.agent_id = ? AND f.before IS NOT NULL ORDER BY t.ts, t.id, f.id`)
+      .all(agentId) as unknown as Array<{ path: string; before: Uint8Array }>
     const seen = new Map<string, string>()
-    for (const turn of this.turnsFor(agentId)) {
-      for (const [filePath, content] of Object.entries(turn.before)) {
-        if (!seen.has(filePath)) seen.set(filePath, content)
-      }
-    }
+    for (const { path, before } of rows) if (!seen.has(path)) seen.set(path, fromBlob(before))
     return [...seen.entries()].map(([filePath, content]) => ({ filePath, content }))
   }
 
   clear(agentId: string): void {
     this.buffer.delete(agentId)
-    this.saveTurns(this.loadTurns().filter(t => t.agentId !== agentId))
+    this.db.prepare('DELETE FROM snapshot_turns WHERE agent_id = ?').run(agentId)
   }
 }
