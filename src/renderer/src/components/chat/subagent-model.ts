@@ -4,9 +4,8 @@
  * label helpers can all depend on it without a cycle.
  */
 
-import type { ChatEvent, QueuedMessage } from '@shared/types'
+import type { ChatEvent, QueuedMessage, ToolCallData } from '@shared/types'
 import { t, type TranslateFn } from '../../i18n'
-import { baseName } from './toolSummary'
 
 export type SubagentState = 'running' | 'completed' | 'cancelled' | 'error'
 
@@ -29,7 +28,7 @@ export type SubagentPart =
   | { kind: 'user'; id: string; text: string }
   | { kind: 'reasoning'; id: string; text: string }
   | { kind: 'text'; id: string; text: string }
-  | { kind: 'tool'; id: string; name: string; detail?: string; startedAt: number; endedAt?: number }
+  | { kind: 'tool'; id: string; call: ToolCallData; startedAt: number; endedAt?: number }
 
 export interface SubagentOverlayItem {
   taskId: string
@@ -136,7 +135,14 @@ export function foldSubagentEvent<T extends SubagentOverlayItem>(base: T, e: Sub
     const steps = next.steps ?? []
     if (!steps.some(step => step.id === stepId)) {
       next.steps = [...steps, { id: stepId, name: e.tool, detail: e.toolDetail, startedAt: at }]
-      parts.push({ kind: 'tool', id: stepId, name: e.tool, detail: e.toolDetail, startedAt: at })
+      const call: ToolCallData = {
+        id: stepId,
+        tool: e.tool,
+        input: e.toolInput ?? inputFromDetail(e.tool, e.toolDetail),
+        permission: e.toolPermission ?? 'pending',
+        ...(e.toolError !== undefined ? { error: e.toolError } : {})
+      }
+      parts.push({ kind: 'tool', id: stepId, call, startedAt: at })
     }
   }
   if (e.sub === 'tool-end' && e.toolId) {
@@ -144,7 +150,18 @@ export function foldSubagentEvent<T extends SubagentOverlayItem>(base: T, e: Sub
       step.id === e.toolId && step.endedAt === undefined ? { ...step, endedAt: at } : step)
     const idx = parts.findIndex(part => part.kind === 'tool' && part.id === e.toolId)
     const part = idx >= 0 ? parts[idx] : undefined
-    if (part && part.kind === 'tool' && part.endedAt === undefined) parts[idx] = { ...part, endedAt: at }
+    if (part && part.kind === 'tool' && part.endedAt === undefined) {
+      parts[idx] = {
+        ...part,
+        endedAt: at,
+        call: {
+          ...part.call,
+          permission: e.toolPermission ?? 'allowed',
+          ...(e.toolOutput !== undefined ? { output: e.toolOutput } : {}),
+          ...(e.toolError !== undefined ? { error: e.toolError } : {})
+        }
+      }
+    }
   }
   if (e.sub === 'queue') {
     next.queue = e.queue ?? []
@@ -175,71 +192,120 @@ export function subagentParts(item: SubagentOverlayItem): SubagentPart[] {
   if (item.prompt) parts.push({ kind: 'user', id: 'user:0', text: item.prompt })
   if (item.reasoning) parts.push({ kind: 'reasoning', id: 'reasoning:1', text: item.reasoning })
   for (const step of item.steps ?? []) {
-    parts.push({ kind: 'tool', id: step.id, name: step.name, detail: step.detail, startedAt: step.startedAt, endedAt: step.endedAt })
+    parts.push({
+      kind: 'tool',
+      id: step.id,
+      startedAt: step.startedAt,
+      endedAt: step.endedAt,
+      call: {
+        id: step.id,
+        tool: step.name,
+        input: inputFromDetail(step.name, step.detail),
+        permission: step.endedAt === undefined ? 'pending' : 'allowed'
+      }
+    })
   }
   const text = item.text || item.result
   if (text) parts.push({ kind: 'text', id: 'text:last', text })
   return parts
 }
 
-type SubagentToolKind = 'read' | 'edit' | 'command' | 'search' | 'subagent' | 'other'
-
-function toolKind(name: string): SubagentToolKind {
+/**
+ * Rebuilds the call input from the one-line detail when an event carries no
+ * `toolInput` (older events, legacy items, hand-built tests). The key is the
+ * one the tool itself reads, so the chat's own summaries and running labels
+ * still name the file, command or pattern.
+ */
+export function inputFromDetail(name: string, detail?: string): Record<string, unknown> {
+  const value = detail?.trim()
+  if (!value) return {}
   switch (name) {
-    case 'read': return 'read'
-    case 'edit': case 'write': case 'apply-patch': return 'edit'
-    case 'bash': case 'bash_output': case 'kill_shell': case 'terminal': case 'cmd': case 'sh': return 'command'
-    case 'grep': case 'glob': case 'lsp': case 'ls': case 'dir': return 'search'
-    case 'task': case 'delegate_session': case 'delegate_cli': return 'subagent'
-    default: return 'other'
+    case 'bash': case 'bash_output': case 'kill_shell': case 'terminal': case 'cmd': case 'sh':
+      return { command: value }
+    case 'read': case 'write': case 'edit':
+      return { file_path: value }
+    case 'glob': case 'grep': case 'lsp': case 'ls': case 'dir':
+      return { pattern: value }
+    case 'websearch': return { query: value }
+    case 'webfetch': return { url: value }
+    case 'task': case 'delegate_session': case 'delegate_cli': return { description: value }
+    default: return { path: value }
   }
 }
+
+/** One render row of the sub-agent pane: a chat message or a tool cluster. */
+export type SubagentRow =
+  | { kind: 'message'; id: string; role: 'user' | 'assistant'; text: string; reasoning?: string }
+  | { kind: 'cluster'; id: string; steps: SubagentClusterStep[] }
+
+export type SubagentClusterStep =
+  | { kind: 'tool'; call: ToolCallData }
+  | { kind: 'thought'; id: string; text: string }
 
 /**
- * One-line, chat-style summary of a finished run of sub-agent steps
- * ("Read 2 files, ran a command"). The sub-agent events carry no tool inputs,
- * so files are counted rather than named like the main chat's summary.
+ * Folds the ordered parts into the main chat feed's row model: consecutive
+ * tool calls (and the reasoning between them) become one cluster with
+ * `thought` steps, reasoning directly before prose joins that assistant
+ * message (as FeedMessage's Thought note), and reasoning that never meets a
+ * tool or prose stays a reasoning-only assistant message — the same rules
+ * ChatPanel's `clusterToolRows` applies to the main transcript.
  */
-export function summarizeSubagentTools(steps: Array<{ name: string }>): string {
-  const order: SubagentToolKind[] = []
-  const byKind = new Map<SubagentToolKind, Array<{ name: string }>>()
-  for (const step of steps) {
-    const kind = toolKind(step.name)
-    const list = byKind.get(kind)
-    if (list) list.push(step)
-    else { byKind.set(kind, [step]); order.push(kind) }
+export function subagentRows(parts: SubagentPart[]): SubagentRow[] {
+  const rows: SubagentRow[] = []
+  let cluster: Extract<SubagentRow, { kind: 'cluster' }> | null = null
+  let thoughts: Array<{ id: string; text: string }> = []
+  const joinThoughts = () => thoughts.map(t => t.text).join('\n\n')
+  const flushCluster = () => {
+    if (!cluster) return
+    rows.push(cluster)
+    cluster = null
   }
-  const parts = order.map(kind => {
-    const list = byKind.get(kind) ?? []
-    const n = list.length
-    switch (kind) {
-      case 'read': return t(n === 1 ? 'read {n} file' : 'read {n} files', { n })
-      case 'edit': return t(n === 1 ? 'edited {n} file' : 'edited {n} files', { n })
-      case 'command': return t(n === 1 ? 'ran a command' : 'ran {n} commands', { n })
-      case 'search': return t(n === 1 ? 'searched the code' : 'ran {n} searches', { n })
-      case 'subagent': return t(n === 1 ? 'ran a sub-agent' : 'ran {n} sub-agents', { n })
-      default: {
-        const names = [...new Set(list.map(step => step.name))]
-        if (names.length === 1) return t('used {name}', { name: names[0] })
-        return t('used {n} other tools', { n: names.length })
-      }
+  const flushThoughts = () => {
+    if (thoughts.length === 0) return
+    rows.push({
+      kind: 'message',
+      id: thoughts[0].id,
+      role: 'assistant',
+      text: '',
+      reasoning: joinThoughts()
+    })
+    thoughts = []
+  }
+  for (const part of parts) {
+    if (part.kind === 'tool') {
+      const steps: SubagentClusterStep[] = [
+        ...thoughts.map(t => ({ kind: 'thought' as const, id: t.id, text: t.text })),
+        { kind: 'tool' as const, call: part.call }
+      ]
+      thoughts = []
+      if (cluster) cluster.steps.push(...steps)
+      else cluster = { kind: 'cluster', id: part.id, steps }
+      continue
     }
-  })
-  const text = parts.join(', ')
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
-
-/** Present-progressive label for the sub-agent step running right now. */
-export function describeRunningSubagentStep(step: { name: string; detail?: string }): string {
-  const detail = step.detail?.trim()
-  switch (toolKind(step.name)) {
-    case 'read': return detail ? t('Reading {name}', { name: baseName(detail) }) : t('Reading')
-    case 'edit': return detail ? t('Editing {name}', { name: baseName(detail) }) : t('Editing')
-    case 'command': return detail ? t('Running {command}', { command: detail }) : t('Running a command')
-    case 'search': return detail ? t('Searching for {pattern}', { pattern: detail }) : t('Searching the code')
-    case 'subagent': return t('Running a sub-agent')
-    default: return t('Running {tool}', { tool: step.name })
+    if (part.kind === 'reasoning') {
+      thoughts.push({ id: part.id, text: part.text })
+      continue
+    }
+    if (part.kind === 'text') {
+      flushCluster()
+      const reasoning = joinThoughts()
+      thoughts = []
+      rows.push({
+        kind: 'message',
+        id: part.id,
+        role: 'assistant',
+        text: part.text,
+        ...(reasoning ? { reasoning } : {})
+      })
+      continue
+    }
+    flushCluster()
+    flushThoughts()
+    rows.push({ kind: 'message', id: part.id, role: 'user', text: part.text })
   }
+  flushCluster()
+  flushThoughts()
+  return rows
 }
 
 /** A run time the way the tasks list reads it: `3m 26s` (or `1h 4m`). */

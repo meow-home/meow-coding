@@ -294,10 +294,20 @@ export function createTaskTool(opts: {
             tool: e.call.tool,
             toolId: e.call.id,
             toolDetail: toolCallDetail(e.call),
+            toolInput: e.call.input,
+            toolPermission: e.call.permission,
+            ...(e.call.error !== undefined ? { toolError: e.call.error } : {}),
             parentTaskId: ctx.taskId
           })
         } else if (e.type === 'tool-result') {
-          ctx.emitSubagent?.(id, { sub: 'tool-end', toolId: e.call.id, parentTaskId: ctx.taskId })
+          ctx.emitSubagent?.(id, {
+            sub: 'tool-end',
+            toolId: e.call.id,
+            toolPermission: e.call.permission,
+            ...(e.call.output !== undefined ? { toolOutput: e.call.output } : {}),
+            ...(e.call.error !== undefined ? { toolError: e.call.error } : {}),
+            parentTaskId: ctx.taskId
+          })
         } else if (e.type === 'done') {
           stopReason = e.reason
           ctx.emitSubagent?.(id, {

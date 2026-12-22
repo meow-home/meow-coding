@@ -6265,49 +6265,24 @@ body.pane-resizing, body.pane-resizing * { cursor: col-resize !important; user-s
 .title-bar-tools .icon-btn.active { background: var(--bg-active); color: var(--text-strong); }
 .title-bar-tools .icon-btn:disabled { opacity: 0.4; }
 
-/* The sub-agent pane reads as the chat feed with no header of its own — the
-   title-bar tab names it (the task description). The task prompt is the first
-   user bubble, then reasoning, tool clusters, prose and any steered user
-   message in event order; the composer + footer (role · model · scope + run
-   state) close the pane. Bubbles, prose, reasoning, clusters, the queue card
-   and the input card reuse the chat's own classes, so both surfaces stay in
-   step across themes. */
-.sa-pane { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; background: var(--bg-chat); }
-
-/* The feed keeps the chat's row rhythm (.833333rem) on a pane inset; the feed
-   is the scrolling element and the composer stays put under it. */
-.sa-feed {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto;
-  padding: 0.9rem 0.9rem 0.9rem;
-  display: flex; flex-direction: column;
+/* The sub-agent pane reads as the main chat feed with no header of its own —
+   the title-bar tab names it (the task description). It reuses the chat's own
+   feed classes (.chat-feed / .chat-feed-content, the centered lane and the
+   scroll controller), FeedMessage and ToolCluster, so both surfaces stay in
+   step across themes. The composer + footer (role · model · scope + run
+   state) close the pane. */
+.sa-pane {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; background: var(--bg-chat);
+  /* Same centered lane as .chat-panel: the feed and composer align on it. */
+  --chat-inset: max(1.166667rem, calc((100% - var(--chat-lane-w)) / 2));
 }
-.sa-feed > * + * { margin-top: 0.833333rem; }
-/* The chat lanes give reasoning its own bottom margin; inside the pane the
-   feed gap is the only rhythm. */
-.sa-feed .chat-reasoning { margin: 0; }
-
-/* Step rows inside a sub-agent cluster: badge + one-line detail. Events carry
-   no input, output or diff stats, so the opener stays a light list. */
-.sa-step {
-  display: flex; align-items: center; gap: 0.5rem;
-  padding: 0.333333rem 0.833333rem;
-  font-size: calc(var(--fs-md) * var(--fs-mono-scale)); line-height: 1.35rem;
-  color: var(--text-dim);
-}
-.sa-step + .sa-step { border-top: 0.083333rem solid var(--hairline); }
-.sa-step-badge {
-  flex: 0 0 auto; font-family: var(--font-mono); font-weight: var(--fw-medium);
-  padding: 0.083333rem 0.333333rem; border-radius: var(--radius-sm);
-  background: var(--bg-code); color: var(--accent);
-}
-.sa-step-detail { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); }
 
 .sa-placeholder { color: var(--text-faint); font-size: var(--fs-base); font-style: italic; }
 .sa-placeholder.error { color: var(--red); font-style: normal; }
 
 /* Composer + footer: the chat's input card (reused classes), with the cue of
    what Enter will do while the sub-agent runs. */
-.sa-composer { flex: 0 0 auto; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem 0.9rem 0.75rem; background: var(--bg-chat); }
+.sa-composer { flex: 0 0 auto; display: flex; flex-direction: column; gap: 0.4rem; padding-block: 0.6rem 0.75rem; background: var(--bg-chat); }
 .sa-input .chat-input-field { min-height: 1.5rem; }
 .sa-input-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 0.5rem; font-size: var(--fs-sm); color: var(--text-faint); }
 .sa-composer .chat-queue-head { cursor: default; }

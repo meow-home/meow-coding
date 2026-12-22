@@ -11,6 +11,13 @@ import { foldSubagentEvent, type SubagentEvent } from '../../src/renderer/src/co
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
+class MockResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver
+
 let container: HTMLDivElement
 let root: Root
 
@@ -37,7 +44,16 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const render = (item: SubagentOverlayItem) => act(() => root.render(createElement(SubagentDetails, { item })))
+const render = (item: SubagentOverlayItem) => act(() => root.render(createElement(SubagentDetails, { item, cwd: '/proj' })))
+
+// The feed's own rows, without the working line and the scroll controller's hidden refs.
+function feedRows(content: Element): HTMLElement[] {
+  return [...content.children].filter(el =>
+    !el.classList.contains('chat-running') &&
+    !el.classList.contains('chat-latest-boundary') &&
+    !el.classList.contains('chat-turn-tail') &&
+    !el.hasAttribute('aria-hidden')) as HTMLElement[]
+}
 
 const started = Date.now() - 72_000
 
@@ -56,27 +72,29 @@ describe('SubagentDetails', () => {
 
     // No header of its own: the title-bar tab names the pane.
     expect(container.querySelector('.sa-pane-head')).toBeNull()
-    const feed = container.querySelector('.sa-feed')!
-    const rows = [...feed.children]
+    const feed = container.querySelector('.chat-feed-content')!
+    const rows = feedRows(feed)
     expect(rows.map(row => row.className)).toEqual([
       'chat-msg user',
-      'chat-reasoning',
       'tool-cluster',
       'chat-msg assistant',
       'tool-cluster running'
     ])
     // The task prompt is the first user bubble.
     expect(rows[0].querySelector('.chat-text')?.textContent).toContain('Do the audit')
-    // Reasoning is the chat's marginal note, word count and all.
-    expect(rows[1].textContent).toContain('Thought')
-    expect(rows[1].textContent).toContain('4 words')
-    // Consecutive tool calls fold into one summary line; the steps stay inside.
-    expect(rows[2].querySelector('.tool-cluster-title')?.textContent).toBe('Read 1 file, searched the code')
-    expect(rows[2].querySelectorAll('.sa-step')).toHaveLength(2)
-    expect(rows[2].querySelector('.sa-step-detail')?.textContent).toBe('a.ts')
+    // Thinking before the tools folds into the cluster as a thought step, like the main chat.
+    expect(rows[1].querySelector('.tool-cluster-title')?.textContent).toBe('Read a.ts, searched the code')
+    const steps = rows[1].querySelectorAll('.tool-cluster-body > .tool-call')
+    expect(steps).toHaveLength(3)
+    expect(steps[0].classList.contains('tool-thought')).toBe(true)
+    expect(steps[0].textContent).toContain('let me look first')
+    expect(steps[1].querySelector('.tool-call-summary')?.textContent).toBe('a.ts')
+    expect(steps[2].querySelector('.tool-call-summary')?.textContent).toBe('emitSubagent')
     // A step in flight names itself and carries its progress.
-    expect(rows[4].querySelector('.tool-cluster-title')?.textContent).toBe('Running npm test…')
-    expect(rows[4].querySelector('.tool-cluster-progress')?.textContent).toBe('0/1')
+    expect(rows[3].querySelector('.tool-cluster-title')?.textContent).toBe('Running npm test…')
+    expect(rows[3].querySelector('.tool-cluster-progress')?.textContent).toBe('0/1')
+    // The main chat's working line sits under the transcript while running.
+    expect(feed.querySelector('.chat-running')?.textContent).toBe('Meow is working…')
     // Role, model, scope and run state live in the footer, not in the body.
     const footer = container.querySelector('.sa-footer')!
     expect(footer.textContent).toContain('Sub Agent')
@@ -192,8 +210,8 @@ describe('SubagentDetails', () => {
       taskId: 't7', state: 'completed', tools: ['bash'], prompt: 'Check it', model: 'Sonnet 5.5',
       steps, text: 'second output', result: 'done', startedAt: started, endedAt: started + 72_000
     })
-    expect(container.querySelector('.sa-feed > .chat-msg.user')?.textContent).toContain('Check it')
-    expect(container.querySelector('.sa-feed > .tool-cluster')).not.toBeNull()
+    expect(container.querySelector('.chat-feed-content > .chat-msg.user')?.textContent).toContain('Check it')
+    expect(container.querySelector('.chat-feed-content > .tool-cluster')).not.toBeNull()
     expect(container.textContent).toContain('second output')
     expect(container.querySelector('.sa-footer')?.textContent).toContain('Sonnet 5.5')
   })

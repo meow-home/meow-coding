@@ -57,6 +57,8 @@ interface Props {
   onNew: (kind: PaneNewKind) => void
   onCloseTabs: (keys: string[]) => void
   onOpenBrowser: (agentId: string, tabId: number) => void
+  /** Runs a shell command from a markdown fence (the sub-agent pane's feed). */
+  onRunCommand?: (command: string) => void
   /** Bumped by the app-level Files shortcut: focus the sidebar filter. */
   filesFocusToken?: number
   /**
@@ -68,7 +70,7 @@ interface Props {
 
 export default function WorkspacePane({
   agentId, projectPath, state, onChange, maximized, terminals, browserTabs, tasks, fileBuffers, onBufferChange, error, onDismissError, onError,
-  onNew, onCloseTabs, onOpenBrowser, filesFocusToken = 0, stripHost
+  onNew, onCloseTabs, onOpenBrowser, onRunCommand, filesFocusToken = 0, stripHost
 }: Props) {
   const t = useT()
   // Live sub-agent records (status icons and tab labels) come from the store,
@@ -346,6 +348,7 @@ export default function WorkspacePane({
         onViewChange={(path, view) => onChange(s => setFileView(s, path, view))}
         onOpenBrowser={onOpenBrowser}
         onError={onError}
+        onRunCommand={onRunCommand}
       />
     )
   } else {

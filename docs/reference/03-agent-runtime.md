@@ -715,8 +715,10 @@ differs from the parent's, `maxOutputTokensWire` is the `DEFAULT_OUTPUT_WIRE_CAP
   reasoning and tool ids before the renderer saw them). `start` carries `model` when the subagent runs
   on a model other than the parent's, plus the task `description` (the title) and `prompt` (the first
   user message of the pane, or the follow-up that resumed the session). Each `tool` event carries the
-  call's `toolId` and a one-line `toolDetail` (command, path, pattern, …), and its matching `tool-end`
-  closes that step. A steered message the runner injects arrives as `user` (the runner's own
+  call's `toolId`, a one-line `toolDetail` (command, path, pattern, …) and the call's `toolInput` (plus
+  `toolPermission`/`toolError` when already denied), and its matching `tool-end` closes that step with
+  `toolOutput`, `toolError` and `toolPermission` — the pane renders the same tool cards and summaries as
+  the main chat. A steered message the runner injects arrives as `user` (the runner's own
   `user-message` event, forwarded), and `queue` carries the pending steers.
 - Sessions are resumable via `task_id` and bounded at `DEFAULT_MAX_SESSIONS = 20` (LRU); every run
   remembers its `description`, `subagentType` and `background` flag (`TaskTool.taskMeta`) so a

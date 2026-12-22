@@ -4,7 +4,7 @@ import type { BackgroundProcessStore } from '../background-process-store'
 import type { MonitorStore } from '../monitor-store'
 import type { PollMonitorStore } from '../poll-monitor-store'
 import type { AgentRunContext } from '../run-context'
-import type { ArtifactEntry, QuestionPrompt, QueuedMessage, TodoItem } from '../../../shared/types'
+import type { ArtifactEntry, QuestionPrompt, QueuedMessage, TodoItem, ToolCallData } from '../../../shared/types'
 
 export type ToolSchema = z.ZodType | Record<string, unknown>
 
@@ -78,6 +78,11 @@ export interface SubagentToolEvent {
   toolId?: string
   /** One-line summary of the tool input (command, path, pattern, …). */
   toolDetail?: string
+  /** The call's input, so the pane renders the chat's own tool cards/summaries. */
+  toolInput?: Record<string, unknown>
+  toolOutput?: string
+  toolError?: string
+  toolPermission?: ToolCallData['permission']
   reasoning?: string
   background?: boolean
   result?: string

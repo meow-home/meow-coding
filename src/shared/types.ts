@@ -369,6 +369,11 @@ export type ChatEvent =
       toolId?: string
       /** One-line summary of the tool input (command, path, pattern, …). */
       toolDetail?: string
+      /** The call's input, so the pane renders the chat's own tool cards/summaries. */
+      toolInput?: Record<string, unknown>
+      toolOutput?: string
+      toolError?: string
+      toolPermission?: ToolCallData['permission']
       reasoning?: string; background?: boolean; result?: string
       /** Steered messages waiting for the sub-agent's next step boundary (`sub: 'queue'`). */
       queue?: QueuedMessage[]

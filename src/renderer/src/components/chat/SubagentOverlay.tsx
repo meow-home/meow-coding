@@ -1,12 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import {
-  AlertCircle, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Copy, Loader2, Pencil, Trash2, XCircle
+  AlertCircle, ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Pencil, Trash2, XCircle
 } from 'lucide-react'
-import MarkdownText from './MarkdownText'
+import FeedMessage, { NO_COMMANDS } from './FeedMessage'
+import ImageLightbox from './ImageLightbox'
+import ToolCluster from './ToolCluster'
+import { describeRunning } from './toolSummary'
+import { useChatScroll } from './useChatScroll'
+import { openFilePreview } from '../preview/open-preview'
 import { useT } from '../../i18n'
-import { countWords } from './reasoning'
 import {
-  describeRunningSubagentStep, formatSubagentElapsed, subagentParts, subagentRoleLabel, summarizeSubagentTools,
+  formatSubagentElapsed, subagentParts, subagentRoleLabel, subagentRows,
   type SubagentOverlayItem, type SubagentPart
 } from './subagent-model'
 
@@ -75,139 +79,6 @@ export function SubagentFeedCard({
 
 type ToolPart = Extract<SubagentPart, { kind: 'tool' }>
 
-type FeedRow =
-  | { kind: 'user'; id: string; text: string }
-  | { kind: 'reasoning'; id: string; text: string }
-  | { kind: 'text'; id: string; text: string }
-  | { kind: 'tools'; id: string; steps: ToolPart[] }
-
-/** Groups consecutive tool parts into one cluster row; every other part is its own row. */
-function toRows(parts: SubagentPart[]): FeedRow[] {
-  const rows: FeedRow[] = []
-  for (const part of parts) {
-    if (part.kind === 'tool') {
-      const last = rows[rows.length - 1]
-      if (last && last.kind === 'tools') last.steps.push(part)
-      else rows.push({ kind: 'tools', id: part.id, steps: [part] })
-    } else if (part.kind === 'user') {
-      rows.push({ kind: 'user', id: part.id, text: part.text })
-    } else if (part.kind === 'reasoning') {
-      rows.push({ kind: 'reasoning', id: part.id, text: part.text })
-    } else {
-      rows.push({ kind: 'text', id: part.id, text: part.text })
-    }
-  }
-  return rows
-}
-
-/** A user message of the transcript (the task prompt, a steer, a follow-up). */
-function UserBubble({ text }: { text: string }) {
-  const t = useT()
-  const [expanded, setExpanded] = useState(false)
-  // The same rule the chat uses for long user messages: > 6 lines or > 350 chars.
-  const long = text.split('\n').length > 6 || text.length > 350
-  return (
-    <div className="chat-msg user">
-      <div className="chat-text">
-        <div className={`chat-text-body${long && !expanded ? ' collapsed' : ''}`}>{text}</div>
-        {long && (
-          <div className="chat-msg-footer">
-            <button
-              type="button"
-              className="chat-msg-toggle-btn"
-              onClick={() => setExpanded(v => !v)}
-              aria-expanded={expanded}
-            >
-              {expanded
-                ? <><ChevronUp size={14} aria-hidden="true" /> {t('Collapse')}</>
-                : <><ChevronDown size={14} aria-hidden="true" /> {t('Show more')}</>}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/** Reasoning as the chat's marginal note: label, word count, caret — no box. */
-function ReasoningLine({ text }: { text: string }) {
-  const t = useT()
-  return (
-    <details className="chat-reasoning">
-      <summary>
-        <span className="chat-reasoning-label">{t('Thought')}</span>
-        <span className="chat-reasoning-meta">{t('{n} words', { n: countWords(text) })}</span>
-        <ChevronRight className="chat-reasoning-caret" size={14} aria-hidden="true" />
-      </summary>
-      <div className="chat-reasoning-text">{text}</div>
-    </details>
-  )
-}
-
-/** Streamed prose: the chat's assistant message (markdown + hover copy). */
-function AssistantText({ text }: { text: string }) {
-  const t = useT()
-  const [copied, setCopied] = useState(false)
-  const handleCopy = () => {
-    void navigator.clipboard.writeText(text).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    }).catch(() => {})
-  }
-  return (
-    <div className="chat-msg assistant">
-      <MarkdownText text={text} />
-      <div className="chat-msg-actions">
-        <button
-          type="button"
-          className="chat-action-btn"
-          onClick={handleCopy}
-          title={copied ? t('Copied!') : t('Copy message')}
-          aria-label={copied ? t('Copied!') : t('Copy message')}
-        >
-          {copied ? <Check size={14} style={{ color: '#22c55e' }} /> : <Copy size={14} />}
-        </button>
-      </div>
-    </div>
-  )
-}
-
-/**
- * A run of tool calls, in the chat's cluster chrome: one quiet summary line
- * that names the step in flight while it runs, and the steps (name + one-line
- * detail — sub-agent events carry no diff/output) only when opened.
- */
-function ToolCluster({ steps, running, live }: { steps: ToolPart[]; running: boolean; live: boolean }) {
-  const t = useT()
-  const active = running ? [...steps].reverse().find(step => step.endedAt === undefined) : undefined
-  const busy = active !== undefined || live
-  const done = steps.filter(step => step.endedAt !== undefined).length
-  return (
-    <details className={`tool-cluster${busy ? ' running' : ''}`}>
-      <summary className="tool-cluster-header">
-        {busy && <Loader2 className="tool-cluster-spinner" aria-hidden="true" />}
-        <span className="tool-cluster-title">
-          {active
-            ? `${describeRunningSubagentStep(active)}…`
-            : live
-              ? t('Thinking…')
-              : summarizeSubagentTools(steps)}
-        </span>
-        {active && <span className="tool-cluster-progress">{done}/{steps.length}</span>}
-        <ChevronRight className="tool-cluster-chevron" aria-hidden="true" />
-      </summary>
-      <div className="tool-cluster-body">
-        {steps.map(step => (
-          <div key={step.id} className="sa-step">
-            <span className="sa-step-badge">{step.name}</span>
-            {step.detail && <span className="sa-step-detail" title={step.detail}>{step.detail}</span>}
-          </div>
-        ))}
-      </div>
-    </details>
-  )
-}
-
 /** The step the sub-agent is on right now: the newest tool part without an end. */
 function currentStep(parts: SubagentPart[]): ToolPart | undefined {
   for (let i = parts.length - 1; i >= 0; i--) {
@@ -218,50 +89,108 @@ function currentStep(parts: SubagentPart[]): ToolPart | undefined {
 }
 
 /**
- * The sub-agent pane, read as the chat feed: the task prompt as the first user
- * bubble, then reasoning, tool clusters, prose and any steered user message in
- * the order they landed. The composer steers a running sub-agent (queued
- * until its next step boundary) or resumes a finished one through `task_id`;
- * the footer carries role, model, scope and run state so the body is only
- * conversation.
+ * The sub-agent pane, read as the main chat feed: the same centered lane,
+ * scroll controller, message bubbles (prompt, prose, thoughts inside the
+ * message), tool clusters (with the thinking between calls folded in as
+ * thought steps) and expanded tool cards. The composer steers a running
+ * sub-agent (queued until its next step boundary) or resumes a finished one
+ * through `task_id`; the footer carries role, model, scope and run state so
+ * the body is only conversation.
  */
-export function SubagentDetails({ item }: { item: SubagentOverlayItem }) {
+export function SubagentDetails({ item, cwd = '', onRunCommand }: {
+  item: SubagentOverlayItem
+  cwd?: string
+  onRunCommand?: (command: string) => void
+}) {
   const t = useT()
-  const feedRef = useRef<HTMLDivElement>(null)
+  const scroll = useChatScroll()
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
   const running = item.state === 'running'
   const now = useNow(running)
   const started = item.startedAt ?? now
   const elapsed = formatSubagentElapsed((item.endedAt ?? now) - started)
   const parts = useMemo(() => subagentParts(item), [item])
-  const rows = useMemo(() => toRows(parts), [parts])
+  const rows = useMemo(() => subagentRows(parts), [parts])
   const activeStep = running ? currentStep(parts) : undefined
 
-  useEffect(() => {
-    const el = feedRef.current
-    if (el && running) el.scrollTop = el.scrollHeight
-  }, [item.parts, item.prompt, item.text, item.result, item.steps, running])
+  // Reconcile the feed scroll after committed layout changes, the same way the
+  // main chat does: follow the tail while streaming, keep the user's position
+  // once they scroll away.
+  useLayoutEffect(() => {
+    scroll.reconcile()
+  }, [item.parts, item.prompt, item.text, item.result, item.steps, running, scroll.reconcile])
 
-  const hasOutput = rows.some(row => row.kind !== 'user')
+  const openFile = useCallback((path: string) => {
+    if (!cwd) return
+    void openFilePreview({ path, root: cwd, agentId: item.agentId })
+  }, [cwd, item.agentId])
+
+  const hasOutput = rows.some(row => row.kind !== 'message' || row.role !== 'user')
 
   return (
     <div className="sa-pane">
-      <div className="sa-feed" ref={feedRef}>
-        {rows.map((row, index) => {
-          if (row.kind === 'user') return <UserBubble key={row.id} text={row.text} />
-          if (row.kind === 'reasoning') return <ReasoningLine key={row.id} text={row.text} />
-          if (row.kind === 'text') return <AssistantText key={row.id} text={row.text} />
-          return (
-            <ToolCluster
-              key={row.id}
-              steps={row.steps}
-              running={running}
-              live={running && index === rows.length - 1}
-            />
-          )
-        })}
-        {running && !hasOutput && <div className="sa-placeholder">{t('Waiting for the first token…')}</div>}
-        {!running && item.state === 'error' && !hasOutput && (
-          <div className="sa-placeholder error">{t('(No output recorded)')}</div>
+      {lightboxUrl && (
+        <ImageLightbox key={lightboxUrl} url={lightboxUrl} onClose={() => setLightboxUrl(null)} />
+      )}
+      <div className="chat-feed-wrap">
+        <div
+          className="chat-feed"
+          ref={scroll.feedRef}
+          tabIndex={0}
+          onScroll={scroll.onScroll}
+          onWheel={scroll.onWheel}
+          onTouchMove={scroll.onTouchMove}
+          onPointerDown={scroll.onPointerDown}
+          onPointerUp={scroll.onPointerUp}
+          onKeyDown={scroll.onKeyDown}
+        >
+          <div className="chat-feed-content" ref={scroll.contentRef}>
+            {rows.map((row, index) => {
+              if (row.kind === 'message') {
+                return (
+                  <FeedMessage
+                    key={row.id}
+                    messageId={row.id}
+                    role={row.role}
+                    text={row.text}
+                    reasoning={row.reasoning}
+                    commands={NO_COMMANDS}
+                    cwd={cwd}
+                    onOpenImage={setLightboxUrl}
+                    onOpenFile={openFile}
+                    onRunCommand={onRunCommand}
+                  />
+                )
+              }
+              return (
+                <ToolCluster
+                  key={row.id}
+                  firstId={row.id}
+                  steps={row.steps}
+                  live={running && index === rows.length - 1}
+                  cwd={cwd}
+                  onOpenImage={setLightboxUrl}
+                />
+              )
+            })}
+            {running && <div className="chat-running">{t('Meow is working…')}</div>}
+            {!running && item.state === 'error' && !hasOutput && (
+              <div className="sa-placeholder error">{t('(No output recorded)')}</div>
+            )}
+            <div className="chat-latest-boundary" ref={scroll.latestRef} aria-hidden="true" />
+            <div className="chat-turn-tail" ref={scroll.tailRef} aria-hidden="true" />
+            <div ref={scroll.endRef} aria-hidden="true" />
+          </div>
+        </div>
+        {scroll.showJumpToEnd && (
+          <button
+            className="chat-jump-to-end"
+            onClick={scroll.jumpToEnd}
+            title={t('Scroll to end')}
+            aria-label={t('Scroll to end')}
+          >
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
         )}
       </div>
 
@@ -307,7 +236,7 @@ function SubagentComposer({
 
   const stateText = running
     ? activeStep
-      ? t('Running {step}', { step: describeRunningSubagentStep(activeStep) })
+      ? describeRunning(activeStep.call)
       : t('Thinking…')
     : item.state === 'error'
       ? t('Failed after {time}', { time: elapsed })
@@ -316,7 +245,7 @@ function SubagentComposer({
         : t('Finished in {time}', { time: elapsed })
 
   return (
-    <div className="sa-composer">
+    <div className="chat-composer sa-composer">
       {queue.length > 0 && (
         <div className="chat-queue">
           <div className="chat-queue-head">

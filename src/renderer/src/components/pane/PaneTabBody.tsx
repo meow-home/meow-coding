@@ -24,11 +24,12 @@ interface Props {
   onViewChange: (path: string, view: FileView) => void
   onOpenBrowser: (agentId: string, tabId: number) => void
   onError: (message: string) => void
+  onRunCommand?: (command: string) => void
 }
 
 /** Renders the body of the one active tab; every other tab is unmounted. */
 export default function PaneTabBody({
-  tab, agentId, projectPath, terminals, browserTabs, tasks, fileBuffers, onBufferChange, onViewChange, onOpenBrowser, onError
+  tab, agentId, projectPath, terminals, browserTabs, tasks, fileBuffers, onBufferChange, onViewChange, onOpenBrowser, onError, onRunCommand
 }: Props) {
   const subagent = useSubagent(tab.kind === 'subagent' ? tab.taskId : '')
   switch (tab.kind) {
@@ -72,6 +73,8 @@ export default function PaneTabBody({
     case 'git':
       return <GitPanel key={projectPath} projectPath={projectPath} />
     case 'subagent':
-      return subagent ? <SubagentDetails key={subagent.taskId} item={subagent} /> : null
+      return subagent
+        ? <SubagentDetails key={subagent.taskId} item={subagent} cwd={projectPath} onRunCommand={onRunCommand} />
+        : null
   }
 }

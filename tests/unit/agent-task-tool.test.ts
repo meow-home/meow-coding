@@ -83,7 +83,10 @@ describe('task tool (subagent)', () => {
       llm: new ToolCallingLlm('bash', { command: 'npm test -- --run' }),
       model: 'm', tools, permission: allowAll()
     })
-    const events: Array<{ sub: string; description?: string; prompt?: string; tool?: string; toolId?: string; toolDetail?: string }> = []
+    const events: Array<{
+      sub: string; description?: string; prompt?: string; tool?: string; toolId?: string; toolDetail?: string
+      toolInput?: Record<string, unknown>; toolOutput?: string; toolError?: string; toolPermission?: string
+    }> = []
     await task.run(
       { prompt: 'Implement the HTTP part', description: 'Backend API' },
       { cwd: '/proj', ask: async () => null, emitSubagent: (_id, e) => events.push(e) }
@@ -95,7 +98,11 @@ describe('task tool (subagent)', () => {
     expect(tool?.tool).toBe('bash')
     expect(tool?.toolId).toBe('t1')
     expect(tool?.toolDetail).toBe('npm test -- --run')
-    expect(events.some(e => e.sub === 'tool-end' && e.toolId === 't1')).toBe(true)
+    expect(tool?.toolInput).toEqual({ command: 'npm test -- --run' })
+    expect(tool?.toolPermission).toBe('pending')
+    const end = events.find(e => e.sub === 'tool-end' && e.toolId === 't1')
+    expect(end).toMatchObject({ toolPermission: 'allowed', toolOutput: 'x' })
+    expect(end?.toolError).toBeUndefined()
   })
 
   it('only exposes the tools a role declares', async () => {

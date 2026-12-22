@@ -3311,7 +3311,8 @@ describe('subagent-event bridge', () => {
     const payload = {
       sub: 'start' as const, parentTaskId: 'parent', subagentType: 'auditor', model: 'm',
       text: 'hello', tool: 'read', description: 'Audit', prompt: 'Do it', toolId: 'c1',
-      toolDetail: 'a.ts', reasoning: 'why', background: true, result: 'res',
+      toolDetail: 'a.ts', toolInput: { file_path: 'a.ts' }, toolOutput: 'x', toolError: 'boom',
+      toolPermission: 'denied' as const, reasoning: 'why', background: true, result: 'res',
       queue: [{ id: 'q1', text: 'next' }], state: 'completed' as const
     }
     const h = makeHarness({

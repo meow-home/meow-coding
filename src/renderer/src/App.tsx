@@ -1289,6 +1289,7 @@ export default function App() {
               fileBuffers={fileBuffers[activePath] ?? NO_BUFFERS}
               onBufferChange={(path, buffer) => handleBufferChange(activePath, path, buffer)}
               onOpenBrowser={(agentId, tabId) => void openBrowserTab(agentId, tabId)}
+              onRunCommand={activePaneAgentId ? (command: string) => void handleRunCommand(activePaneAgentId, command) : undefined}
               filesFocusToken={filesFocusSeq}
               stripHost={paneStripHost}
             />
