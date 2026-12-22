@@ -39,6 +39,15 @@ const DICTIONARIES: Record<AppLanguage, Record<string, string>> = {
       '[meow] Nén không tiết kiệm được nhiều ngữ cảnh — phần lớn nội dung nằm ở các bước gần đây.',
     '[meow] Compaction already in progress.': '[meow] Đang nén ngữ cảnh rồi.',
     stopped: 'đã dừng',
+
+    // Storage failures at startup
+    'Meow Coding database was damaged': 'Cơ sở dữ liệu của Meow Coding bị hỏng',
+    'A new database was created. Data from before the database was introduced has been imported again; newer changes may be missing. The damaged file was kept next to {path}.':
+      'Đã tạo cơ sở dữ liệu mới. Dữ liệu có từ trước khi dùng cơ sở dữ liệu đã được nhập lại; các thay đổi mới hơn có thể bị thiếu. Tệp hỏng được giữ lại bên cạnh {path}.',
+    'Meow Coding cannot open its database': 'Meow Coding không mở được cơ sở dữ liệu',
+    'The app will close and your data was not changed.\n\nFile: {path}\nReason: {reason}':
+      'Ứng dụng sẽ đóng và dữ liệu của bạn không bị thay đổi.\n\nTệp: {path}\nLý do: {reason}',
+
     'code {code}': 'mã {code}',
 
     // Chrome control overlay (content script strings sent with bridge commands)

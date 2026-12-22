@@ -6,6 +6,7 @@ import { mkdir, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { createJsonStore } from './json-store'
+import { AppDatabase } from './db/app-database'
 import { resetToSingleSession } from './fresh-start'
 import { loadMeowConfig, migrateUnlimitedSteps } from './agent/config'
 import { WorkspaceStore } from './workspace-store'
@@ -236,6 +237,7 @@ export class MainApp {
         : path.join(app.getAppPath(), 'out', 'cliproxy', `${process.platform}-${process.arch}`, binaryName())
     })
   })
+  db = new AppDatabase(path.join(app.getPath('userData'), 'meow.db'))
   sessionFiles = new SessionFileStore(app.getPath('userData'), { debounceMs: 250 })
   meowAgent = new MeowAgentManager({
     configPath: path.join(app.getPath('userData'), 'meow.json'),
@@ -1350,8 +1352,62 @@ export function registerIpcHandlers(): void {
   registerCliAgentsIpc({ ipcMain, cli: mainApp.antigravity })
 }
 
+/**
+ * Opens the database. On failure the app must stop rather than start with an
+ * empty history the user would take for lost data.
+ */
+function openStorage(): boolean {
+  const userData = app.getPath('userData')
+  try {
+    setMainLanguage(loadMeowConfig(path.join(userData, 'meow.json')).language)
+  } catch { /* the messages below fall back to English */ }
+  try {
+    const { recovered } = mainApp.db.open()
+    if (recovered) {
+      mainApp.systemLogger.log('ERROR', 'main', `database was corrupt; parked it next to ${mainApp.db.file} and started a new one`)
+      dialog.showErrorBox(
+        t('Meow Coding database was damaged'),
+        t('A new database was created. Data from before the database was introduced has been imported again; newer changes may be missing. The damaged file was kept next to {path}.', { path: mainApp.db.file })
+      )
+    }
+    return true
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err)
+    mainApp.systemLogger.log('ERROR', 'main', `database open failed: ${reason}`)
+    dialog.showErrorBox(
+      t('Meow Coding cannot open its database'),
+      t('The app will close and your data was not changed.\n\nFile: {path}\nReason: {reason}', { path: mainApp.db.file, reason })
+    )
+    app.exit(1)
+    return false
+  }
+}
+
 app.whenReady().then(async () => {
   if (!gotTheLock) return // secondary instance — already quitting
+  // Storage first: starting the delegation service below already reads sessions.
+  // v0.37 model switch: one-time reset to a single native session per project.
+  // Runs before any workspace activation (which is what first loads the session
+  // store), so deleting the file cannot be undone by a debounced in-memory flush.
+  const resetFlag = path.join(app.getPath('userData'), '.sessions-model-reset')
+  try {
+    const didReset = resetToSingleSession(mainApp.workspaces, {
+      alreadyDone: existsSync(resetFlag),
+      clearSessions: () => rmSync(path.join(app.getPath('userData'), 'sessions.json'), { force: true })
+    })
+    if (didReset) writeFileSync(resetFlag, String(Date.now()))
+  } catch (err) {
+    // Never fatal: a locked or read-only userData (or a full disk) must not reject
+    // the ready chain — that would skip registerIpcHandlers/createWindow and launch
+    // to nothing. The flag is written only after the reset succeeds, so this
+    // degrades to "skipped this launch" and retries on the next one.
+    mainApp.systemLogger.log('ERROR', 'main', `sessions model reset failed: ${err instanceof Error ? err.message : String(err)}`)
+  }
+  // One-time legacy sessions.json -> per-session jsonl move. Runs *after* the
+  // v0.37 reset above so a reset that deletes sessions.json is not undone by a
+  // migration that would have backed the file up first.
+  mainApp.sessionFiles.migrateLegacy()
+  if (!openStorage()) return
   registerMediaProtocol()
   hardenBrowserPartition({ controlOf: id => mainApp.embeddedBrowser.controlOf(id) })
   // A handoff in a session the user is not looking at still needs their attention.
@@ -1402,27 +1458,6 @@ app.whenReady().then(async () => {
     // stays at its previous copy and is re-synced on the next launch.
     mainApp.systemLogger.log('ERROR', 'main', `extension install failed: ${err instanceof Error ? err.message : String(err)}`)
   }
-  // v0.37 model switch: one-time reset to a single native session per project.
-  // Runs before any workspace activation (which is what first loads the session
-  // store), so deleting the file cannot be undone by a debounced in-memory flush.
-  const resetFlag = path.join(app.getPath('userData'), '.sessions-model-reset')
-  try {
-    const didReset = resetToSingleSession(mainApp.workspaces, {
-      alreadyDone: existsSync(resetFlag),
-      clearSessions: () => rmSync(path.join(app.getPath('userData'), 'sessions.json'), { force: true })
-    })
-    if (didReset) writeFileSync(resetFlag, String(Date.now()))
-  } catch (err) {
-    // Never fatal: a locked or read-only userData (or a full disk) must not reject
-    // the ready chain — that would skip registerIpcHandlers/createWindow and launch
-    // to nothing. The flag is written only after the reset succeeds, so this
-    // degrades to "skipped this launch" and retries on the next one.
-    mainApp.systemLogger.log('ERROR', 'main', `sessions model reset failed: ${err instanceof Error ? err.message : String(err)}`)
-  }
-  // One-time legacy sessions.json -> per-session jsonl move. Runs *after* the
-  // v0.37 reset above so a reset that deletes sessions.json is not undone by a
-  // migration that would have backed the file up first.
-  mainApp.sessionFiles.migrateLegacy()
   // One-time switch to unlimited step budgets: older builds wrote the old default
   // caps into meow.json on every settings save, so a new default alone would not
   // reach those users. Same flag-after-success pattern as the reset above.
@@ -1482,7 +1517,10 @@ app.on('before-quit', (event) => {
     tray?.dispose()
     tray = null
     Promise.allSettled([mainApp.terminals.stopAll(), mainApp.pty.stopAll(), mainApp.antigravity.cancelAll()])
-      .finally(() => app.exit(0))
+      .finally(() => {
+        mainApp.db.close()
+        app.exit(0)
+      })
   })
 })
 

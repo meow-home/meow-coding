@@ -23,6 +23,7 @@ in `src/main/index.ts`).
 | Path | Written by | Format | Notes |
 |---|---|---|---|
 | `meow.json` | `agent/config.ts` `writeMeowConfig` | object | The whole agent configuration; see [6.3](#63-meowjson-reference) |
+| `meow.db` (+ `-wal`, `-shm`) | `db/app-database.ts` | SQLite | The app database; see [6.2a](#62a-the-database-meowdb) |
 | `delegations.json` | `session-delegation-store.ts` | `SessionDelegation[]` | Durable record of session-to-session delegation runs; see [6.4](#64-session-format) below |
 | `workspaces.json` | `workspace-store.ts` | `Workspace[]` | Project path, name, agents (id, name, templateId, cwd, kind, mode, variant, model, accountId, background, parentAgentId for delegated sub-sessions) |
 | `scratch/` | `ScratchFolder` handler in `index.ts` | directory | Shared working directory for "Start from scratch" sessions (chat without a project folder). Registered once in `workspaces.json` as the project named `Scratch` |
@@ -70,6 +71,20 @@ in `src/main/index.ts`).
   forces a write (called from `MeowAgentManager.dispose`).
 - A file that fails to parse is **renamed to `<file>.corrupt`** rather than discarded, and the store
   starts empty.
+
+### 6.2a The database (`meow.db`)
+
+SQLite through Node's built-in `node:sqlite` (no native dependency), opened by `AppDatabase` in WAL mode with
+`synchronous=NORMAL` and foreign keys on. The single-instance lock guarantees one writer. The schema version is
+`PRAGMA user_version`; `db/migrations.ts` is an append-only list, each entry run in its own transaction. The
+`meta` table holds key/value markers.
+
+The database opens first in the app-ready chain, and the app never starts on a silently empty history:
+
+| Failure at startup | Behavior |
+|---|---|
+| Corrupt file | `meow.db`, `-wal` and `-shm` are renamed to `*.corrupt-<timestamp>`, a new database is created, the error is logged and a dialog tells the user |
+| Any other open error, or a schema newer than the app | Dialog with the reason and path, then exit; nothing on disk changes |
 
 ## 6.3 `meow.json` reference
 

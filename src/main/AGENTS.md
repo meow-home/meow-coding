@@ -124,6 +124,11 @@ handlers and the app lifecycle.
   (queued → cancelled; running → `runtime.stopRun` or `runtime.stopCliTask`, then waits up to 5 s for the terminal status
   and returns the latest record). `validateTaskText` (trim, non-empty, ≤ 32 KiB) is exported for the external facade.
 - `session-file-store.ts` (in `agent/`) — per-session JSONL storage; `MainApp.sessionFiles` is the shared instance, and the app-ready chain calls its `migrateLegacy()` after the v0.37 reset.
+- `db/app-database.ts` — `AppDatabase`: the only importer of `node:sqlite`. Opens `userData/meow.db` (WAL), runs
+  `db/migrations.ts` (append-only list, `user_version`), cached `prepare`, synchronous `transaction` (nested calls
+  join), `getMeta`/`setMeta`, `AppDatabase.memory()` for tests. A corrupt file is parked as `*.corrupt-<ts>` and
+  replaced; any other open error, or a newer schema, throws and `openStorage()` in `index.ts` shows a dialog and
+  exits. `openStorage()` runs first in the app-ready chain, right after the legacy session steps.
 - `fresh-start.ts` — one-time **destructive** v0.37 model switch: `resetToSingleSession` replaces every
   project's agents with a single fresh native session and deletes `userData/sessions.json`. Runs once,
   guarded by the flag file `userData/.sessions-model-reset` (written only after the reset succeeds). The

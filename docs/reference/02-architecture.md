@@ -85,6 +85,7 @@ and the tsconfigs.
 | File | Backing file | Notes |
 |---|---|---|
 | `json-store.ts` | — | `createJsonStore<T>()`: in-memory cache is authoritative, atomic temp+rename write with retry on Windows lock errors then in-place fallback, optional `debounceMs` batching with `flush()`, corrupt files parked as `*.corrupt`. |
+| `db/app-database.ts` + `db/migrations.ts` | `meow.db` | `AppDatabase`: the SQLite database behind a single `node:sqlite` wrapper, with versioned migrations. See [06 — Data & Storage](06-data-and-storage.md#62a-the-database-meowdb). |
 | `workspace-store.ts` | `workspaces.json` | Workspaces + their agents. |
 | `agent/session.ts` | `projects/<encoded>/<id>.jsonl` + `sessions-index.json` (debounce 250ms) | `SessionStore` over `SessionFileStore`: one append-only JSONL file per session, plus an index of summaries. Normalized once then cached. |
 | `agent/session-file-store.ts` + `session-records.ts` + `session-migrate.ts` | `projects/`, `sessions-index.json` | Per-session JSONL storage: the filesystem reads/writes, the pure record serializer/parser, and the one-time migration off the legacy `sessions.json`. |

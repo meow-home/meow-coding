@@ -256,7 +256,7 @@ Electron directly.
 
 ## Requirements
 
-- Node.js 20+
+- Node.js 22.13+ (the built-in `node:sqlite` module)
 - Git
 - A provider API key (Anthropic, Google, or any OpenAI-compatible endpoint), or a Codex account to
   connect
