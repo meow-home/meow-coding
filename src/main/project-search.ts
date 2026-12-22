@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { readFile, stat } from 'node:fs/promises'
 import { glob } from 'glob'
 import path from 'node:path'
+import { searchWithRipgrep } from './ripgrep'
 import type { ProjectSearchHit } from '../shared/types'
 
 export const SEARCH_MAX_RESULTS = 200
@@ -24,6 +25,8 @@ export interface ProjectSearchOptions {
   maxFileBytes?: number
   maxCandidates?: number
   timeBudgetMs?: number
+  /** 'js' skips ripgrep; for tests. */
+  engine?: 'auto' | 'js'
 }
 
 export interface ProjectSearchResult {
@@ -103,6 +106,14 @@ export async function searchProjectDetailed(
     timeBudgetMs = SEARCH_TIME_BUDGET_MS
   } = options
   const regex = compile(pattern)
+  // ripgrep answers the plain project search only. An include glob would override
+  // its ignore rules, and a file list or candidate cap has no equivalent there.
+  if (options.engine !== 'js' && !files && !include?.length && options.maxCandidates === undefined && timeBudgetMs > 0) {
+    const found = await searchWithRipgrep(root, pattern, {
+      maxResults, maxFileBytes, timeBudgetMs, maxLineChars: SEARCH_MAX_LINE_CHARS
+    })
+    if (found) return found
+  }
   const deadline = Date.now() + timeBudgetMs
   const candidates = files ? [...files] : (await listCandidates(root, include)).sort()
   const hits: ProjectSearchHit[] = []

@@ -153,11 +153,16 @@ handlers and the app lifecycle.
   projectPath lives in each session file's meta record.
 - `project-search.ts` — project-wide content search (`searchProject`, plus `searchProjectDetailed` returning
   hits, `incomplete: 'results' | 'files' | 'time'` and `scannedFiles`), shared by the agent's `grep` tool and
-  the renderer Files overlay (`files:search`). Candidates come from `git ls-files -co --exclude-standard`
+  the renderer Files overlay (`files:search`). A plain search runs in ripgrep (`ripgrep.ts`); with `include`,
+  `files` or `maxCandidates`, or when ripgrep cannot answer, the JavaScript engine runs instead (`engine: 'js'`
+  forces it in tests). Its candidates come from `git ls-files -co --exclude-standard`
   (falling back to a glob when there is no repository or nothing is listed for the directory), read in
   parallel batches, capped at `SEARCH_MAX_CANDIDATES` (20 000) with a `SEARCH_TIME_BUDGET_MS` (20 s) budget,
   a leading `(?i)` accepted; `dir-lister.ts` additionally exposes `listProjectDir` for the overlay's
   non-ignoring, project-scoped tree.
+- `ripgrep.ts` — `ripgrepPath` (bundled `@vscode/ripgrep-<platform>-<arch>` binary, from `app.asar.unpacked` when
+  packaged) and `searchWithRipgrep` (`rg --json`, sorted before it is cut to the result cap; `null` when there is
+  no binary, the pattern is not supported or nothing was searched).
 - `media-protocol.ts` — registers the privileged `meow-media:` scheme (`registerMediaScheme`, called before the app is ready) and its handler (`registerMediaProtocol`, on ready): streams local image/video files for chat media with `Cache-Control: no-store` and 206 range responses so `<video>` can seek; rejects non-media extensions and missing files.
 - `file-viewer.ts` — file content reading (`readFileContent`, `isTextPath`, `looksLikeBinaryContent`, `MAX_VIEWER_BYTES`), image content reading (`readImageDataUrl`, `isImagePath`, `MAX_IMAGE_BYTES`), and opening files with the system app (`openWithSystemApp`). The `file:open` handler classifies a path (`viewer` for the renderer's Preview panel, `system` for the OS app, `missing` for the notification); it never creates a window.
 - `model-select.ts` — `resolveModelQuery(query, refs)` matches a free-form model request (exact `provider/model`, exact model id, or words like "claude sonnet") against the configured models and returns a unique match or the tied candidates; `formatModelCandidates` renders them for tool errors. Used by `MeowAgentManager.resolveRequestedModel`.

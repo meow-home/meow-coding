@@ -58,7 +58,7 @@ in Settings → Permissions.
 | `edit` | allow | String replace (tolerant matching, `replace_all`) |
 | `apply-patch` | allow | Apply a unified diff |
 | `glob` | allow | Find files by glob |
-| `grep` | allow | Regex search file contents (git file list, bounded) |
+| `grep` | allow | Regex search file contents (ripgrep, bounded) |
 | `todowrite` | allow | Maintain the session todo list |
 | `task` | allow | Dispatch a subagent |
 | `delegate_session` | allow | Spawn a persistent sub-session in the same project for a focused task (plan: ask) |
@@ -126,12 +126,19 @@ no dotfiles, max **200** results (a `... (N more)` suffix reports the remainder)
 
 `{ pattern: string (regex), path?: string, include?: string[] }`
 
-Candidates come from `git ls-files -co --exclude-standard` (tracked and untracked files git does not
+A search without `include` over a directory runs in the bundled **ripgrep**, which skips hidden files,
+`node_modules` and, inside a repository, files git ignores. The JavaScript engine runs instead when `include`
+is given, `path` is a file, the pattern uses something ripgrep does not support (lookaround, backreferences,
+`\<`), ripgrep finds nothing to search, or the binary is missing. The engines differ slightly: in ripgrep `\w`,
+`\d` and `\b` are Unicode-aware, `$` also matches before `\r\n`, binary files are skipped, and so are tracked
+files that match an ignore rule.
+
+In the JavaScript engine, candidates come from `git ls-files -co --exclude-standard` (tracked and untracked files git does not
 ignore), falling back to a glob when there is no repository or nothing is listed for the given directory
 (such as an ignored directory passed as `path`, which is then globbed). `include` globs the candidates and
 keeps only files git lists (all of them when none is listed). `path` may be a directory or a single file; a
-missing path is an error. A leading `(?i)` makes the pattern case-insensitive. Scans at most **20 000
-files** within a **20 s** budget, reading files in parallel, skips files over **1MB**, and returns at most
+missing path is an error. A leading `(?i)` makes the pattern case-insensitive. Both engines stop after a
+**20 s** budget (the JavaScript one also after **20 000 files**), skip files over **1MB**, and returns at most
 **200** hits as `relpath:line: text` (each line trimmed to 160 chars). A note says when the result is
 incomplete: only the first 200 matches, or the search stopped after N files because of the file cap or the
 time budget.

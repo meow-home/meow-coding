@@ -101,27 +101,29 @@ jobs:
       - run: npx @electron/rebuild -f -w @lydell/node-pty
       # npm ci only installs the optional binding for the runner arch, but the macOS leg
       # packages BOTH arches: @lydell/node-pty resolves `@lydell/node-pty-<platform>-<arch>`
-      # at require time, and an app without its own binding crashes on launch. Copy the
-      # missing one from its registry tarball (npm refuses a direct install of a package
+      # at require time, and an app without its own binding crashes on launch. ripgrep ships
+      # its binary the same way. Copy the missing ones from their registry tarballs (npm refuses a direct install of a package
       # whose cpu/os fields do not match the host).
-      - name: Add the other macOS node-pty binding
+      - name: Add the other macOS node-pty and ripgrep binaries
         if: matrix.target == 'mac'
         shell: bash
         run: |
           set -euo pipefail
-          version=$(node -p "require('./node_modules/@lydell/node-pty/package.json').version")
-          for arch in x64 arm64; do
-            dir="node_modules/@lydell/node-pty-darwin-${arch}"
-            if [[ -f "$dir/package.json" ]]; then
-              echo "node-pty darwin-${arch} already installed"
-              continue
-            fi
-            tmp=$(mktemp -d)
-            npm pack "@lydell/node-pty-darwin-${arch}@${version}" --pack-destination "$tmp" >/dev/null
-            tar -xzf "$tmp"/*.tgz -C "$tmp"
-            mv "$tmp/package" "$dir"
-            rm -rf "$tmp"
-            echo "added node-pty darwin-${arch} @ ${version}"
+          for base in @lydell/node-pty @vscode/ripgrep; do
+            version=$(node -p "require('./node_modules/${base}/package.json').version")
+            for arch in x64 arm64; do
+              dir="node_modules/${base}-darwin-${arch}"
+              if [[ -f "$dir/package.json" ]]; then
+                echo "${base} darwin-${arch} already installed"
+                continue
+              fi
+              tmp=$(mktemp -d)
+              npm pack "${base}-darwin-${arch}@${version}" --pack-destination "$tmp" >/dev/null
+              tar -xzf "$tmp"/*.tgz -C "$tmp"
+              mv "$tmp/package" "$dir"
+              rm -rf "$tmp"
+              echo "added ${base} darwin-${arch} @ ${version}"
+            done
           done
       - run: npm run build
       - name: Azure login for Windows code signing

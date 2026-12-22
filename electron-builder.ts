@@ -56,9 +56,12 @@ const config: Configuration = {
       to: 'cliproxy',
       filter: ['meow-cliproxy*']
     },
-    { from: 'resources/third-party/CLIProxyAPI-LICENSE', to: 'third-party/CLIProxyAPI-LICENSE' }
+    { from: 'resources/third-party/CLIProxyAPI-LICENSE', to: 'third-party/CLIProxyAPI-LICENSE' },
+    { from: 'resources/third-party/ripgrep-LICENSE', to: 'third-party/ripgrep-LICENSE' }
   ],
   asar: true,
+  // A child process cannot be spawned from inside the archive.
+  asarUnpack: ['node_modules/@vscode/ripgrep-*/bin/*'],
   win: {
     target: [
       { target: 'nsis', arch: ['x64'] },

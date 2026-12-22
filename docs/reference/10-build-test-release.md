@@ -72,6 +72,7 @@ Output goes to `out/{main,preload,renderer}`; `package.json` `main` points at `.
 | `directories.output` | `release/` |
 | `files` | `out/**/*`, `package.json` |
 | `asar` | `true` |
+| `asarUnpack` | `node_modules/@vscode/ripgrep-*/bin/*` (the search binary must be spawnable) |
 
 `extraResources`:
 
@@ -82,6 +83,7 @@ Output goes to `out/{main,preload,renderer}`; `package.json` `main` points at `.
 | `resources/tray-icon.png` | `tray-icon.png` |
 | `out/cliproxy/<CLIPROXY_PLATFORM>-<CLIPROXY_ARCH>/meow-cliproxy*` | `cliproxy` |
 | `resources/third-party/CLIProxyAPI-LICENSE` | `third-party/CLIProxyAPI-LICENSE` |
+| `resources/third-party/ripgrep-LICENSE` | `third-party/ripgrep-LICENSE` |
 
 Targets:
 
@@ -200,8 +202,8 @@ build (matrix: windows-latest→win, macos-15-intel→mac, ubuntu-latest→linux
   actions/cache: electron + electron-builder binaries (same key as the test leg)
   npm ci (retried up to 3×, 20s apart)
   npx @electron/rebuild -f -w @lydell/node-pty
-  [mac only] add the node-pty darwin binding for the arch the runner did not install
-    (the leg packages x64 + arm64; @lydell/node-pty resolves its binding at require time)
+  [mac only] add the node-pty and ripgrep darwin binaries for the arch the runner did not install
+    (the leg packages x64 + arm64; both packages resolve their binary per arch at run time)
   npm run build
   [win only] azure/login for Trusted Signing
   npx electron-builder --<target> --publish never

@@ -80,6 +80,7 @@ Meow Coding is built on open-source technology and openly credits its design inf
   `meow-cliproxy` sidecar that gives each Codex account its own scoped OpenAI-compatible proxy.
 - **[@lydell/node-pty](https://github.com/microsoft/node-pty)** and **[xterm.js](https://xtermjs.org/)**
   — PTY and terminal rendering for the session terminal panel.
+- **[ripgrep](https://github.com/BurntSushi/ripgrep)** (MIT / Unlicense) — project content search.
 - **Electron, electron-vite, React, TypeScript, Vercel AI SDK** — the application shell and UI.
 
 ## Features
