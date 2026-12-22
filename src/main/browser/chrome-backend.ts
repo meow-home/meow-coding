@@ -1,5 +1,5 @@
 import type { BrowserCommandName, BrowserCommandResult } from '../../shared/browser-types'
-import { EVALUATE_RUN_ONCE, evaluatePrompt } from '../../shared/browser-evaluate'
+import { EVALUATE_ALWAYS, EVALUATE_RUN_ONCE, evaluatePrompt } from '../../shared/browser-evaluate'
 import type { ToolRunResult } from '../agent/tools/types'
 import type { BrowserBackend, BrowserBridgeLike, BrowserCall, BrowserLauncherLike } from './browser-backend'
 
@@ -54,7 +54,8 @@ export class ChromeBackend implements BrowserBackend {
         await this.setOverlay('idle', tabId, call.ownerId)
         return { ok: false, error: 'browser command aborted: evaluate' }
       }
-      if (answer !== EVALUATE_RUN_ONCE) {
+      if (answer === EVALUATE_ALWAYS) call.allowAlways?.()
+      if (answer !== EVALUATE_RUN_ONCE && answer !== EVALUATE_ALWAYS) {
         await this.setOverlay('idle', tabId, call.ownerId)
         return { ok: false, error: `script not approved on ${site}` }
       }

@@ -74,6 +74,16 @@ const viSettingsTabs: Record<string, string> = {
   'Execute git version control commands': 'Chạy lệnh quản lý phiên bản Git',
   'Spawn background subagent execution tasks': 'Chạy tác vụ subagent ở chế độ nền',
   'Undo session file changes': 'Hoàn tác thay đổi tệp của session',
+  'All browser tools; script and site prompts follow the per-tool rules below':
+    'Tất cả công cụ trình duyệt; prompt chạy script và thao tác trên trang theo quy tắc từng công cụ bên dưới',
+  'Run scripts in the page with your signed-in session':
+    'Chạy script trong trang bằng phiên đăng nhập của bạn',
+  'Click on a non-loopback site in the browser':
+    'Bấm vào trang web không phải loopback trong trình duyệt',
+  'Type into a non-loopback site in the browser':
+    'Nhập văn bản vào trang web không phải loopback trong trình duyệt',
+  'Select an option on a non-loopback site in the browser':
+    'Chọn một mục trong trang web không phải loopback trong trình duyệt',
 
   // Updates tab
   'Software Updates': 'Cập nhật phần mềm',

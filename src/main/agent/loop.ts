@@ -68,6 +68,8 @@ export interface LoopDeps {
   decidePermission: (toolName: string, input?: Record<string, unknown>) => PermissionDecision
   /** The allow was the user's own choice, not a built-in default. Absent: in-page gates ask. */
   isPreapproved?: (toolName: string) => boolean
+  /** Saves a project-level always-allow for a tool (the permission prompt's Always). */
+  saveAlwaysAllow?: (toolName: string) => void
   ask: (promptId: string, tool: string | undefined, info: PendingPromptInfo) => Promise<PromptResponse | null>
   /**
    * Top-level sessions pause and ask the user once automatic recovery is
@@ -869,6 +871,7 @@ export class SessionRunner {
           taskId: this.deps.taskId,
           turn: this.deps.turn,
           preapproved,
+          saveAlwaysAllow: this.deps.saveAlwaysAllow,
           snapshots: this.deps.snapshots,
           snapshotAgentId: this.deps.snapshotAgentId,
           diagnostics: this.deps.diagnostics,

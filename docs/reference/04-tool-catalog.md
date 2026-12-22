@@ -396,11 +396,13 @@ not paired, every command returns `Chrome is not connected — run browser_start
 
 `browser_evaluate` acts with the page's signed-in session, so it has its own prompt on **every** call, on
 both backends, on every origin (loopback included) and whatever `browser.siteApproval` says: "Run a script
-in this page?" with the site and the script (the first 4 000 characters), and `Run once` / `Deny`. Nothing is
-remembered, `Allow this site for the session` does not cover it, and any other answer (including no prompt
-channel) refuses with `script not approved on <site>`. The one exception is a tool-level `allow` the
-user chose (a rule such as `browser_evaluate: allow`, a saved always-allow or a PreToolUse hook; the default
-`browser_*: allow` does not count, even when written in `meow.json`): that reaches the tool as
+in this page?" with the site and the script (the first 4 000 characters), and `Run once` / `Always allow` / `Deny`. `Run once` remembers nothing and `Allow this site for the session` does not cover it; any other answer
+(including no prompt channel) refuses with `script not approved on <site>`. `Always allow` saves a
+project-level always-allow for `browser_evaluate` (the same `SavedPermissions` entry the permission prompt's
+Always button writes, after the built-in backend's origin re-check), so the following calls reach the tool
+with `ToolContext.preapproved` and run without the prompt. A tool-level `allow` the
+user chose (a rule such as `browser_evaluate: allow` from Settings → Permissions, a saved always-allow or a PreToolUse hook; the default
+`browser_*: allow` does not count, even when written in `meow.json`) does the same from the start: it reaches the tool as
 `ToolContext.preapproved`, the script runs without a second prompt, and no site state is recorded. The built-in backend shows the tab's origin and refuses
 when it changed during the prompt; the Chrome backend shows `Chrome tab <id> (<url>)` when a `tabId` is given
 and `the working Chrome tab` otherwise. The execution timeout starts after the answer.

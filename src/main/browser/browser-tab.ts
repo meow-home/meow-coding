@@ -3,7 +3,7 @@ import type {
   BrowserCommandName, BrowserCommandResult, BrowserReadMode, BrowserTabControl, BrowserTabInfo
 } from '../../shared/browser-types'
 import type { QuestionPrompt } from '../../shared/types'
-import { EVALUATE_RUN_ONCE, evaluatePrompt } from '../../shared/browser-evaluate'
+import { EVALUATE_ALWAYS, EVALUATE_RUN_ONCE, evaluatePrompt } from '../../shared/browser-evaluate'
 import * as commands from './cdp-commands'
 import { staleRefError } from './cdp-commands'
 import type { RefLabel, TargetRect } from './cdp-commands'
@@ -730,8 +730,9 @@ export class BrowserTab {
   /**
    * `evaluate` runs arbitrary script with the page's signed-in session, so every
    * call asks — on every origin, loopback included, whatever `browser.siteApproval`
-   * says — and nothing is remembered. The one exception is a tool-level `allow`
-   * the user chose (own rule, saved always-allow or hook; the default `browser_*`
+   * says — and nothing is remembered, unless the user picks `Always allow` (which
+   * saves a project-level always-allow for the tool) or already has a tool-level
+   * `allow` they chose (own rule, saved always-allow or hook; the default `browser_*`
    * allow does not count): that is the user asking for no prompts on this tool at all.
    */
   private async scriptGate(
@@ -765,6 +766,10 @@ export class BrowserTab {
       return { ok: false, error: `page changed during approval (now ${now}): re-read it` }
     }
     if (outcome.answer === EVALUATE_RUN_ONCE) return null
+    if (outcome.answer === EVALUATE_ALWAYS) {
+      call?.allowAlways?.()
+      return null
+    }
     this.armLeaseIfAgent()
     return { ok: false, error: `script not approved on ${site}` }
   }

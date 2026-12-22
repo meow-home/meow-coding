@@ -1088,7 +1088,7 @@ describe('BrowserTab script approval', () => {
     expect(prompt.header).toBe('Run a script in this page?')
     expect(prompt.question).toContain('browser_evaluate on https://jira.example.com')
     expect(prompt.question).toContain('fetch("/rest/api/2/myself")')
-    expect(prompt.options?.map(o => o.label)).toEqual(['Run once', 'Deny'])
+    expect(prompt.options?.map(o => o.label)).toEqual(['Run once', 'Always allow', 'Deny'])
     expect(prompt.custom).toBe(false)
     expect(evaluateCalls(cdp)[0].params).toMatchObject({
       expression: 'await fetch("/rest/api/2/myself").then(r => r.json())',
@@ -1130,6 +1130,33 @@ describe('BrowserTab script approval', () => {
     const result = await tab.run('evaluate', { expression: '1 + 1' }, { ownerId: 'agent-1', ask, preapproved: true })
     expect(result).toEqual({ ok: true, data: { type: 'number', value: 2 } })
     expect(ask).not.toHaveBeenCalled()
+    tab.destroy()
+  })
+
+  it('Always allow runs the script and saves the tool-level allow', async () => {
+    const cdp = new FakeCdp()
+    cdp.responses['Runtime.evaluate'] = { result: { type: 'number', value: 2 } }
+    const allowAlways = vi.fn()
+    const { tab } = makeScriptTab(cdp, { url: 'https://example.com/' })
+    const result = await tab.run('evaluate', { expression: '1 + 1' }, {
+      ownerId: 'agent-1', ask: async () => 'Always allow', allowAlways
+    })
+    expect(result).toEqual({ ok: true, data: { type: 'number', value: 2 } })
+    expect(allowAlways).toHaveBeenCalledTimes(1)
+    tab.destroy()
+  })
+
+  it('does not save Always allow when the page changed origin during the prompt', async () => {
+    const cdp = new FakeCdp()
+    const allowAlways = vi.fn()
+    const { tab, state } = makeScriptTab(cdp, { url: 'https://example.com/' })
+    const ask = vi.fn(async (_q: QuestionPrompt) => {
+      state.url = 'https://evil.example/'
+      return 'Always allow'
+    })
+    const result = await tab.run('evaluate', { expression: 'x' }, { ownerId: 'agent-1', ask, allowAlways })
+    expect(errorOf(result)).toContain('page changed during approval')
+    expect(allowAlways).not.toHaveBeenCalled()
     tab.destroy()
   })
 

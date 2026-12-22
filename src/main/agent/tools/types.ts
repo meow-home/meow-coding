@@ -32,6 +32,10 @@ export interface ToolContext {
   // allow or a prompt answer. Tools that carry their own in-page gate
   // (browser_*) skip that second prompt.
   preapproved?: boolean
+  // Saves the same project-level always-allow the permission prompt's Always
+  // button saves, so an in-page gate's "Always allow" answer stops asking on
+  // the following calls.
+  saveAlwaysAllow?(toolName: string): void
   setTodos?(todos: TodoItem[]): void
   getTodos?(): TodoItem[]
   emitSubagent?(taskId: string, e: SubagentToolEvent): void

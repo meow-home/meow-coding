@@ -1924,6 +1924,24 @@ describe('loop PreToolUse hooks', () => {
         ask: async () => ({ allow: true })
       })).toBe(false)
     })
+
+    it('forwards saveAlwaysAllow so a tool gate can save its Always allow', async () => {
+      const llm = new StubLlm()
+      llm.queue.push(callParts('browser_evaluate', {}))
+      llm.queue.push(textParts('done'))
+      const saveAlwaysAllow = vi.fn()
+      const run = vi.fn(async (_input: unknown, ctx: { saveAlwaysAllow?: (tool: string) => void }) => {
+        ctx.saveAlwaysAllow?.('browser_evaluate')
+        return { output: 'ok' }
+      })
+      const h = makeHarness({
+        llm,
+        tools: new Map([['browser_evaluate', stubTool('browser_evaluate', run)]]),
+        saveAlwaysAllow
+      })
+      await h.runner.run()
+      expect(saveAlwaysAllow).toHaveBeenCalledWith('browser_evaluate')
+    })
   })
 
   // Hooks tighten, never loosen: a config deny still wins over a hook allow.

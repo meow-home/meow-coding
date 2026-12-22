@@ -4,7 +4,7 @@ import type { BrowserCommandResult } from './browser-types'
 export interface EvaluatePrompt {
   header: string
   question: string
-  options: Array<{ label: string }>
+  options: Array<{ label: string; description?: string }>
   custom: false
 }
 
@@ -13,6 +13,7 @@ export const MAX_EVALUATE_RESULT_CHARS = 50_000
 const MAX_PROMPT_SCRIPT_CHARS = 4_000
 
 export const EVALUATE_RUN_ONCE = 'Run once'
+export const EVALUATE_ALWAYS = 'Always allow'
 export const EVALUATE_DENY = 'Deny'
 
 /** The per-call approval prompt: the user sees where the script runs and the script itself. */
@@ -24,7 +25,11 @@ export function evaluatePrompt(site: string, expression: string): EvaluatePrompt
     header: 'Run a script in this page?',
     question: 'Run a script in this page? It acts with your signed-in session on this site.\n' +
       `browser_evaluate on ${site}\n\n${shown}`,
-    options: [{ label: EVALUATE_RUN_ONCE }, { label: EVALUATE_DENY }],
+    options: [
+      { label: EVALUATE_RUN_ONCE, description: 'Run this script only this time' },
+      { label: EVALUATE_ALWAYS, description: 'Stop asking for browser_evaluate in this project' },
+      { label: EVALUATE_DENY, description: 'Do not run the script' }
+    ],
     custom: false
   }
 }

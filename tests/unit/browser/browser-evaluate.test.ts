@@ -41,6 +41,6 @@ describe('browser evaluate helpers', () => {
     const prompt = evaluatePrompt('https://example.com', 'a'.repeat(5_000))
     expect(prompt.question).toContain('browser_evaluate on https://example.com')
     expect(prompt.question).toContain('(1000 more characters)')
-    expect(prompt.options.map(o => o.label)).toEqual(['Run once', 'Deny'])
+    expect(prompt.options.map(o => o.label)).toEqual(['Run once', 'Always allow', 'Deny'])
   })
 })

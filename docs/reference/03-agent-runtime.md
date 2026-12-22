@@ -284,6 +284,7 @@ Notable details:
 | `emitSubagent(taskId, e)` | Bubbles subagent progress up as `subagent-event` |
 | `ask(question)` | Emits `prompt-request` (`kind: 'question'`) and awaits the answer |
 | `preapproved` | `true` when the user chose the tool-level `allow`: a rule that differs from the built-in defaults, a saved always-allow or a PreToolUse hook (`isPreapproved` in `permission.ts`). A default allow or a prompt answer does not set it; tools with their own in-page gate (`browser_*`) skip that second prompt |
+| `saveAlwaysAllow(toolName)` | Saves the same project-level always-allow the permission prompt's Always button saves (`SavedPermissions`), so an in-page gate's `Always allow` answer stops the following calls from prompting |
 | `onFileRead(filePath)` | Returns a `<system-reminder>` block with nearby `AGENTS.md`/`CLAUDE.md` content, deduped across the session |
 | `onArtifact(entry)` | Records a created/edited file for the Artifacts panel |
 | `backgroundProcs` | Store for long-lived background shell processes (`bash run_in_background` / `bash_output` / `kill_shell`) |
@@ -360,6 +361,10 @@ Defaults from `DEFAULT_MEOW_CONFIG.permission`:
 The `browser_*` default lets the tools run without a permission prompt but does not skip the browser's own
 site and script prompts. Defaults are merged into `meow.json` on every settings save, so a stored
 `browser_*: allow` is treated as the default; see `ToolContext.preapproved` in [3.5](#35-tool-execution-sessionrunnerruncall).
+An explicit per-tool rule (`browser_evaluate: allow`, `browser_click: allow`, `browser_type: allow`,
+`browser_select: allow`) is not a default and counts as the user's choice, so it skips the matching gate;
+Settings → Permissions shows those gated tools with their own rows (Ask until chosen) and picking Allow
+on the `browser_*` row writes all four explicit allows.
 
 Tools not listed anywhere fall through to `ask` (this is how MCP and user tools behave until a rule
 is added).

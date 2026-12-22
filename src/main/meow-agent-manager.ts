@@ -1900,6 +1900,7 @@ ${content}` : content
         canPrompt: true
       }),
       ask: (promptId, tool) => this.awaitPrompt(agent.id, promptId, tool, { promptId, kind: 'permission' }),
+      saveAlwaysAllow: (tool) => this.deps.savedPermissions.save(agent.cwd, tool),
       onPromptRequest: (e, meta) => this.emit({
         ...e,
         agentId: agent.id,
@@ -2052,6 +2053,7 @@ ${content}` : content
         isSavedAllow: (t) => this.deps.savedPermissions.isAllowed(agent.cwd, t),
         canPrompt: true
       }, tool),
+      saveAlwaysAllow: (tool) => this.deps.savedPermissions.save(agent.cwd, tool),
       ask: (promptId, tool, info) => this.awaitPrompt(agent.id, promptId, tool, info),
       pauseOnStuck: true,
       maxSteps: cfg.maxSteps,

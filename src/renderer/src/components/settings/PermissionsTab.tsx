@@ -24,8 +24,19 @@ const DEFAULT_TOOLS = [
   'skill',
   'git',
   'task',
-  'revert'
+  'revert',
+  'browser_*',
+  'browser_evaluate',
+  'browser_click',
+  'browser_type',
+  'browser_select'
 ]
+
+// Browser tools whose in-page gate (script approval / non-loopback site approval)
+// only skips asking when the tool's own rule is an explicit allow: the default
+// `browser_*: allow` cannot be told apart from a saved default, so it only allows
+// the tool call itself. Picking Allow on `browser_*` writes these explicit rules.
+const BROWSER_GATED_TOOLS = ['browser_evaluate', 'browser_click', 'browser_type', 'browser_select']
 
 const TOOL_METADATA: Record<string, { description: string }> = {
   read: { description: 'Read file contents from workspace' },
@@ -42,7 +53,12 @@ const TOOL_METADATA: Record<string, { description: string }> = {
   skill: { description: 'Load reusable subagent skill instructions' },
   git: { description: 'Execute git version control commands' },
   task: { description: 'Spawn background subagent execution tasks' },
-  revert: { description: 'Undo session file changes' }
+  revert: { description: 'Undo session file changes' },
+  'browser_*': { description: 'All browser tools; script and site prompts follow the per-tool rules below' },
+  browser_evaluate: { description: 'Run scripts in the page with your signed-in session' },
+  browser_click: { description: 'Click on a non-loopback site in the browser' },
+  browser_type: { description: 'Type into a non-loopback site in the browser' },
+  browser_select: { description: 'Select an option on a non-loopback site in the browser' }
 }
 
 const PERMISSION_CONFIG: Record<
@@ -117,15 +133,34 @@ function PermissionRuleSelect({ value, onChange }: PermissionRuleSelectProps) {
 
 export default function PermissionsTab({ permission, onChange }: Props) {
   const t = useT()
+  // A gated browser tool with no rule of its own still asks in its in-page gate,
+  // so show Ask (the gate's behavior) instead of the inherited browser_* allow.
+  const ruleFor = (tool: string): PermissionRule => {
+    const explicit = permission[tool]
+    if (explicit) return explicit
+    if (BROWSER_GATED_TOOLS.includes(tool)) {
+      const inherited = permission['browser_*'] ?? 'allow'
+      return inherited === 'allow' ? 'ask' : inherited
+    }
+    return 'ask'
+  }
+
   const setRule = (tool: string, rule: PermissionRule) => {
-    onChange({ ...permission, [tool]: rule })
+    const next = { ...permission, [tool]: rule }
+    if (tool === 'browser_*') {
+      for (const gated of BROWSER_GATED_TOOLS) {
+        if (rule === 'allow') next[gated] = 'allow'
+        else delete next[gated]
+      }
+    }
+    onChange(next)
   }
 
   const allTools = Array.from(new Set([...DEFAULT_TOOLS, ...Object.keys(permission)]))
 
   const counts = allTools.reduce(
     (acc, tool) => {
-      const rule = permission[tool] ?? 'ask'
+      const rule = ruleFor(tool)
       acc[rule] = (acc[rule] || 0) + 1
       return acc
     },
@@ -157,7 +192,7 @@ export default function PermissionsTab({ permission, onChange }: Props) {
 
       <div className="permission-list">
         {allTools.map(tool => {
-          const rule = permission[tool] ?? 'ask'
+          const rule = ruleFor(tool)
           const meta = TOOL_METADATA[tool]
 
           return (

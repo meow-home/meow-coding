@@ -127,7 +127,7 @@ describe('browser tools', () => {
     const prompt = (ask.mock.calls[0] as unknown as [{ question: string; options: Array<{ label: string }> }])[0]
     expect(prompt.question).toContain('browser_evaluate on Chrome tab 5 (https://jira.example.com/)')
     expect(prompt.question).toContain('document.title')
-    expect(prompt.options.map(o => o.label)).toEqual(['Run once', 'Deny'])
+    expect(prompt.options.map(o => o.label)).toEqual(['Run once', 'Always allow', 'Deny'])
     expect(bridge.execute).toHaveBeenLastCalledWith('evaluate', { expression: 'document.title', tabId: 5 }, undefined, { ownerId: 'agent-1' })
   })
 
@@ -152,6 +152,33 @@ describe('browser tools', () => {
     await tools.find(t => t.name === 'browser_evaluate')!.run({ expression: '1 + 1' }, ctx)
     expect(seen[0]).toMatchObject({ ownerId: 'agent-1', preapproved: true })
     expect(seen[1]).not.toHaveProperty('preapproved')
+  })
+
+  it('browser_evaluate exposes the always-allow callback to the backend gate', async () => {
+    const seen: BrowserCall[] = []
+    const execute = vi.fn(async (_name: BrowserCommandName, _params: Record<string, unknown>, call: BrowserCall) => {
+      seen.push(call)
+      return { ok: true as const, data: {} }
+    })
+    const saveAlwaysAllow = vi.fn()
+    const tools = toolsFor(fakeBackend({ execute }).backend)
+    await tools.find(t => t.name === 'browser_evaluate')!.run({ expression: '1 + 1' }, { ...ctx, saveAlwaysAllow })
+    expect(seen[0].allowAlways).toBeTypeOf('function')
+    seen[0].allowAlways!()
+    expect(saveAlwaysAllow).toHaveBeenCalledWith('browser_evaluate')
+    await tools.find(t => t.name === 'browser_evaluate')!.run({ expression: '1 + 1' }, ctx)
+    expect(seen[1]).not.toHaveProperty('allowAlways')
+  })
+
+  it('the Chrome backend runs Always allow and saves the tool-level allow', async () => {
+    const bridge = fakeBridge()
+    const chrome = new ChromeBackend({ bridge, launcher: fakeLauncher() })
+    const allowAlways = vi.fn()
+    const r = await chrome.execute('evaluate', { expression: 'document.title' }, {
+      ownerId: 'agent-1', ask: async () => 'Always allow', allowAlways
+    })
+    expect(r).toEqual({ ok: true, data: { echoed: 'evaluate' } })
+    expect(allowAlways).toHaveBeenCalledTimes(1)
   })
 
   it('the Chrome backend never sends a script the user did not approve', async () => {

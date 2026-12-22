@@ -99,6 +99,12 @@ describe('isPreapproved', () => {
     expect(isPreapproved(withRules({ '*': 'allow' }), 'browser_evaluate')).toBe(true)
   })
 
+  it('treats a per-tool browser rule from Settings → Permissions as the user choice', () => {
+    expect(isPreapproved(withRules({ browser_evaluate: 'allow' }), 'browser_evaluate')).toBe(true)
+    expect(decide(withRules({ browser_evaluate: 'ask' }), 'browser_evaluate')).toBe('allow')
+    expect(isPreapproved(withRules({ browser_evaluate: 'ask' }), 'browser_evaluate')).toBe(false)
+  })
+
   it('is false whenever the decision is not allow', () => {
     expect(isPreapproved(withRules({ 'browser_*': 'ask' }), 'browser_click')).toBe(false)
     expect(isPreapproved({ ...withRules({ 'browser_*': 'deny' }), isSavedAllow: () => true }, 'browser_click')).toBe(false)

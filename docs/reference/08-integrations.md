@@ -233,16 +233,18 @@ Every session gets its own tabs inside the app window and the agent drives them 
   read from the page at action time and re-read after the answer (a change fails with `page changed during
   approval`); `Allow once` records nothing, session approvals live per owner (a subagent shares its parent's), and
   `browser.siteApproval: 'off'` in `meow.json` skips the check, as does a tool-level `allow` the user
-  chose (`ToolContext.preapproved`; the default `browser_*: allow` does not count). `localhost`, `127.0.0.1`, `[::1]` and `*.localhost`
+  chose (`ToolContext.preapproved` — e.g. an explicit `browser_click: allow` rule from Settings → Permissions; the default `browser_*: allow` does not count). `localhost`, `127.0.0.1`, `[::1]` and `*.localhost`
   are exempt, lookalikes are not. The prompt runs in the `approval` state, outside the command clock, and settles
   on abort or tab close.
 - **Script approval** (`browser-tab.ts` `scriptGate`, `chrome-backend.ts`): `evaluate` (`browser_evaluate`) asks
-  "Run a script in this page?" on every call with the site and the script, `Run once` / `Deny`. Unlike site
+  "Run a script in this page?" on every call with the site and the script, `Run once` / `Always allow` / `Deny`. Unlike site
   approval it has no session memory, no loopback exemption and ignores `browser.siteApproval: 'off'`: a script runs
-  with the page's signed-in session. Only a tool-level `allow` the user chose (a rule such as
-  `browser_evaluate: allow`, a saved always-allow or a hook, carried as `ToolContext.preapproved`; not the default
-  `browser_*: allow`) skips the prompt — that is the user asking for no prompts on
-  the tool at all. The built-in backend uses the same `approval` state and origin re-check; the
+  with the page's signed-in session. `Always allow` calls `BrowserCall.allowAlways` (wired to `ToolContext.saveAlwaysAllow`)
+  to save a project-level always-allow for `browser_evaluate`; from then on, as with any tool-level `allow` the user
+  chose (a rule such as `browser_evaluate: allow`, a saved always-allow or a hook, carried as `ToolContext.preapproved`;
+  not the default `browser_*: allow`), the prompt is skipped — that is the user asking for no prompts on
+  the tool at all. The built-in backend uses the same `approval` state and origin re-check (and does not save when
+  the origin changed during the prompt); the
   Chrome backend asks in `ChromeBackend` before the command reaches the bridge, and the extension runs it through
   `chrome.debugger` `Runtime.evaluate`.
 - **Sensitive fields** (`cdp-commands.ts`): `type`/`select` refuse a password input or an `autocomplete` token

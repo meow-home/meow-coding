@@ -131,6 +131,8 @@ export function createTaskTool(opts: {
   customAgents?: Array<{ name: string; description: string }>
   // Bubbles a subagent's permission prompt up to the parent's UI.
   ask?: (promptId: string, tool?: string) => Promise<PromptResponse | null>
+  // Saves a project-level always-allow chosen on a subagent's in-page gate.
+  saveAlwaysAllow?: (tool: string) => void
   onPromptRequest?: (e: Extract<ChatEvent, { type: 'prompt-request' }>, meta: { taskId: string; subagentType: string }) => void
   // Subagent edits snapshot under the parent's agent id so undo/revert reach them.
   snapshots?: SnapshotStore
@@ -262,6 +264,7 @@ export function createTaskTool(opts: {
       // pending prompt on the parent forever. Deny instead (canPrompt only gates
       // permission decisions, not ctx.ask).
       ask: background ? (async () => null) : (opts.ask ?? (async () => null)),
+      saveAlwaysAllow: opts.saveAlwaysAllow,
       hooks: opts.hooks,
       maxSteps: opts.maxSteps ?? 0,
       maxContextTokens: opts.maxContextTokens,

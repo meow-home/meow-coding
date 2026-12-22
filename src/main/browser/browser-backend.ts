@@ -28,6 +28,8 @@ export interface BrowserCall {
   signal?: AbortSignal
   /** The user chose to allow the tool (not a built-in default): the in-page gates do not ask again. */
   preapproved?: boolean
+  /** Persists the tool-level always-allow the gate's "Always allow" answer asked for. */
+  allowAlways?: () => void
 }
 
 export interface BrowserBackend {
