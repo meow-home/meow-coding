@@ -40,5 +40,11 @@ export const MIGRATIONS: readonly string[] = [
     json TEXT NOT NULL,
     PRIMARY KEY (session_id, seq)
   );
-  CREATE INDEX session_items_item ON session_items (session_id, item_id);`
+  CREATE INDEX session_items_item ON session_items (session_id, item_id);`,
+  // The records are filtered in memory, so nothing but the id needs a column.
+  `CREATE TABLE delegations (
+    seq INTEGER PRIMARY KEY,
+    id TEXT NOT NULL UNIQUE,
+    json TEXT NOT NULL
+  );`
 ]

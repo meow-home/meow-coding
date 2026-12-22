@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { JsonStore } from './json-store'
+import type { AppDatabase } from './db/app-database'
 import type { DelegationStatus, SessionDelegation, TurnEndReason } from '../shared/types'
 
 /**
@@ -67,18 +67,32 @@ export class SessionDelegationStore {
   private lastUpdatedAt = 0
 
   constructor(
-    private store: JsonStore<SessionDelegation>,
+    private db: AppDatabase,
     private now: () => number = Date.now
   ) {}
 
   private all(): SessionDelegation[] {
-    if (!this.records) this.records = this.store.load()
+    if (!this.records) this.records = this.read()
     return this.records
   }
 
-  private save(records: SessionDelegation[]): void {
-    this.records = records
-    this.store.save(records)
+  private read(): SessionDelegation[] {
+    return this.db.prepare('SELECT json FROM delegations ORDER BY seq').all()
+      .map(r => this.normalize(JSON.parse(r.json as string) as SessionDelegation))
+  }
+
+  /** Callers change the in-memory records only after this returns. */
+  private write(record: SessionDelegation): void {
+    this.db.prepare('INSERT INTO delegations (id, json) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET json = excluded.json')
+      .run(record.id, JSON.stringify(record))
+  }
+
+  /** Adds existing records as they are; for the legacy import. */
+  importRecords(records: SessionDelegation[]): void {
+    this.db.transaction(() => {
+      for (const record of records) this.write(this.normalize(record))
+    })
+    this.records = null
   }
 
   private nextUpdatedAt(): number {
@@ -98,9 +112,7 @@ export class SessionDelegationStore {
   }
 
   load(): Promise<void> {
-    // Parse (normalize) the raw disk records once. `this.records` is set in
-    // `load()`; re-normalizing here keeps callers safe if a reload happens.
-    this.records = this.store.load().map(r => this.normalize(r))
+    this.records = this.read()
     return Promise.resolve()
   }
 
@@ -125,7 +137,9 @@ export class SessionDelegationStore {
       ...(input.planKey !== undefined ? { planKey: input.planKey } : {}),
       ...(input.targetKind !== undefined ? { targetKind: input.targetKind } : {})
     }
-    this.save([...this.all(), record])
+    const all = this.all()
+    this.write(record)
+    all.push(record)
     return clone(record)
   }
 
@@ -179,8 +193,8 @@ export class SessionDelegationStore {
       ...(patch?.touchedFiles !== undefined ? { touchedFiles: [...patch.touchedFiles] } : {}),
       ...(patch?.endReason !== undefined ? { endReason: patch.endReason } : {})
     }
+    this.write(next)
     all[idx] = next
-    this.save(all)
     return clone(next)
   }
 
@@ -211,8 +225,8 @@ export class SessionDelegationStore {
       revision: record.revision + 1,
       updatedAt: this.nextUpdatedAt()
     }
+    this.write(next)
     all[idx] = next
-    this.save(all)
     return clone(next)
   }
 
@@ -235,7 +249,13 @@ export class SessionDelegationStore {
       }
       kept.push(r)
     }
-    if (purged.length > 0) this.save(kept)
+    if (purged.length > 0) {
+      this.db.transaction(() => {
+        const remove = this.db.prepare('DELETE FROM delegations WHERE id = ?')
+        for (const id of purged) remove.run(id)
+      })
+      this.records = kept
+    }
     return purged
   }
 }

@@ -14,7 +14,7 @@ handlers and the app lifecycle.
   Composes `TerminalManager` (`userData/terminals`, dedicated `PtyManager`, `resolveTerminalShell` via `meow.json`)
   and exposes session terminal IPC channels; cleans up terminals on `agent:remove` before workspace removal.
   Composes `AntigravityCli` (`cli-agents/`): readiness check/test IPC via `registerCliAgentsIpc`, runs delegated CLI tasks for the delegation runtime (`runCliTask`/`stopCliTask`), and terminates active runs on quit.
-  Composes the delegation runtime: owns the `SessionDelegationStore` (`userData/delegations.json`) +
+  Composes the delegation runtime: owns the `SessionDelegationStore` (`meow.db`) +
   `SessionDelegationService`, implements `runtime.createSubSession` (resolves the model through
   `meowAgent.resolveDelegationModel`, writes the `parentAgentId`-tagged agent, registers it with
   `ensureAgent`, and pushes `workspace:changed` so the sidebar lists it at once), passes the narrow
@@ -104,7 +104,7 @@ handlers and the app lifecycle.
 - `terminal-manager.ts` — `TerminalManager`: orchestrates session terminal lifecycles (`create`, `list`, `attach`, `detach`, `write`, `resize`, `rename`, `restart`, `kill`, `removeSession`, `flush`, `stopAll`) with max 8 terminals per session cap, dedicated `PtyManager` instance, scrollback buffering (512 KiB cap), output batching (16ms / 64 KiB), periodic running-session persistence (30s), and generational tracking to guard against late exit events.
 - `workspace-store.ts` — CRUD on `JsonStore<T>` (`userData/workspaces.json`); `list()` returns session summaries newest-first, with each delegated sub-session (`AgentConfig.parentAgentId`) placed directly under its parent (`SessionMeta.parentAgentId` marks the nesting; an orphaned child is listed as a root). `descendantIds(projectPath, agentId)` feeds the cascade delete in `MainApp.removeAgent`.
 - `session-delegation-store.ts` — durable `SessionDelegation[]` store for session-to-session delegation
-  (`userData/delegations.json`): revision-checked/idempotent transitions, post-terminal `deliveredAt`/`wakeAt`
+  (the `delegations` table of `meow.db`, one row written per change): revision-checked/idempotent transitions, post-terminal `deliveredAt`/`wakeAt`
   metadata, `recoverInterrupted()` for restart recovery, and `purgeTerminalBefore()` retention. Project paths
   are normalized (Windows lower-cased + forward slashes). See `docs/reference/06-data-and-storage.md#64b`.
 - `session-delegation-service.ts` — `SessionDelegationService`: orchestrates delegation lifecycle by

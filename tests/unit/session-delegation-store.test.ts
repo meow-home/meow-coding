@@ -1,8 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, mkdirSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
-import { createJsonStore } from '../../src/main/json-store'
+import { AppDatabase } from '../../src/main/db/app-database'
 import { SessionDelegationStore } from '../../src/main/session-delegation-store'
 import { SessionStore } from '../../src/main/agent/session'
 import { makeSessionStore } from '../helpers/session-store'
@@ -10,15 +7,13 @@ import { makeSessionStore } from '../helpers/session-store'
 const DAY = 86_400_000
 
 describe('SessionDelegationStore', () => {
-  let dir: string
-  let file: string
+  let db: AppDatabase
 
-  beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), 'meow-deleg-'))
-    file = path.join(dir, 'delegations.json')
-  })
-  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+  beforeEach(() => { db = AppDatabase.memory() })
+  afterEach(() => db.close())
 
-  const make = (now?: () => number) => new SessionDelegationStore(createJsonStore(file), now)
+  // A second store on the same database reads what the first one persisted.
+  const make = (now?: () => number) => new SessionDelegationStore(db, now)
   const seed = (store: SessionDelegationStore, id: string, overrides: Partial<{ projectPath: string; source: string; target: string }> = {}) => store.create({
     id,
     projectPath: overrides.projectPath ?? '/proj',
@@ -46,12 +41,37 @@ describe('SessionDelegationStore', () => {
     expect(d?.task).toBe('d2')
   })
 
-  it('throws synchronously when the records file cannot be read, which is why the startup call site wraps load() in try/catch', () => {
-    // A directory where the file should be: readFileSync fails with EISDIR.
-    mkdirSync(file, { recursive: true })
-    // Synchronous, not a rejected promise — load() reads the file before it
+  it('throws synchronously when the records cannot be read, which is why the startup call site wraps load() in try/catch', () => {
+    db.close()
+    // Synchronous, not a rejected promise — load() reads the records before it
     // returns, so a `.catch()` at the call site would never see this.
     expect(() => make().load()).toThrow()
+  })
+
+  it('keeps order, revisions and optional fields across a reload', () => {
+    const store = make()
+    for (const id of ['z', 'a', 'm']) seed(store, id)
+    store.transition('a', 1, 'running', { startedAt: 5 })
+    store.transition('a', 2, 'completed', { result: 'done', touchedFiles: ['x'] })
+    expect(make().list()).toEqual(store.list())
+    expect(make().list().map(d => [d.id, d.revision])).toEqual([['z', 1], ['a', 3], ['m', 1]])
+  })
+
+  it('leaves memory unchanged when a write fails', async () => {
+    const store = make()
+    seed(store, 'd1')
+    seed(store, 'd2')
+    store.transition('d2', 1, 'cancelled')
+    const before = store.list()
+    db.exec(`
+      CREATE TRIGGER no_insert BEFORE INSERT ON delegations BEGIN SELECT raise(ABORT, 'disk'); END;
+      CREATE TRIGGER no_delete BEFORE DELETE ON delegations BEGIN SELECT raise(ABORT, 'disk'); END;`)
+    expect(() => seed(store, 'd3')).toThrow('disk')
+    expect(() => store.transition('d1', 1, 'running')).toThrow('disk')
+    expect(() => store.markDelivered('d2', 2, 1)).toThrow('disk')
+    await expect(store.purgeTerminalBefore(Date.now() + DAY)).rejects.toThrow('disk')
+    expect(store.list()).toEqual(before)
+    expect(make().list()).toEqual(before)
   })
 
   it('enforces allowed transitions and ignores disallowed ones', () => {
@@ -167,14 +187,6 @@ describe('SessionDelegationStore', () => {
 })
 
 describe('SessionStore idempotency helpers', () => {
-  let dir: string
-  let file: string
-
-  beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), 'meow-deleg-sess-'))
-    file = path.join(dir, 'sessions.json')
-  })
-  afterEach(() => rmSync(dir, { recursive: true, force: true }))
-
   it('hasMessage reports whether a message id exists', () => {
     const store = makeSessionStore()
     const s = store.create('alpha', '/proj')

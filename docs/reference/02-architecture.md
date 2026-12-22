@@ -228,15 +228,14 @@ the modal from closing.
 ## 2.9 Startup sequence (`app.whenReady`)
 
 1. Bail out if this is a secondary instance (single-instance lock).
-2. `truncationCleanup()` — drop truncation files older than 7 days.
-   Storage comes before everything else in the ready chain, because starting the delegation service already
+2. Storage comes before everything else in the ready chain, because starting the delegation service already
    reads sessions. First the one-time **destructive** v0.37 model switch (`fresh-start.ts`): every project is
    reset to exactly one fresh native session in `workspaces.json`, `userData/sessions.json` is deleted, and the
    flag file `userData/.sessions-model-reset` is written (`try/catch`; the flag is written only on success, so a
    failure is retried on the next launch). Then `openStorage()`: open `meow.db`, run its migrations and the
    one-time legacy imports. If that fails the app shows a dialog and exits — see
    [6.2a](06-data-and-storage.md#62a-the-database-meowdb).
-3. Start the `BrowserBridge` on `127.0.0.1:3927` and subscribe status → renderer; harden the built-in
+3. `truncationCleanup()` — drop truncation files older than 7 days. Start the `BrowserBridge` on `127.0.0.1:3927` and subscribe status → renderer; harden the built-in
    browser partition (`hardenBrowserPartition`: permissions, navigation, downloads).
 4. `ConnectionsManager.init()` — if Codex accounts exist, start the cliproxy sidecar and refresh tokens.
 5. `ensureExtensionInstalled()` — copy the built Chrome extension into `userData/browser-extension`.
@@ -257,12 +256,13 @@ TerminalManager.flush()
  → stopGitPoll()
  → SessionDelegationService.suspend() + flush()
  → MeowAgentManager.dispose()   (stop idle-compact timer, abort all turns + background subagents,
-                                 flush sessions, close MCP, dispose LSP)
+                                 close MCP, dispose LSP)
  → ConnectionsManager.dispose() (stop the cliproxy sidecar, remove its runtime dir)
  → BrowserBridge.close()
  → EmbeddedBrowser.closeAll()   (detach the debugger, drop the view, close every tab's webContents)
  → TrayManager.dispose()
  → Promise.allSettled([TerminalManager.stopAll(), PtyManager.stopAll()]) (tree-kill every process tree)
+ → AppDatabase.close()
  → app.exit(0)
 ```
 

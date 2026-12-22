@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach, afterEach } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { createJsonStore } from '../../src/main/json-store'
+import { AppDatabase } from '../../src/main/db/app-database'
 import { SessionDelegationStore } from '../../src/main/session-delegation-store'
 import { SessionDelegationService } from '../../src/main/session-delegation-service'
 import type {
@@ -123,7 +123,6 @@ interface Env {
 
 function setup(overrides: { source?: string; target?: string; projectPath?: string } = {}): Env {
   const dir = mkdtempSync(path.join(tmpdir(), 'meow-deleg-svc-'))
-  const file = path.join(dir, 'delegations.json')
   const runtime = new FakeRuntime()
   runtime.add(overrides.source ?? 'alpha', overrides.projectPath ?? '/p')
   runtime.add(overrides.target ?? 'beta', overrides.projectPath ?? '/p')
@@ -131,7 +130,7 @@ function setup(overrides: { source?: string; target?: string; projectPath?: stri
   // share a timestamp, so the store's FIFO tie-break is not exercised by UUID).
   let clock = 1_000_000
   const now = () => { clock += 1; return clock }
-  const store = new SessionDelegationStore(createJsonStore(file), now)
+  const store = new SessionDelegationStore(AppDatabase.memory(), now)
   const service = new SessionDelegationService({ store, runtime, now })
   return { dir, service, store, runtime }
 }

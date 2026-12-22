@@ -24,7 +24,7 @@ in `src/main/index.ts`).
 |---|---|---|---|
 | `meow.json` | `agent/config.ts` `writeMeowConfig` | object | The whole agent configuration; see [6.3](#63-meowjson-reference) |
 | `meow.db` (+ `-wal`, `-shm`) | `db/app-database.ts` | SQLite | The app database; see [6.2a](#62a-the-database-meowdb) |
-| `delegations.json` | `session-delegation-store.ts` | `SessionDelegation[]` | Durable record of session-to-session delegation runs; see [6.4](#64-session-format) below |
+| `delegations.json` | nothing (legacy) | `SessionDelegation[]` | Delegation records from before `meow.db`, imported once by `db/import-delegations.ts`; see [6.4b](#64b-session-delegation-delegations) |
 | `workspaces.json` | `workspace-store.ts` | `Workspace[]` | Project path, name, agents (id, name, templateId, cwd, kind, mode, variant, model, accountId, background, parentAgentId for delegated sub-sessions) |
 | `scratch/` | `ScratchFolder` handler in `index.ts` | directory | Shared working directory for "Start from scratch" sessions (chat without a project folder). Registered once in `workspaces.json` as the project named `Scratch` |
 | `projects/<encoded>/<sessionId>.jsonl` | nothing (legacy) | JSONL records | Session storage from before `meow.db`, imported once by `db/import-sessions.ts` and kept as a backup. Only deleting a session removes its file. See [6.4](#64-session-format) |
@@ -83,6 +83,7 @@ SQLite through Node's built-in `node:sqlite` (no native dependency), opened by `
 |---|---|
 | `sessions` | One row per session: ids, title, `message_count`, timestamps, `usage` and `todos` as JSON |
 | `session_items` | One row per transcript item: `(session_id, seq)` key, `item_id` (not unique), the item as JSON. `seq` only orders; gaps are normal |
+| `delegations` | One row per delegation, the record as JSON; `seq` keeps creation order |
 | `snapshot_turns`, `snapshot_files` | Undo history (`agent/snapshot.ts`): one row per turn and one per file with its `before`/`after` content as UTF-8 bytes, max 50 turns per agent. `NULL` means the path is absent from that side. Raw text that may hold a NUL character must be a `BLOB`: `node:sqlite` cuts `TEXT` there (JSON columns escape it) |
 
 **Legacy import** (`db/import-*.ts`, run by `openStorage()`): each data set that used to be JSON files is read once
@@ -299,10 +300,10 @@ interface StoredSession {
   deterministic, idempotent transcript writes: appending an already-present message id returns
   `false` without writing (used to avoid duplicating delegation/recovery payloads).
 
-### 6.4b Session delegation (`delegations.json`)
+### 6.4b Session delegation (`delegations`)
 
 `SessionDelegationStore` (`src/main/session-delegation-store.ts`) persists session-to-session
-delegation runs as `SessionDelegation[]`. Each record identifies the source peer, the target peer,
+delegation runs in the `delegations` table of `meow.db`, one JSON row per record. Each record identifies the source peer, the target peer,
 their fixed session ids, the task, the lifecycle status and the durable result:
 
 ```ts

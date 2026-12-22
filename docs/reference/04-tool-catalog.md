@@ -309,7 +309,7 @@ a user turn, and the model reads the body with `delegate_result`. Returns
 
 ### `delegate_result`
 
-`{ id: string }` — reads a delegation's stored record (from `delegations.json`): status, final result or
+`{ id: string }` — reads a delegation's stored record (from `meow.db`): status, final result or
 error, `resultTruncated`, and touched files. The body reaches the model as **tool output** (data), which
 is why a delegated session can never act as instructions on the source: the transcript note and the wake
 instruction only point here. Refuses an id owned by another session; a nonterminal delegation reports its

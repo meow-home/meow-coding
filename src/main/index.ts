@@ -25,6 +25,7 @@ import { Updater } from './updater'
 import { SessionStore, titleFrom, DEFAULT_SESSION_TITLE } from './agent/session'
 import { SessionDbStore } from './agent/session-db-store'
 import { importSessions } from './db/import-sessions'
+import { importDelegations } from './db/import-delegations'
 import { SnapshotStore } from './agent/snapshot'
 import { importSnapshots } from './db/import-snapshots'
 import { TruncationStore } from './agent/truncation'
@@ -354,9 +355,7 @@ export class MainApp {
   antigravity = new AntigravityCli({
     getPermission: () => this.meowAgent.getSettings().permission
   })
-  delegations = new SessionDelegationStore(
-    createJsonStore<SessionDelegation>(path.join(app.getPath('userData'), 'delegations.json'))
-  )
+  delegations = new SessionDelegationStore(this.db)
   delegationService = new SessionDelegationService({
     store: this.delegations,
     runtime: {
@@ -1366,6 +1365,7 @@ function openStorage(): boolean {
     const log = (message: string): void => mainApp.systemLogger.log('WARN', 'main', message)
     importSessions(mainApp.db, userData, log)
     importSnapshots(mainApp.db, userData, log)
+    importDelegations(mainApp.db, userData, log)
     if (recovered) {
       mainApp.systemLogger.log('ERROR', 'main', `database was corrupt; parked it next to ${mainApp.db.file} and started a new one`)
       dialog.showErrorBox(

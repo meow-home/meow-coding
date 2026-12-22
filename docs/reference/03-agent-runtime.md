@@ -22,7 +22,7 @@ MeowAgentManager                      one per app; owns every native agent
 Delegated runs execute against a **fixed internal session** (`AgentRunContext.sessionId`), not the
 dynamically selected one, so a user switching the UI-selected session mid-run never moves transcript,
 usage, todo, replacement, or artifact writes. Delegation state itself lives in `SessionDelegationStore`
-see [06 §6.4b](06-data-and-storage.md#64b-session-delegation-delegationsjson).
+see [06 §6.4b](06-data-and-storage.md#64b-session-delegation-delegations).
 The `delegate_session` tool is registered per runner by the manager, guards that only a user-origin run
 may delegate (one level deep), and calls the composed service's `create` validated path. `create` first
 spawns a **new sub-session** in the source's project (no target id is passed) and then queues the task on
