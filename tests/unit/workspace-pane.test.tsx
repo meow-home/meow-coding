@@ -138,10 +138,14 @@ function paneWith(ids: string[]): PaneState {
 const labels = () => [...container.querySelectorAll('.pane-tab-label')].map(el => el.textContent)
 const click = (selector: string) => act(() => { container.querySelector<HTMLElement>(selector)!.click() })
 
+// File and terminal bodies load on demand: the first one to render is empty until its module is in.
+const bodyLoaded = () => act(async () => { await vi.dynamicImportSettled() })
+
 describe('WorkspacePane', () => {
-  it('shows one tab per terminal and the active terminal body', () => {
+  it('shows one tab per terminal and the active terminal body', async () => {
     const terminals = { a1: [term('t1'), term('t2')] }
     act(() => root.render(createElement(Harness, { initial: { a1: paneWith(['t1', 't2']) }, terminals })))
+    await bodyLoaded()
     expect(labels()).toEqual(['Terminal t1', 'Terminal t2'])
     expect(container.querySelector('.terminal-view-stub')?.textContent).toBe('t1')
     act(() => { container.querySelectorAll<HTMLElement>('.pane-tab')[1].click() })
@@ -183,7 +187,7 @@ describe('WorkspacePane', () => {
     expect(onCloseTabs).toHaveBeenCalledWith(['terminal:t1'])
   })
 
-  it('steps tabs with Ctrl+Tab', () => {
+  it('steps tabs with Ctrl+Tab', async () => {
     act(() => root.render(createElement(Harness, {
       initial: { a1: paneWith(['t1', 't2']) }, terminals: { a1: [term('t1'), term('t2')] }
     })))
@@ -192,6 +196,7 @@ describe('WorkspacePane', () => {
         new KeyboardEvent('keydown', { key: 'Tab', ctrlKey: true, bubbles: true, cancelable: true })
       )
     })
+    await bodyLoaded()
     expect(container.querySelector('.terminal-view-stub')?.textContent).toBe('t2')
   })
 
@@ -249,7 +254,7 @@ describe('WorkspacePane', () => {
     expect(container.querySelector<HTMLElement>('.files-side')!.hidden).toBe(true)
   })
 
-  it('attaches the native page only while its tab is active and detaches for any other tab', () => {
+  it('attaches the native page only while its tab is active and detaches for any other tab', async () => {
     let state = reconcile(EMPTY_PANE, 'terminal', ['t1'])
     state = reconcile(state, 'browser', [1])
     state = openTab(state, { kind: 'browser', id: 1 })
@@ -261,6 +266,7 @@ describe('WorkspacePane', () => {
     expect(window.api.browserPanelDetach).not.toHaveBeenCalled()
 
     act(() => { container.querySelectorAll<HTMLElement>('.pane-tab')[0].click() })
+    await bodyLoaded()
     expect(container.querySelector('.terminal-view-stub')?.textContent).toBe('t1')
     expect(window.api.browserPanelDetach).toHaveBeenCalledTimes(1)
 
@@ -300,7 +306,7 @@ describe('WorkspacePane', () => {
   it('keeps an unsaved edit across hiding the pane and a session switch', async () => {
     const file = openTab(EMPTY_PANE, { kind: 'file', path: '/p/a.ts' }, { permanent: true })
     act(() => root.render(createElement(Harness, { initial: { a1: file, a2: file }, terminals: {} })))
-    await act(async () => {})
+    await bodyLoaded()
     const area = () => container.querySelector<HTMLTextAreaElement>('.cm-stub')!
     expect(area().value).toBe('disk')
     await act(async () => {

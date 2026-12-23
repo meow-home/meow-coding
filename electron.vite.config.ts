@@ -27,6 +27,9 @@ export default defineConfig({
   renderer: {
     plugins: [react(), devCspRelax()],
     resolve: { alias: { '@shared': resolve(__dirname, 'src/shared') } },
-    server: { port: 1305, strictPort: true }
+    server: { port: 1305, strictPort: true },
+    // Identifiers stay readable: the stacks in the daily log are the only record of a renderer crash.
+    esbuild: { minifyWhitespace: true, minifySyntax: true, minifyIdentifiers: false },
+    build: { minify: 'esbuild' }
   }
 })

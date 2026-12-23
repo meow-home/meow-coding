@@ -2,14 +2,17 @@ import type { ReactNode } from 'react'
 import type { TerminalInfo } from '@shared/types'
 import type { BrowserTabInfo } from '@shared/browser-types'
 import BrowserTabBody from '../browser/BrowserTabBody'
-import FileTabBody from '../files/FileTabBody'
+import { onDemand } from '../common/onDemand'
 import GitPanel from '../git/GitPanel'
 import { SubagentDetails } from '../chat/SubagentOverlay'
 import { useSubagent } from '../chat/subagentStore'
 import type { FileBuffer } from './file-buffers'
 import type { FileView } from './pane-tabs'
-import TerminalTabBody from '../terminal/TerminalTabBody'
 import { tabKey, type PaneTabRef } from './pane-tabs'
+
+// CodeMirror and xterm are only needed once such a tab is open, so they stay out of the startup bundle.
+const FileTabBody = onDemand(() => import('../files/FileTabBody'))
+const TerminalTabBody = onDemand(() => import('../terminal/TerminalTabBody'))
 
 interface Props {
   tab: PaneTabRef

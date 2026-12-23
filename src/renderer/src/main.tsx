@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import '@fontsource-variable/instrument-sans'
 import '@fontsource-variable/bricolage-grotesque'
+// Here rather than in the lazily loaded TerminalView, so styles.css still overrides it.
+import '@xterm/xterm/css/xterm.css'
 import './styles.css'
 import { applyTheme, watchTheme } from './theme'
 import { applyFontSize, watchFontSize } from './font'

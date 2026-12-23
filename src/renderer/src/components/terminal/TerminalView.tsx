@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
-import '@xterm/xterm/css/xterm.css'
 import BaseDropdown from '../common/BaseDropdown'
 import { findLoopbackLinks } from './findLoopbackLinks'
 import { useT } from '../../i18n'

@@ -6,7 +6,7 @@
 |---|---|
 | Runtime | Node.js 22.13+, for `node:sqlite` (CI uses 24) |
 | App shell | Electron 41 |
-| Bundler | electron-vite 5 (Vite 7) |
+| Bundler | electron-vite 5 (Vite 7); the renderer is minified except for identifiers, so logged stacks stay readable |
 | UI | React 19, TypeScript 7 (strict) |
 | Extension bundler | esbuild 0.25 |
 | Unit/integration tests | Vitest 4 |
