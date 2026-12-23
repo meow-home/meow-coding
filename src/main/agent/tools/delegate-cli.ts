@@ -5,7 +5,7 @@ import { ANTIGRAVITY_AGENT_ID, ANTIGRAVITY_AGENT_NAME } from '../../../shared/ty
 import type { AgentRunContext } from '../run-context'
 
 export interface DelegateCliToolDeps {
-  createDelegation(input: { sourceRun: AgentRunContext; task: string }): Promise<SessionDelegation>
+  createDelegation(input: { sourceRun: AgentRunContext; task: string; title: string }): Promise<SessionDelegation>
   /** Readiness of the local Antigravity CLI; a not-ready CLI refuses the call instead of queueing it. */
   checkCli?(): Promise<{ ready: boolean; error?: string }>
   runContext?(): AgentRunContext | undefined
@@ -21,11 +21,13 @@ export function createDelegateCliTool(opts: DelegateCliToolDeps): ToolDefinition
       'self-contained. Verify the result independently and do not edit the delegated scope while it runs.',
     schema: z.object({
       task: z.string()
-        .describe('The concrete, self-contained task for Antigravity to execute independently')
+        .describe('The concrete, self-contained task for Antigravity to execute independently'),
+      title: z.string().min(1)
+        .describe('Short (3-8 words) task title: labels this delegation in the background task list')
     }).strict(),
     async run(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolRunResult> {
       try {
-        const { task } = input as { task: string }
+        const { task, title } = input as { task: string; title: string }
 
         const runContext = opts.runContext?.() ?? ctx.runContext
         if (!runContext) {
@@ -43,7 +45,7 @@ export function createDelegateCliTool(opts: DelegateCliToolDeps): ToolDefinition
           }
         }
 
-        const record = await opts.createDelegation({ sourceRun: runContext, task })
+        const record = await opts.createDelegation({ sourceRun: runContext, task, title: (title ?? '').trim() })
         return {
           output: `Delegation ${record.id} queued for ${ANTIGRAVITY_AGENT_NAME}.`,
           metadata: { delegationId: record.id, cliAgentId: ANTIGRAVITY_AGENT_ID }

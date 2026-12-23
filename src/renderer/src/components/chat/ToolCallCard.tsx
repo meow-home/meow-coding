@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { ChevronRight } from 'lucide-react'
 import type { ToolCallData } from '@shared/types'
 import DiffView from './DiffView'
-import { diffStats, stripCdPrefix } from './toolSummary'
+import { diffStats, isSubagentCall, stripCdPrefix, subagentCallTitle } from './toolSummary'
 import { useT } from '../../i18n'
 
 interface Props {
@@ -25,6 +25,9 @@ function describeInput(call: ToolCallData): string {
     return ''
   }
   switch (call.tool) {
+    // A sub-agent call is named by its task title, never by the raw prompt.
+    case 'task': case 'delegate_session': case 'delegate_cli':
+      return subagentCallTitle(call)
     case 'edit': case 'apply-patch': case 'write': case 'read':
       return first(['file_path', 'path'])
     case 'bash': case 'terminal': case 'cmd': case 'sh':
@@ -83,7 +86,9 @@ export default memo(function ToolCallCard({ call, collapseWhileRunning }: Props)
     <details className={`tool-call ${statusClass}`} open={openDefault} key={stepKey}>
       <summary className="tool-call-header">
         <ChevronRight className="tool-call-chevron" />
-        <span className={`tool-call-badge tool-call-badge-${call.tool}`}>{call.tool}</span>
+        <span className={`tool-call-badge tool-call-badge-${call.tool}`}>
+          {isSubagentCall(call.tool) ? t('sub-agent') : call.tool}
+        </span>
         <span className="tool-call-summary" title={fullInput(call)}>{describeInput(call)}</span>
         {stats.added > 0 && <span className="tool-call-added">+{stats.added}</span>}
         {stats.removed > 0 && <span className="tool-call-removed">−{stats.removed}</span>}

@@ -57,6 +57,8 @@ export interface CreateDelegationInput {
 export interface CreateCliDelegationInput {
   sourceRun: AgentRunContext
   task: string
+  /** Short task title the delegating session gave it; labels the task row. */
+  title?: string
 }
 
 export interface CreateExternalDelegationInput {
@@ -225,6 +227,7 @@ export class SessionDelegationService {
       targetSessionId: ANTIGRAVITY_AGENT_ID,
       targetBusyAtCreation: this.pumping.has(ANTIGRAVITY_AGENT_ID),
       task,
+      ...(input.title?.trim() ? { title: input.title.trim() } : {}),
       sourceKind: 'session',
       targetKind: 'cli'
     })
@@ -418,9 +421,10 @@ export class SessionDelegationService {
       return
     }
     const isCli = record.targetKind === 'cli'
-    const targetName = isCli
-      ? ANTIGRAVITY_AGENT_NAME
-      : record.targetName ?? this.runtime.resolveAgent(record.targetAgentId)?.name ?? record.targetAgentId
+    const targetName = record.title
+      ?? (isCli
+        ? ANTIGRAVITY_AGENT_NAME
+        : record.targetName ?? this.runtime.resolveAgent(record.targetAgentId)?.name ?? record.targetAgentId)
 
     const input: DelegationResultInput = {
       delegationId: record.id,

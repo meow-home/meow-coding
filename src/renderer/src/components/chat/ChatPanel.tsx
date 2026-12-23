@@ -22,7 +22,7 @@ import { useBrowserOcclusion } from '../common/useBrowserOcclusion'
 import ContextFooter from './ContextFooter'
 import BaseDropdown from '../common/BaseDropdown'
 import { SubagentFeedCard, type SubagentOverlayItem } from './SubagentOverlay'
-import { clearSubagents, upsertSubagent } from './subagentStore'
+import { clearSubagents, getSubagent, hydrateSubagents, upsertSubagent } from './subagentStore'
 import { foldSubagentEvent } from './subagent-model'
 import { useT } from '../../i18n'
 import { useRichT } from '../../i18n/rich'
@@ -60,6 +60,26 @@ function toFeedItem(it: ChatTranscriptItem): FeedItem {
 
 function feedItemKey(item: FeedItem): string {
   return item.kind === 'subagent' ? `subagent:${item.taskId}` : `${item.kind}:${item.id}`
+}
+
+/**
+ * Drops optimistic user rows (`u-…`) that a loaded transcript page already
+ * holds. The `user-message` echo normally replaces the optimistic row; when the
+ * echo was missed (a pane that mounted mid-send, a draft session that became
+ * real) the transcript load would otherwise show the same send twice. One
+ * loaded user message consumes one optimistic row with the same text.
+ */
+function dropEchoedOptimistic(loaded: FeedItem[], kept: FeedItem[]): FeedItem[] {
+  const unmatched = loaded.flatMap(item =>
+    item.kind === 'message' && item.role === 'user' ? [item] : [])
+  if (unmatched.length === 0) return kept
+  return kept.filter(item => {
+    if (!(item.kind === 'message' && item.role === 'user' && item.id.startsWith('u-'))) return true
+    const idx = unmatched.findIndex(m => m.kind === 'message' && m.text === item.text)
+    if (idx < 0) return true
+    unmatched.splice(idx, 1)
+    return false
+  })
 }
 
 // Walks a flat FeedItem list and folds every `tool` item into a `cluster` row,
@@ -318,7 +338,8 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
       setItems(prev => {
         const loaded = tail.map(toFeedItem)
         const loadedKeys = new Set(loaded.map(feedItemKey))
-        return [...loaded, ...prev.filter(item => !loadedKeys.has(feedItemKey(item)))]
+        const kept = prev.filter(item => !loadedKeys.has(feedItemKey(item)))
+        return [...loaded, ...dropEchoedOptimistic(loaded, kept)]
       })
       setHasMore(hasMore)
       // Mức chiếm dụng context = token của assistant message cuối cùng có output,
@@ -436,6 +457,9 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
     loadTranscript()
     loadTodos()
     void window.api.listCommands(cwd).then(setCommands)
+    // Seed the sub-agent registry with the session's stored rows, so its cards,
+    // tab labels and task rows still read as themselves after a restart.
+    void window.api.listSubagents(agentId).then(rows => hydrateSubagents(agentId, rows ?? []))
     // The agent may already be mid-turn from before a project switch/remount;
     // restore the running state so the Stop button and indicator come back.
     void window.api.isChatRunning(agentId).then(setRunning)
@@ -546,9 +570,15 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
       // and its pane; the ref is the source of truth so the next event can be
       // folded without reading React state (an updater must stay pure).
       const at = Date.now()
-      const base: SubagentFeedItem = subagentItemsRef.current.get(e.taskId) ?? {
-        kind: 'subagent', taskId: e.taskId, text: '', tools: [], steps: [], parts: [], startedAt: at, state: 'running'
-      }
+      // The registry may already hold this task from its stored history (a
+      // resumed run, or a pane that loaded the feed): fold onto that record so
+      // the next event extends it instead of replacing it.
+      const known = subagentItemsRef.current.get(e.taskId) ?? getSubagent(e.taskId)
+      const base: SubagentFeedItem = known
+        ? { kind: 'subagent', ...known }
+        : {
+            kind: 'subagent', taskId: e.taskId, text: '', tools: [], steps: [], parts: [], startedAt: at, state: 'running'
+          }
       // One pure fold keeps the feed card, the tasks list and the pane on the
       // same object (text, reasoning, steps, ordered parts, steer queue).
       const next: SubagentFeedItem = foldSubagentEvent(base, e, at)
@@ -568,18 +598,12 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
       return
     }
     if (e.type === 'queue-updated') {
-      const prev = queueRef.current
+      // The queue is only the composer's "waiting behind the turn" list. The
+      // user row itself arrives with the `user-message` echo when main persists
+      // it (a drained turn and a steered message both emit it), so the feed
+      // never synthesizes a second row for the same send here.
       queueRef.current = e.queue
       setQueue(e.queue)
-      const started = prev.find(p => !e.queue.some(q => q.id === p.id))
-      if (started) {
-        const optimisticId = 'u-' + started.id
-        scroll.startTurnAnchor(optimisticId)
-        setItems(prevItems => [...prevItems, {
-          kind: 'message', id: optimisticId, role: 'user',
-          text: started.displayText ?? started.text, images: started.images
-        }])
-      }
       return
     }
     if (e.type === 'message-appended') {
@@ -593,22 +617,30 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
     if (e.type === 'user-message') {
       clearRetry()
       scroll.replaceActiveAnchorId(e.message.id)
+      const row = { kind: 'message' as const, id: e.message.id, role: 'user' as const, text: e.message.displayText ?? e.message.text, images: e.message.images, delegation: e.message.delegation }
       setItems(prev => {
-        // The desktop UI adds user rows optimistically (local send, 'u-' ids)
-        // and via queue-updated. The echo is the truth for that send: replace
-        // the pending optimistic row wherever it sits. Text may differ (a
-        // slash command's raw text resolves to a different prompt), so don't
-        // compare content — an unreplaced 'u-' row is the one to replace.
-        // Never drop two identical remote messages (store ids are UUIDs).
-        let idx = -1
-        for (let i = prev.length - 1; i >= 0; i--) {
-          const it = prev[i]
-          if (it.kind === 'message' && it.role === 'user' && it.id.startsWith('u-')) {
-            idx = i
-            break
+        // The echo is the truth for one send: it lands once, replacing the
+        // pending optimistic row (`u-…`) wherever it sits. Text may differ (a
+        // slash command's raw text resolves to a different prompt), so the
+        // replacement does not compare content.
+        if (prev.some(i => i.kind === 'message' && i.id === e.message.id)) {
+          // Already in the feed (a transcript load beat the echo, or a
+          // redelivery): update in place instead of appending a duplicate.
+          return prev.map(i => (i.kind === 'message' && i.id === e.message.id ? row : i))
+        }
+        // A queued message keeps its queue id as the stored message id, so its
+        // optimistic row is addressable exactly; an idle send's row is the
+        // newest one.
+        let idx = prev.findIndex(i => i.kind === 'message' && i.id === 'u-' + e.message.id)
+        if (idx < 0) {
+          for (let i = prev.length - 1; i >= 0; i--) {
+            const it = prev[i]
+            if (it.kind === 'message' && it.role === 'user' && it.id.startsWith('u-')) {
+              idx = i
+              break
+            }
           }
         }
-        const row = { kind: 'message' as const, id: e.message.id, role: 'user' as const, text: e.message.displayText ?? e.message.text, images: e.message.images, delegation: e.message.delegation }
         if (idx >= 0) {
           const next = [...prev]
           next[idx] = row
@@ -822,7 +854,7 @@ if (e.type === 'usage') {
       }
       return next
     })
-  }, [agentId, flushDeltas, markTurnOutput, resetView, scroll.replaceActiveAnchorId, scroll.startTurnAnchor])
+  }, [agentId, flushDeltas, markTurnOutput, resetView, scroll.replaceActiveAnchorId])
 
   const send = useCallback((text: string, images?: ImageAttachment[]) => {
     const trimmed = text.trim()

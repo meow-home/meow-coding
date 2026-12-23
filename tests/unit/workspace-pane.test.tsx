@@ -77,7 +77,10 @@ beforeEach(() => {
       onBrowserShortcut: vi.fn(() => () => {}),
       terminalRename: vi.fn().mockResolvedValue(undefined),
       terminalRestart: vi.fn().mockResolvedValue(undefined),
-      terminalKill: vi.fn().mockResolvedValue(undefined)
+      terminalKill: vi.fn().mockResolvedValue(undefined),
+      getSubagentTranscript: vi.fn().mockResolvedValue(null),
+      listSubagents: vi.fn().mockResolvedValue([]),
+      tasksHistory: vi.fn().mockResolvedValue([])
     }
   })
 })

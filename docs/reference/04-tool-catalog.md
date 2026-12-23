@@ -289,11 +289,13 @@ affinity resolved when the subagent starts.
 
 ### `delegate_session`
 
-`{ task: string, title?: string, model?: string }` — creates a **new persistent sub-session** in the same
+`{ task: string, title: string, model?: string }` — creates a **new persistent sub-session** in the same
 project for a focused task (the **ephemeral** `task` subagent is the isolated alternative). No target
 session is named: the sub-session is created on demand, listed in the sidebar under the calling session
 (`parentAgentId`), keeps its own transcript, mode, permission rules, hooks, MCP servers, tools, and
-memory, and returns its result durably to the source. Its title defaults to the task's first line.
+memory, and returns its result durably to the source. `title` is **required**: it is the sub-session's
+sidebar name, its pane title and its row in the Background tasks list, so the UI never falls back to a
+`Sub-agent <id>` label. The stored delegation keeps the same `title` for its task row.
 It runs on the calling session's model unless `model` is passed: the runtime resolves an exact
 `provider/model` or a name like `opus` against the configured providers and connected accounts, and an
 ambiguous/unknown value fails with the available model refs so the agent can retry precisely. Only a
@@ -318,12 +320,13 @@ a user message.
 
 ### `delegate_cli`
 
-`{ task: string }` — delegates a focused task to the Antigravity CLI (`agy`), which runs it headless in
+`{ task: string, title: string }` — delegates a focused task to the Antigravity CLI (`agy`), which runs it headless in
 the session's project folder with its own tools. It works like `delegate_session`: the task is queued,
 and the terminal result is appended to this session as a note, then read with `delegate_result` (an idle
 source is woken with a fixed instruction). Each call is a fresh Antigravity run with no
 memory of earlier ones, so the task must be self-contained. Only a user-origin run may delegate, and
-the call is refused (nothing queued) when `agy` is not installed or too old. Returns
+the call is refused (nothing queued) when `agy` is not installed or too old. `title` is required and
+labels the delegation in the Background tasks list (and heads its result note). Returns
 `Delegation <id> queued for Antigravity.` with `metadata: { delegationId, cliAgentId }`.
 
 ### `revert`

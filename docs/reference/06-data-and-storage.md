@@ -84,6 +84,8 @@ SQLite through Node's built-in `node:sqlite` (no native dependency), opened by `
 | `sessions` | One row per session: ids, title, `message_count`, timestamps, `usage` and `todos` as JSON |
 | `session_items` | One row per transcript item: `(session_id, seq)` key, `item_id` (not unique), the item as JSON. `seq` only orders; gaps are normal |
 | `delegations` | One row per delegation, the record as JSON; `seq` keeps creation order |
+| `subagents` | One row per sub-agent task of a session: `meta` (the Tasks-list row: title, state, times, tools) and `json` (the whole feed record). Written while the run streams (deltas coalesced to 1/s), so the pane and the Tasks list keep their history after a restart; 30-day retention |
+| `task_history` | One row per background shell or watch: label, status, start/end and a JSON detail (command, cwd, exit code, watch target, result). The live stores are in memory, so this is what makes a session's task history survive the process; 30-day retention |
 | `snapshot_turns`, `snapshot_files` | Undo history (`agent/snapshot.ts`): one row per turn and one per file with its `before`/`after` content as UTF-8 bytes, max 50 turns per agent. `NULL` means the path is absent from that side. Raw text that may hold a NUL character must be a `BLOB`: `node:sqlite` cuts `TEXT` there (JSON columns escape it) |
 
 **Legacy import** (`db/import-*.ts`, run by `openStorage()`): each data set that used to be JSON files is read once
@@ -315,6 +317,7 @@ interface SessionDelegation {
   targetAgentId: string
   targetSessionId: string
   targetName?: string       // target display name at creation (survives its removal)
+  title?: string            // short task title the delegating session gave it (labels the task row)
   task: string
   status: 'queued' | 'running' | 'waiting_for_input'
         | 'completed' | 'failed' | 'cancelled' | 'interrupted'

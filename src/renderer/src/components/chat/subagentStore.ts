@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react'
-import type { SubagentOverlayItem } from './subagent-model'
+import type { SubagentMeta, SubagentOverlayItem } from './subagent-model'
 
 /**
- * Live sub-agent registry of the window. Chat events are the only source (a
- * sub-agent is never persisted in the transcript), so this module is the one
- * place the feed card, the tasks list and the sub-agent pane read from — the
- * pane used to be a snapshot taken when it was opened and never updated.
+ * Live sub-agent registry of the window. Chat events feed it live and the
+ * persisted rows of a session (main stores every sub-agent feed) seed it on
+ * mount, so the feed card, the tasks list and the sub-agent pane all read one
+ * place — the pane used to be a snapshot taken when it was opened, and a
+ * remount used to lose the transcript.
  *
  * Writes replace the item object (never mutate it), which keeps the snapshot
  * returned to `useSyncExternalStore` referentially stable between changes.
@@ -14,6 +15,10 @@ import type { SubagentOverlayItem } from './subagent-model'
 const byTask = new Map<string, SubagentOverlayItem>()
 const listeners = new Set<() => void>()
 const perAgent = new Map<string, SubagentOverlayItem[]>()
+// Tasks whose full feed has been read from main (or is being read); a pane
+// opened on a history row fetches it once instead of on every render.
+const loadedTranscripts = new Set<string>()
+const loadingTranscripts = new Set<string>()
 
 function notify(): void {
   perAgent.clear()
@@ -37,6 +42,44 @@ function scheduleNotify(): void {
 export function upsertSubagent(item: SubagentOverlayItem): void {
   byTask.set(item.taskId, item)
   scheduleNotify()
+}
+
+/** Records that a task's feed came from main, so the pane stops fetching it. */
+export function markSubagentLoaded(taskId: string): void {
+  loadedTranscripts.add(taskId)
+  loadingTranscripts.delete(taskId)
+}
+
+/** True once per task: the pane owns the one fetch of its stored feed. */
+export function claimSubagentLoad(taskId: string): boolean {
+  if (loadedTranscripts.has(taskId) || loadingTranscripts.has(taskId)) return false
+  loadingTranscripts.add(taskId)
+  return true
+}
+
+/** A failed read lets a later mount try again. */
+export function releaseSubagentLoad(taskId: string): void {
+  loadingTranscripts.delete(taskId)
+}
+
+export function isSubagentLoaded(taskId: string): boolean {
+  return loadedTranscripts.has(taskId)
+}
+
+/**
+ * Seeds the registry with the stored rows of one session (its title, state and
+ * times), so a sub-agent's card and tab still read as themselves after a
+ * restart. Live items always win; a history row carries no transcript until
+ * its pane asks main for it.
+ */
+export function hydrateSubagents(agentId: string, rows: SubagentMeta[]): void {
+  let changed = false
+  for (const row of rows) {
+    if (byTask.has(row.taskId)) continue
+    byTask.set(row.taskId, { ...row, agentId, tools: row.tools ?? [], parts: [] })
+    changed = true
+  }
+  if (changed) notify()
 }
 
 export function getSubagent(taskId: string): SubagentOverlayItem | undefined {
@@ -77,6 +120,8 @@ export function clearSubagents(agentId: string): void {
   for (const [taskId, item] of byTask) {
     if (item.agentId !== agentId) continue
     byTask.delete(taskId)
+    loadedTranscripts.delete(taskId)
+    loadingTranscripts.delete(taskId)
     changed = true
   }
   if (changed) notify()
@@ -85,5 +130,7 @@ export function clearSubagents(agentId: string): void {
 /** Test hook: drop every record (the window registry lives as long as the app). */
 export function resetSubagents(): void {
   byTask.clear()
+  loadedTranscripts.clear()
+  loadingTranscripts.clear()
   notify()
 }

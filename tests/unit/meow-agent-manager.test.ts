@@ -10,6 +10,8 @@ import { createDefaultTools } from '../../src/main/agent/tools/registry'
 import { SnapshotStore } from '../../src/main/agent/snapshot'
 import { AppDatabase } from '../../src/main/db/app-database'
 import { TruncationStore } from '../../src/main/agent/truncation'
+import { SubagentTranscriptStore } from '../../src/main/agent/subagent-transcript-store'
+import { TaskHistoryStore } from '../../src/main/agent/task-history-store'
 import { CommandStore } from '../../src/main/agent/commands'
 import { SavedPermissions } from '../../src/main/agent/saved-permissions'
 import type { SavedPermission } from '../../src/main/agent/saved-permissions'
@@ -76,6 +78,8 @@ async function makeManager(opts: StubLlmOptions & {
   notify?: { notify: (opts: { title: string; body: string; agentId?: string; onActivate?: () => void }) => void }
   notifications?: { needsInput?: boolean; onDone?: boolean }
   vault?: Vault
+  subagents?: SubagentTranscriptStore
+  taskHistory?: TaskHistoryStore
 } = {}) {
   const cfgDir = mkdtempSync(path.join(tmpdir(), 'meow-mgr-cfg-'))
   const defaultCfg = path.join(cfgDir, 'meow.json')
@@ -159,11 +163,13 @@ async function makeManager(opts: StubLlmOptions & {
     notify: opts.notify as never,
     notifications: opts.notifications as never,
     vault: opts.vault,
+    subagents: opts.subagents,
+    taskHistory: opts.taskHistory,
     env: { ANTHROPIC_API_KEY: 'sk-test' } as NodeJS.ProcessEnv
   })
   manager.setOnEvent(e => events.push(e))
   await manager.init([{ ...MEOW_AGENT }, { ...PTY_AGENT }])
-  return { manager, store, events, createLlm, savedPermissions, llmCalls, llmSystems, llmMessages, llmVariants, llmModels, llmOutputCaps, llmAffinities, hangState, onRetryCaptured }
+  return { manager, store, events, createLlm, savedPermissions, llmCalls, llmSystems, llmMessages, llmVariants, llmModels, llmOutputCaps, llmAffinities, hangState, onRetryCaptured, snapshots }
 }
 
 describe('MeowAgentManager', () => {
@@ -271,6 +277,39 @@ describe('MeowAgentManager', () => {
     // The aborted tool result must land before the queued user message — an
     // orphan tool item after it breaks every subsequent LLM request (400).
     expect(toolIdx[0]).toBeLessThan(userIdx[1])
+  })
+
+  it('stores a sub-agent feed so the pane keeps it after a remount', async () => {
+    const subagents = new SubagentTranscriptStore(AppDatabase.memory())
+    const { manager, events } = await makeManager({
+      subagents,
+      partsQueue: [
+        [
+          { kind: 'tool-call', toolCallId: 'tc1', toolName: 'task', toolInput: { description: 'Check the build', prompt: 'run the build' } },
+          { kind: 'finish' }
+        ],
+        // The sub-agent's own turn.
+        [{ kind: 'text', text: 'build is green' }, { kind: 'finish' }],
+        [{ kind: 'text', text: 'done' }, { kind: 'finish' }]
+      ]
+    })
+    await manager.send('a1', 'please check')
+
+    const started = events.find(e => e.type === 'subagent-event' && e.sub === 'start')
+    expect(started).toBeDefined()
+    const taskId = (started as Extract<ChatEvent, { type: 'subagent-event' }>).taskId
+    const record = manager.getSubagent('a1', taskId)
+    expect(record).toBeDefined()
+    // The title the model gave the sub-agent, and its whole feed (prompt,
+    // streamed text) — not just the last event.
+    expect(record!.description).toBe('Check the build')
+    const parts = record!.parts ?? []
+    expect(parts.some(part => part.kind === 'user' && part.text === 'run the build')).toBe(true)
+    expect(parts.some(part => part.kind === 'text' && part.text.includes('build is green'))).toBe(true)
+
+    const listed = manager.listSubagents('a1')
+    expect(listed.map(row => row.taskId)).toContain(taskId)
+    expect(listed.find(row => row.taskId === taskId)!.description).toBe('Check the build')
   })
 
   it('send() stores images on the user message', async () => {

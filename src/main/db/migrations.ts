@@ -46,5 +46,32 @@ export const MIGRATIONS: readonly string[] = [
     seq INTEGER PRIMARY KEY,
     id TEXT NOT NULL UNIQUE,
     json TEXT NOT NULL
-  );`
+  );`,
+  // One row per sub-agent task: `meta` is the list row (title, state, times) so
+  // the Tasks list never parses a transcript, `json` the whole feed record.
+  `CREATE TABLE subagents (
+    agent_id TEXT NOT NULL,
+    task_id TEXT NOT NULL,
+    project_path TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    meta TEXT NOT NULL,
+    json TEXT NOT NULL,
+    PRIMARY KEY (agent_id, task_id)
+  );
+  CREATE INDEX subagents_agent ON subagents (agent_id, updated_at);`,
+  // Background work that outlived its process: one row per shell or watch, so
+  // a session's task history survives a restart.
+  `CREATE TABLE task_history (
+    agent_id TEXT NOT NULL,
+    id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    project_path TEXT NOT NULL,
+    label TEXT NOT NULL,
+    status TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    ended_at INTEGER,
+    detail TEXT,
+    PRIMARY KEY (agent_id, id)
+  );
+  CREATE INDEX task_history_agent ON task_history (agent_id, started_at);`
 ]

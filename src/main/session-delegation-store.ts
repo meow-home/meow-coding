@@ -23,6 +23,7 @@ export interface CreateDelegationRecord {
   targetAgentId: string
   targetSessionId: string
   targetName?: string
+  title?: string
   targetBusyAtCreation: boolean
   task: string
   sourceKind?: 'session' | 'external'
@@ -126,6 +127,7 @@ export class SessionDelegationStore {
       targetAgentId: input.targetAgentId,
       targetSessionId: input.targetSessionId,
       ...(input.targetName !== undefined ? { targetName: input.targetName } : {}),
+      ...(input.title !== undefined ? { title: input.title } : {}),
       task: input.task,
       status: 'queued',
       revision: 1,

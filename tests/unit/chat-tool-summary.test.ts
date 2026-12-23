@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ToolCallData } from '../../src/shared/types'
-import { describeRunning, diffStats, stripCdPrefix, summarizeCalls } from '../../src/renderer/src/components/chat/toolSummary'
+import { describeRunning, diffStats, isSubagentCall, stripCdPrefix, subagentCallTitle, summarizeCalls } from '../../src/renderer/src/components/chat/toolSummary'
 
 let seq = 0
 function call(tool: string, input: Record<string, unknown>, extra: Partial<ToolCallData> = {}): ToolCallData {
@@ -37,6 +37,11 @@ describe('summarizeCalls', () => {
     expect(summarizeCalls([call('browser_open_tab', {}), call('browser_click', {})])).toBe('Used the browser (2 steps)')
     expect(summarizeCalls([call('browser_handoff', { reason: 'Sign in' })])).toBe('Handed the browser to you')
     expect(summarizeCalls([call('delegate_cli', {})])).toBe('Ran a sub-agent')
+    expect(summarizeCalls([call('delegate_cli', { title: 'Audit the IPC contract' })])).toBe('Delegated “Audit the IPC contract”')
+    expect(summarizeCalls([
+      call('task', { description: 'Read the loop' }),
+      call('delegate_session', { title: 'Fix the pane' })
+    ])).toBe('Ran 2 sub-agents')
     expect(summarizeCalls([call('mcp_foo', {})])).toBe('Used mcp_foo')
   })
 })
@@ -49,6 +54,27 @@ describe('describeRunning', () => {
     expect(describeRunning(call('bash', { command: 'cd /c/repo && npm test' }))).toBe('Running npm test')
     expect(describeRunning(call('browser_handoff', { reason: 'Sign in' }))).toBe('Waiting for you')
     expect(describeRunning(call('delegate_cli', {}))).toBe('Running a sub-agent')
+    expect(describeRunning(call('task', { description: 'Read the loop' }))).toBe('Running sub-agent “Read the loop”')
+  })
+})
+
+describe('subagentCallTitle', () => {
+  it('names a sub-agent call by its task title, never by the raw prompt', () => {
+    expect(subagentCallTitle(call('delegate_session', { title: 'Fix the pane', task: 'long prompt' }))).toBe('Fix the pane')
+    expect(subagentCallTitle(call('task', { description: 'Read the loop', prompt: 'long prompt' }))).toBe('Read the loop')
+  })
+
+  it('falls back to the prompt first line, capped at 80 characters', () => {
+    const multi = 'Do the thing' + String.fromCharCode(10) + 'and more'
+    expect(subagentCallTitle(call('task', { prompt: multi }))).toBe('Do the thing')
+    const long = subagentCallTitle(call('task', { prompt: 'x'.repeat(200) }))
+    expect(long).toBe('x'.repeat(80) + '…')
+    expect(subagentCallTitle(call('task', {}))).toBe('')
+  })
+
+  it('recognises the three spawning tools', () => {
+    expect(['task', 'delegate_session', 'delegate_cli'].every(isSubagentCall)).toBe(true)
+    expect(isSubagentCall('bash')).toBe(false)
   })
 })
 

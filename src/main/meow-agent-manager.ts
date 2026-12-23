@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
-import type { BackgroundProcInfo, ChatDelegationMeta, ChatErrorItem, ChatEvent, ChatMessage, ChatTranscriptItem, ContextInfo, ContextSection, FileSuggestion, ImageAttachment, McpServerStatus, MeowSettings, MessageTokens, ModelUsage, MonitorInfo, NotificationsSettings, PendingPromptInfo, PromptResponse, QueuedMessage, StatsSummary, TodoItem, TranscriptWindow, TranscriptWindowOpts, UsageSummary } from '../shared/types'
+import type { BackgroundProcInfo, ChatDelegationMeta, ChatErrorItem, ChatEvent, ChatMessage, ChatTranscriptItem, ContextInfo, ContextSection, FileSuggestion, ImageAttachment, McpServerStatus, MeowSettings, MessageTokens, ModelUsage, MonitorInfo, NotificationsSettings, PendingPromptInfo, PromptResponse, QueuedMessage, StatsSummary, TaskHistoryRow, TodoItem, TranscriptWindow, TranscriptWindowOpts, UsageSummary } from '../shared/types'
 import { DRAFT_SESSION_ID, type AgentConfig, type AgentMode, type ArtifactEntry, type CatalogProviderSummary, type Command, type ModelRef } from '../shared/types'
 import {
   configToSettings, loadMeowConfig, resolveAgentConfig, resolveApiKey, settingsToConfig, writeMeowConfig,
@@ -15,6 +15,9 @@ import { BackgroundProcessStore, type BgExitInfo, type BgDataEvent, type BgExitE
 import { handleBackgroundExit } from './agent/background-exit'
 import { MonitorStore, handleMonitorResolve, delegationWakeInstruction, type MonitorResolveInfo } from './agent/monitor-store'
 import { PollMonitorStore } from './agent/poll-monitor-store'
+import type { SubagentTranscriptStore } from './agent/subagent-transcript-store'
+import type { TaskHistoryStore } from './agent/task-history-store'
+import { foldSubagentEvent, type SubagentEvent, type SubagentMeta, type SubagentOverlayItem } from '../shared/subagent'
 import { COMPACTION_MARKER, resolveCompactionSettings, usableContextTokens } from './agent/compact'
 import { LimitsService, parseContextLimitFromError } from './agent/limits'
 import { LearnedLimitsStore, normalizeLearnedKey } from './agent/learned-limits'
@@ -135,6 +138,10 @@ export interface MeowAgentManagerDeps {
   onArtifact?: (entry: Omit<ArtifactEntry, 'id' | 'ts'>) => void
   /** Per-session browser backend state for the turn reminder; omitted when no browser is wired. */
   browserState?: (ownerId: string) => BrowserReminderState | null
+  /** Stores each sub-agent's feed so the pane and the Tasks list keep history. */
+  subagents?: SubagentTranscriptStore
+  /** Stores each session's background shells and watches, so they outlive the process. */
+  taskHistory?: TaskHistoryStore
   notifications?: NotificationsSettings
   /** Runtime adapter for durable session-to-session delegation (composed in main). */
   delegation?: {
@@ -147,7 +154,7 @@ export interface MeowAgentManagerDeps {
       /** Optional model request; the manager resolves it before the session exists. */
       model?: string
     }): Promise<SessionDelegation>
-    createCli?(options: { sourceRun: AgentRunContext; task: string }): SessionDelegation
+    createCli?(options: { sourceRun: AgentRunContext; task: string; title?: string }): SessionDelegation
     checkCli?(): Promise<{ ready: boolean; error?: string }>
     /** Reads a stored delegation for the `delegate_result` tool. */
     get?(id: string): SessionDelegation | undefined
@@ -223,12 +230,12 @@ export class MeowAgentManager {
     procs: this.backgroundProcs,
     getSessionId: (agentId) => this.activeSessionId(agentId),
     onResolve: (info) => this.onMonitorResolve(info),
-    onChange: (agentId) => this.deps.onMonitorsChanged?.(agentId)
+    onChange: (agentId) => this.onTasksChanged(agentId)
   })
   private pollMonitors = new PollMonitorStore({
     getSessionId: (agentId) => this.activeSessionId(agentId),
     onResolve: (info) => this.onMonitorResolve(info),
-    onChange: (agentId) => this.deps.onMonitorsChanged?.(agentId)
+    onChange: (agentId) => this.onTasksChanged(agentId)
   })
   private procSubscriptions = new Set<string>()
   private queues = new Map<string, QueuedMessage[]>()
@@ -249,6 +256,12 @@ export class MeowAgentManager {
   private registrationVersion = new Map<string, number>()
   private draftModel: ModelRef | null = null
   private idleCompactTimer: ReturnType<typeof setInterval> | null = null
+  // The folded feed of every sub-agent this process has seen, so each event
+  // extends the record the store already holds instead of replacing it with
+  // the newest event alone (the pane used to lose everything but the last step
+  // when its parent panel remounted). Keyed `agentId\0taskId`.
+  private subagentRecords = new Map<string, SubagentOverlayItem>()
+  private subagentWrites = new Map<string, ReturnType<typeof setTimeout>>()
 
   constructor(private deps: MeowAgentManagerDeps) {
     this.learnedLimits = deps.learnedLimits ?? new LearnedLimitsStore({ load: () => [], save: () => {} })
@@ -283,11 +296,12 @@ export class MeowAgentManager {
     // A background shell is a background task: tell the chat's tasks card and
     // the Tasks pane to refetch the list when one starts (the exit path does it
     // from `onBackgroundBashExit`, which already knows the agent).
-    this.backgroundProcs.on('start', (e: BgStartEvent) => this.deps.onMonitorsChanged?.(e.agentId))
+    this.backgroundProcs.on('start', (e: BgStartEvent) => this.onTasksChanged(e.agentId))
   }
 
   setOnEvent(cb: (e: ChatEvent) => void): void {
     this.onEvent = (e) => {
+      if (e.type === 'subagent-event') this.recordSubagentEvent(e)
       if (e.type === 'done' || e.type === 'error') this.running.delete(e.agentId)
       if (e.type === 'done' && isTurnEndReason(e.reason)) {
         const active = this.activeRuns.get(e.agentId)
@@ -535,6 +549,9 @@ export class MeowAgentManager {
     this.backgrounds.delete(agentId)
     this.queues.delete(agentId)
     this.deps.snapshots.clear(agentId)
+    this.flushSubagentRecords(agentId)
+    this.deps.subagents?.deleteForAgent(agentId)
+    this.deps.taskHistory?.deleteForAgent(agentId)
     // Capture session ids before deleteForAgent purges them from the store.
     this.deps.store.deleteForAgent(agentId)
   }
@@ -763,7 +780,7 @@ export class MeowAgentManager {
   }
 
   private onBackgroundBashExit(info: BgExitInfo): void {
-    this.deps.onMonitorsChanged?.(info.agentId)
+    this.onTasksChanged(info.agentId)
     handleBackgroundExit(info, {
       appendMessage: (sessionId, text, notice) => {
         const message: ChatMessage = { id: randomUUID(), role: 'assistant', text, notice, createdAt: Date.now() }
@@ -1085,6 +1102,8 @@ ${content}` : content
     this.pollMonitors.cancelAllForAgent(agentId)
     this.backgroundProcs.killAllForAgent(agentId)
     this.resolvePendingFor(agentId, null)
+    // Cancelled sub-agents keep their feed; write what is still coalesced.
+    this.flushPendingSubagentWrites(agentId)
   }
 
   // User-facing stop: aborts the active turn, keeps the queue, and immediately
@@ -1941,7 +1960,8 @@ ${content}` : content
         }
         const record = await this.deps.delegation.create(input)
         this.watchDelegation({
-          agentId: record.sourceAgentId, delegationId: record.id, sessionId: record.sourceSessionId, label: record.targetName
+          agentId: record.sourceAgentId, delegationId: record.id, sessionId: record.sourceSessionId,
+          label: record.title ?? record.targetName
         })
         return record
       },
@@ -1964,7 +1984,8 @@ ${content}` : content
           }
           const record = this.deps.delegation.createCli(input)
           this.watchDelegation({
-            agentId: record.sourceAgentId, delegationId: record.id, sessionId: record.sourceSessionId, label: record.targetName,
+            agentId: record.sourceAgentId, delegationId: record.id, sessionId: record.sourceSessionId,
+            label: record.title ?? record.targetName,
             cliAgentId: record.targetAgentId
           })
           return Promise.resolve(record)
@@ -2170,5 +2191,165 @@ ${content}` : content
 
   private emit(e: ChatEvent): void {
     this.onEvent(e)
+  }
+
+  /**
+   * Mirrors the live background tasks of a session into the history store, then
+   * tells the UI to refresh. Called whenever a shell or watch starts, ends or is
+   * cancelled, so a row is already stored before the process is gone.
+   */
+  private onTasksChanged(agentId: string): void {
+    this.syncTaskHistory(agentId)
+    this.deps.onMonitorsChanged?.(agentId)
+  }
+
+  private syncTaskHistory(agentId: string): void {
+    const store = this.deps.taskHistory
+    if (!store) return
+    const projectPath = this.agents.get(agentId)?.cwd ?? this.deps.projectPath ?? ''
+    for (const shell of this.backgroundProcs.list(agentId)) {
+      store.upsert({
+        agentId,
+        id: shell.id,
+        kind: 'shell',
+        projectPath,
+        label: `bash · ${shell.command}`,
+        status: shell.status,
+        startedAt: shell.startedAt,
+        ...(shell.status === 'exited' ? { endedAt: Date.now() } : {}),
+        detail: { command: shell.command, cwd: shell.cwd, exitCode: shell.exitCode }
+      })
+    }
+    for (const monitor of [...this.monitors.snapshot(agentId), ...this.pollMonitors.snapshot(agentId)]) {
+      store.upsert({
+        agentId,
+        id: monitor.id,
+        kind: 'monitor',
+        projectPath,
+        label: monitor.label,
+        status: monitor.status,
+        startedAt: monitor.startedAt,
+        ...(monitor.resolvedAt !== undefined ? { endedAt: monitor.resolvedAt } : {}),
+        detail: {
+          monitorKind: monitor.kind,
+          targetId: monitor.targetId,
+          until: monitor.until,
+          ...(monitor.reason !== undefined ? { reason: monitor.reason } : {}),
+          ...(monitor.detail !== undefined ? { result: monitor.detail } : {}),
+          ...(monitor.cliAgentId !== undefined ? { cliAgentId: monitor.cliAgentId } : {})
+        }
+      })
+    }
+  }
+
+  /** The session's stored background tasks (shells and watches), oldest first. */
+  listTasksHistory(agentId: string): TaskHistoryRow[] {
+    return this.deps.taskHistory?.list(agentId) ?? []
+  }
+
+  purgeStaleTaskHistory(): void {
+    this.deps.taskHistory?.purgeOlderThan(Date.now() - 30 * 86_400_000)
+  }
+
+  private subagentKey(agentId: string, taskId: string): string {
+    return `${agentId}\0${taskId}`
+  }
+
+  /**
+   * Folds one sub-agent event into the task's stored record. Structural events
+   * (start, a tool call, a steer, the end) write immediately; streamed deltas
+   * are coalesced to one write per second, so a long answer does not turn into
+   * one database write per token.
+   */
+  private recordSubagentEvent(e: SubagentEvent): void {
+    const store = this.deps.subagents
+    if (!store) return
+    const key = this.subagentKey(e.agentId, e.taskId)
+    const projectPath = this.agents.get(e.agentId)?.cwd
+    const at = Date.now()
+    // A resumed run (a follow-up from the pane) starts from the stored record,
+    // so the earlier turns of the same sub-agent stay in the feed.
+    const base = this.subagentRecords.get(key)
+      ?? (e.sub === 'start' ? store.get(e.agentId, e.taskId) : undefined)
+      ?? {
+        taskId: e.taskId,
+        agentId: e.agentId,
+        ...(projectPath ? { projectPath } : {}),
+        state: 'running' as const,
+        startedAt: at,
+        tools: []
+      }
+    const next = foldSubagentEvent(base, e, at)
+    next.agentId = e.agentId
+    if (projectPath) next.projectPath = projectPath
+    this.subagentRecords.set(key, next)
+    this.trimSubagentRecords()
+    if (e.sub !== 'delta') {
+      this.flushSubagentRecord(key, e.agentId, next)
+      return
+    }
+    if (this.subagentWrites.has(key)) return
+    const timer = setTimeout(() => {
+      this.subagentWrites.delete(key)
+      const record = this.subagentRecords.get(key)
+      if (record) this.flushSubagentRecord(key, e.agentId, record)
+    }, 1000)
+    timer.unref?.()
+    this.subagentWrites.set(key, timer)
+  }
+
+  private flushSubagentRecord(key: string, agentId: string, record: SubagentOverlayItem): void {
+    const timer = this.subagentWrites.get(key)
+    if (timer) {
+      clearTimeout(timer)
+      this.subagentWrites.delete(key)
+    }
+    this.deps.subagents?.save(agentId, record, this.agents.get(agentId)?.cwd)
+  }
+
+  /** Bounds memory: finished records go first, oldest first. */
+  private trimSubagentRecords(): void {
+    const MAX = 60
+    if (this.subagentRecords.size <= MAX) return
+    for (const [key, record] of this.subagentRecords) {
+      if (this.subagentRecords.size <= MAX) break
+      if (record.state === 'running') continue
+      this.subagentRecords.delete(key)
+    }
+  }
+
+  /** Writes the coalesced deltas of one session (its turn ended or was stopped). */
+  private flushPendingSubagentWrites(agentId: string): void {
+    for (const [key, timer] of this.subagentWrites) {
+      const record = this.subagentRecords.get(key)
+      if (!record || record.agentId !== agentId) continue
+      clearTimeout(timer)
+      this.subagentWrites.delete(key)
+      this.deps.subagents?.save(agentId, record, this.agents.get(agentId)?.cwd)
+    }
+  }
+
+  /** Persists every pending write (shutdown, agent removal). */
+  private flushSubagentRecords(agentId?: string): void {
+    for (const [key, record] of this.subagentRecords) {
+      if (agentId && record.agentId !== agentId) continue
+      this.flushSubagentRecord(key, record.agentId ?? '', record)
+      if (agentId) this.subagentRecords.delete(key)
+    }
+  }
+
+  /** Startup housekeeping: drop sub-agent history past the retention window. */
+  purgeStaleSubagents(): void {
+    this.deps.subagents?.purgeOlderThan(Date.now() - 30 * 86_400_000)
+  }
+
+  /** Sub-agent list rows of one session, newest last (persisted history). */
+  listSubagents(agentId: string): SubagentMeta[] {
+    return this.deps.subagents?.list(agentId) ?? []
+  }
+
+  /** One stored sub-agent feed, for a pane opened on a finished task. */
+  getSubagent(agentId: string, taskId: string): SubagentOverlayItem | undefined {
+    return this.subagentRecords.get(this.subagentKey(agentId, taskId)) ?? this.deps.subagents?.get(agentId, taskId)
   }
 }

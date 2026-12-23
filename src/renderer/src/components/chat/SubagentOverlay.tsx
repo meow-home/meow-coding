@@ -8,9 +8,10 @@ import ToolCluster from './ToolCluster'
 import { describeRunning } from './toolSummary'
 import { useChatScroll } from './useChatScroll'
 import { openFilePreview } from '../preview/open-preview'
+import { claimSubagentLoad, markSubagentLoaded, releaseSubagentLoad, upsertSubagent } from './subagentStore'
 import { useT } from '../../i18n'
 import {
-  formatSubagentElapsed, subagentParts, subagentRoleLabel, subagentRows,
+  formatSubagentElapsed, subagentParts, subagentRoleLabel, subagentRows, subagentTitle,
   type SubagentOverlayItem, type SubagentPart
 } from './subagent-model'
 
@@ -69,7 +70,8 @@ export function SubagentFeedCard({
       onClick={() => onOpen(item)}
     >
       <span className="sa-card-state"><SubagentStatusIcon state={item.state} /></span>
-      <span className="sa-card-name">{subagentRoleLabel(item.subagentType)}</span>
+      <span className="sa-card-name" title={subagentTitle(item)}>{subagentTitle(item)}</span>
+      {item.description && <span className="sa-card-model">{subagentRoleLabel(item.subagentType)}</span>}
       {item.model && <span className="sa-card-model">{item.model}</span>}
       <span className={`sa-card-time state-${item.state}`}>{time}</span>
       <ChevronRight size={12} className="sa-card-go" aria-hidden="true" />
@@ -119,6 +121,28 @@ export function SubagentDetails({ item, cwd = '', onRunCommand }: {
   useLayoutEffect(() => {
     scroll.reconcile()
   }, [item.parts, item.prompt, item.text, item.result, item.steps, running, scroll.reconcile])
+
+  // A pane opened on a stored task (after a restart, or from the Tasks list)
+  // starts with the metadata only: read the persisted feed once, then keep
+  // folding the live events onto it.
+  useEffect(() => {
+    const agentId = item.agentId
+    if (agentId === undefined) return
+    if (item.parts && item.parts.length > 0) {
+      markSubagentLoaded(item.taskId)
+      return
+    }
+    if (!claimSubagentLoad(item.taskId)) return
+    let alive = true
+    void window.api.getSubagentTranscript(agentId, item.taskId)
+      .then(record => {
+        if (!alive) return
+        markSubagentLoaded(item.taskId)
+        if (record) upsertSubagent({ ...record, agentId })
+      })
+      .catch(() => releaseSubagentLoad(item.taskId))
+    return () => { alive = false }
+  }, [item.agentId, item.taskId, item.parts])
 
   const openFile = useCallback((path: string) => {
     if (!cwd) return

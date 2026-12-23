@@ -723,6 +723,11 @@ differs from the parent's, `maxOutputTokensWire` is the `DEFAULT_OUTPUT_WIRE_CAP
 - Sessions are resumable via `task_id` and bounded at `DEFAULT_MAX_SESSIONS = 20` (LRU); every run
   remembers its `description`, `subagentType` and `background` flag (`TaskTool.taskMeta`) so a
   follow-up resumes it the same way.
+- Every sub-agent feed is **persisted** as it streams: the manager folds each `subagent-event` through
+  the shared `foldSubagentEvent` into one record per task and writes it to the `subagents` table
+  (structural events immediately, deltas coalesced to one write per second). A resumed run starts from
+  the stored record, so the earlier turns stay in the pane; the record keeps the task `description`
+  (the title), which is what the pane tab, the feed card and the Tasks row label after a restart.
 - **Messaging from the pane.** `createTaskTool` returns a `TaskTool` handle over the tool: `isRunning`,
   `enqueueSteer` / `removeSteer` (a per-task `QueuedMessage[]` the subagent runner reads through its own
   `takeSteers` at the next step boundary — the same open-loop steering as the main chat; `takeSteers`

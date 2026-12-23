@@ -236,6 +236,8 @@ export interface SessionDelegation {
   targetSessionId: string
   /** Display name of the target session at creation time (survives its removal). */
   targetName?: string
+  /** Short task title the delegating session gave it; labels the task row and pane. */
+  title?: string
   task: string
   status: DelegationStatus
   revision: number
@@ -731,6 +733,23 @@ export interface MonitorInfo {
   startedAt: number
   resolvedAt?: number
   sessionId: string
+}
+
+/**
+ * One stored background task of a session — a shell or a watch — kept after the
+ * process is gone, so the Tasks pane still lists what the session ran once the
+ * app restarts. Sub-agents have their own stored feed (`@shared/subagent`).
+ */
+export interface TaskHistoryRow {
+  id: string
+  kind: 'shell' | 'monitor'
+  label: string
+  /** `running`/`exited` for a shell, `watching`/`resolved` for a watch. */
+  status: string
+  startedAt: number
+  endedAt?: number
+  /** Command, cwd, exit code, watch target, resolve detail — as available. */
+  detail?: Record<string, unknown>
 }
 
 export type TerminalStatus = 'running' | 'exited'

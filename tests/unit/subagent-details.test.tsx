@@ -216,6 +216,39 @@ describe('SubagentDetails', () => {
     expect(container.querySelector('.sa-footer')?.textContent).toContain('Sonnet 5.5')
   })
 
+  it('loads a stored feed once, so a pane opened after a restart shows it', async () => {
+    const getSubagentTranscript = vi.fn(async () => ({
+      taskId: 'stored-1',
+      agentId: 'a1',
+      state: 'completed' as const,
+      tools: ['bash'],
+      description: 'Check the build',
+      prompt: 'run the build',
+      startedAt: started,
+      endedAt: started + 72_000,
+      parts: [
+        { kind: 'user' as const, id: 'user:0', text: 'run the build' },
+        {
+          kind: 'tool' as const, id: 'c1', startedAt: started, endedAt: started + 10,
+          call: { id: 'c1', tool: 'bash', input: { command: 'npm run build' }, permission: 'allowed' as const, output: 'ok' }
+        },
+        { kind: 'text' as const, id: 'text:2', text: 'build is green' }
+      ]
+    }))
+    Object.defineProperty(window, 'api', { configurable: true, value: { getSubagentTranscript } })
+    // The history row carries the metadata only; the pane reads the transcript.
+    render({
+      taskId: 'stored-1', agentId: 'a1', state: 'completed', tools: ['bash'],
+      description: 'Check the build', startedAt: started, endedAt: started + 72_000, parts: []
+    })
+    await act(async () => { await Promise.resolve() })
+
+    expect(getSubagentTranscript).toHaveBeenCalledWith('a1', 'stored-1')
+    // Rendered from the store, which the fetch replaced with the stored record.
+    const { getSubagent } = await import('../../src/renderer/src/components/chat/subagentStore')
+    expect(getSubagent('stored-1')?.parts).toHaveLength(3)
+  })
+
   it('builds the tab, chat and pane labels', () => {
     expect(subagentTabLabel({ taskId: 'aaaaaa-1', subagentType: 'subagent' })).toBe('Sub Agent aaaaaa')
     expect(subagentTabLabel({ taskId: 'cccccc-3', subagentType: 'auditor' })).toBe('auditor cccccc')

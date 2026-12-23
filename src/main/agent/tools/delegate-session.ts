@@ -35,8 +35,8 @@ export function createDelegateSessionTool(opts: DelegateSessionToolDeps): ToolDe
     schema: z.object({
       task: z.string()
         .describe('The concrete, self-contained task for the new sub-session to execute independently'),
-      title: z.string().optional()
-        .describe('Short sidebar title for the sub-session; derived from the task when omitted'),
+      title: z.string().min(1)
+        .describe("Short (3-8 words) task title: the sub-session's sidebar name, its pane title and its task row"),
       model: z.string().optional()
         .describe(
           'Model for the sub-session (e.g. "anthropic/claude-sonnet-4-5" or "opus"). Omit to use ' +
@@ -48,7 +48,7 @@ export function createDelegateSessionTool(opts: DelegateSessionToolDeps): ToolDe
         task,
         title,
         model
-      } = input as { task: string; title?: string; model?: string }
+      } = input as { task: string; title: string; model?: string }
       const runContext = opts.runContext?.()
       if (!runContext) {
         return { error: 'delegate_session: no run context is available for this invocation.' }

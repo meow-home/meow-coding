@@ -39,18 +39,20 @@ function baseContext(): ToolContext {
 }
 
 describe('delegate_cli tool', () => {
-  it('takes only a task', () => {
+  it('takes a task and its title', () => {
     const tool = createDelegateCliTool({ createDelegation: async () => makeDelegation() })
-    expect(() => tool.schema.parse({ task: 'do it' })).not.toThrow()
-    expect(() => tool.schema.parse({ task: 'do it', agent: 'agy' })).toThrow()
+    expect(() => tool.schema.parse({ task: 'do it', title: 'Speed up the build' })).not.toThrow()
+    expect(() => tool.schema.parse({ task: 'do it', agent: 'agy', title: 'x' })).toThrow()
     expect(() => tool.schema.parse({})).toThrow()
+    // The title names the delegation in the task list, so it is not optional.
+    expect(() => tool.schema.parse({ task: 'do it' })).toThrow()
   })
 
   it('rejects a delegated-origin run', async () => {
     const createDelegation = vi.fn(async () => makeDelegation())
     const tool = createDelegateCliTool({ createDelegation, runContext: () => delegatedRun })
 
-    const r = await tool.run({ task: 'refactor code' }, baseContext())
+    const r = await tool.run({ task: 'refactor code', title: 'Refactor the parser' }, baseContext())
 
     expect(r.output).toBeUndefined()
     expect(r.error).toBe('delegate_cli: only a user-origin run may delegate work.')
@@ -61,7 +63,7 @@ describe('delegate_cli tool', () => {
     const createDelegation = vi.fn(async () => makeDelegation())
     const tool = createDelegateCliTool({ createDelegation })
 
-    const r = await tool.run({ task: 'refactor code' }, baseContext())
+    const r = await tool.run({ task: 'refactor code', title: 'Refactor the parser' }, baseContext())
 
     expect(r.error).toBe('delegate_cli: no run context is available for this invocation.')
     expect(createDelegation).not.toHaveBeenCalled()
@@ -75,7 +77,7 @@ describe('delegate_cli tool', () => {
       runContext: () => userRun
     })
 
-    const r = await tool.run({ task: 'refactor code' }, baseContext())
+    const r = await tool.run({ task: 'refactor code', title: 'Refactor the parser' }, baseContext())
 
     expect(r.error).toContain('not ready (agy was not found)')
     expect(r.error).toContain('Settings > Antigravity CLI')
@@ -90,9 +92,9 @@ describe('delegate_cli tool', () => {
       runContext: () => userRun
     })
 
-    const r = await tool.run({ task: 'refactor code' }, baseContext())
+    const r = await tool.run({ task: 'refactor code', title: 'Refactor the parser' }, baseContext())
 
-    expect(createDelegation).toHaveBeenCalledWith({ sourceRun: userRun, task: 'refactor code' })
+    expect(createDelegation).toHaveBeenCalledWith({ sourceRun: userRun, task: 'refactor code', title: 'Refactor the parser' })
     expect(r.error).toBeUndefined()
     expect(r.output).toBe('Delegation del-1 queued for Antigravity.')
     expect(r.metadata).toEqual({ delegationId: 'del-1', cliAgentId: 'antigravity' })
@@ -104,13 +106,13 @@ describe('delegate_cli tool', () => {
       runContext: () => userRun
     })
 
-    const r = await tool.run({ task: 'refactor code' }, baseContext())
+    const r = await tool.run({ task: 'refactor code', title: 'Refactor the parser' }, baseContext())
     expect(r.metadata).toEqual({ delegationId: 'del-2', cliAgentId: 'antigravity' })
   })
 
   it('falls back to the tool context run context', async () => {
     const tool = createDelegateCliTool({ createDelegation: async () => makeDelegation({ id: 'del-3' }) })
-    const r = await tool.run({ task: 'refactor code' }, { ...baseContext(), runContext: userRun })
+    const r = await tool.run({ task: 'refactor code', title: 'Refactor the parser' }, { ...baseContext(), runContext: userRun })
     expect(r.output).toContain('del-3')
   })
 
@@ -120,7 +122,7 @@ describe('delegate_cli tool', () => {
       runContext: () => userRun
     })
 
-    const r = await tool.run({ task: 'refactor code' }, baseContext())
+    const r = await tool.run({ task: 'refactor code', title: 'Refactor the parser' }, baseContext())
     expect(r.error).toBe('delegate_cli: [meow] Too many queued delegations')
   })
 

@@ -38,6 +38,8 @@ import { isImagePath, isTextPath, openWithSystemApp, readFileContent, readImageD
 import { MeowAgentManager } from './meow-agent-manager'
 import { SessionDelegationService } from './session-delegation-service'
 import { SessionDelegationStore, normalizeProjectPath } from './session-delegation-store'
+import { SubagentTranscriptStore } from './agent/subagent-transcript-store'
+import { TaskHistoryStore } from './agent/task-history-store'
 import { CommandStore } from './agent/commands'
 import { FileWatcher } from './file-watcher'
 import { ArtifactStore } from './artifact-store'
@@ -265,6 +267,8 @@ export class MainApp {
     userToolsDir: path.join(app.getPath('userData'), 'tools'),
     builtinSkillsDir: this.builtinSkillsDir,
     snapshots: new SnapshotStore(this.db),
+    subagents: new SubagentTranscriptStore(this.db),
+    taskHistory: new TaskHistoryStore(this.db),
     savedPermissions: new SavedPermissions(createJsonStore<SavedPermission>(path.join(app.getPath('userData'), 'permissions.json'))),
     truncation: new TruncationStore(path.join(app.getPath('userData'), 'truncation')),
     catalog: new ModelsCatalog(path.join(app.getPath('userData'), 'models.json')),
@@ -816,6 +820,11 @@ export class MainApp {
   subagentQueueRemove(agentId: string, taskId: string, id: string): void {
     this.meowAgent.removeSubagentQueued(agentId, taskId, id)
   }
+  listSubagents(agentId: string) { return this.meowAgent.listSubagents(agentId) }
+  tasksHistory(agentId: string) { return this.meowAgent.listTasksHistory(agentId) }
+  getSubagentTranscript(agentId: string, taskId: string) {
+    return this.meowAgent.getSubagent(agentId, taskId) ?? null
+  }
   killBackgroundProc(id: string): void { this.meowAgent.killBackgroundProc(id) }
   subscribeBackgroundProc(id: string) { return this.meowAgent.subscribeBackgroundProc(id) }
   unsubscribeBackgroundProc(id: string): void { this.meowAgent.unsubscribeBackgroundProc(id) }
@@ -1159,6 +1168,10 @@ export function registerIpcHandlers(): void {
     mainApp.subagentMessage(agentId, taskId, text))
   ipcMain.handle(Channels.SubagentQueueRemove, (_e, agentId: string, taskId: string, id: string) =>
     mainApp.subagentQueueRemove(agentId, taskId, id))
+  ipcMain.handle(Channels.SubagentList, (_e, agentId: string) => mainApp.listSubagents(agentId))
+  ipcMain.handle(Channels.TasksHistory, (_e, agentId: string) => mainApp.tasksHistory(agentId))
+  ipcMain.handle(Channels.SubagentTranscript, (_e, agentId: string, taskId: string) =>
+    mainApp.getSubagentTranscript(agentId, taskId))
   ipcMain.handle(Channels.BackgroundProcKill, (_e, id: string) => mainApp.killBackgroundProc(id))
   ipcMain.handle(Channels.BackgroundProcSubscribe, (_e, id: string) => mainApp.subscribeBackgroundProc(id))
   ipcMain.handle(Channels.BackgroundProcUnsubscribe, (_e, id: string) => mainApp.unsubscribeBackgroundProc(id))
@@ -1423,6 +1436,8 @@ app.whenReady().then(async () => {
   })
   mainApp.systemLogger.prune(7)
   mainApp.meowAgent.truncationCleanup()
+  mainApp.meowAgent.purgeStaleSubagents()
+  mainApp.meowAgent.purgeStaleTaskHistory()
   await mainApp.browserBridge.start().catch(err => {
     console.error('[meow] browser bridge start failed:', err)
   })

@@ -54,6 +54,7 @@ const monitors: MonitorInfo[] = [
 const api = {
   backgroundProcsList: vi.fn(async () => shells),
   monitorsList: vi.fn(async () => monitors),
+  tasksHistory: vi.fn(async () => []),
   backgroundProcSubscribe: vi.fn(async () => ({ backlog: 'output of shell', status: 'running', exitCode: null })),
   backgroundProcUnsubscribe: vi.fn(async () => {}),
   backgroundProcKill: vi.fn(async () => {}),
@@ -205,6 +206,27 @@ describe('TasksPanel', () => {
     expect(rowEls()[0].getAttribute('aria-expanded')).toBe('true')
   })
 
+  it('lists a stored shell after the app forgot the process', async () => {
+    api.backgroundProcsList.mockResolvedValue([])
+    api.monitorsList.mockResolvedValue([])
+    api.tasksHistory.mockResolvedValue([
+      {
+        id: 'old-shell', kind: 'shell', label: 'bash · node render.mjs', status: 'exited',
+        startedAt: Date.now() - 600_000, endedAt: Date.now() - 540_000,
+        detail: { command: 'node render.mjs', cwd: '/repo', exitCode: 0 }
+      }
+    ])
+    await render({ sessions: [] })
+
+    const done = container.querySelector<HTMLElement>('.tasks-done-toggle')!
+    expect(done.textContent).toContain('1')
+    act(() => done.click())
+    expect(rowTexts().some(t => t.includes('node render.mjs'))).toBe(true)
+    act(() => rowEls()[0].click())
+    expect(container.textContent).toContain('Commandnode render.mjs')
+    expect(container.textContent).toContain('Exit0')
+  })
+
   it('has no toolbar or header of its own', async () => {
     await render()
     expect(container.querySelector('.tasks-count')).toBeNull()
@@ -215,6 +237,7 @@ describe('TasksPanel', () => {
   it('shows an empty state when there is nothing to list', async () => {
     api.backgroundProcsList.mockResolvedValue([])
     api.monitorsList.mockResolvedValue([])
+    api.tasksHistory.mockResolvedValue([])
     await render({ sessions: [] })
     expect(container.textContent).toContain('Nothing runs in the background')
   })

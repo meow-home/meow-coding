@@ -3,10 +3,11 @@ import type {
   BackgroundProcInfo, ConnectionAccount, ContextChangedEvent, ContextInfo, DirEntry, FileContentResult, FileOpenResult, FileSuggestion, FileViewerPayload, ImageContentResult, MonitorInfo,
   GitActionResult, GitBlameLine, GitBranch, GitCommit, GitDiffResult, GitStatus, GitStatusDetail,
   ImageAttachment, LogLevel, McpServerStatus, MeowSettings, ModelRef, NewAgentInput, PendingPromptInfo, ProjectSearchHit, PromptResponse,
-  StatsSummary, TerminalCreateOptions, TerminalInfo, TodoItem, TranscriptWindow, TranscriptWindowOpts,
+  StatsSummary, TaskHistoryRow, TerminalCreateOptions, TerminalInfo, TodoItem, TranscriptWindow, TranscriptWindowOpts,
   UpdaterStatusEvent, WorkspaceRuntime, WorkspaceSummary,
   CliCheckResult, CliTestResult
 } from './types'
+import type { SubagentMeta, SubagentOverlayItem } from './subagent'
 import type { BrowserStatusInfo, BrowserTabInfo, TrustedExtension } from './browser-types'
 import type { ExternalApiStatus } from './external-api-types'
 
@@ -115,11 +116,14 @@ export const Channels = {
   AgentSetBackground: 'agent:set-background',
   EventAgentBackground: 'agent:background',
   BackgroundProcsList: 'procs:list',
+  TasksHistory: 'procs:history',
   MonitorsList: 'procs:monitors',
   MonitorsCancel: 'procs:monitors-cancel',
   SubagentCancel: 'agent:subagent-cancel',
   SubagentMessage: 'agent:subagent-message',
   SubagentQueueRemove: 'agent:subagent-queue-remove',
+  SubagentList: 'agent:subagent-list',
+  SubagentTranscript: 'agent:subagent-transcript',
   EventMonitorsChanged: 'procs:monitors-changed',
   BackgroundProcKill: 'procs:kill',
   BackgroundProcSubscribe: 'procs:subscribe',
@@ -336,6 +340,8 @@ export interface AgentApi {
   setAgentBackground(agentId: string, background: boolean): Promise<void>
   onAgentBackground(cb: (e: { agentId: string; background: boolean }) => void): () => void
   backgroundProcsList(agentId: string): Promise<BackgroundProcInfo[]>
+  /** Stored shells and watches of the session, so its task history survives a restart. */
+  tasksHistory(agentId: string): Promise<TaskHistoryRow[]>
   monitorsList(agentId: string): Promise<MonitorInfo[]>
   /** Stops a watching monitor, or dismisses a resolved one from the task list. */
   monitorsCancel(id: string): Promise<void>
@@ -349,6 +355,10 @@ export interface AgentApi {
   subagentMessage(agentId: string, taskId: string, text: string): Promise<void>
   /** Drops a message still waiting in a running sub-agent's steer queue. */
   subagentQueueRemove(agentId: string, taskId: string, id: string): Promise<void>
+  /** Stored sub-agent rows of one session (title, state, times) — history included. */
+  listSubagents(agentId: string): Promise<SubagentMeta[]>
+  /** One stored sub-agent feed, for a pane opened after a restart. */
+  getSubagentTranscript(agentId: string, taskId: string): Promise<SubagentOverlayItem | null>
   onMonitorsChanged(cb: (e: { agentId: string }) => void): () => void
   backgroundProcKill(id: string): Promise<void>
   backgroundProcSubscribe(id: string): Promise<{ backlog: string; status: 'running' | 'exited'; exitCode: number | null } | null>

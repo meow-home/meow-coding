@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, ChevronDown, ChevronRight, Square, Trash2 } from 'lucide-react'
-import type { AgentStatus, AlertLevel, BackgroundProcInfo, ChatMessage, MonitorInfo } from '@shared/types'
+import type { AgentStatus, AlertLevel, BackgroundProcInfo, ChatMessage, MonitorInfo, TaskHistoryRow } from '@shared/types'
 import ConfirmDialog from '../ConfirmDialog'
 import type { SubagentOverlayItem } from '../chat/SubagentOverlay'
 import { formatDuration, subagentRoleLabel, subagentTitle } from '../chat/subagent-model'
@@ -41,6 +41,9 @@ type TaskRow =
   | { kind: 'session'; key: string; live: boolean; session: TasksPanelSession }
   | { kind: 'shell'; key: string; live: boolean; shell: BackgroundProcInfo }
   | { kind: 'monitor'; key: string; live: boolean; monitor: MonitorInfo }
+  // A shell or watch the app no longer holds in memory: read from the stored
+  // task history, so a restart does not erase what the session ran.
+  | { kind: 'history'; key: string; live: false; row: TaskHistoryRow }
 
 function ago(at: number | null | undefined, now: number): string {
   if (!at) return '—'
@@ -60,6 +63,7 @@ function rowLabel(row: TaskRow): string {
   if (row.kind === 'subagent') return subagentTitle(row.item)
   if (row.kind === 'session') return row.session.name
   if (row.kind === 'shell') return `bash · ${row.shell.command}`
+  if (row.kind === 'history') return row.row.label
   return row.monitor.label
 }
 
@@ -76,6 +80,7 @@ function rowTime(row: TaskRow, now: number): string {
       : ago(s.lastOutputAt, now)
   }
   if (row.kind === 'shell') return formatDuration(now - row.shell.startedAt, t)
+  if (row.kind === 'history') return formatDuration((row.row.endedAt ?? now) - row.row.startedAt, t)
   const m = row.monitor
   return formatDuration((m.resolvedAt ?? now) - m.startedAt, t)
 }
@@ -163,6 +168,7 @@ export default function TasksPanel({
   const subagents = useSubagents(agentId)
   const [shells, setShells] = useState<BackgroundProcInfo[]>([])
   const [monitors, setMonitors] = useState<MonitorInfo[]>([])
+  const [history, setHistory] = useState<TaskHistoryRow[]>([])
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const [doneOpen, setDoneOpen] = useState(false)
   const [now, setNow] = useState(() => Date.now())
@@ -172,13 +178,15 @@ export default function TasksPanel({
     let alive = true
     const load = async () => {
       try {
-        const [nextShells, nextMonitors] = await Promise.all([
+        const [nextShells, nextMonitors, nextHistory] = await Promise.all([
           window.api.backgroundProcsList(agentId),
-          window.api.monitorsList(agentId)
+          window.api.monitorsList(agentId),
+          window.api.tasksHistory(agentId)
         ])
         if (!alive) return
         setShells(nextShells)
         setMonitors(nextMonitors)
+        setHistory(Array.isArray(nextHistory) ? nextHistory : [])
       } catch {
         // Keep the last list: a transient IPC failure must not empty the sheet.
       }
@@ -223,8 +231,16 @@ export default function TasksPanel({
     for (const monitor of monitors) {
       out.push({ kind: 'monitor', key: `monitor:${monitor.id}`, live: monitor.status === 'watching', monitor })
     }
+    // Stored rows fill in what the live stores no longer hold (a previous run,
+    // or a shell that ended while the app was closed).
+    const liveKeys = new Set(out.map(row => row.key))
+    for (const row of history) {
+      const key = `${row.kind}:${row.id}`
+      if (liveKeys.has(key)) continue
+      out.push({ kind: 'history', key, live: false, row })
+    }
     return out
-  }, [subagents, sessions, shells, monitors])
+  }, [subagents, sessions, shells, monitors, history])
 
   const activeRows = rows.filter(r => r.live)
   const doneRows = rows.filter(r => !r.live)
@@ -258,7 +274,7 @@ export default function TasksPanel({
     }
     if (row.kind === 'session') onStopSession(row.session.id)
     else if (row.kind === 'shell') void window.api.backgroundProcKill(row.shell.id)
-    else void window.api.monitorsCancel(row.monitor.id)
+    else if (row.kind === 'monitor') void window.api.monitorsCancel(row.monitor.id)
   }
 
   /** A foreground sub-agent is part of the parent's turn: only Stop ends it. */
@@ -421,6 +437,53 @@ export default function TasksPanel({
                     </button>
                   )}
                 </div>
+              </>
+            )}
+
+            {row.kind === 'history' && (
+              <>
+                <dl className="tasks-kv">
+                  <dt>{t('Kind')}</dt>
+                  <dd>
+                    {row.row.kind === 'shell'
+                      ? t('background shell')
+                      : row.row.detail?.monitorKind === 'delegation'
+                        ? t('delegation')
+                        : row.row.detail?.monitorKind === 'poll' ? t('polled command') : t('background shell')}
+                  </dd>
+                  {typeof row.row.detail?.command === 'string' && (
+                    <>
+                      <dt>{t('Command')}</dt><dd>{row.row.detail.command}</dd>
+                    </>
+                  )}
+                  {typeof row.row.detail?.cwd === 'string' && (
+                    <>
+                      <dt>CWD</dt><dd>{row.row.detail.cwd}</dd>
+                    </>
+                  )}
+                  {typeof row.row.detail?.until === 'string' && (
+                    <>
+                      <dt>{t('Until')}</dt><dd>{row.row.detail.until || '—'}</dd>
+                    </>
+                  )}
+                  <dt>{t('Started')}</dt><dd>{clock(row.row.startedAt)} · {ago(row.row.startedAt, now)}</dd>
+                  {row.row.endedAt !== undefined && (
+                    <>
+                      <dt>{t('Finished')}</dt><dd>{clock(row.row.endedAt)} · {ago(row.row.endedAt, now)}</dd>
+                    </>
+                  )}
+                  {row.row.kind === 'shell' && row.row.detail?.exitCode !== undefined && (
+                    <>
+                      <dt>Exit</dt><dd>{String(row.row.detail.exitCode ?? '?')}</dd>
+                    </>
+                  )}
+                </dl>
+                {typeof row.row.detail?.result === 'string' && row.row.detail.result !== '' && (
+                  <>
+                    <div className="tasks-block-label">{t('Result')}</div>
+                    <div className="tasks-result">{row.row.detail.result}</div>
+                  </>
+                )}
               </>
             )}
           </div>

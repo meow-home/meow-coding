@@ -31,6 +31,23 @@ function str(input: Record<string, unknown> | undefined, keys: string[]): string
   return ''
 }
 
+/**
+ * The title a sub-agent call carries: a `task`'s description, a delegation's
+ * `title`, else the first line of the prompt. This is what the cluster step and
+ * the running line name, so a sub-agent call never reads as a bare tool name.
+ */
+export function subagentCallTitle(call: ToolCallData): string {
+  const title = str(call.input, ['title', 'description'])
+  if (title) return title
+  const prompt = str(call.input, ['task', 'prompt']).split(String.fromCharCode(10))[0].trim()
+  return prompt.length > 80 ? `${prompt.slice(0, 80)}…` : prompt
+}
+
+/** True for the tools that spawn a sub-agent (the cluster names them as one). */
+export function isSubagentCall(tool: string): boolean {
+  return tool === 'task' || tool === 'delegate_session' || tool === 'delegate_cli'
+}
+
 export function baseName(path: string): string {
   const parts = path.split(/[\\/]/).filter(Boolean)
   return parts.length > 0 ? parts[parts.length - 1] : path
@@ -95,7 +112,13 @@ export function summarizeCalls(calls: ToolCallData[]): string {
         if (n === 1 && list[0].tool === 'browser_handoff') return t('handed the browser to you')
         return t(n > 1 ? 'used the browser ({n} steps)' : 'used the browser', { n })
       }
-      case 'subagent': return plural(n, 'ran a sub-agent', 'ran {n} sub-agents')
+      case 'subagent': {
+        if (n === 1) {
+          const title = subagentCallTitle(list[0])
+          return title ? t('delegated {title}', { title: `“${title}”` }) : t('ran a sub-agent')
+        }
+        return t('ran {n} sub-agents', { n })
+      }
       case 'todo': {
         const cleared = list.every(c => Array.isArray(c.input?.todos) && c.input!.todos.length === 0)
         return t(cleared ? 'cleared the todo list' : 'updated todos')
@@ -131,7 +154,10 @@ export function describeRunning(call: ToolCallData): string {
     case 'websearch': return t('Searching the web')
     case 'fetch': return t('Fetching a page')
     case 'browser': return call.tool === 'browser_handoff' ? t('Waiting for you') : t('Using the browser')
-    case 'subagent': return t('Running a sub-agent')
+    case 'subagent': {
+      const title = subagentCallTitle(call)
+      return title ? t('Running sub-agent {title}', { title: `“${title}”` }) : t('Running a sub-agent')
+    }
     case 'todo': return t('Updating todos')
     case 'git': return t('Running git')
     default: return t('Running {tool}', { tool: call.tool })

@@ -51,6 +51,17 @@ handlers and the app lifecycle.
   it at its next step boundary) or resumes a finished session through `task_id`; `removeSubagentQueued`
   (`agent:subagent-queue-remove`) drops a queued steer. The manager keeps the latest `task` tool per
   agent (`taskTools`) because the session map and the steer queue live on the tool.
+  Persists every sub-agent feed: `setOnEvent` folds each `subagent-event` (the shared
+  `foldSubagentEvent`) into a per-task record and writes it to `SubagentTranscriptStore` — structural
+  events immediately, streamed deltas coalesced to one write per second (flushed on stop/removal) —
+  starting from the stored record on a resume, so a follow-up extends the earlier turns instead of
+  replacing them. `listSubagents(agentId)` / `getSubagent(agentId, taskId)` back the
+  `agent:subagent-list` / `agent:subagent-transcript` IPC. The history is purged on agent removal and,
+  for records past 30 days, at startup (`purgeStaleSubagents`).
+  Mirrors the session's live background work into `TaskHistoryStore` (`onTasksChanged`, called from the
+  shell/monitor `start`/`exit`/`resolve`/`cancel` paths, which also fire `onMonitorsChanged`) and exposes
+  `listTasksHistory(agentId)` (`procs:history`) — that is what lets the Tasks pane list a shell or watch
+  after a restart; `purgeStaleTaskHistory` drops rows past 30 days at startup.
   Failed turns are persisted: `emitError(agentId, message, retryable)` appends an `error` transcript item
   and emits the `error` `ChatEvent` with `errorId`/`retryable`; `retryTurn(agentId, errorId)` (the
   `chat:retry` IPC) removes that item, emits `error-removed`, and starts a new turn with
