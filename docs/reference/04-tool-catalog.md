@@ -165,7 +165,7 @@ Output: `stdout` plus `\n[stderr]\n<stderr>` when present, capped at 1MB per str
 becomes an error containing the output. A missing cwd falls back to the home directory with a
 `[meow]` note.
 
-**Background execution**: when `run_in_background: true` is passed, the process is spawned in the background via `BackgroundProcessStore`. It returns immediately with `output: "Background bash started. id=<id>..."` and `background: true`. Max 10 running background processes per agent.
+**Background execution**: when `run_in_background: true` is passed, the process is spawned in the background via `BackgroundProcessStore`. It returns immediately with `output: "Background bash started. id=<id>..."` and `background: true`. Max 10 running background processes per agent. On exit the session gets an assistant message carrying a `notice` (`{ kind: 'background-shell', shellId, command, exitCode }`) next to the model-facing `[background bash <id>] …` text, so the feed draws a compact row (see `09-ui-guide.md`); the shell also shows in the chat's background tasks card and the Tasks pane while it runs.
 
 **Timeout**: at `timeoutMs` the running command is handed to `BackgroundProcessStore.adopt` and the call
 returns `background: true` with the shell id and the output so far (those bytes stay in the buffer but are

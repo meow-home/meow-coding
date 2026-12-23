@@ -27,7 +27,7 @@ interface Props {
   agentId: string
   sessions: TasksPanelSession[]
   /** A request from the chat's background tasks card to open one row. */
-  focus?: { monitorId?: string; subagentId?: string; seq: number } | null
+  focus?: { monitorId?: string; subagentId?: string; shellId?: string; seq: number } | null
   onFocusApplied?: () => void
   onOpenSession: (id: string) => void
   onStopSession: (id: string) => void
@@ -59,7 +59,7 @@ function clock(at: number): string {
 function rowLabel(row: TaskRow): string {
   if (row.kind === 'subagent') return subagentTitle(row.item)
   if (row.kind === 'session') return row.session.name
-  if (row.kind === 'shell') return row.shell.command
+  if (row.kind === 'shell') return `bash · ${row.shell.command}`
   return row.monitor.label
 }
 
@@ -200,7 +200,9 @@ export default function TasksPanel({
 
   useEffect(() => {
     if (!focus) return
-    const key = focus.subagentId ? `subagent:${focus.subagentId}` : focus.monitorId ? `monitor:${focus.monitorId}` : null
+    const key = focus.subagentId ? `subagent:${focus.subagentId}`
+      : focus.monitorId ? `monitor:${focus.monitorId}`
+        : focus.shellId ? `shell:${focus.shellId}` : null
     if (key) setExpanded(prev => new Set(prev).add(key))
     onFocusApplied?.()
   }, [focus?.seq])

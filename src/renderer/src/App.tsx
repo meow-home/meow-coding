@@ -260,7 +260,7 @@ export default function App() {
   // A request from the chat's background tasks card to open one watch in the Tasks tab.
   // `seq` is monotonic so the same monitor id re-focuses.
   const monitorsFocusSeq = useRef(0)
-  const [monitorsFocus, setMonitorsFocus] = useState<{ monitorId?: string; subagentId?: string; seq: number } | null>(null)
+  const [monitorsFocus, setMonitorsFocus] = useState<{ monitorId?: string; subagentId?: string; shellId?: string; seq: number } | null>(null)
   // The pane: one tab strip per session (a draft is keyed by its cwd). Terminals and
   // browser pages are owned by main; the strip follows them through `reconcile`.
   const [paneBySession, setPaneBySession] = useState<Record<string, PaneState>>({})
@@ -490,9 +490,9 @@ export default function App() {
     openPaneTab(item.agentId ?? activePaneKeyRef.current, { kind: 'subagent', taskId: item.taskId })
   }, [openPaneTab])
 
-  const handleOpenTasks = useCallback((agentId: string, monitorId?: string, subagentId?: string) => {
+  const handleOpenTasks = useCallback((agentId: string, monitorId?: string, subagentId?: string, shellId?: string) => {
     monitorsFocusSeq.current += 1
-    setMonitorsFocus({ monitorId, subagentId, seq: monitorsFocusSeq.current })
+    setMonitorsFocus({ monitorId, subagentId, shellId, seq: monitorsFocusSeq.current })
     openPaneTab(agentId, { kind: 'tasks' })
   }, [openPaneTab])
   const handleMonitorsFocusApplied = useCallback(() => setMonitorsFocus(null), [])

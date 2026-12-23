@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lệnh chạy ngầm — mockup redesign</title>
+<style>
+  /* Root scale matches the app (12px), so rem values are the real ones. */
+  html { font-size: 12px; }
+  * { box-sizing: border-box; }
+
+  /* ── theme tokens, copied from src/renderer/src/styles.css (default dark) ── */
+  body {
+    --font-ui: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+    --page: #14171c;
+    --card: #1b1f25;
+    --card-border: rgba(255,255,255,.08);
+    --label: #e6e9ef;
+    --muted: #9198a3;
+    --bg-chat: #23272e;
+    --bg-panel: #1e2227;
+    --bg-raised: #2c313a;
+    --bg-hover: #323842;
+    --bg-code: #171b21;
+    --text: #bec5d2;
+    --text-dim: #b0b8c6;
+    --text-faint: #9198a3;
+    --hairline: rgba(255,255,255,.10);
+    --hairline-strong: rgba(255,255,255,.18);
+    --green: #98c379;
+    --red: #e06c75;
+    --yellow: #e5c07b;
+    --accent: #4d78cc;
+    --radius: .5rem;
+    --fs-sm: .8667rem; --fs-base: .9333rem; --fs-md: 1rem; --fs-chat: 1.1rem;
+  }
+  body[data-theme="terminal"] {
+    --page:#070a09; --card:#0e1310; --bg-chat:#0a0e0c; --bg-panel:#0e1310; --bg-raised:#121814; --bg-code:#0a0e0c;
+    --text:#3ddc84; --text-dim:#7fe6ab; --text-faint:#4fae79; --hairline:rgba(61,220,132,.25); --accent:#3ddc84;
+    --font-ui: var(--font-mono);
+  }
+  body[data-theme="paper"] {
+    --page:#efe9dd; --card:#fbf7ee; --bg-chat:#fbf7ee; --bg-panel:#f3eddf; --bg-raised:#fffdf7; --bg-code:#f5efe0;
+    --label:#2b2620; --muted:#8a7f6e; --text:#4c4438; --text-dim:#6f6455; --text-faint:#9a8d78;
+    --hairline:rgba(80,64,40,.18); --accent:#9a6a2f;
+  }
+
+  body { margin:0; padding:2rem 2.5rem 3rem; background:var(--page); color:var(--label); font-family:var(--font-ui); transition:background .15s,color .15s; }
+  h1 { margin:0 0 .4rem; font-size:1.5rem; font-weight:600; }
+  .sub { color:var(--muted); max-width:64rem; line-height:1.55; margin:0 0 1.2rem; }
+  .sub b { color:var(--label); }
+  .toolbar { display:flex; gap:.5rem; align-items:center; margin-bottom:1.4rem; flex-wrap:wrap; }
+  .toolbar button { font:inherit; font-size:var(--fs-base); padding:.45rem .9rem; border-radius:2rem; border:1px solid var(--card-border); background:var(--card); color:var(--muted); cursor:pointer; }
+  .toolbar button.active { color:var(--label); border-color:var(--accent); background:var(--bg-raised); }
+  .cols { display:grid; grid-template-columns: minmax(34rem,1fr) 30rem; gap:1.6rem; align-items:start; }
+  @media (max-width: 1100px){ .cols{grid-template-columns:1fr;} }
+  h2 { font-size:1.05rem; font-weight:600; margin:0 0 .3rem; }
+  .note { color:var(--muted); font-size:var(--fs-base); line-height:1.55; margin:0 0 .9rem; max-width:36rem; }
+  .note code, .mono { font-family:var(--font-mono); font-size:calc(var(--fs-sm)*.9); }
+  .frame { border:1px solid var(--card-border); border-radius:.8rem; background:var(--bg-chat); padding:1rem 1.1rem 1.2rem; }
+  .frame-label { color:var(--muted); font-size:var(--fs-sm); margin-bottom:.7rem; display:flex; gap:.5rem; align-items:center; }
+  .frame-label .tag { border:1px solid var(--card-border); border-radius:2rem; padding:.12rem .5rem; font-size:var(--fs-sm); }
+
+  /* ─────────────── BEFORE (current) ─────────────── */
+  .before .cluster-title { color:var(--text-dim); font-size:var(--fs-md); display:flex; gap:.4rem; align-items:center; padding:.17rem 0; }
+  .before .cluster-title .chev { color:var(--text-faint); font-size:.8rem; }
+  .before .dump { margin:.7rem 0 1.1rem; padding:.66rem .83rem; background:var(--bg-panel); border:1px solid var(--hairline); border-radius:var(--radius); font-family:var(--font-mono); font-size:calc(var(--fs-sm)*.9); line-height:1.6; color:var(--text-dim); }
+  .before .dump .hl { background:rgba(224,108,117,.28); color:#f2c4c7; padding:0 .15rem; border-radius:.2rem; }
+  .before .dump .dim { color:var(--text-faint); }
+
+  /* ─────────────── AFTER: chat feed rows ─────────────── */
+  .row { padding:.55rem 0 .65rem; border-bottom:1px solid var(--hairline); }
+  .row:last-child { border-bottom:0; }
+  .row-head { display:flex; align-items:center; gap:.5rem; cursor:pointer; user-select:none; }
+  .row-head .chev { color:var(--text-faint); font-size:.8rem; transition:transform .12s; flex-shrink:0; }
+  .row.open .row-head .chev { transform:rotate(90deg); }
+  .badge { flex-shrink:0; font-family:var(--font-mono); font-size:calc(var(--fs-sm)*.9); font-weight:500; padding:.08rem .33rem; border-radius:.25rem; background:var(--bg-hover); color:var(--text-dim); }
+  .badge.bash { color:var(--yellow); }
+  .badge.done { color:var(--green); background:rgba(152,195,121,.14); }
+  .badge.fail { color:var(--red); background:rgba(224,108,117,.14); }
+  .badge.run { color:var(--yellow); background:rgba(229,192,123,.14); }
+  .row-title { color:var(--text-dim); font-size:var(--fs-md); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+  .row.open .row-title { color:var(--text); }
+  .row-head:hover .row-title { color:var(--text); }
+  .row-meta { flex-shrink:0; font-family:var(--font-mono); font-size:calc(var(--fs-sm)*.9); color:var(--text-faint); font-variant-numeric:tabular-nums; }
+  .row-meta.ok { color:var(--green); } .row-meta.err { color:var(--red); }
+  .dot { width:.55rem; height:.55rem; border-radius:50%; flex-shrink:0; }
+  .dot.run { background:var(--yellow); animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+  .row-body { margin:.5rem 0 .15rem 1.55rem; display:none; }
+  .row.open .row-body { display:block; }
+  .cmdline { font-family:var(--font-mono); font-size:calc(var(--fs-sm)*.9); color:var(--text-dim); background:var(--bg-code); border:1px solid var(--hairline); border-radius:.4rem; padding:.5rem .7rem; white-space:pre-wrap; word-break:break-word; line-height:1.55; margin:0 0 .5rem; }
+  .cmdline .cd { color:var(--text-faint); }
+  .outbox { margin:0; font-family:var(--font-mono); font-size:calc(var(--fs-sm)*.9); line-height:1.55; color:var(--text-dim); background:var(--bg-code); border:1px solid var(--hairline); border-radius:.4rem; padding:.5rem .7rem; max-height:9rem; overflow:auto; white-space:pre-wrap; word-break:break-word; }
+  .outbox .empty { color:var(--text-faint); font-style:italic; }
+  .row-actions { display:flex; gap:.5rem; margin-top:.5rem; }
+  .act { font:inherit; font-size:var(--fs-sm); padding:.32rem .7rem; border-radius:2rem; border:1px solid var(--hairline); background:var(--bg-raised); color:var(--text-dim); cursor:pointer; }
+  .act:hover { color:var(--text); border-color:var(--hairline-strong); }
+  .act.primary { color:var(--label); border-color:var(--accent); }
+  .act.stop { color:var(--red); }
+  .why { font-size:var(--fs-sm); color:var(--text-faint); margin:.35rem 0 0 1.55rem; line-height:1.5; }
+
+  /* chat bottom tasks strip (compact mirror) */
+  .chat-tasks { margin-top:.9rem; border:1px solid var(--hairline); border-radius:var(--radius); background:var(--bg-panel); padding:.6rem .8rem; }
+  .chat-tasks-head { display:flex; align-items:center; gap:.5rem; font-size:var(--fs-base); color:var(--text-dim); margin-bottom:.35rem; }
+  .chat-tasks-head .n { font-family:var(--font-mono); font-size:calc(var(--fs-sm)*.9); background:var(--bg-hover); border-radius:2rem; padding:.05rem .45rem; }
+  .chat-tasks-head .sp { flex:1; }
+  .mini-stopall { font:inherit; font-size:var(--fs-sm); color:var(--red); background:none; border:0; cursor:pointer; padding:.2rem .3rem; }
+  .ct-row { display:flex; align-items:center; gap:.5rem; padding:.32rem 0; font-size:calc(var(--fs-sm)*.95); }
+  .ct-row .lbl { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text-dim); font-family:var(--font-mono); }
+  .ct-row .tm { color:var(--text-faint); font-family:var(--font-mono); font-size:calc(var(--fs-sm)*.9); flex-shrink:0; }
+  .sq { width:1.5rem; height:1.5rem; flex-shrink:0; display:grid; place-items:center; border:1px solid var(--hairline); border-radius:.35rem; background:var(--bg-raised); color:var(--red); cursor:pointer; font-size:.7rem; }
+
+  /* ─────────────── AFTER: Tasks pane ─────────────── */
+  .tasks-frame { background:var(--bg-chat); border:1px solid var(--card-border); border-radius:.8rem; padding:.7rem .7rem 1rem; }
+  .group-head { display:flex; align-items:center; gap:.45rem; padding:.15rem .15rem .55rem; font-size:var(--fs-base); color:var(--text-dim); }
+  .group-head .cnt { font-family:var(--font-mono); font-size:calc(var(--fs-sm)*.9); background:var(--bg-hover); border-radius:2rem; padding:.05rem .45rem; }
+  .group-head .sp { flex:1; }
+  .tcard { margin-bottom:.4rem; border:1px solid var(--hairline); border-radius:var(--radius); background:var(--bg-raised); overflow:hidden; }
+  .tcard.open { border-color:var(--hairline-strong); }
+  .tcard-row { display:flex; align-items:center; gap:.5rem; padding:.55rem .7rem; cursor:pointer; }
+  .tcard-row:hover { background:var(--bg-hover); }
+  .tcard-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--fs-base); color:var(--text); }
+  .tcard-label .kind { font-family:var(--font-mono); font-size:calc(var(--fs-sm)*.9); color:var(--yellow); margin-right:.4rem; }
+  .tcard-time { font-family:var(--font-mono); font-size:calc(var(--fs-sm)*.9); color:var(--text-faint); flex-shrink:0; }
+  .tcard-stop { width:1.5rem; height:1.5rem; flex-shrink:0; display:grid; place-items:center; border:0; border-radius:.35rem; background:none; color:var(--red); cursor:pointer; font-size:.65rem; }
+  .tcard-stop:hover { background:rgba(224,108,117,.12); }
+  .tcard-body { padding:0 .7rem .7rem; }
+  .kv { display:grid; grid-template-columns:5.2rem 1fr; gap:.25rem .6rem; font-size:var(--fs-base); margin:.1rem 0 .6rem; }
+  .kv dt { color:var(--text-faint); } .kv dd { margin:0; color:var(--text-dim); word-break:break-word; }
+  .kv dd.mono { font-family:var(--font-mono); font-size:calc(var(--fs-sm)*.9); }
+  .block-label { display:flex; align-items:center; gap:.45rem; font-size:var(--fs-base); color:var(--text-dim); margin:.55rem 0 .35rem; }
+  .block-label .sp { flex:1; }
+  .live-tag { display:inline-flex; align-items:center; gap:.35rem; font-size:calc(var(--fs-sm)*.9); color:var(--green); }
+  .result-ok { border:1px solid rgba(152,195,121,.32); background:rgba(152,195,121,.08); border-radius:.4rem; padding:.5rem .7rem; font-size:var(--fs-base); color:var(--text-dim); line-height:1.55; }
+  .done-toggle { display:flex; align-items:center; gap:.45rem; width:100%; font:inherit; font-size:var(--fs-base); color:var(--text-dim); background:none; border:0; padding:.45rem .15rem; cursor:pointer; text-align:left; }
+  .done-toggle .cnt { font-family:var(--font-mono); font-size:calc(var(--fs-sm)*.9); background:var(--bg-hover); border-radius:2rem; padding:.05rem .45rem; }
+  .tcard.done-card { opacity:.75; }
+  .whybox { margin-top:1.2rem; border:1px solid var(--card-border); border-radius:.8rem; background:var(--card); padding:1rem 1.1rem; }
+  .whybox h3 { margin:0 0 .5rem; font-size:1rem; }
+  .whybox ul { margin:0; padding-left:1.2rem; color:var(--muted); line-height:1.65; font-size:var(--fs-base); }
+  .whybox b { color:var(--label); }
+  .legend { display:flex; gap:1rem; flex-wrap:wrap; margin-top:.9rem; font-size:var(--fs-sm); color:var(--muted); }
+  .legend span { display:inline-flex; align-items:center; gap:.4rem; }
+</style>
+</head>
+<body data-theme="dark">
+  <h1>Lệnh chạy ngầm — redesign hiển thị kết quả</h1>
+  <p class="sub">
+    Vấn đề hiện tại: khi một lệnh <b>bash chạy nền</b> kết thúc, hệ thống chèn một <b>tin nhắn hệ thống</b> dạng
+    <span class="mono">[background bash &lt;id&gt;] \`lệnh...\` exited (code 0). Read its output with bash_output({ id: "..." }).</span>
+    thẳng vào feed, lại còn được bọc trong <b>highlight đỏ của diff</b> — vừa dài, vừa khó đọc, vừa bị hiểu nhầm là lỗi.
+    Đồng thời lệnh nền <b>không xuất hiện</b> trong <span class="mono">BackgroundTasksCard</span> ở cuối feed (card đó hiện chỉ gom sub-agent + monitor, chưa gom <span class="mono">backgroundProcs</span>),
+    nên người dùng không thấy được tiến trình nào đang chạy nền, cũng không dừng được từ giao diện.
+  </p>
+  <div class="toolbar">
+    <button data-set-theme="dark" class="active">Dark (mặc định)</button>
+    <button data-set-theme="terminal">Terminal</button>
+    <button data-set-theme="paper">Paper</button>
+    <span style="color:var(--muted);font-size:var(--fs-sm)">Mockup tĩnh — chưa đụng vào code thật.</span>
+  </div>
+
+  <div class="cols">
+    <!-- ══════════ LEFT: chat feed ══════════ -->
+    <div>
+      <h2>1 · Trong feed chat</h2>
+      <p class="note">Ý tưởng: kết quả lệnh nền không còn là một đoạn text đỏ dài lê thê chèn vào transcript. Thay vào đó là <b>một dòng tóm tắt</b> theo đúng ngôn ngữ của tool cluster hiện có (<span class="mono">Đã chạy một lệnh ›</span>), badge phân loại rõ ràng, và phần chi tiết (lệnh đầy đủ + output) chỉ hiện khi bấm mở — giống hệt cách các tool call khác đang hiển thị. Lệnh đang chạy thì có chấm vàng nhấp nháy + nút dừng ngay trên dòng.</p>
+
+      <div class="frame">
+        <div class="frame-label"><span class="tag">TRƯỚC — hiện tại</span><span>text hệ thống bị bọc highlight diff đỏ, chiếm nửa màn hình</span></div>
+        <div class="before">
+          <div class="cluster-title"><span class="chev">›</span> Đã chạy một lệnh</div>
+          <div class="dump"><span class="hl">[background bash 7a43dfce]</span> <span class="hl">cd /c/Users/doanp/Documents/GitHub/2d-film-studio &amp;&amp; node giong.mjs films/nguoi-dua-thu-ca-dem —tra-phi 2&gt;&amp;1 | tail -25</span> <span class="hl">exited (code 0). Read its output with bash_output({ id: "7a43dfce" }).</span><span class="dim"> ⧉</span></div>
+        </div>
+      </div>
+
+      <div class="frame" style="margin-top:1rem">
+        <div class="frame-label"><span class="tag">SAU — đề xuất</span><span>bấm vào từng dòng để mở/đóng chi tiết</span></div>
+
+        <!-- running -->
+        <div class="row" data-row>
+          <div class="row-head">
+            <span class="dot run"></span>
+            <span class="badge run">đang chạy nền</span>
+            <span class="row-title mono">node giong.mjs films/nguoi-dua-thu-ca-dem —tra-phi | tail -25</span>
+            <span class="row-meta">0:42</span>
+            <span class="chev">›</span>
+          </div>
+          <div class="row-body">
+            <pre class="cmdline"><span class="cd">cd /c/Users/doanp/Documents/GitHub/2d-film-studio &amp;&amp;</span> node giong.mjs films/nguoi-dua-thu-ca-dem —tra-phi 2&gt;&amp;1 | tail -25</pre>
+            <pre class="outbox">render frame 042/120 …<span class="empty">(output đang được ghi trực tiếp — xem ở panel Tác vụ nền)</span></pre>
+            <div class="row-actions">
+              <button class="act stop">■ Dừng lệnh</button>
+              <button class="act primary">Mở trong Tác vụ nền</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- done ok -->
+        <div class="row open" data-row>
+          <div class="row-head">
+            <span class="badge done">✓ xong</span>
+            <span class="row-title mono">node giong.mjs films/nguoi-dua-thu-ca-dem —tra-phi | tail -25</span>
+            <span class="row-meta ok">exit 0 · 1:07</span>
+            <span class="chev">›</span>
+          </div>
+          <div class="row-body">
+            <pre class="cmdline"><span class="cd">cd /c/Users/doanp/Documents/GitHub/2d-film-studio &amp;&amp;</span> node giong.mjs films/nguoi-dua-thu-ca-dem —tra-phi 2&gt;&amp;1 | tail -25</pre>
+            <pre class="outbox">frame 118/120 done
+frame 120/120 done
+encoded film finished: nguoi-dua-thu-ca-dem.mp4 (3.2 MB)</pre>
+            <div class="row-actions">
+              <button class="act">⧉ Sao chép output</button>
+              <button class="act primary">Mở trong Tác vụ nền</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- done fail -->
+        <div class="row" data-row>
+          <div class="row-head">
+            <span class="badge fail">✗ lỗi</span>
+            <span class="row-title mono">node studio.mjs render films/nguoi-dua-thu-ca-dem | tail -12</span>
+            <span class="row-meta err">exit 1 · 0:08</span>
+            <span class="chev">›</span>
+          </div>
+          <div class="row-body">
+            <pre class="cmdline"><span class="cd">cd /c/Users/doanp/Documents/GitHub/2d-film-studio &amp;&amp;</span> node studio.mjs render films/nguoi-dua-thu-ca-dem 2&gt;&amp;1 | tail -12</pre>
+            <pre class="outbox">Error: ENOENT: no such file or directory, open 'films/nguoi-dua-thu-ca-dem/scene.json'
+    at readScene (studio.mjs:88:14)</pre>
+            <div class="row-actions">
+              <button class="act">⧉ Sao chép output</button>
+              <button class="act primary">Mở trong Tác vụ nền</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="why">Dòng tóm tắt giữ nguyên một câu như các tool call khác (<span class="mono">Đã chạy một lệnh ›</span> chỉ còn ở cấp cluster). Phần lệnh đầy đủ chỉ còn hiện mờ ở dòng <span class="mono">cd …</span> khi mở — header đã rút gọn bằng <span class="mono">stripCdPrefix</span> sẵn có trong <span class="mono">toolSummary.ts</span>. Output thật lấy qua đường <span class="mono">backgroundProcSubscribe</span> như panel Tác vụ nền đang dùng (live, không cần agent gọi lại <span class="mono">bash_output</span>).</p>
+      </div>
+
+      <!-- compact strip -->
+      <div class="chat-tasks">
+        <div class="frame-label" style="margin-bottom:.6rem"><span class="tag">SAU — strip ở cuối feed (BackgroundTasksCard bổ sung shell)</span></div>
+        <div class="chat-tasks-head">
+          <span>Đang chạy</span><span class="n">3</span><span class="sp"></span>
+          <button class="mini-stopall">Dừng tất cả</button>
+        </div>
+        <div class="ct-row"><span class="dot run"></span><span class="lbl">node giong.mjs … —tra-phi | tail -25</span><span class="tm">0:42</span><button class="sq" title="Dừng">■</button></div>
+        <div class="ct-row"><span class="dot run"></span><span class="lbl">npm run dev</span><span class="tm">12:03</span><button class="sq" title="Dừng">■</button></div>
+        <div class="ct-row"><span class="dot run"></span><span class="lbl">sub-agent · explore repo</span><span class="tm">0:07</span><button class="sq" title="Dừng">■</button></div>
+        <div style="display:flex;justify-content:space-between;color:var(--text-faint);font-size:var(--fs-sm);padding-top:.3rem">
+          <span>Đã xong · 2</span><span>›</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ RIGHT: Tasks pane ══════════ -->
+    <div>
+      <h2>2 · Panel Tác vụ nền (Tasks pane)</h2>
+      <p class="note">Panel này <b>đã</b> có sẵn card cho shell (<span class="mono">backgroundProcsList</span> + output live) — chỉ thiếu <b>đường vào từ feed</b> và <b>nhãn “lệnh nền”</b> để phân biệt với sub-agent/monitor. Đề xuất: prefix <span class="mono">bash ·</span> ở đầu label, badge trạng thái nhất quán, và nút “Mở trong Tác vụ nền” từ feed sẽ mở đúng card này.</p>
+
+      <div class="tasks-frame">
+        <div class="group-head"><span>Đang chạy</span><span class="cnt">3</span><span class="sp"></span><button class="mini-stopall">Dừng tất cả</button></div>
+
+        <div class="tcard open">
+          <div class="tcard-row">
+            <span class="tcard-label"><span class="kind">bash ·</span>node giong.mjs films/nguoi-dua-thu-ca-dem —tra-phi 2&gt;&amp;1 | tail -25</span>
+            <span class="tcard-time">0:42</span>
+            <button class="tcard-stop" title="Dừng lệnh">■</button>
+          </div>
+          <div class="tcard-body">
+            <dl class="kv">
+              <dt>Lệnh</dt><dd class="mono">cd /c/Users/doanp/Documents/GitHub/2d-film-studio &amp;&amp; node … | tail -25</dd>
+              <dt>Thư mục</dt><dd class="mono">/c/Users/doanp/Documents/GitHub/2d-film-studio</dd>
+              <dt>Bắt đầu</dt><dd>09:41:20 · 3 phút trước</dd>
+              <dt>ID</dt><dd class="mono">7a43dfce</dd>
+            </dl>
+            <div class="block-label"><span>Output</span><span class="live-tag"><span class="dot run" style="width:.45rem;height:.45rem"></span>trực tiếp</span><span class="sp"></span><button class="act">Sao chép</button></div>
+            <pre class="outbox">render frame 042/120 …
+render frame 043/120 …</pre>
+            <div class="row-actions">
+              <button class="act stop">■ Dừng lệnh</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tcard">
+          <div class="tcard-row">
+            <span class="tcard-label"><span class="kind">bash ·</span>npm run dev</span>
+            <span class="tcard-time">12:03</span>
+            <button class="tcard-stop" title="Dừng lệnh">■</button>
+          </div>
+        </div>
+
+        <div class="tcard">
+          <div class="tcard-row">
+            <span class="tcard-label">sub-agent · explore repo</span>
+            <span class="tcard-time">0:07</span>
+            <button class="tcard-stop" title="Dừng">■</button>
+          </div>
+        </div>
+
+        <button class="done-toggle"><span>Đã xong</span><span class="cnt">4</span><span style="margin-left:auto">›</span></button>
+
+        <div class="tcard done-card">
+          <div class="tcard-row">
+            <span class="tcard-label"><span class="kind">bash ·</span>node studio.mjs render … | tail -12</span>
+            <span class="badge fail">✗ exit 1</span>
+          </div>
+        </div>
+        <div class="tcard done-card">
+          <div class="tcard-row">
+            <span class="tcard-label"><span class="kind">bash ·</span>node giong.mjs … —tra-phi | tail -25</span>
+            <span class="badge done">✓ exit 0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="whybox">
+        <h3>Vì sao nên làm vậy?</h3>
+        <ul>
+          <li><b>Hết text đỏ:</b> thông báo hệ thống không còn bị bọc trong highlight diff — màu sắc chỉ còn dùng cho trạng thái thật (xanh = xong, đỏ = lỗi, vàng = đang chạy).</li>
+          <li><b>Một chỗ xem output:</b> output live chỉ nằm ở panel Tác vụ nền / trong card mở ra, không lặp lại trong transcript. Agent vẫn nhận thông báo ngắn để tự đọc tiếp bằng <span class="mono">bash_output</span> khi cần.</li>
+          <li><b>Thấy và dừng được:</b> bổ sung shell vào <span class="mono">BackgroundTasksCard</span> (hiện chỉ có sub-agent + monitor) — lệnh nền đang chạy hiện ngay ở cuối feed, dừng được bằng một nút, khớp với các tác vụ nền khác.</li>
+          <li><b>Ít chiếm chỗ:</b> một lệnh nền chỉ tốn <b>một dòng</b> trong feed khi đóng; mở ra mới xem lệnh đầy đủ + output.</li>
+        </ul>
+      </div>
+
+      <div class="legend">
+        <span><span class="dot run"></span>đang chạy</span>
+        <span><span class="badge done">✓ xong</span>exit 0</span>
+        <span><span class="badge fail">✗ lỗi</span>exit ≠ 0</span>
+        <span><span class="badge run">đang chạy nền</span>khi đang chạy</span>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // theme switch
+  document.querySelectorAll('[data-set-theme]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.body.dataset.theme = btn.dataset.setTheme;
+      document.querySelectorAll('[data-set-theme]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+  // feed rows toggle
+  document.querySelectorAll('[data-row] .row-head').forEach(h => {
+    h.addEventListener('click', () => h.parentElement.classList.toggle('open'));
+  });
+</script>
+</body>
+</html>

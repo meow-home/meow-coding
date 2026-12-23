@@ -270,6 +270,19 @@ export interface ChatTurnContext {
   state: Record<string, string>
 }
 
+/**
+ * Structured system notice carried by a message. The model still reads the
+ * message `text` (it names the shell id and the tool to call), while the feed
+ * renders this instead of the raw sentence — see `BackgroundShellCard`.
+ */
+export interface ChatNotice {
+  kind: 'background-shell'
+  shellId: string
+  command: string
+  /** `null` when the shell was stopped instead of exiting on its own. */
+  exitCode: number | null
+}
+
 export interface ChatMessage {
   id: string
   role: ChatRole
@@ -283,6 +296,8 @@ export interface ChatMessage {
   delegation?: ChatDelegationMeta
   /** Dynamic turn context sent in front of `text`; never shown in the UI. */
   context?: ChatTurnContext
+  /** System notice the feed renders as a compact row instead of prose. */
+  notice?: ChatNotice
   createdAt: number
 }
 
@@ -379,6 +394,9 @@ export type ChatEvent =
       queue?: QueuedMessage[]
       state?: 'running' | 'completed' | 'cancelled' | 'error' }
   | { type: 'user-message'; agentId: string; message: ChatMessage }
+  /** An assistant-side message appended outside the turn (a background shell's
+   *  exit notice), pushed so the feed shows the row without a reload. */
+  | { type: 'message-appended'; agentId: string; message: ChatMessage }
   | { type: 'message-removed'; agentId: string; messageId: string }
   | { type: 'session-created'; agentId: string }
 

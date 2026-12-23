@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lệnh chạy ngầm — kết quả thật (styles.css)</title>
+<!-- Dùng đúng stylesheet của app để bản xem trước khớp 1:1 với UI thật. -->
+<link rel="stylesheet" href="../../src/renderer/src/styles.css">
+<style>
+  body { margin: 0; background: var(--bg-chat); }
+  .preview { display: flex; flex-direction: column; height: 100vh; }
+  .preview .chat-feed-wrap { flex: 1; }
+  .preview .chat-feed-content { max-width: 52rem; margin: 0 auto; }
+  .preview-note {
+    max-width: 52rem; margin: 0 auto; padding: 0.75rem 1rem 0;
+    font-family: var(--font-ui); font-size: var(--fs-sm); color: var(--text-faint);
+  }
+</style>
+</head>
+<body>
+<div class="preview">
+  <div class="preview-note">
+    Xem trước markup thật của <code>BackgroundShellCard</code> + <code>BackgroundTasksCard</code> với
+    <code>src/renderer/src/styles.css</code>. Dòng đầu đang đóng, dòng thứ hai đang mở (kèm output).
+  </div>
+  <div class="chat-feed-wrap">
+    <div class="chat-feed">
+      <div class="chat-feed-content">
+
+        <div class="chat-msg user">
+          <div class="chat-md">chạy lại đoạn render phim người đưa thư ấy, chạy nền nhé</div>
+        </div>
+
+        <!-- ── finished, exit 0, collapsed ───────────────────────────────── -->
+        <div class="chat-bg-shell status-ok">
+          <button class="chat-bg-shell-head" aria-expanded="false"
+                  title="cd /c/Users/doanp/Documents/GitHub/2d-film-studio &amp;&amp; node giong.mjs films/nguoi-dua-thu-ca-dem —tra-phi 2&gt;&amp;1 | tail -25">
+            <svg class="chat-bg-shell-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            <span class="chat-bg-shell-badge">bash nền</span>
+            <span class="chat-bg-shell-cmd">node giong.mjs films/nguoi-dua-thu-ca-dem —tra-phi 2&gt;&amp;1 | tail -25</span>
+            <span class="chat-bg-shell-meta">mã thoát 0</span>
+            <svg class="chat-bg-shell-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <!-- ── finished, exit 1, open ────────────────────────────────────── -->
+        <div class="chat-bg-shell status-failed open">
+          <button class="chat-bg-shell-head" aria-expanded="true"
+                  title="cd /c/Users/doanp/Documents/GitHub/2d-film-studio &amp;&amp; node studio.mjs render films/nguoi-dua-thu-ca-dem 2&gt;&amp;1 | tail -12">
+            <svg class="chat-bg-shell-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            <span class="chat-bg-shell-badge">bash nền</span>
+            <span class="chat-bg-shell-cmd">node studio.mjs render films/nguoi-dua-thu-ca-dem 2&gt;&amp;1 | tail -12</span>
+            <span class="chat-bg-shell-meta">mã thoát 1</span>
+            <svg class="chat-bg-shell-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <div class="chat-bg-shell-body">
+            <pre class="chat-bg-shell-command">cd /c/Users/doanp/Documents/GitHub/2d-film-studio &amp;&amp; node studio.mjs render films/nguoi-dua-thu-ca-dem 2&gt;&amp;1 | tail -12</pre>
+            <pre class="chat-bg-shell-output">Error: ENOENT: no such file or directory, open 'films/nguoi-dua-thu-ca-dem/scene.json'
+    at readScene (studio.mjs:88:14)</pre>
+            <div class="chat-bg-shell-actions">
+              <button class="chat-bg-shell-action">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                Sao chép đầu ra
+              </button>
+              <button class="chat-bg-shell-action">Mở trong Tác vụ nền</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── stopped ───────────────────────────────────────────────────── -->
+        <div class="chat-bg-shell status-stopped">
+          <button class="chat-bg-shell-head" aria-expanded="false" title="npm run dev">
+            <svg class="chat-bg-shell-mark" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+            <span class="chat-bg-shell-badge">bash nền</span>
+            <span class="chat-bg-shell-cmd">npm run dev</span>
+            <span class="chat-bg-shell-meta">đã dừng</span>
+            <svg class="chat-bg-shell-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <!-- ── strip "Tác vụ nền" ở cuối feed ────────────────────────────── -->
+        <section class="chat-tasks" aria-label="Tác vụ nền">
+          <div class="chat-tasks-head">
+            <span class="chat-tasks-title">Đang chạy</span>
+            <span class="chat-tasks-n">3</span>
+            <button class="chat-tasks-stopall">Dừng tất cả</button>
+          </div>
+          <div class="chat-tasks-row" role="button" tabindex="0" title="bash · node giong.mjs … | tail -25">
+            <span class="chat-tasks-label">bash · node giong.mjs films/nguoi-dua-thu-ca-dem —tra-phi 2&gt;&amp;1 | tail -25</span>
+            <span class="chat-tasks-time">0:42</span>
+            <button class="chat-tasks-stop" title="Dừng" aria-label="Dừng">
+              <svg viewBox="0 0 24 24" width="9" height="9" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+            </button>
+          </div>
+          <div class="chat-tasks-row" role="button" tabindex="0" title="bash · npm run dev">
+            <span class="chat-tasks-label">bash · npm run dev</span>
+            <span class="chat-tasks-time">12:03</span>
+            <button class="chat-tasks-stop" title="Dừng" aria-label="Dừng">
+              <svg viewBox="0 0 24 24" width="9" height="9" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+            </button>
+          </div>
+          <div class="chat-tasks-row" role="button" tabindex="0" title="Backend API">
+            <span class="chat-tasks-label">Backend API</span>
+            <span class="chat-tasks-time">0:07</span>
+            <button class="chat-tasks-stop" title="Dừng" aria-label="Dừng">
+              <svg viewBox="0 0 24 24" width="9" height="9" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+            </button>
+          </div>
+          <button class="chat-tasks-done">
+            <span>Đã hoàn tất</span>
+            <span class="chat-tasks-n">2</span>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

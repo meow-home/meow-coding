@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MonitorInfo } from '@shared/types'
+import type { BackgroundProcInfo, MonitorInfo } from '@shared/types'
 import BackgroundTasksCard from '../../src/renderer/src/components/chat/BackgroundTasksCard'
 import { resetSubagents, upsertSubagent } from '../../src/renderer/src/components/chat/subagentStore'
 
@@ -38,19 +38,33 @@ const MONITORS: MonitorInfo[] = [
   }
 ]
 
-async function render(monitors: MonitorInfo[]) {
+async function render(monitors: MonitorInfo[], shells: BackgroundProcInfo[] = []) {
   const cancel = vi.fn(async () => {})
   const subagentCancel = vi.fn(async () => true)
+  const killShell = vi.fn(async () => ({ killed: true }))
   const onOpenPane = vi.fn()
   ;(window as unknown as { api: unknown }).api = {
     monitorsList: vi.fn(async () => monitors),
     monitorsCancel: cancel,
+    backgroundProcsList: vi.fn(async () => shells),
+    backgroundProcKill: killShell,
     subagentCancel,
     onMonitorsChanged: () => () => {}
   }
   await act(async () => { root.render(createElement(BackgroundTasksCard, { agentId: 'a1', onOpenPane })) })
-  return { cancel, subagentCancel, onOpenPane }
+  return { cancel, subagentCancel, killShell, onOpenPane }
 }
+
+const SHELLS: BackgroundProcInfo[] = [
+  {
+    id: 'bg1', command: 'cd /repo && node render.mjs films/a | tail -25', cwd: '/repo',
+    startedAt: started, status: 'running', exitCode: null
+  },
+  {
+    id: 'bg0', command: 'npm run build', cwd: '/repo',
+    startedAt: started, status: 'exited', exitCode: 0
+  }
+]
 
 describe('BackgroundTasksCard', () => {
   it('renders nothing without tasks', async () => {
@@ -83,13 +97,13 @@ describe('BackgroundTasksCard', () => {
     const row = container.querySelector<HTMLElement>('.chat-tasks-row')!
     expect(row.querySelector('.chat-tasks-label')?.textContent).toBe('Backend API')
     act(() => row.click())
-    expect(onOpenPane).toHaveBeenCalledWith(undefined, 'task-1')
+    expect(onOpenPane).toHaveBeenCalledWith(undefined, 'task-1', undefined)
   })
 
   it('opens the pane with the watch a row belongs to', async () => {
     const { onOpenPane } = await render(MONITORS)
     act(() => container.querySelectorAll<HTMLElement>('.chat-tasks-row')[0].click())
-    expect(onOpenPane).toHaveBeenLastCalledWith('m1', undefined)
+    expect(onOpenPane).toHaveBeenLastCalledWith('m1', undefined, undefined)
   })
 
   it('stops one watch without opening the pane', async () => {
@@ -97,6 +111,23 @@ describe('BackgroundTasksCard', () => {
     act(() => container.querySelector<HTMLElement>('.chat-tasks-stop')!.click())
     expect(cancel).toHaveBeenCalledWith('m1')
     expect(onOpenPane).not.toHaveBeenCalled()
+  })
+
+  it('lists a running background shell, opens and stops it', async () => {
+    const { killShell, onOpenPane } = await render([], SHELLS)
+    const row = container.querySelector<HTMLElement>('.chat-tasks-row')!
+    // The `cd <project> &&` prefix is dropped so the row reads as the command.
+    expect(row.querySelector('.chat-tasks-label')?.textContent).toBe('bash · node render.mjs films/a | tail -25')
+    act(() => row.click())
+    expect(onOpenPane).toHaveBeenLastCalledWith(undefined, undefined, 'bg1')
+    act(() => row.querySelector<HTMLElement>('.chat-tasks-stop')!.click())
+    expect(killShell).toHaveBeenCalledWith('bg1')
+  })
+
+  it('counts a finished shell in Done and keeps it out of the running rows', async () => {
+    await render([], [SHELLS[1]])
+    expect(container.querySelector('.chat-tasks-row')).toBeNull()
+    expect(container.querySelector('.chat-tasks')).toBeNull()
   })
 
   it('stops every running task from the header', async () => {

@@ -244,6 +244,89 @@ describe('ChatPanel live event reconciliation', () => {
     expect(titles).toContain('Ran a command, read a.txt')
   })
 
+  it('renders a background shell exit as a compact row, not the raw system sentence', async () => {
+    const api = new Proxy({}, {
+      get: (_target, key) => {
+        if (key === 'listChatTranscript') {
+          return async () => ({
+            items: [
+              { kind: 'message', message: { id: 'u-1', role: 'user', text: 'render the film', createdAt: 1 } },
+              {
+                kind: 'message',
+                message: {
+                  id: 'bg-1', role: 'assistant', createdAt: 2,
+                  text: '[background bash bg1] `cd /repo && node render.mjs films/a | tail -25` exited (code 0). Read its output with bash_output({ id: "bg1" }).',
+                  notice: {
+                    kind: 'background-shell', shellId: 'bg1',
+                    command: 'cd /repo && node render.mjs films/a | tail -25', exitCode: 0
+                  }
+                }
+              }
+            ],
+            hasMore: false
+          })
+        }
+        if (key === 'onChatEvent') return () => () => {}
+        if (key === 'getAgentVariants' || key === 'getChatTodos' || key === 'listCommands' || key === 'listModels') {
+          return async () => []
+        }
+        if (key === 'getContextInfo') return async () => ({ limit: 128000, compactThreshold: 100000, sessionCost: 0 })
+        if (key === 'isChatRunning') return async () => false
+        if (key === 'getPendingPrompt') return async () => null
+        return async () => undefined
+      }
+    }) as Window['api']
+    Object.defineProperty(window, 'api', { configurable: true, value: api })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+
+    await act(async () => { root?.render(createElement(ChatPanel, { agentId: 'agent-1', cwd: 'C:\repo' })) })
+
+    const row = container.querySelector('.chat-bg-shell')
+    expect(row).not.toBeNull()
+    // The one-line row drops the `cd <project> &&` prefix and names the exit code.
+    expect(row!.querySelector('.chat-bg-shell-cmd')?.textContent).toBe('node render.mjs films/a | tail -25')
+    expect(row!.querySelector('.chat-bg-shell-meta')?.textContent).toBe('exit 0')
+    // The model-facing sentence never reaches the feed.
+    expect(container.textContent).not.toContain('bash_output')
+    expect(container.textContent).not.toContain('[background bash bg1]')
+  })
+
+  it('adds a background shell row from the live message-appended event', async () => {
+    let onEvent: ((event: ChatEvent) => void) | undefined
+    const api = new Proxy({}, {
+      get: (_target, key) => {
+        if (key === 'listChatTranscript') return async () => ({ items: [], hasMore: false })
+        if (key === 'onChatEvent') return (listener: (event: ChatEvent) => void) => { onEvent = listener; return () => {} }
+        if (key === 'getAgentVariants' || key === 'getChatTodos' || key === 'listCommands' || key === 'listModels') {
+          return async () => []
+        }
+        if (key === 'getContextInfo') return async () => ({ limit: 128000, compactThreshold: 100000, sessionCost: 0 })
+        if (key === 'isChatRunning') return async () => false
+        if (key === 'getPendingPrompt') return async () => null
+        return async () => undefined
+      }
+    }) as Window['api']
+    Object.defineProperty(window, 'api', { configurable: true, value: api })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+
+    await act(async () => { root?.render(createElement(ChatPanel, { agentId: 'agent-1', cwd: 'C:\repo' })) })
+    act(() => onEvent?.({
+      type: 'message-appended', agentId: 'agent-1',
+      message: {
+        id: 'bg-live', role: 'assistant', createdAt: 3,
+        text: '[background bash bg9] `npm test` exited (code 1). Read its output with bash_output({ id: "bg9" }).',
+        notice: { kind: 'background-shell', shellId: 'bg9', command: 'npm test', exitCode: 1 }
+      }
+    }))
+    const row = container.querySelector('.chat-bg-shell.status-failed')
+    expect(row).not.toBeNull()
+    expect(row!.querySelector('.chat-bg-shell-meta')?.textContent).toBe('exit 1')
+  })
+
   it('does not render an empty JSON body for a todowrite that cleared the list', async () => {
     const api = new Proxy({}, {
       get: (_target, key) => {

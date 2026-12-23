@@ -70,6 +70,8 @@ handlers and the app lifecycle.
   construction, forwards a shell's `data`/`exit` only while it is subscribed (`backgroundProcsList(agentId)`,
   `monitorsList(agentId)`, `killBackgroundProc(id)`, `subscribeBackgroundProc(id)` returning backlog+status,
   `unsubscribeBackgroundProc(id)`), via the `onBackgroundProcData`/`onBackgroundProcExit` deps; cleared on dispose.
+  A shell starting or exiting also fires `onMonitorsChanged` (the `procs:monitors-changed` push), so the chat's
+  background tasks card and the Tasks pane refetch without polling.
   In-flight permission/question prompts are stored (with their content) so a remounted chat panel can restore
   them via `getPendingPrompt` instead of leaving the agent waiting forever. Emits `onPromptStateChange`
   (agent started/stopped waiting on input) and exposes `listPendingPrompts()` for the sidebar "needs input"

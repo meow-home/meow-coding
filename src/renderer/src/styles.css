@@ -3171,6 +3171,69 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 }
 .chat-tasks-done:hover { background: var(--bg-hover); color: var(--text-dim); }
 .chat-tasks-done svg { align-self: center; }
+/* A finished background shell in the feed - one chrome-less line like a tool
+   cluster header: status mark, `bash` badge, the command without its `cd`
+   prefix, the exit code. Opening it shows the full command and the shell's own
+   output (from the background-process store), so the raw `[background bash ...]`
+   sentence the model reads never reaches the transcript. */
+.chat-bg-shell { max-width: 100%; }
+.chat-bg-shell-head {
+  display: flex; align-items: center; gap: 0.5rem;
+  width: 100%; padding: 0.166667rem 0; border: 0; background: none;
+  font-family: var(--font-ui); font-size: var(--fs-md);
+  color: var(--text-dim); text-align: left; cursor: pointer;
+  transition: color 120ms ease;
+}
+.chat-bg-shell-head:hover, .chat-bg-shell.open .chat-bg-shell-head { color: var(--text); }
+.chat-bg-shell-head:focus-visible { outline: 0.083333rem solid var(--focus-ring); outline-offset: 0.083333rem; }
+.chat-bg-shell-mark { flex-shrink: 0; width: 1rem; height: 1rem; color: var(--text-faint); }
+.chat-bg-shell.status-ok .chat-bg-shell-mark { color: var(--green); }
+.chat-bg-shell.status-failed .chat-bg-shell-mark { color: var(--red); }
+.chat-bg-shell-badge {
+  flex-shrink: 0;
+  font-family: var(--font-mono); font-size: calc(var(--fs-sm) * var(--fs-mono-scale));
+  color: var(--text-faint); padding: 0 0.083333rem;
+}
+.chat-bg-shell-cmd {
+  flex: 1 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-mono); font-size: calc(var(--fs-md) * var(--fs-mono-scale));
+}
+.chat-bg-shell-meta {
+  flex: 0 0 auto;
+  font-family: var(--font-mono); font-size: calc(var(--fs-sm) * var(--fs-mono-scale));
+  color: var(--text-faint); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.chat-bg-shell.status-failed .chat-bg-shell-meta { color: var(--red); }
+.chat-bg-shell-chevron {
+  flex-shrink: 0; width: 1rem; height: 1rem;
+  color: var(--text-faint); transition: transform 120ms ease;
+}
+.chat-bg-shell.open .chat-bg-shell-chevron { transform: rotate(90deg); }
+.chat-bg-shell-body { display: flex; flex-direction: column; gap: 0.4rem; padding: 0 0 0.25rem 1.5rem; }
+.chat-bg-shell-command, .chat-bg-shell-output {
+  margin: 0; padding: 0.5rem 0.666667rem;
+  border: 0.083333rem solid var(--hairline); border-radius: var(--radius-sm);
+  background: var(--bg-code);
+  font-family: var(--font-mono); font-size: calc(var(--fs-sm) * var(--fs-mono-scale));
+  line-height: 1.55; color: var(--text-dim);
+  white-space: pre-wrap; word-break: break-word;
+  user-select: text;
+}
+.chat-bg-shell-output { max-height: 12rem; overflow-y: auto; }
+.chat-bg-shell-note {
+  font-size: var(--fs-sm); color: var(--text-faint); font-style: italic;
+}
+.chat-bg-shell-actions { display: flex; gap: 0.4rem; }
+.chat-bg-shell-action {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  padding: 0.166667rem 0.5rem; border: 0.083333rem solid var(--hairline); border-radius: var(--radius-sm);
+  background: transparent; color: var(--text-dim);
+  font: inherit; font-size: var(--fs-sm); cursor: pointer;
+}
+.chat-bg-shell-action:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
+.chat-bg-shell-action:disabled { opacity: 0.5; cursor: default; }
+
 
 .chat-loading-older {
   width: 100%;

@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronRight, Square } from 'lucide-react'
-import type { MonitorInfo } from '@shared/types'
+import type { BackgroundProcInfo, MonitorInfo } from '@shared/types'
 import type { TranslateFn } from '../../i18n'
 import { useT } from '../../i18n'
 import { formatDuration, subagentTitle, type SubagentOverlayItem } from './subagent-model'
+import { stripCdPrefix } from './toolSummary'
 import { useSubagents } from './subagentStore'
 
 interface Props {
   agentId: string
-  /** Opens the Tasks pane; a row passes its own watch so the pane expands it. */
-  onOpenPane: (monitorId?: string, subagentId?: string) => void
+  /** Opens the Tasks pane; a row passes its own task so the pane expands it. */
+  onOpenPane: (monitorId?: string, subagentId?: string, shellId?: string) => void
 }
 
 interface FeedTaskRow {
@@ -20,6 +21,7 @@ interface FeedTaskRow {
   live: boolean
   monitorId?: string
   subagent?: SubagentOverlayItem
+  shellId?: string
 }
 
 /**
@@ -33,12 +35,14 @@ export default function BackgroundTasksCard({ agentId, onOpenPane }: Props) {
   const t = useT()
   const subagents = useSubagents(agentId)
   const [monitors, setMonitors] = useState<MonitorInfo[]>([])
+  const [shells, setShells] = useState<BackgroundProcInfo[]>([])
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
     let alive = true
     const load = () => {
       void window.api.monitorsList(agentId).then(list => { if (alive) setMonitors(list) })
+      void window.api.backgroundProcsList(agentId).then(list => { if (alive) setShells(list) })
     }
     load()
     const off = window.api.onMonitorsChanged(e => { if (e.agentId === agentId) load() })
@@ -58,6 +62,15 @@ export default function BackgroundTasksCard({ agentId, onOpenPane }: Props) {
         subagent: item
       })
     }
+    for (const shell of shells) {
+      out.push({
+        key: `shell:${shell.id}`,
+        label: `bash · ${stripCdPrefix(shell.command)}`,
+        startedAt: shell.startedAt,
+        live: shell.status === 'running',
+        shellId: shell.id
+      })
+    }
     for (const monitor of monitors) {
       out.push({
         key: `monitor:${monitor.id}`,
@@ -69,7 +82,7 @@ export default function BackgroundTasksCard({ agentId, onOpenPane }: Props) {
       })
     }
     return out
-  }, [subagents, monitors])
+  }, [subagents, monitors, shells])
 
   const live = useMemo(() => rows.filter(row => row.live), [rows])
   const done = useMemo(() => rows.filter(row => !row.live), [rows])
@@ -77,6 +90,7 @@ export default function BackgroundTasksCard({ agentId, onOpenPane }: Props) {
   const stopRow = useCallback((row: FeedTaskRow) => {
     if (row.monitorId) void window.api.monitorsCancel(row.monitorId)
     else if (row.subagent?.background) void window.api.subagentCancel(agentId, row.subagent.taskId)
+    else if (row.shellId) void window.api.backgroundProcKill(row.shellId)
   }, [agentId])
 
   const stopAll = useCallback(() => {
@@ -97,7 +111,7 @@ export default function BackgroundTasksCard({ agentId, onOpenPane }: Props) {
       </div>
 
       {live.map(row => (
-        <TaskRow key={row.key} row={row} now={now} t={t} onOpen={() => onOpenPane(row.monitorId, row.subagent?.taskId)} onStop={() => stopRow(row)} />
+        <TaskRow key={row.key} row={row} now={now} t={t} onOpen={() => onOpenPane(row.monitorId, row.subagent?.taskId, row.shellId)} onStop={() => stopRow(row)} />
       ))}
 
       {done.length > 0 && (
@@ -120,7 +134,7 @@ function TaskRow({
   onOpen: () => void
   onStop: () => void
 }) {
-  const stoppable = Boolean(row.monitorId) || Boolean(row.subagent?.background)
+  const stoppable = Boolean(row.monitorId) || Boolean(row.subagent?.background) || Boolean(row.shellId)
   return (
     <div
       className="chat-tasks-row"

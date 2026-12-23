@@ -11,7 +11,7 @@ import {
   type MeowConfig, type ResolvedAgentConfig
 } from './agent/config'
 import { SessionRunner } from './agent/loop'
-import { BackgroundProcessStore, type BgExitInfo, type BgDataEvent, type BgExitEvent } from './agent/background-process-store'
+import { BackgroundProcessStore, type BgExitInfo, type BgDataEvent, type BgExitEvent, type BgStartEvent } from './agent/background-process-store'
 import { handleBackgroundExit } from './agent/background-exit'
 import { MonitorStore, handleMonitorResolve, delegationWakeInstruction, type MonitorResolveInfo } from './agent/monitor-store'
 import { PollMonitorStore } from './agent/poll-monitor-store'
@@ -280,6 +280,10 @@ export class MeowAgentManager {
     this.backgroundProcs.on('exit', (e: BgExitEvent) => {
       if (this.procSubscriptions.has(e.id)) this.deps.onBackgroundProcExit?.(e)
     })
+    // A background shell is a background task: tell the chat's tasks card and
+    // the Tasks pane to refetch the list when one starts (the exit path does it
+    // from `onBackgroundBashExit`, which already knows the agent).
+    this.backgroundProcs.on('start', (e: BgStartEvent) => this.deps.onMonitorsChanged?.(e.agentId))
   }
 
   setOnEvent(cb: (e: ChatEvent) => void): void {
@@ -759,13 +763,14 @@ export class MeowAgentManager {
   }
 
   private onBackgroundBashExit(info: BgExitInfo): void {
+    this.deps.onMonitorsChanged?.(info.agentId)
     handleBackgroundExit(info, {
-      appendMessage: (sessionId, text) => this.deps.store.appendMessage(sessionId, {
-        id: randomUUID(),
-        role: 'assistant',
-        text,
-        createdAt: Date.now()
-      }),
+      appendMessage: (sessionId, text, notice) => {
+        const message: ChatMessage = { id: randomUUID(), role: 'assistant', text, notice, createdAt: Date.now() }
+        this.deps.store.appendMessage(sessionId, message)
+        return message
+      },
+      appended: (agentId, message) => this.emit({ type: 'message-appended', agentId, message }),
       notify: (i) => {
         if (this.deps.notifications?.onDone === false) return
         const status = i.exitCode === null ? t('stopped') : t('code {code}', { code: i.exitCode })

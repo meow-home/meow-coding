@@ -7,6 +7,7 @@ import kill from 'tree-kill'
 import { buildShellCommand } from './tools/bash'
 
 export interface BgDataEvent { id: string; chunk: string }
+export interface BgStartEvent { id: string; agentId: string }
 export interface BgExitEvent { id: string; exitCode: number | null }
 
 export interface BgExitInfo {
@@ -120,6 +121,7 @@ export class BackgroundProcessStore extends EventEmitter {
       child, status: 'running', exitCode: null, buffer: '', readOffset: 0, truncatedMarked: false
     }
     this.entries.set(id, entry)
+    this.emit('start', { id, agentId })
     if (output) {
       this.appendOutput(entry, output)
       entry.readOffset = entry.buffer.length

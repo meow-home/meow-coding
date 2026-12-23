@@ -1,10 +1,11 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ArrowRight, Check, ChevronDown, Folder, FolderPlus, GitBranch, MessageSquare, Pencil, RotateCw, Trash2, X } from 'lucide-react'
-import type { AgentMode, ChatDelegationMeta, ChatEvent, ChatMessage, ChatTranscriptItem, Command, ContextSection, ImageAttachment, QuestionOption, QueuedMessage, TodoItem, ToolCallData } from '@shared/types'
+import type { AgentMode, ChatDelegationMeta, ChatEvent, ChatMessage, ChatNotice, ChatTranscriptItem, Command, ContextSection, ImageAttachment, QuestionOption, QueuedMessage, TodoItem, ToolCallData } from '@shared/types'
 import { DRAFT_SESSION_ID } from '@shared/types'
 import { appendStreamDelta } from '@shared/text'
 import { contextTokens } from '@shared/usage'
 import BackgroundTasksCard from './BackgroundTasksCard'
+import BackgroundShellCard from './BackgroundShellCard'
 import ChatInput from './ChatInput'
 import ImageLightbox from './ImageLightbox'
 import type { ChatInputHandle } from './ChatInput'
@@ -27,7 +28,7 @@ import { useT } from '../../i18n'
 import { useRichT } from '../../i18n/rich'
 
 type FeedItem =
-  | { kind: 'message'; id: string; role: ChatMessage['role']; text: string; reasoning?: string; images?: ImageAttachment[]; delegation?: ChatDelegationMeta }
+  | { kind: 'message'; id: string; role: ChatMessage['role']; text: string; reasoning?: string; images?: ImageAttachment[]; delegation?: ChatDelegationMeta; notice?: ChatNotice }
   | { kind: 'tool'; id: string; call: ToolCallData }
   | { kind: 'cluster'; id: string; steps: ClusterStep[] }
   | { kind: 'error'; id: string; text: string; retryable?: boolean }
@@ -49,7 +50,8 @@ function toFeedItem(it: ChatTranscriptItem): FeedItem {
     return {
       kind: 'message', id: it.message.id, role: it.message.role,
       text: it.message.displayText ?? it.message.text,
-      reasoning: it.message.reasoning, images: it.message.images, delegation: it.message.delegation
+      reasoning: it.message.reasoning, images: it.message.images, delegation: it.message.delegation,
+      notice: it.message.notice
     }
   }
   if (it.kind === 'tool') return { kind: 'tool', id: it.tool.id, call: { ...it.tool } }
@@ -134,8 +136,8 @@ interface Props {
   onVariantChange?: (variant: string | undefined) => void
   onSendDraftMessage?: (textAndImages: { text: string; images?: ImageAttachment[] }) => void
   onOpenSubagent?: (item: SubagentOverlayItem) => void
-  /** Opens the Monitors pane (optionally focused on one watch) from the background tasks card. */
-  onOpenTasks?: (monitorId?: string, subagentId?: string) => void
+  /** Opens the Tasks pane (optionally focused on one watch, sub-agent or shell). */
+  onOpenTasks?: (monitorId?: string, subagentId?: string, shellId?: string) => void
   /** Runs a command from a chat command box in this session's terminal panel. */
   onRunCommand?: (command: string) => void
   onOpenGit?: (path: string) => void
@@ -578,6 +580,14 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
           text: started.displayText ?? started.text, images: started.images
         }])
       }
+      return
+    }
+    if (e.type === 'message-appended') {
+      // A message appended outside the turn (a background shell's exit notice):
+      // add its row once, keeping the transcript's own copy authoritative.
+      setItems(prev => prev.some(i => i.kind === 'message' && i.id === e.message.id)
+        ? prev
+        : [...prev, toFeedItem({ kind: 'message', message: e.message })])
       return
     }
     if (e.type === 'user-message') {
@@ -1118,6 +1128,11 @@ if (e.type === 'usage') {
             // text can be absent on legacy/malformed stored messages; treat it
             // as empty so the feed never throws mid-render (that used to
             // unmount the whole app into a black window).
+            if (item.notice?.kind === 'background-shell') {
+              return (
+                <BackgroundShellCard key={item.id} notice={item.notice} onOpenTasks={onOpenTasks} />
+              )
+            }
             const text = item.text ?? ''
             if (item.role === 'assistant' && text.trim() === '' && !item.reasoning) return null
             // The truncation-resume nudge is a persisted user message; keep it
