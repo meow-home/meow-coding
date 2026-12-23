@@ -96,7 +96,10 @@ export function summarizeCalls(calls: ToolCallData[]): string {
         return t(n > 1 ? 'used the browser ({n} steps)' : 'used the browser', { n })
       }
       case 'subagent': return plural(n, 'ran a sub-agent', 'ran {n} sub-agents')
-      case 'todo': return t('updated todos')
+      case 'todo': {
+        const cleared = list.every(c => Array.isArray(c.input?.todos) && c.input!.todos.length === 0)
+        return t(cleared ? 'cleared the todo list' : 'updated todos')
+      }
       case 'git': return plural(n, 'ran a git command', 'ran {n} git commands')
       default: {
         const names = [...new Set(list.map(c => c.tool))]

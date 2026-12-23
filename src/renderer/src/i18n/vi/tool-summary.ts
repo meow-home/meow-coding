@@ -25,6 +25,7 @@ const viToolSummary: Record<string, string> = {
   'ran a sub-agent': 'đã chạy một sub-agent',
   'ran {n} sub-agents': 'đã chạy {n} sub-agent',
   'updated todos': 'đã cập nhật todo',
+  'cleared the todo list': 'đã xóa danh sách todo',
   'ran a git command': 'đã chạy một lệnh Git',
   'ran {n} git commands': 'đã chạy {n} lệnh Git',
   'used {name}': 'đã dùng {name}',

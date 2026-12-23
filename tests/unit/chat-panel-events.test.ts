@@ -244,6 +244,45 @@ describe('ChatPanel live event reconciliation', () => {
     expect(titles).toContain('Ran a command, read a.txt')
   })
 
+  it('does not render an empty JSON body for a todowrite that cleared the list', async () => {
+    const api = new Proxy({}, {
+      get: (_target, key) => {
+        if (key === 'listChatTranscript') {
+          return async () => ({
+            items: [
+              { kind: 'message', message: { id: 'u-1', role: 'user', text: 'clear todos', createdAt: 1 } },
+              { kind: 'tool', tool: { id: 'tc-clear', tool: 'todowrite', input: { todos: [] }, permission: 'allowed', output: '[]' } }
+            ],
+            hasMore: false
+          })
+        }
+        if (key === 'onChatEvent') return () => () => {}
+        if (key === 'getAgentVariants' || key === 'getChatTodos' || key === 'listCommands' || key === 'listModels') {
+          return async () => []
+        }
+        if (key === 'getContextInfo') return async () => ({ limit: 128000, compactThreshold: 100000, sessionCost: 0 })
+        if (key === 'isChatRunning') return async () => false
+        if (key === 'getPendingPrompt') return async () => null
+        return async () => undefined
+      }
+    }) as Window['api']
+    Object.defineProperty(window, 'api', { configurable: true, value: api })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+
+    await act(async () => { root?.render(createElement(ChatPanel, { agentId: 'agent-1', cwd: 'C:\repo' })) })
+
+    expect(container.querySelector('.tool-cluster-title')!.textContent).toBe('Cleared the todo list')
+    // The step exists (the user can still see the call ran), but its body is
+    // not a framed empty JSON box — there is nothing to show for todos=[].
+    const step = container.querySelector('.tool-cluster-body > .tool-call')
+    expect(step).not.toBeNull()
+    expect(step!.querySelector('.tool-call-body')).toBeNull()
+    expect(step!.querySelector('.tool-call-input')).toBeNull()
+    expect(step!.querySelector('.tool-call-output')).toBeNull()
+  })
+
   it('keeps every tool call wrapped in a cluster, collapsed by default even while running', async () => {
     let resolveTranscript!: (page: TranscriptPage) => void
     const transcript = new Promise<TranscriptPage>(resolve => { resolveTranscript = resolve })

@@ -27,6 +27,11 @@ describe('summarizeCalls', () => {
     expect(summarizeCalls([call('apply-patch', { patch })])).toBe('Edited 2 files')
   })
 
+  it('says the todo list was cleared when todowrite empties it', () => {
+    expect(summarizeCalls([call('todowrite', { todos: [] })])).toBe('Cleared the todo list')
+    expect(summarizeCalls([call('todowrite', { todos: [{ content: 'x', status: 'pending' }] })])).toBe('Updated todos')
+  })
+
   it('covers searches, the browser and unknown tools', () => {
     expect(summarizeCalls([call('grep', { pattern: 'x' }), call('glob', { pattern: '*' })])).toBe('Ran 2 searches')
     expect(summarizeCalls([call('browser_open_tab', {}), call('browser_click', {})])).toBe('Used the browser (2 steps)')

@@ -61,6 +61,7 @@ export default memo(function ToolCallCard({ call, collapseWhileRunning }: Props)
     : null
 
   const stats = diffStats([call])
+  const clearedTodos = call.tool === 'todowrite' && Array.isArray(input.todos) && input.todos.length === 0
 
   const statusClass = pending
     ? 'status-running'
@@ -93,17 +94,19 @@ export default memo(function ToolCallCard({ call, collapseWhileRunning }: Props)
           </span>
         )}
       </summary>
-      <div className="tool-call-body">
-        {patch !== null ? (
-          <pre className="tool-call-input tool-call-diff">{patch}</pre>
-        ) : editDiff ? (
-          <DiffView oldText={input.old_string as string} newText={input.new_string as string} />
-        ) : (
-          <pre className="tool-call-input">{JSON.stringify(input, null, 2)}</pre>
-        )}
-        {call.output !== undefined && <pre className="tool-call-output">{call.output}</pre>}
-        {call.error !== undefined && <pre className="tool-call-error">{call.error}</pre>}
-      </div>
+      {!clearedTodos && (
+        <div className="tool-call-body">
+          {patch !== null ? (
+            <pre className="tool-call-input tool-call-diff">{patch}</pre>
+          ) : editDiff ? (
+            <DiffView oldText={input.old_string as string} newText={input.new_string as string} />
+          ) : (
+            <pre className="tool-call-input">{JSON.stringify(input, null, 2)}</pre>
+          )}
+          {call.output !== undefined && <pre className="tool-call-output">{call.output}</pre>}
+          {call.error !== undefined && <pre className="tool-call-error">{call.error}</pre>}
+        </div>
+      )}
     </details>
   )
 })
