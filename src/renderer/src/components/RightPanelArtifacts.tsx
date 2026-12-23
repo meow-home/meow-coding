@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CirclePlus, Pencil } from 'lucide-react'
+import { CirclePlus, Pencil } from './icons'
 import type { ArtifactEntry } from '@shared/types'
 import FileContextMenu, { type FileMenuState } from './FileContextMenu'
 import { truncatePath } from './truncatePath'

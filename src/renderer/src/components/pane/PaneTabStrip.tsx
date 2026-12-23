@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
-import { Activity, ChevronDown, Diff, Folder, Globe, Pin, Plus, SquareTerminal, X } from 'lucide-react'
+import { Activity, ChevronDown, Folder, GitBranch, Globe, Pin, Plus, SquareTerminal, X } from '../icons'
 import BaseDropdown from '../common/BaseDropdown'
 import { useT } from '../../i18n'
 import type { PaneTabRef } from './pane-tabs'
@@ -45,7 +45,7 @@ const NEW_ITEMS: Array<{ kind: PaneNewKind | 'files'; label: string; icon: React
   { kind: 'browser', label: 'New browser tab', icon: <Globe size={15} aria-hidden="true" /> },
   { kind: 'files', label: 'Files', icon: <Folder size={15} aria-hidden="true" /> },
   { kind: 'tasks', label: 'Background tasks', icon: <Activity size={15} aria-hidden="true" /> },
-  { kind: 'git', label: 'Git', icon: <Diff size={15} aria-hidden="true" /> }
+  { kind: 'git', label: 'Git', icon: <GitBranch size={15} aria-hidden="true" /> }
 ]
 
 /** Key of the tab `delta` steps from the active one, wrapping around; null when there is nothing to step to. */

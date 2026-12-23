@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, ShieldCheck, ShieldAlert, ShieldX } from 'lucide-react'
+import { Check, ShieldCheck, ShieldAlert, ShieldX } from '../icons'
 import type { PermissionRule } from '@shared/types'
 import BaseSelect from '../common/BaseSelect'
 import { useT } from '../../i18n'

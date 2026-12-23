@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
-import { Activity, GitBranch, Globe, PanelRightClose, PanelRightOpen, SquareTerminal, X } from 'lucide-react'
+import { Activity, GitBranch, Globe, PanelRightClose, PanelRightOpen, SquareTerminal, X } from '../icons'
 import type { TerminalInfo } from '@shared/types'
 import type { BrowserTabInfo } from '@shared/browser-types'
 import { SubagentStatusIcon, subagentTitle } from '../chat/SubagentOverlay'
@@ -11,6 +11,7 @@ import { beginOcclusion, endOcclusion } from '../common/useBrowserOcclusion'
 import FileIcon from '../files/file-icon'
 import FilesSidebar from '../files/FilesSidebar'
 import { baseName } from '../files/file-path'
+import PaneMaximizeButton from './PaneMaximizeButton'
 import PaneTabStrip, { stepTabKey, type PaneContextAction, type PaneNewKind, type PaneStripTab } from './PaneTabStrip'
 import PaneTabBody from './PaneTabBody'
 import PaneLauncher, { type PaneLauncherAction } from './PaneLauncher'
@@ -66,11 +67,13 @@ interface Props {
    * toolbar; null means the slot is not mounted yet, so nothing renders for that frame.
    */
   stripHost?: HTMLElement | null
+  /** Maximize button of the inline strip; the title bar has its own. */
+  onToggleMaximize?: () => void
 }
 
 export default function WorkspacePane({
   agentId, projectPath, state, onChange, maximized, terminals, browserTabs, tasks, fileBuffers, onBufferChange, error, onDismissError, onError,
-  onNew, onCloseTabs, onOpenBrowser, onRunCommand, filesFocusToken = 0, stripHost
+  onNew, onCloseTabs, onOpenBrowser, onRunCommand, filesFocusToken = 0, stripHost, onToggleMaximize
 }: Props) {
   const t = useT()
   // Live sub-agent records (status icons and tab labels) come from the store,
@@ -424,7 +427,12 @@ export default function WorkspacePane({
       onKeyDownCapture={onKeyDownCapture}
     >
       {!maximized && resizer('pane-resizer')}
-      {stripHost === undefined ? <div className="pane-head">{strip}</div> : stripHost && createPortal(
+      {stripHost === undefined ? (
+        <div className="pane-head">
+          {strip}
+          {onToggleMaximize && <PaneMaximizeButton maximized={maximized} onToggle={onToggleMaximize} />}
+        </div>
+      ) : stripHost && createPortal(
         <>
           {!maximized && resizer('pane-resizer pane-resizer-titlebar')}
           <div className="pane-head pane-head-titlebar">{strip}</div>

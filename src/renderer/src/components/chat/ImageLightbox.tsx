@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Maximize2, X, ZoomIn, ZoomOut } from '../icons'
 import { useT } from '../../i18n'
 
 interface Size { w: number; h: number }

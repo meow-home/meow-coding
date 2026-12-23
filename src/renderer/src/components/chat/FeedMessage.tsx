@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, ChevronUp, Copy } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ChevronUp, Copy } from '../icons'
 import type { ChatDelegationMeta, ChatMessage, Command, ImageAttachment } from '@shared/types'
 import { isExternalPeer } from '@shared/external-api-types'
 import MarkdownText from './MarkdownText'

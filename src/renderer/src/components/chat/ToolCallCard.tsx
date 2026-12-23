@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight } from '../icons'
 import type { ToolCallData } from '@shared/types'
 import DiffView from './DiffView'
 import { diffStats, isSubagentCall, stripCdPrefix, subagentCallTitle } from './toolSummary'

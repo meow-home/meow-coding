@@ -12,6 +12,7 @@ import StatusBar from './components/StatusBar'
 import TitleBar from './components/TitleBar'
 import SessionTitle from './components/SessionTitle'
 import PanelToolbar from './components/PanelToolbar'
+import { usePaneStripInline } from './theme'
 import { onPreviewOpen } from './components/preview/open-preview'
 import { dirtyPaths, dropBuffer, dropProject, markSaved, setBuffer, type FileBuffer, type FileBuffers } from './components/pane/file-buffers'
 import TasksPanel, { type TasksPanelSession } from './components/processes/TasksPanel'
@@ -268,6 +269,7 @@ export default function App() {
   paneRef.current = paneBySession
   const [paneMaximized, setPaneMaximized] = useState(false)
   // The pane's tab strip lives in the title bar, in a slot lined up with the pane's left edge.
+  const paneStripInline = usePaneStripInline()
   const [paneStripHost, setPaneStripHost] = useState<HTMLDivElement | null>(null)
   const [paneError, setPaneError] = useState<string | null>(null)
   const [terminalsBySession, setTerminalsBySession] = useState<Record<string, TerminalInfo[]>>({})
@@ -1143,6 +1145,7 @@ export default function App() {
           <SessionTitle
             name={activePane.agent.name}
             state={activePane.state}
+            waiting={Boolean(activePath && needsInput[activePath]?.includes(activePane.agent.id))}
             cwd={activePane.agent.cwd}
             onRemove={() => { if (activePath) handleRemovePane(activePath, activePane.agent.id) }}
           />
@@ -1150,7 +1153,7 @@ export default function App() {
         tools={(
           <PanelToolbar
             paneMaximized={paneMaximized}
-            onTogglePaneMaximize={() => setPaneMaximized(v => !v)}
+            onTogglePaneMaximize={paneStripInline ? undefined : () => setPaneMaximized(v => !v)}
             projectPath={activePath}
             paneOpen={paneOpen}
             paneAvailable={!!activePath && !!activeRuntime}
@@ -1158,7 +1161,7 @@ export default function App() {
             onTogglePane={handleTogglePane}
           />
         )}
-        paneOpen={paneOpen}
+        paneOpen={paneOpen && !paneStripInline}
         paneHostRef={setPaneStripHost}
       />
       {sidebarCollapsed && sidebarHovered && (
@@ -1291,7 +1294,8 @@ export default function App() {
               onOpenBrowser={(agentId, tabId) => void openBrowserTab(agentId, tabId)}
               onRunCommand={activePaneAgentId ? (command: string) => void handleRunCommand(activePaneAgentId, command) : undefined}
               filesFocusToken={filesFocusSeq}
-              stripHost={paneStripHost}
+              stripHost={paneStripInline ? undefined : paneStripHost}
+              onToggleMaximize={() => setPaneMaximized(v => !v)}
             />
           )}
         </main>

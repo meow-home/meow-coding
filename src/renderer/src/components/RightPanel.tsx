@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react'
-import { FileText, FolderTree } from 'lucide-react'
+import { FileText, FolderTree } from './icons'
 import type { ArtifactEntry } from '@shared/types'
 import RightPanelTree from './RightPanelTree'
 import RightPanelArtifacts from './RightPanelArtifacts'

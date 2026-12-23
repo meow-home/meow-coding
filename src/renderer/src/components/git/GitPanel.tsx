@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AlertTriangle, CloudOff, GitBranch, RefreshCw } from 'lucide-react'
+import { AlertTriangle, CloudOff, GitBranch, RefreshCw } from '../icons'
 import type { GitStatusDetail } from '@shared/types'
 import PaneToolbar from '../pane/PaneToolbar'
 import GitChangesView from './GitChangesView'

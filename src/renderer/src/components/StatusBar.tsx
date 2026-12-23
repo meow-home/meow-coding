@@ -13,7 +13,7 @@ import {
   ShieldAlert,
   ArrowUpCircle,
   DownloadCloud
-} from 'lucide-react'
+} from './icons'
 import type { AgentState, GitStatus, UpdaterStatusEvent } from '@shared/types'
 import type { BrowserStatusInfo } from '@shared/browser-types'
 import { browserPillLabel } from './browserPillLabel'
@@ -150,7 +150,8 @@ export default function StatusBar({
             )}
             {git.dirtyCount > 0 && (
               <span className="sb-dirty-badge" title={t('{count} modified file(s)', { count: git.dirtyCount })}>
-                ● {git.dirtyCount}
+                <span className="sb-dirty-count">● {git.dirtyCount}</span>
+                <span className="sb-dirty-text">{t('{count} changed file(s)', { count: git.dirtyCount })}</span>
               </span>
             )}
           </button>

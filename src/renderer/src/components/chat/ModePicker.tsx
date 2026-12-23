@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check } from '../icons'
 import type { AgentMode } from '@shared/types'
 import { useT } from '../../i18n'
 import BaseSelect from '../common/BaseSelect'

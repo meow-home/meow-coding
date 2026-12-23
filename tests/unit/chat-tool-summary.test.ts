@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ToolCallData } from '../../src/shared/types'
-import { describeRunning, diffStats, isSubagentCall, stripCdPrefix, subagentCallTitle, summarizeCalls } from '../../src/renderer/src/components/chat/toolSummary'
+import { callTarget, describeRunning, diffStats, isSubagentCall, stripCdPrefix, subagentCallTitle, summarizeCalls } from '../../src/renderer/src/components/chat/toolSummary'
 
 let seq = 0
 function call(tool: string, input: Record<string, unknown>, extra: Partial<ToolCallData> = {}): ToolCallData {
@@ -99,5 +99,16 @@ describe('diffStats', () => {
       call('write', { content: 'a' }, { permission: 'denied' }),
       call('write', { content: 'a' }, { error: 'boom' })
     ])).toEqual({ added: 0, removed: 0 })
+  })
+})
+
+describe('callTarget', () => {
+  const call = (input: Record<string, unknown>): ToolCallData => ({ id: 'c', tool: 'x', input, permission: 'pending' })
+
+  it('names what a pending call acts on, or nothing', () => {
+    expect(callTarget(call({ command: 'npm test', description: 'run' }))).toBe('npm test')
+    expect(callTarget(call({ file_path: 'src/a.ts' }))).toBe('src/a.ts')
+    expect(callTarget(call({ command: '  ' }))).toBeNull()
+    expect(callTarget(undefined)).toBeNull()
   })
 })

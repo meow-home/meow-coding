@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '../icons'
 import type { ReactNode } from 'react'
 import BaseDropdown from '../common/BaseDropdown'
 

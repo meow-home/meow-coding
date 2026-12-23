@@ -15,7 +15,7 @@ import {
   Sparkles,
   Star,
   Cpu
-} from 'lucide-react'
+} from '../icons'
 import type { CatalogProviderSummary, MeowSettings, ProviderSettings } from '@shared/types'
 import BaseModal from '../common/BaseModal'
 import BaseSelect from '../common/BaseSelect'

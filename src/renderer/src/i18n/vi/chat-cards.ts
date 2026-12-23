@@ -25,6 +25,9 @@ const viChatCards: Record<string, string> = {
 
   // Background tasks card
   'Background tasks': 'Tác vụ nền',
+  'Open the Tasks pane': 'Mở pane tác vụ nền',
+  '1 background task running': '1 tác vụ nền đang chạy',
+  '{count} background tasks running': '{count} tác vụ nền đang chạy',
   '{count} running': '{count} đang chạy',
   '{count} done': '{count} xong',
   'Open pane': 'Mở pane',

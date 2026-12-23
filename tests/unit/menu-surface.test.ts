@@ -36,6 +36,8 @@ function ruleBody(selector: string): string {
 const THEME_SELECTORS = [
   ':root',
   '[data-theme="light"]',
+  '[data-theme="bento-light"]',
+  '[data-theme="bento-dark"]',
   '[data-theme="terminal"]',
   '[data-theme="paper"]',
   '[data-theme="glass"]',

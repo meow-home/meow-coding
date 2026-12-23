@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, ChevronDown, ChevronRight, Square, Trash2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, ChevronRight, Loader2, Square, Trash2 } from '../icons'
 import type { AgentStatus, AlertLevel, BackgroundProcInfo, ChatMessage, MonitorInfo, TaskHistoryRow } from '@shared/types'
 import ConfirmDialog from '../ConfirmDialog'
 import type { SubagentOverlayItem } from '../chat/SubagentOverlay'
-import { formatDuration, subagentRoleLabel, subagentTitle } from '../chat/subagent-model'
+import { formatDuration, subagentParts, subagentRoleLabel, subagentTitle } from '../chat/subagent-model'
+import { describeRunning, summarizeCalls } from '../chat/toolSummary'
 import { useSubagents } from '../chat/subagentStore'
 import { t, useT } from '../../i18n'
 
@@ -111,6 +112,32 @@ function SessionPreview({ agentId }: { agentId: string }) {
           <span className="tasks-msg-text">{m.displayText ?? m.text}</span>
         </div>
       ))}
+    </div>
+  )
+}
+
+const RECENT_STEPS = 4
+
+/** The newest steps of a sub-agent; the last one of a live run has no end yet. */
+function SubagentSteps({ item }: { item: SubagentOverlayItem }) {
+  const t = useT()
+  const steps = subagentParts(item).filter(part => part.kind === 'tool')
+  if (steps.length === 0) return null
+  const hidden = steps.length - RECENT_STEPS
+  return (
+    <div className="tasks-steps">
+      {hidden > 0 && <div className="tasks-step-more">{t('{count} earlier step(s)', { count: hidden })}</div>}
+      {steps.slice(-RECENT_STEPS).map(step => {
+        const live = item.state === 'running' && step.endedAt === undefined
+        return (
+          <div key={step.id} className={`tasks-step${live ? ' live' : ''}`}>
+            {live
+              ? <Loader2 size={12} className="spinning" aria-hidden="true" />
+              : <Check size={12} aria-hidden="true" />}
+            <span className="tasks-step-cmd">{live ? describeRunning(step.call) : summarizeCalls([step.call])}</span>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -335,6 +362,7 @@ export default function TasksPanel({
                   <span className="tasks-meta-sep">·</span>
                   {row.item.taskId.slice(0, 8)}
                 </div>
+                <SubagentSteps item={row.item} />
                 <button className="tcard-link" onClick={() => onOpenSubagent(row.item)}>
                   {t('View transcript')}
                   <ArrowRight size={11} aria-hidden="true" />

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import {
-  AlertCircle, ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Pencil, Trash2, XCircle
-} from 'lucide-react'
+  AlertCircle, ArrowRight, Bot, CheckCircle2, ChevronDown, ChevronRight, Pencil, Square, Trash2, XCircle
+} from '../icons'
 import FeedMessage, { NO_COMMANDS } from './FeedMessage'
 import ImageLightbox from './ImageLightbox'
 import ToolCluster from './ToolCluster'
@@ -9,7 +9,8 @@ import { describeRunning } from './toolSummary'
 import { useChatScroll } from './useChatScroll'
 import { openFilePreview } from '../preview/open-preview'
 import { claimSubagentLoad, markSubagentLoaded, releaseSubagentLoad, upsertSubagent } from './subagentStore'
-import { useT } from '../../i18n'
+import { usePaneStripInline } from '../../theme'
+import { useT, type TranslateFn } from '../../i18n'
 import {
   formatSubagentElapsed, subagentParts, subagentRoleLabel, subagentRows, subagentTitle,
   type SubagentOverlayItem, type SubagentPart
@@ -81,6 +82,51 @@ export function SubagentFeedCard({
 
 type ToolPart = Extract<SubagentPart, { kind: 'tool' }>
 
+/** What the sub-agent is doing now, or how its run ended. */
+function runStateText(item: SubagentOverlayItem, activeStep: ToolPart | undefined, elapsed: string, t: TranslateFn): string {
+  if (item.state === 'running') return activeStep ? describeRunning(activeStep.call) : t('Thinking…')
+  if (item.state === 'error') return t('Failed after {time}', { time: elapsed })
+  if (item.state === 'cancelled') return t('Cancelled after {time}', { time: elapsed })
+  return t('Finished in {time}', { time: elapsed })
+}
+
+/**
+ * The status card above the feed, for the skins whose pane is a stack of cards
+ * (it replaces the composer footer there): who is running, on what and for how
+ * long. The time carries how the run ended.
+ */
+function SubagentHead({ item, elapsed }: { item: SubagentOverlayItem; elapsed: string }) {
+  const t = useT()
+  const running = item.state === 'running'
+  return (
+    <header className={`sa-head state-${item.state}`}>
+      <div className="sa-head-row">
+        <span className="sa-head-icon" aria-hidden="true"><Bot size={18} /></span>
+        <div className="sa-head-text">
+          <h3 className="sa-head-title" title={subagentTitle(item)}>{subagentTitle(item)}</h3>
+          <div className="sa-head-meta">
+            <span>{subagentRoleLabel(item.subagentType)}</span>
+            <span>{item.model ?? t('session model')}</span>
+            <span>{item.background ? t('Background') : t('Foreground')}</span>
+          </div>
+        </div>
+        <span className="sa-head-time" title={running ? undefined : runStateText(item, undefined, elapsed, t)}>{elapsed}</span>
+        {running && item.background && item.agentId && (
+          <button
+            type="button"
+            className="sa-head-stop"
+            title={t('Stop sub-agent')}
+            aria-label={t('Stop sub-agent')}
+            onClick={() => void window.api.subagentCancel(item.agentId!, item.taskId)}
+          >
+            <Square size={11} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </header>
+  )
+}
+
 /** The step the sub-agent is on right now: the newest tool part without an end. */
 function currentStep(parts: SubagentPart[]): ToolPart | undefined {
   for (let i = parts.length - 1; i >= 0; i--) {
@@ -114,6 +160,7 @@ export function SubagentDetails({ item, cwd = '', onRunCommand }: {
   const parts = useMemo(() => subagentParts(item), [item])
   const rows = useMemo(() => subagentRows(parts), [parts])
   const activeStep = running ? currentStep(parts) : undefined
+  const cards = usePaneStripInline()
 
   // Reconcile the feed scroll after committed layout changes, the same way the
   // main chat does: follow the tail while streaming, keep the user's position
@@ -152,73 +199,78 @@ export function SubagentDetails({ item, cwd = '', onRunCommand }: {
   const hasOutput = rows.some(row => row.kind !== 'message' || row.role !== 'user')
 
   return (
-    <div className="sa-pane">
+    <div className={`sa-pane${running ? ' running' : ''}`}>
       {lightboxUrl && (
         <ImageLightbox key={lightboxUrl} url={lightboxUrl} onClose={() => setLightboxUrl(null)} />
       )}
-      <div className="chat-feed-wrap">
-        <div
-          className="chat-feed"
-          ref={scroll.feedRef}
-          tabIndex={0}
-          onScroll={scroll.onScroll}
-          onWheel={scroll.onWheel}
-          onTouchMove={scroll.onTouchMove}
-          onPointerDown={scroll.onPointerDown}
-          onPointerUp={scroll.onPointerUp}
-          onKeyDown={scroll.onKeyDown}
-        >
-          <div className="chat-feed-content" ref={scroll.contentRef}>
-            {rows.map((row, index) => {
-              if (row.kind === 'message') {
+      {cards && (
+        <SubagentHead item={item} elapsed={elapsed} />
+      )}
+      <div className="sa-body">
+        <div className="chat-feed-wrap">
+          <div
+            className="chat-feed"
+            ref={scroll.feedRef}
+            tabIndex={0}
+            onScroll={scroll.onScroll}
+            onWheel={scroll.onWheel}
+            onTouchMove={scroll.onTouchMove}
+            onPointerDown={scroll.onPointerDown}
+            onPointerUp={scroll.onPointerUp}
+            onKeyDown={scroll.onKeyDown}
+          >
+            <div className="chat-feed-content" ref={scroll.contentRef}>
+              {rows.map((row, index) => {
+                if (row.kind === 'message') {
+                  return (
+                    <FeedMessage
+                      key={row.id}
+                      messageId={row.id}
+                      role={row.role}
+                      text={row.text}
+                      reasoning={row.reasoning}
+                      commands={NO_COMMANDS}
+                      cwd={cwd}
+                      onOpenImage={setLightboxUrl}
+                      onOpenFile={openFile}
+                      onRunCommand={onRunCommand}
+                    />
+                  )
+                }
                 return (
-                  <FeedMessage
+                  <ToolCluster
                     key={row.id}
-                    messageId={row.id}
-                    role={row.role}
-                    text={row.text}
-                    reasoning={row.reasoning}
-                    commands={NO_COMMANDS}
+                    firstId={row.id}
+                    steps={row.steps}
+                    live={running && index === rows.length - 1}
                     cwd={cwd}
                     onOpenImage={setLightboxUrl}
-                    onOpenFile={openFile}
-                    onRunCommand={onRunCommand}
                   />
                 )
-              }
-              return (
-                <ToolCluster
-                  key={row.id}
-                  firstId={row.id}
-                  steps={row.steps}
-                  live={running && index === rows.length - 1}
-                  cwd={cwd}
-                  onOpenImage={setLightboxUrl}
-                />
-              )
-            })}
-            {running && <div className="chat-running">{t('Meow is working…')}</div>}
-            {!running && item.state === 'error' && !hasOutput && (
-              <div className="sa-placeholder error">{t('(No output recorded)')}</div>
-            )}
-            <div className="chat-latest-boundary" ref={scroll.latestRef} aria-hidden="true" />
-            <div className="chat-turn-tail" ref={scroll.tailRef} aria-hidden="true" />
-            <div ref={scroll.endRef} aria-hidden="true" />
+              })}
+              {running && <div className="chat-running">{t('Meow is working…')}</div>}
+              {!running && item.state === 'error' && !hasOutput && (
+                <div className="sa-placeholder error">{t('(No output recorded)')}</div>
+              )}
+              <div className="chat-latest-boundary" ref={scroll.latestRef} aria-hidden="true" />
+              <div className="chat-turn-tail" ref={scroll.tailRef} aria-hidden="true" />
+              <div ref={scroll.endRef} aria-hidden="true" />
+            </div>
           </div>
+          {scroll.showJumpToEnd && (
+            <button
+              className="chat-jump-to-end"
+              onClick={scroll.jumpToEnd}
+              title={t('Scroll to end')}
+              aria-label={t('Scroll to end')}
+            >
+              <ChevronDown size={16} aria-hidden="true" />
+            </button>
+          )}
         </div>
-        {scroll.showJumpToEnd && (
-          <button
-            className="chat-jump-to-end"
-            onClick={scroll.jumpToEnd}
-            title={t('Scroll to end')}
-            aria-label={t('Scroll to end')}
-          >
-            <ChevronDown size={16} aria-hidden="true" />
-          </button>
-        )}
-      </div>
 
-      <SubagentComposer item={item} running={running} activeStep={activeStep} elapsed={elapsed} />
+        <SubagentComposer item={item} running={running} activeStep={activeStep} elapsed={elapsed} footer={!cards} />
+      </div>
     </div>
   )
 }
@@ -231,12 +283,13 @@ export function SubagentDetails({ item, cwd = '', onRunCommand }: {
  * follow-up and the answer streams into the same feed.
  */
 function SubagentComposer({
-  item, running, activeStep, elapsed
+  item, running, activeStep, elapsed, footer
 }: {
   item: SubagentOverlayItem
   running: boolean
   activeStep: ToolPart | undefined
   elapsed: string
+  footer: boolean
 }) {
   const t = useT()
   const [draft, setDraft] = useState('')
@@ -257,16 +310,6 @@ function SubagentComposer({
     setDraft(queued.text)
     removeQueued(queued.id)
   }
-
-  const stateText = running
-    ? activeStep
-      ? describeRunning(activeStep.call)
-      : t('Thinking…')
-    : item.state === 'error'
-      ? t('Failed after {time}', { time: elapsed })
-      : item.state === 'cancelled'
-        ? t('Cancelled after {time}', { time: elapsed })
-        : t('Finished in {time}', { time: elapsed })
 
   return (
     <div className="chat-composer sa-composer">
@@ -341,7 +384,7 @@ function SubagentComposer({
         </div>
       </div>
 
-      <div className="sa-footer">
+      {footer && <div className="sa-footer">
         <span className="sa-footer-role">{subagentRoleLabel(item.subagentType)}</span>
         <span className="sa-footer-sep" aria-hidden="true">·</span>
         <span className="sa-footer-model">{item.model ?? t('session model')}</span>
@@ -349,9 +392,9 @@ function SubagentComposer({
         <span className="sa-footer-scope">{item.background ? t('Background') : t('Foreground')}</span>
         <span className={`sa-footer-state state-${item.state}`}>
           <SubagentStatusIcon state={item.state} />
-          <span>{stateText}{running ? ` · ${elapsed}` : ''}</span>
+          <span>{runStateText(item, activeStep, elapsed, t)}{running ? ` · ${elapsed}` : ''}</span>
         </span>
-      </div>
+      </div>}
     </div>
   )
 }

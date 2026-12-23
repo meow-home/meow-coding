@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight } from '../icons'
 import type { DirEntry, GitStatusDetail, ProjectSearchHit } from '@shared/types'
 import FileContextMenu, { type FileMenuState } from '../FileContextMenu'
 import { useT } from '../../i18n'

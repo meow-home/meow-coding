@@ -25,8 +25,10 @@ const viSettings: Record<string, string> = {
     'Meow Coding — mọi nhãn bạn thấy đều được hiển thị theo ngôn ngữ đã chọn.',
 
   'Color Theme & Appearance': 'Giao diện & Màu sắc',
-  'Eleven themes: the two original palettes plus nine structural skins — mono, editorial, glass, sticker, cobalt, the two macOS materials and the two Kuromi skins.':
-    'Mười một theme: hai bảng màu gốc cộng chín biến thể giao diện — mono, editorial, glass, sticker, cobalt, hai chất liệu macOS và hai skin Kuromi.',
+  'Thirteen themes: the rounded Bento pair, the two original palettes and nine structural skins — mono, editorial, glass, sticker, cobalt, the two macOS materials and the two Kuromi skins.':
+    'Mười ba theme: cặp Bento bo tròn, hai bảng màu gốc và chín biến thể giao diện — mono, editorial, glass, sticker, cobalt, hai chất liệu macOS và hai skin Kuromi.',
+  'Light canvas, soft tints.': 'Nền sáng, mảng màu nhạt.',
+  'Night blue, lighter layers.': 'Nền xanh đêm, lớp nổi sáng dần.',
   'Font Size & Typography': 'Cỡ chữ & Kiểu chữ',
   'Select base text sizing across the editor, chat feeds, overlay panels, and dialogs.':
     'Chọn cỡ chữ nền cho editor, khung chat, panel nổi và hộp thoại.',

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Copy, Minus, PanelLeft, Square, X } from 'lucide-react'
+import { Copy, Minus, PanelLeft, Square, X } from './icons'
 import logoMark from '../assets/logo-mark.png'
 import { useT } from '../i18n'
 

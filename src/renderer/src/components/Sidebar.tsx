@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Check, ChevronDown, ChevronRight, CornerDownRight, MoreVertical, Palette, PanelLeft, Plus, Settings
-} from 'lucide-react'
+} from './icons'
 import BaseDropdown from './common/BaseDropdown'
 import ConfirmDialog from './ConfirmDialog'
 import type { WorkspaceRuntime, WorkspaceSummary } from '@shared/types'

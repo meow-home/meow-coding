@@ -14,6 +14,8 @@ export type AppTheme =
   | 'macos-dark'
   | 'kuromi-pastel'
   | 'kuromi-midnight'
+  | 'bento-light'
+  | 'bento-dark'
 
 /** Languages the interface and the agent's replies are translated into. */
 export type AppLanguage = 'en' | 'vi'

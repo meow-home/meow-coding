@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import type { AppTheme } from '@shared/types'
 
 export type Theme = AppTheme
@@ -13,6 +14,20 @@ export interface ThemeOption {
 
 /** One list drives the settings cards, the sidebar menu and the stored value. */
 export const THEME_OPTIONS: ThemeOption[] = [
+  {
+    id: 'bento-light',
+    label: 'Bento Light',
+    description: 'Light canvas, soft tints.',
+    kind: 'light',
+    swatches: ['#ffffff', '#2f49e0', '#d6ccfb']
+  },
+  {
+    id: 'bento-dark',
+    label: 'Bento Dark',
+    description: 'Night blue, lighter layers.',
+    kind: 'dark',
+    swatches: ['#151a2e', '#4c63f5', '#2c2560']
+  },
   {
     id: 'dark',
     label: 'One Dark',
@@ -92,6 +107,7 @@ export const THEME_OPTIONS: ThemeOption[] = [
   }
 ]
 
+const DEFAULT_THEME_OPTION = THEME_OPTIONS.find(option => option.id === 'dark')!
 const THEME_IDS = new Set<string>(THEME_OPTIONS.map(option => option.id))
 
 export const THEME_STORAGE_KEY = 'meow.theme'
@@ -101,12 +117,30 @@ export function isTheme(value: string | null | undefined): value is Theme {
 }
 
 export function themeOption(theme: Theme): ThemeOption {
-  return THEME_OPTIONS.find(option => option.id === theme) ?? THEME_OPTIONS[0]
+  return THEME_OPTIONS.find(option => option.id === theme) ?? DEFAULT_THEME_OPTION
 }
 
 export function getTheme(): Theme {
   const stored = localStorage.getItem(THEME_STORAGE_KEY)
   return isTheme(stored) ? stored : 'dark'
+}
+
+/** The Bento skins keep the pane whole below the title bar; the other skins run its tab strip through the bar. */
+export function hasInlinePaneStrip(theme: string | null | undefined): boolean {
+  return Boolean(theme?.startsWith('bento-'))
+}
+
+function subscribeThemeAttribute(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  return () => observer.disconnect()
+}
+
+export function usePaneStripInline(): boolean {
+  return useSyncExternalStore(
+    subscribeThemeAttribute,
+    () => hasInlinePaneStrip(document.documentElement.getAttribute('data-theme'))
+  )
 }
 
 export function applyTheme(theme?: Theme): void {

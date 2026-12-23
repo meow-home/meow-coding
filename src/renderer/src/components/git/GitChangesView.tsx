@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CheckCircle2, ChevronRight, GitBranch, PanelRight } from 'lucide-react'
+import { CheckCircle2, ChevronRight, GitBranch, PanelRight } from '../icons'
 import type { GitFileChange, GitStatusDetail } from '@shared/types'
 import { beginOcclusion, endOcclusion } from '../common/useBrowserOcclusion'
 import { FileIcon } from '../files/file-icon'

@@ -6,7 +6,7 @@ import {
   Copy,
   Check,
   ShieldCheck
-} from 'lucide-react'
+} from './icons'
 import type { BrowserInstallGuideEvent } from '@shared/ipc'
 import BaseModal from './common/BaseModal'
 import { useT } from '../i18n'

@@ -7,6 +7,8 @@ import { THEME_OPTIONS, isTheme, themeOption } from '../../src/renderer/src/them
 // `[data-theme]` block renders as the default palette — both are silent bugs, so
 // the list is pinned here.
 const IDS = [
+  'bento-light',
+  'bento-dark',
   'dark',
   'light',
   'terminal',

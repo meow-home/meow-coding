@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Activity, Diff, Folder, Globe, SquareTerminal } from 'lucide-react'
+import { Activity, Folder, GitBranch, Globe, SquareTerminal } from '../icons'
 import { useT } from '../../i18n'
 
 export type PaneLauncherAction = 'changes' | 'browser' | 'files' | 'terminal' | 'tasks'
@@ -13,7 +13,7 @@ interface Item {
 }
 
 const ITEMS: Item[] = [
-  { action: 'changes', label: 'Changes', icon: <Diff size={15} aria-hidden="true" />, keys: 'Shift+D' },
+  { action: 'changes', label: 'Changes', icon: <GitBranch size={15} aria-hidden="true" />, keys: 'Shift+D' },
   { action: 'browser', label: 'Browser', icon: <Globe size={15} aria-hidden="true" />, keys: 'Shift+B' },
   { action: 'files', label: 'Files', icon: <Folder size={15} aria-hidden="true" />, keys: 'Shift+F' },
   { action: 'terminal', label: 'Terminal', icon: <SquareTerminal size={15} aria-hidden="true" />, keys: '`' },

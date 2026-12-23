@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Maximize2, Minimize2, MoreHorizontal, PanelRight } from 'lucide-react'
+import { MoreHorizontal, PanelRight } from './icons'
 import BaseDropdown from './common/BaseDropdown'
+import PaneMaximizeButton from './pane/PaneMaximizeButton'
 import { useT } from '../i18n'
 
 interface Props {
@@ -14,7 +15,8 @@ interface Props {
   /** The pane fills the window; the toggle sits next to the pane button. */
   paneMaximized: boolean
   onTogglePane: () => void
-  onTogglePaneMaximize: () => void
+  /** Absent when the pane shows its own maximize button (see `usePaneStripInline`). */
+  onTogglePaneMaximize?: () => void
 }
 
 /** The title bar's pane toggle and More menu. */
@@ -28,16 +30,8 @@ export default function PanelToolbar({
 
   return (
     <div className="title-bar-tools" onDoubleClick={e => e.stopPropagation()}>
-      {paneOpen && (
-        <button
-          className="icon-btn"
-          title={paneMaximized ? t('Restore size') : t('Maximize')}
-          aria-label={paneMaximized ? t('Restore size') : t('Maximize pane')}
-          aria-pressed={paneMaximized}
-          onClick={onTogglePaneMaximize}
-        >
-          {paneMaximized ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
-        </button>
+      {paneOpen && onTogglePaneMaximize && (
+        <PaneMaximizeButton maximized={paneMaximized} onToggle={onTogglePaneMaximize} />
       )}
       <button
         className={`icon-btn pane-browser-toggle ${paneOpen ? 'active' : ''}`}

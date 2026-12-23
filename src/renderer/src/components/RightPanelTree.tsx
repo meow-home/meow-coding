@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronRight, File, Folder } from 'lucide-react'
+import { ChevronRight, File, Folder } from './icons'
 import type { DirEntry } from '@shared/types'
 import FileContextMenu, { type FileMenuState } from './FileContextMenu'
 import { openFilePreview } from './preview/open-preview'

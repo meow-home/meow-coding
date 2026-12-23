@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus } from '../icons'
 import { useT } from '../../i18n'
 import Dropdown from './Dropdown'
 

@@ -202,3 +202,12 @@ export function diffStats(calls: ToolCallData[]): { added: number; removed: numb
   }
   return { added, removed }
 }
+
+/** What a pending call acts on: its command, file or URL, for the permission prompt. */
+export function callTarget(call: ToolCallData | undefined): string | null {
+  for (const key of ['command', 'filePath', 'file_path', 'path', 'url']) {
+    const value = call?.input?.[key]
+    if (typeof value === 'string' && value.trim()) return value
+  }
+  return null
+}

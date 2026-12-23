@@ -1,5 +1,5 @@
-import { Ban, File, FileCode, FileCog, FileImage, FileJson, FileText, Palette } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { Ban, File, FileCode, FileCog, FileImage, FileJson, FileText, Palette } from '../icons'
+import type { LucideIcon } from '../icons'
 
 export type FileIconKind = 'code' | 'json' | 'markdown' | 'image' | 'styles' | 'config' | 'gitignore' | 'file'
 

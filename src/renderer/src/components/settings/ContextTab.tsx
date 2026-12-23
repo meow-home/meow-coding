@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Gauge, Bell, Sliders, ChevronDown, ChevronRight, Zap, FileText, Cpu, BellRing } from 'lucide-react'
+import { Gauge, Bell, Sliders, ChevronDown, ChevronRight, Zap, FileText, Cpu, BellRing } from '../icons'
 import type { CompactionSettings, NotificationsSettings, ToolOutputSettings } from '@shared/types'
 import { useT } from '../../i18n'
 

@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronRight, Loader2 } from '../icons'
 import type { ToolCallData } from '@shared/types'
 import ToolCallCard from './ToolCallCard'
 import { describeRunning, diffStats, summarizeCalls } from './toolSummary'

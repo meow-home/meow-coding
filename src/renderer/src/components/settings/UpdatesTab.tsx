@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { DownloadCloud, CheckCircle2, RefreshCw, ArrowUpCircle, AlertCircle, Sparkles, Info } from 'lucide-react'
+import { DownloadCloud, CheckCircle2, RefreshCw, ArrowUpCircle, AlertCircle, Sparkles, Info } from '../icons'
 import type { UpdaterStatusEvent } from '@shared/types'
 import { useT } from '../../i18n'
 

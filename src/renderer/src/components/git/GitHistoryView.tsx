@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpCircle, ChevronLeft, ChevronRight, GitCommit as GitCommitIcon, Search } from 'lucide-react'
+import { ArrowUpCircle, ChevronLeft, ChevronRight, GitCommit as GitCommitIcon, Search } from '../icons'
 import type { GitCommit, GitDiffFile, GitDiffResult } from '@shared/types'
 import GitDiffView from './GitDiffView'
 import { t, useT } from '../../i18n'

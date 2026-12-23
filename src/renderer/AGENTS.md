@@ -25,8 +25,8 @@ React renderer (no direct Node/Electron access).
   `line-send-gutter`),
   `processes/` (the Tasks tab body: `TasksPanel`),
   `file-content/FileContentView`, `chat/`, `settings/`, `terminal/` (terminal panel with `TerminalView` and `TerminalTabBody`).
-- `src/styles.css` — eleven themes: One Dark Pro Darker (default; chrome `#1e2227`, work area `#23272e`,
-  raised cards/menus `#2c313a`, accent `#4d78cc`/`#61afef`), Light+, and nine **structural skins** —
+- `src/styles.css` — thirteen themes: One Dark Pro Darker (default; chrome `#1e2227`, work area `#23272e`,
+  raised cards/menus `#2c313a`, accent `#4d78cc`/`#61afef`), Light+, and eleven **structural skins** —
   Terminal 84 (mono, square, 1px frames, no shadows), Paper Ledger (serif, hairline rules, underlined
   tabs), Aurora Glass (translucent floating panels, blur, pill tabs), Sticker Press (2px ink
   borders, hard shadows, chunky labels), Cobalt 84 (mono/square on a cobalt surface ramp with no
@@ -34,7 +34,10 @@ React renderer (no direct Node/Electron access).
   sidebar over a wallpaper, flat 12px cards, rounded tabs, system blue; one rule set shared through
   the `[data-theme^="macos"]` prefix) and Kuromi Pastel / Kuromi Midnight (goth-cute: rounded panels
   with an ink hairline, a dashed stitch under every card header, pill tabs, filled edge-free
-  selection, rose transcript highlights; shared through the `[data-theme^="kuromi"]` prefix). Each is
+  selection, rose transcript highlights; shared through the `[data-theme^="kuromi"]` prefix) and
+  Bento Light / Bento Dark (large rounded cards on a canvas, **no borders**: regions differ by
+  background only, pastel tints for status, Plus Jakarta Sans; shared through the
+  `[data-theme^="bento"]` prefix, at the end of the file). Each is
   a full block activated via `[data-theme="..."]` on
   `<html>`: tokens plus rules scoped `[data-theme="terminal"] .session-row { … }`, so a skin can change
   radii, borders, typography, shadows and control geometry without component changes. Ink painted on
@@ -46,7 +49,8 @@ React renderer (no direct Node/Electron access).
 - `src/theme.ts` — `Theme` + `THEME_OPTIONS` (one list feeding the Settings → Personalize cards and
   the Sidebar footer's `Theme` dropdown), `getTheme` (validated `localStorage` read, default
   `dark`), `applyTheme` (set `data-theme` + `window.api.setTitleBarTheme`) and `watchTheme` (re-apply
-  on `storage` events). `main.tsx` calls `applyTheme`/`watchTheme` before first paint.
+  on `storage` events). `usePaneStripInline` is true while a Bento skin is active: the pane keeps its tab
+  strip inside and the sub-agent pane shows its status card. `main.tsx` calls `applyTheme`/`watchTheme` before first paint.
 - `src/font.ts` — shared font-size helpers: `applyFontSize` (set `font-size` on `<html>`/`<body>`,
   default 13, range 8-40px) and `watchFontSize` (re-apply on `storage` events). `main.tsx` calls both
   before first paint.

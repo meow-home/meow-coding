@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { ArrowLeft, ArrowRight, RotateCw, Square, Loader2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, RotateCw, Square, Loader2 } from '../icons'
 import type { BrowserTabInfo } from '@shared/browser-types'
 import { normalizeUrlInput } from './normalizeUrlInput'
 import { useT } from '../../i18n'

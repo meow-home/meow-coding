@@ -171,9 +171,9 @@ describe('TasksPanel', () => {
     await act(async () => rowEls()[0].click())
     const body = container.querySelector('.tcard-body')!
     expect(body.querySelector('.tasks-meta-line')?.textContent).toContain('sonnet')
-    // The expanded card is facts + the transcript link; the step list lives in
-    // the pane, not here.
-    expect(body.querySelector('.tasks-step')).toBeNull()
+    // The newest steps preview the run; the full transcript lives in the pane.
+    expect(body.querySelectorAll('.tasks-step')).toHaveLength(1)
+    expect(body.querySelector('.tasks-step.live')?.textContent).toContain('npm test')
 
     await act(async () => byText('View transcript').click())
     expect(props.onOpenSubagent).toHaveBeenCalledWith(expect.objectContaining({ taskId: 'task-1' }))

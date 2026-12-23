@@ -159,6 +159,16 @@ describe('Windows overlay color tracks the title bar surface', () => {
     )
   })
 
+  // The Bento pair colours the title bar in two regions (canvas, and the open
+  // pane's sheet running up behind the caption buttons), so no single overlay
+  // colour can match: the strip is transparent and the renderer shows through.
+  it.each(['bento-light', 'bento-dark'] as const)('keeps the overlay transparent for %s', id => {
+    const setTitleBarOverlay = vi.fn()
+    vi.stubGlobal('process', { platform: 'win32' })
+    applyTitleBarTheme({ setTitleBarOverlay } as never, id)
+    expect(setTitleBarOverlay).toHaveBeenCalledWith(expect.objectContaining({ color: '#00000000' }))
+  })
+
   // The renderer reserves 11.5rem for the caption strip, but the OS paints its
   // strip ~0.5px narrower, so a sliver of the renderer shows through right
   // beside the buttons. `.title-bar` used to be transparent there, which

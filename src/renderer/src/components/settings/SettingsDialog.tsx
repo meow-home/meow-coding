@@ -9,7 +9,7 @@ import {
   DownloadCloud,
   Share2,
   SquareTerminal
-} from 'lucide-react'
+} from '../icons'
 import type { CatalogProviderSummary, McpServerStatus, MeowSettings } from '@shared/types'
 import BaseModal from '../common/BaseModal'
 import CliAgentsTab from './CliAgentsTab'

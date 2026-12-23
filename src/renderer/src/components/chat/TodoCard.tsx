@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { Check, ChevronRight, Circle, Loader2, X } from 'lucide-react'
+import { Check, ChevronRight, Circle, Loader2, X } from '../icons'
 import type { TodoItem, TodoStatus } from '@shared/types'
 import { useT } from '../../i18n'
 

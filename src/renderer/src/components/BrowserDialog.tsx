@@ -12,7 +12,7 @@ import {
   Trash2,
   Check,
   X
-} from 'lucide-react'
+} from './icons'
 import type { BrowserStatusInfo, TrustedExtension } from '@shared/browser-types'
 import type { MeowSettings } from '@shared/types'
 import BaseSelect from './common/BaseSelect'

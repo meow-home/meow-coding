@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Code, X } from 'lucide-react'
+import { Code, X } from '../icons'
 import type { BrowserTabInfo } from '@shared/browser-types'
 import PaneToolbar from '../pane/PaneToolbar'
 import BrowserControlBanner from './BrowserControlBanner'

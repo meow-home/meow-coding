@@ -8,6 +8,8 @@ import { describe, expect, it } from 'vitest'
 // predates the neon themes and already overrides every colour token).
 const THEME_SELECTORS = [
   '[data-theme="light"]',
+  '[data-theme="bento-light"]',
+  '[data-theme="bento-dark"]',
   '[data-theme="terminal"]',
   '[data-theme="paper"]',
   '[data-theme="glass"]',

@@ -1,4 +1,4 @@
-import { ArrowUpCircle, X } from 'lucide-react'
+import { ArrowUpCircle, X } from './icons'
 import { useT } from '../i18n'
 
 interface Props {

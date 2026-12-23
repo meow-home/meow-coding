@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Copy, ExternalLink, Play, RefreshCw } from 'lucide-react'
+import { Check, Copy, ExternalLink, Play, RefreshCw } from '../icons'
 import type { CliCheckResult, CliTestResult } from '@shared/types'
 import antigravityLogo from '../../assets/antigravity-logo.svg'
 import { t, useT } from '../../i18n'

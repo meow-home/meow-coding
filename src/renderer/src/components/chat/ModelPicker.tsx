@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown } from '../icons'
 import type { ModelRef } from '@shared/types'
 import { DRAFT_SESSION_ID } from '@shared/types'
 import { useT } from '../../i18n'

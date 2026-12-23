@@ -1,10 +1,12 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, ArrowRight, Check, ChevronDown, Folder, FolderPlus, GitBranch, MessageSquare, Pencil, RotateCw, Trash2, X } from 'lucide-react'
+import { callTarget } from './toolSummary'
+import { AlertCircle, ArrowRight, Check, ChevronDown, Folder, FolderPlus, GitBranch, MessageSquare, Pencil, RotateCw, ShieldCheck, Trash2, X } from '../icons'
 import type { AgentMode, ChatDelegationMeta, ChatEvent, ChatMessage, ChatNotice, ChatTranscriptItem, Command, ContextSection, ImageAttachment, QuestionOption, QueuedMessage, TodoItem, ToolCallData } from '@shared/types'
 import { DRAFT_SESSION_ID } from '@shared/types'
 import { appendStreamDelta } from '@shared/text'
 import { contextTokens } from '@shared/usage'
 import BackgroundTasksCard from './BackgroundTasksCard'
+import SessionWelcome from './SessionWelcome'
 import BackgroundShellCard from './BackgroundShellCard'
 import ChatInput from './ChatInput'
 import ImageLightbox from './ImageLightbox'
@@ -1113,6 +1115,8 @@ if (e.type === 'usage') {
 
   const feedRows = clusterToolRows(items)
 
+  const promptTarget = pendingPrompt?.promptType === 'permission' ? callTarget(pendingPrompt.call) : null
+
   return (
     <div className="chat-panel" style={{ display: 'flex', flexDirection: 'row', flex: 1, minHeight: 0, position: 'relative' }}>
       <div className="chat-panel-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0, position: 'relative' }}>
@@ -1139,6 +1143,9 @@ if (e.type === 'usage') {
         <div className="chat-feed-content" ref={scroll.contentRef}>
         {loadingOlder && (
           <div className="chat-loading-older">{t('Loading earlier messages…')}</div>
+        )}
+        {agentId === DRAFT_SESSION_ID && feedRows.length === 0 && !running && (
+          <SessionWelcome onPick={text => chatInputRef.current?.insertText(text)} />
         )}
         {feedRows.map((item, index) => {
           if (item.kind === 'compaction') {
@@ -1249,6 +1256,9 @@ if (e.type === 'usage') {
           <div className="chat-prompt" ref={pendingPrompt.promptType === 'permission' ? promptRef : undefined}
             tabIndex={pendingPrompt.promptType === 'permission' ? -1 : undefined}>
             <div className="chat-prompt-head">
+              {pendingPrompt.promptType === 'permission'
+                ? <ShieldCheck size={16} className="chat-prompt-icon" aria-hidden="true" />
+                : <MessageSquare size={16} className="chat-prompt-icon" aria-hidden="true" />}
               <span className={`chat-prompt-badge ${pendingPrompt.promptType}`}>
                 {pendingPrompt.promptType.toUpperCase()}
               </span>
@@ -1286,6 +1296,7 @@ if (e.type === 'usage') {
                 <div className="chat-prompt-text">
                   {rich('Meow wants to run {tool}:', { tool: <code>{pendingPrompt.call?.tool}</code> })}
                 </div>
+                {promptTarget && <pre className="chat-prompt-target">{promptTarget}</pre>}
                 <div className="chat-prompt-actions">
                   {permissionActions.map((a, i) => (
                     <button

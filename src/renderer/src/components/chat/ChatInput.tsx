@@ -1,7 +1,7 @@
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AgentMode, Command, FileSuggestion, ImageAttachment } from '@shared/types'
-import { ArrowRight, Paperclip, X } from 'lucide-react'
+import { ArrowRight, Paperclip, X } from '../icons'
 import { useT } from '../../i18n'
 import AddMenu from './AddMenu'
 import MeowPet from './MeowPet'

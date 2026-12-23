@@ -1,4 +1,4 @@
-import { RotateCw } from 'lucide-react'
+import { RotateCw } from '../icons'
 import type { TerminalInfo } from '@shared/types'
 import PaneToolbar from '../pane/PaneToolbar'
 import TerminalView from './TerminalView'

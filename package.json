@@ -66,6 +66,8 @@
     "@codemirror/view": "^6.43.11",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/instrument-sans": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@lydell/node-pty": "^1.2.0-beta.14",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "@uiw/react-codemirror": "^4.25.11",

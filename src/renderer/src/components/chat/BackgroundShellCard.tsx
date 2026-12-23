@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react'
-import { Check, ChevronRight, Copy, Square, X } from 'lucide-react'
+import { Check, ChevronRight, Copy, Square, X } from '../icons'
 import type { ChatNotice } from '@shared/types'
 import { stripCdPrefix } from './toolSummary'
 import { useT } from '../../i18n'

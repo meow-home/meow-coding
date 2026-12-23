@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ListCollapse, RefreshCw, Search } from 'lucide-react'
+import { ListCollapse, RefreshCw, Search } from '../icons'
 import { beginOcclusion, endOcclusion } from '../common/useBrowserOcclusion'
 import { useT } from '../../i18n'
 import FilesTree from './FilesTree'

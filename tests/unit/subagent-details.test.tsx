@@ -103,6 +103,25 @@ describe('SubagentDetails', () => {
     expect(footer.textContent).toContain('Running npm test')
   })
 
+  it('shows a status card instead of the footer in the Bento skins, with a stop for a background run', () => {
+    document.documentElement.setAttribute('data-theme', 'bento-light')
+    try {
+      let item = { ...base('t-card'), agentId: 'sess-1', background: true }
+      item = { ...apply(item, { sub: 'start', description: 'Audit pane', prompt: 'Do the audit' }), agentId: 'sess-1', background: true }
+      item = apply(item, { sub: 'tool', tool: 'bash', toolId: 'c1', toolDetail: 'npm test' })
+      render(item)
+      const head = container.querySelector('.sa-head')!
+      expect(head.querySelector('.sa-head-title')?.textContent).toBe('Audit pane')
+      expect(head.querySelector('.sa-head-stop')).not.toBeNull()
+      expect(container.querySelector('.sa-footer')).toBeNull()
+
+      render({ ...item, state: 'completed' as const })
+      expect(container.querySelector('.sa-head-stop')).toBeNull()
+    } finally {
+      document.documentElement.removeAttribute('data-theme')
+    }
+  })
+
   it('collapses a long prompt with Show more, like the chat does', () => {
     const prompt = 'Audit the sub-agent pane. '.repeat(20)
     let item = base('t2')

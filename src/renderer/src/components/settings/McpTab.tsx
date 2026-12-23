@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Server, Globe, Terminal, Plus, RefreshCw, Trash2, AlertCircle, CheckCircle2, Lock, Key, Edit3, Code2 } from 'lucide-react'
+import { Server, Globe, Terminal, Plus, RefreshCw, Trash2, AlertCircle, CheckCircle2, Lock, Key, Edit3, Code2 } from '../icons'
 import type { McpServerConfig, McpServerStatus } from '@shared/types'
 import BaseModal from '../common/BaseModal'
 import ConfirmDialog from '../ConfirmDialog'

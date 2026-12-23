@@ -113,7 +113,19 @@ const viChat: Record<string, string> = {
   'Choose folder…': 'Chọn thư mục…',
   '{cwd} — choose the project for this new session': '{cwd} — chọn dự án cho session mới này',
   'Choose project for this new session': 'Chọn dự án cho session mới này',
-  'On {branch} — open the Git view': 'Trên branch {branch} — mở Git'
+  'On {branch} — open the Git view': 'Trên branch {branch} — mở Git',
+  'What are we coding today?': 'Hôm nay mình code gì nào?',
+  'Describe the task below. Meow reads the code, edits files and runs commands in the project you pick.':
+    'Mô tả việc cần làm ở ô bên dưới. Meow sẽ đọc code, sửa tệp và chạy lệnh trong dự án bạn chọn.',
+  'Fix a bug': 'Sửa lỗi',
+  'Paste the error, Meow finds the cause and fixes it.': 'Dán thông báo lỗi, Meow tìm nguyên nhân và sửa.',
+  'Find the cause of this bug and fix it:': 'Tìm nguyên nhân và sửa lỗi này:',
+  'Add a feature': 'Thêm tính năng',
+  'Plan first, then write the code step by step.': 'Lên kế hoạch trước, rồi viết code từng bước.',
+  'Plan and then build this feature:': 'Lên kế hoạch rồi viết tính năng này:',
+  'Understand the code': 'Tìm hiểu code',
+  'Ask about the structure, a flow or any file.': 'Hỏi về cấu trúc, luồng chạy hoặc một tệp bất kỳ.',
+  'Explain how this part of the code works:': 'Giải thích giúp tôi phần code này chạy thế nào:'
 }
 
 export default viChat

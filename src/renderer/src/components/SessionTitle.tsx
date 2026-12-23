@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MoreVertical } from 'lucide-react'
+import { MoreVertical } from './icons'
 import type { AgentState } from '@shared/types'
 import BaseDropdown from './common/BaseDropdown'
 import ConfirmDialog from './ConfirmDialog'
@@ -8,6 +8,8 @@ import { useT } from '../i18n'
 interface Props {
   name: string
   state: AgentState
+  /** A permission or question prompt is pending in this session. */
+  waiting?: boolean
   cwd?: string
   onRemove: () => void
 }
@@ -22,7 +24,7 @@ const STATUS_LABEL: Record<AgentState['status'], string> = {
  * the `⋮` menu. There is no separate pane header row — the chat pane starts right at
  * the top, and the title must ellipsize instead of pushing the tools off the bar.
  */
-export default function SessionTitle({ name, state, cwd, onRemove }: Props) {
+export default function SessionTitle({ name, state, waiting = false, cwd, onRemove }: Props) {
   const t = useT()
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -32,9 +34,9 @@ export default function SessionTitle({ name, state, cwd, onRemove }: Props) {
   return (
     <div className="title-bar-session">
       <span
-        className={`status-dot status-${state.status}`}
+        className={`status-dot status-${waiting ? 'waiting' : state.status}`}
         role="img"
-        aria-label={state.exitCode !== null
+        aria-label={waiting ? t('waiting for you') : state.exitCode !== null
           ? t('{status} ({code})', { status: t(STATUS_LABEL[state.status]), code: state.exitCode })
           : t(STATUS_LABEL[state.status])}
       />

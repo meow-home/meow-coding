@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Plus, RotateCw } from 'lucide-react'
+import { Plus, RotateCw } from '../icons'
 import type { BrowserTabInfo } from '@shared/browser-types'
 import {
   confirmFrozenImagePainted,

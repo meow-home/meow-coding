@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Save, Check, Code, Eye, FoldVertical, UnfoldVertical } from 'lucide-react'
+import { Save, Check, Code, Eye, FoldVertical, UnfoldVertical } from '../icons'
 import CodeMirror, { Extension } from '@uiw/react-codemirror'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { foldAll, unfoldAll } from '@codemirror/language'
@@ -68,7 +68,7 @@ function getLanguageExtension(ext: string): Extension[] {
 // One Dark paints light tokens; on a white canvas (the macOS skin) they read as
 // washed out, so light skins that paint a white editor get CodeMirror's light
 // theme instead. The other light palettes keep One Dark on purpose.
-const LIGHT_EDITOR_THEMES = new Set(['macos'])
+const LIGHT_EDITOR_THEMES = new Set(['macos', 'bento-light'])
 
 function currentEditorTheme(): 'light' | Extension {
   try {
