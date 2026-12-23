@@ -1,7 +1,7 @@
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AgentMode, Command, FileSuggestion, ImageAttachment } from '@shared/types'
-import { ArrowRight, FileText } from 'lucide-react'
+import { ArrowRight, Paperclip, X } from 'lucide-react'
 import { useT } from '../../i18n'
 import AddMenu from './AddMenu'
 import MeowPet from './MeowPet'
@@ -10,6 +10,8 @@ import ModePicker from './ModePicker'
 import ModelPicker from './ModelPicker'
 import VariantPicker from './VariantPicker'
 import { parseCommandInput } from './parseCommandInput'
+import { attachmentMeta } from './attachment-meta'
+import FileIcon from '../files/file-icon'
 
 export interface ChatInputHandle {
   /** Opens the native file picker to attach files (driven by the composer's "+" menu). */
@@ -263,6 +265,36 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
     setImages(prev => prev.filter(img => img.id !== id))
   }, [])
 
+  // Drag-and-drop: the whole composer card is a drop target and an overlay says so.
+  // dragenter/dragleave fire again for every child the pointer crosses, so count
+  // the pairs instead of toggling on each event (otherwise the overlay flickers).
+  const dragDepth = useRef(0)
+  const [dragActive, setDragActive] = useState(false)
+  const onDragEnter = useCallback((e: React.DragEvent) => {
+    if (!Array.from(e.dataTransfer.types).includes('Files')) return
+    e.preventDefault()
+    dragDepth.current += 1
+    setDragActive(true)
+  }, [])
+  const onDragOver = useCallback((e: React.DragEvent) => {
+    if (!Array.from(e.dataTransfer.types).includes('Files')) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'copy'
+  }, [])
+  const onDragLeave = useCallback(() => {
+    if (dragDepth.current === 0) return
+    dragDepth.current -= 1
+    if (dragDepth.current === 0) setDragActive(false)
+  }, [])
+  const onDrop = useCallback((e: React.DragEvent) => {
+    if (!Array.from(e.dataTransfer.types).includes('Files')) return
+    e.preventDefault()
+    dragDepth.current = 0
+    setDragActive(false)
+    const files = Array.from(e.dataTransfer.files)
+    if (files.length > 0) addFiles(files)
+  }, [addFiles])
+
   const isImageLoading = images.some(img => !img.dataUrl && !img.path)
   const canSubmit = (hasText || images.length > 0) && !isImageLoading
 
@@ -315,8 +347,21 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
   }, [fileMenu.open, fileMenu.selected])
 
   return (
-    <div className="chat-input">
+    <div
+      className={`chat-input${dragActive ? ' drop-active' : ''}`}
+      onDragEnter={onDragEnter}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
       <MeowPet className="meow-pet--edge" running={running} phase={phase} event={petEvent} />
+      {dragActive && (
+        <div className="chat-input-drop" aria-hidden="true">
+          <span className="chat-input-drop-icon"><Paperclip size={16} aria-hidden="true" /></span>
+          <span className="chat-input-drop-title">{t('Drop to attach')}</span>
+          <span className="chat-input-drop-hint">{t('Images up to 5 MB · other files are linked from disk')}</span>
+        </div>
+      )}
       {menu.open && filtered.length > 0 && (
         <div className="command-menu">
           {filtered.map(c => (
@@ -353,19 +398,23 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
       {images.length > 0 && (
         <div className="chat-input-chips">
           {images.map(img => (
-            <span key={img.id} className="chat-image-chip">
+            <span key={img.id} className="chat-attachment">
               {img.dataUrl
-                ? <img src={img.dataUrl} alt={img.name} className="chat-image-thumb" />
+                ? <img src={img.dataUrl} alt={img.name} className="chat-attachment-thumb" />
                 : img.path
-                  ? <span className="chat-image-thumb chat-file-thumb"><FileText size={16} aria-hidden="true" /></span>
-                  : <span className="chat-image-thumb chat-image-thumb-empty" />}
-              <span className="chat-image-name" title={img.path ?? img.name}>{img.name}</span>
+                  ? <span className="chat-attachment-thumb chat-attachment-file"><FileIcon name={img.name} size={17} /></span>
+                  : <span className="chat-attachment-thumb chat-attachment-loading" />}
+              <span className="chat-attachment-text">
+                <span className="chat-attachment-name" title={img.path ?? img.name}>{img.name}</span>
+                <span className="chat-attachment-meta">{attachmentMeta(img.name, img.size, img.mimeType)}</span>
+              </span>
               <button
-                className="chat-image-remove"
+                className="chat-attachment-remove"
                 aria-label={t('remove {name}', { name: img.name })}
+                title={t('Remove attachment')}
                 onClick={() => removeImage(img.id)}
               >
-                ×
+                <X size={12} aria-hidden="true" />
               </button>
             </span>
           ))}
@@ -377,7 +426,7 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
             <span key={path} className="chat-mention-chip">
               <span className="chat-mention-name">@{path}</span>
               <button
-                className="chat-image-remove"
+                className="chat-attachment-remove"
                 aria-label={t('remove @{path}', { path })}
                 onClick={() => removeMention(path)}
               >
@@ -397,13 +446,6 @@ const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
           const files = Array.from(e.clipboardData.items)
             .map(item => item.getAsFile())
             .filter((f): f is File => f !== null)
-          if (files.length > 0) {
-            e.preventDefault()
-            addFiles(files)
-          }
-        }}
-        onDrop={e => {
-          const files = Array.from(e.dataTransfer.files)
           if (files.length > 0) {
             e.preventDefault()
             addFiles(files)

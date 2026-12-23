@@ -198,6 +198,63 @@ test('the composer is one card: the field on top, every control on one bottom ro
   }
 })
 
+// Dragging files over the composer turns the card into a drop target: an overlay
+// covers it (and lets the drop through), and the dropped file becomes a chip that
+// names its kind and size instead of just a filename.
+test('dragging files over the composer shows a drop overlay and dropping attaches them', async () => {
+  const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
+  const project = mkdtempSync(path.join(tmpdir(), 'meow-e2e-'))
+  try {
+    seedWorkspaces(userData, project)
+    const { app, window } = await launch(userData)
+    try {
+      await openProject(window)
+      const card = window.locator('.chat-input')
+      const overlay = card.locator('.chat-input-drop')
+      await expect(overlay).toHaveCount(0)
+
+      const drag = (type: string) => card.evaluate((el, eventType) => {
+        const dt = new DataTransfer()
+        dt.items.add(new File(['a,b\n1,2\n'], 'Bao_cao_02_PLI_2_23122026.xlsx', { type: 'application/vnd.ms-excel' }))
+        el.dispatchEvent(new DragEvent(eventType, { bubbles: true, cancelable: true, dataTransfer: dt }))
+      }, type)
+
+      // Entering the card twice and leaving once must keep the overlay: the
+      // pointer crosses child elements, so the events come in pairs.
+      await drag('dragenter')
+      await drag('dragenter')
+      await expect(overlay).toBeVisible()
+      await drag('dragleave')
+      await expect(overlay).toBeVisible()
+      await drag('dragleave')
+      await expect(overlay).toHaveCount(0)
+
+      await drag('dragenter')
+      await expect(overlay).toBeVisible()
+      // It covers the card (inset 0 resolves against the padding box, so it stops at the
+      // border) and never eats the drop.
+      const cardBox = (await card.boundingBox())!
+      const overlayBox = (await overlay.boundingBox())!
+      expect(Math.abs(overlayBox.width - cardBox.width)).toBeLessThanOrEqual(4)
+      expect(Math.abs(overlayBox.height - cardBox.height)).toBeLessThanOrEqual(4)
+      expect(await overlay.evaluate(el => getComputedStyle(el).pointerEvents)).toBe('none')
+
+      await drag('drop')
+      await expect(overlay).toHaveCount(0)
+      const chip = card.locator('.chat-attachment')
+      await expect(chip).toHaveCount(1)
+      await expect(chip.locator('.chat-attachment-name')).toHaveText('Bao_cao_02_PLI_2_23122026.xlsx')
+      // The meta line says what the file is, not just what it is called.
+      await expect(chip.locator('.chat-attachment-meta')).toContainText('XLSX')
+    } finally {
+      await app.close()
+    }
+  } finally {
+    cleanupDir(userData)
+    cleanupDir(project)
+  }
+})
+
 // The picker sits at the card's LEFT edge now, so a menu anchored to the trigger
 // (25rem wide) overflows the pane — and `.pane` is `overflow: hidden`, which cut
 // the menu off at the sidebar's edge. It is portaled to <body> through

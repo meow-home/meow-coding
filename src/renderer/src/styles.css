@@ -425,9 +425,9 @@
   background: transparent; border-color: var(--hairline-strong); color: var(--accent);
 }
 [data-theme="terminal"] .chat-queue-action.remove:hover { border-color: var(--red); color: var(--red); }
-[data-theme="terminal"] .chat-image-chip,
+[data-theme="terminal"] .chat-attachment,
 [data-theme="terminal"] .chat-mention-chip { border-radius: 0; background: transparent; }
-[data-theme="terminal"] .chat-image-thumb { border-radius: 0; }
+[data-theme="terminal"] .chat-attachment-thumb { border-radius: 0; }
 [data-theme="terminal"] .chat-input {
   border-radius: 0; background: transparent; border-color: var(--accent);
 }
@@ -689,9 +689,9 @@
 [data-theme="paper"] .chat-queue-row { border-radius: 0; }
 [data-theme="paper"] .chat-queue-row-text { font-family: var(--font-display); font-size: 0.958333rem; }
 [data-theme="paper"] .chat-queue-action { border-radius: 0; }
-[data-theme="paper"] .chat-image-chip,
+[data-theme="paper"] .chat-attachment,
 [data-theme="paper"] .chat-mention-chip { border-radius: 0; background: transparent; }
-[data-theme="paper"] .chat-image-thumb { border-radius: 0; }
+[data-theme="paper"] .chat-attachment-thumb { border-radius: 0; }
 [data-theme="paper"] .chat-input-bar .model-trigger,
 [data-theme="paper"] .chat-input-bar .dropdown-trigger {
   border-radius: 0; text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.708333rem;
@@ -938,11 +938,11 @@
 [data-theme="glass"] .chat-queue-row:hover { background: rgba(255, 255, 255, 0.06); }
 [data-theme="glass"] .chat-queue-action { border-radius: 0.5rem; }
 [data-theme="glass"] .chat-queue-action:hover { background: rgba(255, 255, 255, 0.10); }
-[data-theme="glass"] .chat-image-chip,
+[data-theme="glass"] .chat-attachment,
 [data-theme="glass"] .chat-mention-chip {
   border-radius: 0.5rem; background: rgba(255, 255, 255, 0.06); border-color: var(--hairline);
 }
-[data-theme="glass"] .chat-image-thumb { border-radius: 0.5rem; }
+[data-theme="glass"] .chat-attachment-thumb { border-radius: 0.5rem; }
 [data-theme="glass"] .chat-input-bar .model-trigger,
 [data-theme="glass"] .chat-input-bar .dropdown-trigger { border-radius: 0.666667rem; }
 [data-theme="glass"] .chat-input-send { color: var(--accent); }
@@ -1190,11 +1190,11 @@
 [data-theme="sticker"] .chat-queue-action:hover {
   background: #ffffff; border-color: var(--hairline); color: var(--text-strong);
 }
-[data-theme="sticker"] .chat-image-chip,
+[data-theme="sticker"] .chat-attachment,
 [data-theme="sticker"] .chat-mention-chip {
   border-radius: 0.5rem; border-width: 0.166667rem; background: #ffffff;
 }
-[data-theme="sticker"] .chat-image-thumb { border-radius: 0.375rem; }
+[data-theme="sticker"] .chat-attachment-thumb { border-radius: 0.375rem; }
 [data-theme="sticker"] .chat-input-bar .model-trigger,
 [data-theme="sticker"] .chat-input-bar .dropdown-trigger {
   border: 0.166667rem solid var(--hairline); border-radius: 0.5rem; height: 2rem;
@@ -1472,10 +1472,10 @@
 /* Recessed slots, not raised ones: the composer card lightens on focus
    (--bg-input-hover), which is a step away from --bg-elevated, so a raised chip
    would dissolve into it. The code surface stays below every card tone. */
-[data-theme="cobalt"] .chat-image-chip,
+[data-theme="cobalt"] .chat-attachment,
 [data-theme="cobalt"] .chat-mention-chip { border: 0; border-radius: 0; background: var(--bg-code); }
 [data-theme="cobalt"] .chat-mention-name { color: var(--amber); }
-[data-theme="cobalt"] .chat-image-thumb { border-radius: 0; }
+[data-theme="cobalt"] .chat-attachment-thumb { border-radius: 0; }
 [data-theme="cobalt"] .chat-input-bar .model-trigger,
 [data-theme="cobalt"] .chat-input-bar .dropdown-trigger {
   border-radius: 0; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.1em;
@@ -2035,12 +2035,12 @@
 [data-theme^="macos"] .chat-input:focus-within {
   border-color: var(--accent); box-shadow: 0 0 0 0.25rem var(--accent-dim), var(--shadow-1);
 }
-[data-theme^="macos"] .chat-image-chip,
+[data-theme^="macos"] .chat-attachment,
 [data-theme^="macos"] .chat-mention-chip {
   background: var(--bg-input); border: 0; border-radius: 0.416667rem; color: var(--text-dim);
 }
 [data-theme^="macos"] .chat-mention-name { color: var(--accent-strong); }
-[data-theme^="macos"] .chat-image-thumb { border-radius: 0.25rem; }
+[data-theme^="macos"] .chat-attachment-thumb { border-radius: 0.25rem; }
 [data-theme^="macos"] .chat-input-bar .model-trigger,
 [data-theme^="macos"] .chat-input-bar .dropdown-trigger { border-radius: 0.416667rem; }
 [data-theme^="macos"] .chat-input-send { color: var(--accent); }
@@ -2171,11 +2171,11 @@
   border-color: var(--accent); box-shadow: 0 0 0 0.25rem var(--focus-ring), var(--shadow-1);
 }
 [data-theme^="kuromi"] .chat-mention-chip,
-[data-theme^="kuromi"] .chat-image-chip {
+[data-theme^="kuromi"] .chat-attachment {
   background: var(--pink-dim); color: var(--pink); border: 0; border-radius: 83.25rem;
 }
 [data-theme^="kuromi"] .chat-mention-name { color: var(--pink); }
-[data-theme^="kuromi"] .chat-image-thumb { border-radius: 0.25rem; }
+[data-theme^="kuromi"] .chat-attachment-thumb { border-radius: 0.25rem; }
 [data-theme^="kuromi"] .chat-input-bar .model-trigger,
 [data-theme^="kuromi"] .chat-input-bar .dropdown-trigger { border-radius: 83.25rem; }
 [data-theme^="kuromi"] .chat-input-send { color: var(--accent); }
@@ -3449,9 +3449,32 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   font-family: var(--font-mono); font-size: var(--fs-md); color: var(--text-dim);
 }
 .chat-msg-files { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
-.chat-msg-file { display: inline-flex; align-items: center; gap: 0.5rem; max-width: 18.333333rem; padding: 0.333333rem 0.666667rem; background: var(--bg-panel); border: 0.083333rem solid var(--hairline); border-radius: var(--radius); color: var(--text-dim); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+/* A file attached to a sent message: the same badge + name + meta shape as the
+   composer's chip, so the attachment reads the same before and after sending. */
+.chat-msg-file {
+  display: inline-flex; align-items: center; gap: 0.5rem; max-width: 20rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  background: var(--bg-panel); border: 0.083333rem solid var(--hairline);
+  border-radius: var(--radius); color: var(--text);
+  font: inherit; text-align: left; cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.chat-msg-file:hover { background: var(--bg-hover); border-color: var(--hairline-strong); }
+.chat-msg-file-thumb {
+  flex: 0 0 auto; width: 2.166667rem; height: 2.166667rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm); background: var(--bg-code); color: var(--text-dim);
+}
+.chat-msg-file-text { display: flex; flex-direction: column; gap: 0.083333rem; min-width: 0; }
+.chat-msg-file-meta {
+  font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-faint);
+  letter-spacing: 0.02em; white-space: nowrap;
+}
 .chat-msg-file:hover { border-color: var(--accent); color: var(--text); }
-.chat-msg-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-msg-file-name {
+  font-size: var(--fs-base); font-weight: var(--fw-medium); color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 /* Full-window image viewer, but it starts under the title bar: the overlay is fixed to the
    window, and covering the bar would swallow the min/max/close controls while an image is open. */
 .chat-lightbox { position: fixed; inset: 2.833333rem 0 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.86); overflow: hidden; user-select: none; touch-action: none; }
@@ -3949,6 +3972,27 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .chat-input:focus-within { border-color: var(--accent-border); box-shadow: 0 0 0 0.125rem var(--focus-ring); }
+
+/* Drag-over: the composer card becomes a drop target. The overlay is painted over
+   the card but takes no pointer events, so the drop still lands on the card itself;
+   it inherits the card's radius, so every skin keeps its own shape. */
+.chat-input.drop-active { border-color: var(--accent-border); }
+.chat-input-drop {
+  position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem;
+  padding: 0.5rem; text-align: center;
+  border-radius: inherit;
+  border: 0.166667rem dashed var(--accent);
+  background: var(--accent-dim);
+  color: var(--text);
+}
+.chat-input-drop-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent);
+}
+.chat-input-drop-title { font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-strong); }
+.chat-input-drop-hint { font-size: var(--fs-sm); color: var(--text-dim); }
 .chat-input-field {
   width: 100%; min-width: 0; resize: none; background: transparent; color: var(--text);
   border: none; padding: 0.416667rem 0.5rem 0.5rem;
@@ -3990,15 +4034,48 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .chat-input-bar .dropdown-caret { width: 12px; height: 12px; }
 .chat-input-bar .model-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-input-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.166667rem 0.25rem 0.25rem; }
-.chat-image-chip { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.5rem 0.25rem 0.25rem; background: var(--bg-panel); border: 0.083333rem solid var(--hairline); border-radius: var(--radius); font-size: var(--fs-sm); }
+/* Attachment chip: a typed file badge, the name at body size, and a meta line
+   (XLSX · 42 KB) — the chip says what it is without opening it. */
+.chat-attachment {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  min-width: 0; max-width: 20rem;
+  padding: 0.25rem 0.333333rem 0.25rem 0.25rem;
+  background: var(--bg-panel); border: 0.083333rem solid var(--hairline);
+  border-radius: var(--radius);
+}
+.chat-attachment-text { display: flex; flex-direction: column; gap: 0.083333rem; min-width: 0; }
+.chat-attachment-name {
+  font-size: var(--fs-base); font-weight: var(--fw-medium); color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.chat-attachment-meta {
+  font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-faint);
+  letter-spacing: 0.02em; white-space: nowrap;
+}
+.chat-attachment-remove {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 1.333333rem; height: 1.333333rem; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--text-faint); cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.chat-attachment-remove:hover { background: var(--bg-hover); color: var(--text); }
+.chat-attachment-remove:focus-visible { outline: 0.083333rem solid var(--focus-ring); outline-offset: 0.083333rem; }
 .chat-mention-chip { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.666667rem; background: var(--bg-panel); border: 0.083333rem solid var(--hairline); border-radius: var(--radius); font-size: var(--fs-sm); font-family: var(--font-mono); }
 .chat-mention-name { color: var(--accent); }
-.chat-image-thumb { width: 2.333333rem; height: 2.333333rem; object-fit: cover; border-radius: var(--radius-sm); background: #000; }
-.chat-image-thumb-empty { background: var(--bg-input); }
-.chat-file-thumb { display: inline-flex; align-items: center; justify-content: center; background: var(--bg-input); color: var(--text-dim); }
-.chat-image-name { max-width: 11.666667rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
-.chat-image-remove { appearance: none; background: none; border: none; color: var(--text-faint); cursor: pointer; font-size: 1.166667rem; line-height: 1; padding: 0.166667rem; border-radius: var(--radius-sm); }
-.chat-image-remove:hover { color: var(--red); }
+.chat-attachment-thumb {
+  flex: 0 0 auto; width: 2.5rem; height: 2.5rem; object-fit: cover;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm); background: var(--bg-code); color: var(--text-dim);
+}
+/* A file still being read/saved: the slot keeps its size and breathes. */
+.chat-attachment-loading { background: var(--bg-input); animation: chat-attachment-wait 1.2s ease-in-out infinite; }
+@keyframes chat-attachment-wait { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .chat-attachment-loading { animation: none; } }
+.chat-attachment-loading { background: var(--bg-input); }
+
+
+
+.chat-attachment-remove:hover { color: var(--red); }
 /* Composer mascot — the logo's cat head with two round eyes, 36px, perched on the top border of
    the input card, left of the queue rows' action block. The head path is the logo's own path
    (64-grid) with the ear tips softened and the ears pulled out toward the sides, scaled by the

@@ -210,14 +210,14 @@ test('pasted/attached image previews render in input, feed, and lightbox', async
 
       // The input chip thumbnail must actually decode the data: URL (CSP-blocked
       // images keep naturalWidth === 0 and never render).
-      const chipThumb = window.locator('.chat-image-chip img.chat-image-thumb')
+      const chipThumb = window.locator('.chat-attachment img.chat-attachment-thumb')
       await expect(chipThumb).toBeVisible()
       await expect.poll(() => chipThumb.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
 
       // Attach path: hidden file input triggers the same addImageFiles flow.
       await window.locator('.chat-input input[type="file"]').setInputFiles(pngPath)
-      await expect(window.locator('.chat-image-chip img.chat-image-thumb')).toHaveCount(2)
-      await expect.poll(() => window.locator('.chat-image-chip img.chat-image-thumb').last()
+      await expect(window.locator('.chat-attachment img.chat-attachment-thumb')).toHaveCount(2)
+      await expect.poll(() => window.locator('.chat-attachment img.chat-attachment-thumb').last()
         .evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
 
       await field.fill('check the image')

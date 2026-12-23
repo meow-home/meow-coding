@@ -1,11 +1,13 @@
 import { memo, useCallback, useMemo, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, ChevronUp, Copy, FileText } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ChevronUp, Copy } from 'lucide-react'
 import type { ChatDelegationMeta, ChatMessage, Command, ImageAttachment } from '@shared/types'
 import { isExternalPeer } from '@shared/external-api-types'
 import MarkdownText from './MarkdownText'
 import ChatMedia from './ChatMedia'
 import { splitChatMedia } from './chatMediaBlocks'
 import { countWords } from './reasoning'
+import { attachmentMeta } from './attachment-meta'
+import FileIcon from '../files/file-icon'
 import { useT } from '../../i18n'
 
 // Splits user text on @path tokens and highlights them, matching the main-side
@@ -139,8 +141,11 @@ const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, c
                   title={file.path}
                   onClick={() => file.path && onOpenFile?.(file.path)}
                 >
-                  <FileText size={14} aria-hidden="true" />
-                  <span className="chat-msg-file-name">{file.name}</span>
+                  <span className="chat-msg-file-thumb"><FileIcon name={file.name} size={16} /></span>
+                  <span className="chat-msg-file-text">
+                    <span className="chat-msg-file-name">{file.name}</span>
+                    <span className="chat-msg-file-meta">{attachmentMeta(file.name, file.size, file.mimeType)}</span>
+                  </span>
                 </button>
               ))}
             </div>
