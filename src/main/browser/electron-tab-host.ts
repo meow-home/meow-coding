@@ -19,12 +19,14 @@ const SHIELD_DOCUMENT = `<!doctype html>
 <html><head><meta charset="utf-8">
 <style>
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
-  #ring { position: absolute; border: 2px solid #1f9cf0; border-radius: 4px; box-sizing: border-box; display: none; }
-  #cursor { position: absolute; width: 0; height: 0; border-left: 10px solid #1f9cf0; border-top: 6px solid transparent; border-bottom: 6px solid transparent; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); display: none; }
-  #label { position: absolute; font: 11px system-ui, sans-serif; color: #fff; background: #1f9cf0; padding: 1px 5px; border-radius: 3px; white-space: nowrap; display: none; }
+  #ring { position: absolute; border-radius: 10px; background: rgba(29,90,229,.26); box-shadow: 0 0 0 5px rgba(29,90,229,.26); display: none; }
+  #cursor { position: absolute; width: 26px; height: 28px; transform: translate(-4px, -4px); overflow: visible; display: none; }
+  #cursor path { fill: #1d5ae5; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
+  #label { position: absolute; font: 600 12px/1.35 'Segoe UI', system-ui, sans-serif; color: #fff; background: #1d5ae5; padding: 6px 12px; border-radius: 4px 14px 14px 14px; white-space: nowrap; display: none; }
+  #label:empty { visibility: hidden; }
 </style></head>
 <body>
-<div id="ring"></div><div id="cursor"></div><div id="label"></div>
+<div id="ring"></div><svg id="cursor" viewBox="0 0 26 28"><path d="M5.6 3.3 L22 11.2 Q24.4 12.6 21.7 13.7 L15 16 L11.9 22.6 Q10.6 25.1 9.6 22.4 L3.1 5.6 Q2.6 2.6 5.6 3.3 Z"/></svg><div id="label"></div>
 <script>
   const ring = document.getElementById('ring')
   const cursor = document.getElementById('cursor')
@@ -46,8 +48,8 @@ const SHIELD_DOCUMENT = `<!doctype html>
       cursor.style.top = (target.y + target.h / 2) + 'px'
       label.style.display = 'block'
       label.textContent = target.label || ''
-      label.style.left = (target.x + target.w / 2 + 12) + 'px'
-      label.style.top = (target.y + target.h / 2 + 12) + 'px'
+      label.style.left = (target.x + target.w / 2 + 20) + 'px'
+      label.style.top = (target.y + target.h / 2 + 20) + 'px'
     }
   }
 </script>

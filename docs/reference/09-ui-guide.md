@@ -506,7 +506,8 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
 - `GitChangesView.tsx` — a master-detail working tree: a diff pane on the left and the changed
   files on the right (`Staged` above `Changes`, each group a sticky header with a count pill). The
   left pane's header names the comparison (`branch → working tree`), repeats the selected file and
-  its `+N −N`, and carries the toggle that hides the file list for a narrow pane. The file column
+  its `+N −N`. The toggle that hides the file list sits in the pane toolbar, next to Refresh
+  (`GitPanel` owns `listOpen`; shown on Changes while there are changes). The file column
   drags from its left edge like the Files sidebar (180px column / 240px diff minimums, double-click
   resets) and remembers the width in `localStorage` (`meow.pane.gitChangesWidth`). Rows are
   `status badge + file-type icon + name + dimmed directory + +N −N` (the badge is a small hairline
@@ -522,7 +523,10 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
   time, `Load more` in pages of 50). A commit the upstream does not have ends its row with a yellow
   circled up-arrow (`getCommits` marks it from `git rev-list @{upstream}..HEAD`). A click fetches
   `gitGetCommitDiff` and expands the commit's message and changed files (`+/−` counts); clicking a
-  file swaps that list for the file's diff with a back row.
+  file swaps that list for the file's diff with a back row. In the Bento skins (`usePaneStripInline`)
+  the list is split into one card per local day (`commit-groups.ts`: `groupCommitsByDay`, `daysAgo`),
+  each row led by the author's initial on a stable tint (`authorTone`), and an open commit becomes a
+  raised block with its sha, date and totals.
 - `GitDiffView.tsx` + `parseDiff.ts` — unified-diff parser and the compact hunk renderer (add/del
   tints come from `--git-diff-add` / `--git-diff-del`). Hunks longer than 24 lines start folded
   behind `Show N more lines`, and the unchanged stretch between two hunks is named with a
@@ -780,7 +784,14 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     (`--tint-*` / `--ink-*`), UI text is Plus Jakarta Sans, code is JetBrains Mono (both bundled), and an
     open pane is one `--bg-pane` card **below** the title bar: its tab strip is inside it
     (`usePaneStripInline`), the title bar keeps only the pane toggle. In a narrow pane the Git tab stacks
-    the file list (at most 40% of the height, scrolling) over the diff. The chat field draws no focus ring. The Windows caption overlay is transparent for both ids (`src/main/window-chrome.ts`), so the
+    the file list (at most 40% of the height, scrolling) over the diff. No field
+    draws a focus ring or outline: focus lightens the whole field (`--field-focus`, `--field-focus-pane`).
+    The palettes are blue with white and gray (light) and blue with near-black (dark), with no violet;
+    `--tint-violet` / `--ink-violet` keep their names but hold slate. Green, red and amber mean status only,
+    and the permission buttons follow them: green allow, gray always, red deny (`--act-green`, `--gray-soft`,
+    `--act-red`). Resize handles sit in the middle of the gap between two cards. Model replies (`.chat-md`)
+    keep the classic document look with small radii and hairlines (`--border-doc`). Dialog close buttons are
+    circles concentric with the dialog corner. The Windows caption overlay is transparent for both ids (`src/main/window-chrome.ts`), so the
     renderer's colour shows through. The draft session's `SessionWelcome` screen is only shown here.
 - Icons come from `components/icons.ts`, Meow's own set, in every theme: 24 grid, 2.5 line weight
   (`.lucide` in `styles.css`), rounded corners and an 18% tint inside closed shapes. Do not import

@@ -149,7 +149,7 @@ Manifest V3, name **Meow Browser Bridge**.
 | `host_permissions` | `<all_urls>` |
 | `background` | `background.js` (service worker) — the WS client and command dispatcher |
 | `content_scripts` | `content.js` on `<all_urls>` at `document_idle` |
-| `action` | `popup.html` — bridge port and connection status |
+| `action` | `popup.html` — status card (green paired, amber waiting, red disconnected) with the next step, and the bridge port; follows the OS light/dark setting |
 
 Other sources: `debug-session.ts` (Chrome debugger attach for console/network capture), `tab-policy.ts`
 (pure working-tab reuse/cap rules) and `overlay.ts` (the shadow-DOM control overlay), plus
@@ -168,9 +168,10 @@ of growing the group without bound.
 
 **Control overlay** (`overlay.ts` + `content.ts`): while the extension acts on a tab it shows a
 shadow-DOM overlay (`#meow-control-overlay`, `pointer-events: none` except its own buttons):
-a 2px frame around the viewport, a top-centre status pill (`Meow is controlling this tab` / localized
+a solid blue band that turns the page into a rounded card (no outline), a status pill hanging from
+its top centre (Meow mark, `Meow is controlling this tab` / localized
 by main via `overlayLabels`, with a **Stop** button), and — for click/type/select/scroll/wait targets —
-a ring around the element, an arrow cursor, an action label (`click · button "Save changes"`) and a
+a translucent fill over the element, an arrow cursor, an action label (`click · button "Save changes"`) and a
 click ripple. CDP ref actions measure the node in `Runtime.callFunctionOn` before dispatching; selector
 and coordinate actions highlight from the content script. The state is held per tab, renewed by a 15 s
 lease like the built-in shield, and re-synced after navigation (`overlaySync`, `tabs.onUpdated`).
@@ -269,7 +270,7 @@ Every session gets its own tabs inside the app window and the agent drives them 
   dialog. Electron shows no dialog and emits no CDP event for `prompt()`, so a page's `prompt()` call
   never returns (navigate away to recover).
 - **Shield** (`electron-tab-host.ts`): a second transparent `WebContentsView` above the page with the
-  same bounds, drawing the `#1f9cf0` ring, cursor and label from an inline document. The logical shield
+  same bounds, drawing the `#1d5ae5` target fill, cursor and label (same shapes as the extension's overlay) from an inline document. The logical shield
   state is per tab (`agent`/`approval` only); the physical view exists **only while the tab is on
   screen**, is created when the tab goes on screen with the shield up and destroyed when it leaves. It
   blocks keys through `before-input-event`, never takes focus, and is destroyed with the tab. A drawing

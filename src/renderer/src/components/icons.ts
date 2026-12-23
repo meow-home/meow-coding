@@ -114,6 +114,7 @@ export const PanelLeft = icon('panel-left', { line: [WINDOW], body: ['M7.5 4H9.5
 export const PanelRight = icon('panel-right', { line: [WINDOW], body: ['M16.5 4h-2v16h2a4.5 4.5 0 0 0 4.5-4.5v-7A4.5 4.5 0 0 0 16.5 4Z'] })
 export const PanelRightClose = icon('panel-right-close', { line: [WINDOW, 'm7.5 9.5 1.8 1.8a1 1 0 0 1 0 1.4l-1.8 1.8'], body: ['M16.5 4h-2v16h2a4.5 4.5 0 0 0 4.5-4.5v-7A4.5 4.5 0 0 0 16.5 4Z'] })
 export const PanelRightOpen = icon('panel-right-open', { line: [WINDOW, 'm9.5 9.5-1.8 1.8a1 1 0 0 0 0 1.4l1.8 1.8'], body: ['M16.5 4h-2v16h2a4.5 4.5 0 0 0 4.5-4.5v-7A4.5 4.5 0 0 0 16.5 4Z'] })
+export const FileList = icon('file-list', { line: ['M9.5 6h10', 'M9.5 12h10', 'M9.5 18h10', 'M4.5 6h.5', 'M4.5 12h.5', 'M4.5 18h.5'] })
 export const ListCollapse = icon('list-collapse', { line: ['M11.5 6h8', 'M11.5 12h8', 'M11.5 18h8', 'm4.5 4 2 2-2 2', 'm4.5 16 2 2-2 2'] })
 export const Sliders = icon('sliders-horizontal', { body: ['M9 5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5Z', 'M15 14a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5Z'], line: ['M3.5 7.5h3', 'M11.5 7.5h9', 'M3.5 16.5h9', 'M17.5 16.5h3'] })
 export const Settings = icon('settings', { body: ['M10.3 4.6c.4-1.5 3-1.5 3.4 0 .3 1 1.4 1.45 2.3.95 1.35-.8 3.2 1.05 2.4 2.4-.5.9-.05 2 .95 2.3 1.5.4 1.5 3.1 0 3.5-1 .3-1.45 1.4-.95 2.3.8 1.35-1.05 3.2-2.4 2.4-.9-.5-2-.05-2.3.95-.4 1.5-3 1.5-3.4 0-.3-1-1.4-1.45-2.3-.95-1.35.8-3.2-1.05-2.4-2.4.5-.9.05-2-.95-2.3-1.5-.4-1.5-3.1 0-3.5 1-.3 1.45-1.4.95-2.3-.8-1.35 1.05-3.2 2.4-2.4.9.5 2 .050 2.3-.95Z'], line: ['M12 9.3a2.7 2.7 0 1 0 0 5.4a2.7 2.7 0 0 0 0-5.4Z'] })

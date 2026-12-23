@@ -5,27 +5,23 @@ function $(id: string): HTMLElement {
   return document.getElementById(id)!
 }
 
+function showStatus(state: 'paired' | 'waiting' | 'offline', text: string, hint: string): void {
+  $('status').dataset.state = state
+  $('statusText').textContent = text
+  $('hint').textContent = hint
+}
+
+function showOffline(): void {
+  showStatus('offline', 'Disconnected', 'Open Meow Coding, then save the port to connect.')
+}
+
 function refreshStatus(): void {
   void chrome.runtime.sendMessage({ kind: 'status' }).then((res: { paired?: boolean; pending?: boolean; connected?: boolean }) => {
-    const dot = $('dot')
-    const text = $('statusText')
-    if (res?.paired) {
-      dot.className = 'dot green'
-      text.textContent = 'Paired & connected'
-    } else if (res?.pending) {
-      dot.className = 'dot amber'
-      text.textContent = 'Waiting for approval in Meow'
-    } else if (res?.connected) {
-      dot.className = 'dot amber'
-      text.textContent = 'Connected (not paired)'
-    } else {
-      dot.className = 'dot red'
-      text.textContent = 'Disconnected'
-    }
-  }).catch(() => {
-    $('dot').className = 'dot red'
-    $('statusText').textContent = 'Disconnected'
-  })
+    if (res?.paired) showStatus('paired', 'Paired & connected', 'Meow can open and control tabs in this profile.')
+    else if (res?.pending) showStatus('waiting', 'Waiting for approval', 'Approve this extension in Meow \u2192 Browser Bridge.')
+    else if (res?.connected) showStatus('waiting', 'Connected, not paired', 'Approve this extension in Meow \u2192 Browser Bridge.')
+    else showOffline()
+  }).catch(showOffline)
 }
 
 async function detect(): Promise<void> {

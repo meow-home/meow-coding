@@ -67,6 +67,9 @@ const viGit: Record<string, string> = {
     'Commit sẽ xuất hiện ở đây khi repository có commit đầu tiên.',
   'Loading commits…': 'Đang tải commit…',
   'Load more': 'Tải thêm',
+  Today: 'Hôm nay',
+  Yesterday: 'Hôm qua',
+  'All files': 'Tất cả tệp',
 
   // Diff view: empty state, folded hunk and the gap between hunks
   'No changes to display': 'Không có thay đổi để hiển thị',

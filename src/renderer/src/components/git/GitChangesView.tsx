@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CheckCircle2, ChevronRight, GitBranch, PanelRight } from '../icons'
+import { CheckCircle2, ChevronRight, GitBranch } from '../icons'
 import type { GitFileChange, GitStatusDetail } from '@shared/types'
 import { beginOcclusion, endOcclusion } from '../common/useBrowserOcclusion'
 import { FileIcon } from '../files/file-icon'
@@ -12,6 +12,8 @@ import { useT } from '../../i18n'
 interface Props {
   projectPath: string
   status: GitStatusDetail | null
+  /** The changed-files column; its toggle sits in the pane toolbar. */
+  listOpen: boolean
 }
 
 interface Selection {
@@ -63,13 +65,12 @@ function saveWidth(width: number | null): void {
  * (staged above unstaged). Selecting a file loads its diff in place, so the
  * list never scrolls away from what is being read.
  */
-export default function GitChangesView({ projectPath, status }: Props) {
+export default function GitChangesView({ projectPath, status, listOpen }: Props) {
   const t = useT()
   const [selected, setSelected] = useState<Selection | null>(null)
   const [diff, setDiff] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [listOpen, setListOpen] = useState(true)
   // null = the CSS default width until the user drags the splitter.
   const [width, setWidth] = useState<number | null>(loadWidth)
   const sideRef = useRef<HTMLDivElement>(null)
@@ -222,16 +223,6 @@ export default function GitChangesView({ projectPath, status }: Props) {
               </span>
             </>
           )}
-          <span className="git-changes-grow" />
-          <button
-            className={`icon-btn${listOpen ? ' active' : ''}`}
-            title={listOpen ? t('Hide changed files') : t('Show changed files')}
-            aria-label={t('Toggle changed files')}
-            aria-pressed={listOpen}
-            onClick={() => setListOpen(open => !open)}
-          >
-            <PanelRight size={14} aria-hidden="true" />
-          </button>
         </div>
         <div className="git-changes-diff">
           {!selected ? (

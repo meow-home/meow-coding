@@ -1,5 +1,6 @@
 import React, { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { X } from '../icons'
 import { useBrowserOcclusion } from './useBrowserOcclusion'
 import { useT } from '../../i18n'
 
@@ -54,7 +55,7 @@ function ModalHeader({
       {title && <h3 id={titleId}>{title}</h3>}
       {children}
       {showCloseButton && onClose && (
-        <button className="dialog-close" aria-label={t('Close')} onClick={onClose}>✕</button>
+        <button className="dialog-close" aria-label={t('Close')} onClick={onClose}><X size={15} aria-hidden="true" /></button>
       )}
     </header>
   )

@@ -159,6 +159,28 @@ test('the Git tab expands a changed file and a commit in place', async () => {
     await panel.getByRole('tab', { name: 'Changes' }).click()
     writeFileSync(path.join(project, 'later.txt'), 'later\n')
     await expect(panel.locator('.git-file-row', { hasText: 'later.txt' })).toBeVisible({ timeout: 15000 })
+
+    // The toolbar toggle hides the changed-files column and brings it back.
+    const listToggle = panel.getByRole('button', { name: 'Toggle changed files', exact: true })
+    await listToggle.click()
+    await expect(panel.locator('.git-changes-side')).toHaveCount(0)
+    await listToggle.click()
+    await expect(panel.locator('.git-changes-side')).toBeVisible()
+
+    // The Bento skins split History into one card per day, with an initial per author.
+    await window.evaluate(() => localStorage.setItem('meow.theme', 'bento-dark'))
+    await window.reload()
+    await expect(window.locator('html')).toHaveAttribute('data-theme', 'bento-dark')
+    await window.getByRole('button', { name: 'Toggle pane', exact: true }).click()
+    await expect(panel).toBeVisible()
+    if (!(await panel.locator('.git-panel').isVisible())) {
+      await window.getByRole('button', { name: 'New tab', exact: true }).click()
+      await window.getByRole('button', { name: 'Git', exact: true }).click()
+    }
+    await panel.getByRole('tab', { name: 'History' }).click()
+    await expect(panel.locator('.git-day')).toHaveCount(1)
+    await expect(panel.locator('.git-day-label')).toHaveText('Today')
+    await expect(panel.locator('.git-day .git-commit-avatar')).toHaveText(['E', 'E', 'E'])
   } finally {
     await app.close()
     cleanupDir(userData)

@@ -1304,6 +1304,7 @@ if (e.type === 'usage') {
                       className={[
                         i === 0 ? 'allow' : '',
                         i === 1 ? 'always' : '',
+                        i === permissionActions.length - 1 ? 'deny' : '',
                         selectedAction === i ? 'selected' : ''
                       ].filter(Boolean).join(' ')}
                       onClick={a.run}

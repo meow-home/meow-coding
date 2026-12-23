@@ -10,92 +10,83 @@ const DEFAULT_LABELS: BrowserOverlayLabels = {
   resume: 'Resume'
 }
 
-const CURSOR_SVG = `<svg class="cursor hidden" viewBox="0 0 22 26" aria-hidden="true">
-  <path d="M2.5 2.2 L2.5 21.4 L7.9 16.6 L11.4 24.2 L14.6 22.7 L11.2 15.3 L18.8 14.7 Z"/>
+const CURSOR_SVG = `<svg class="cursor hidden" viewBox="0 0 26 28" aria-hidden="true">
+  <path d="M5.6 3.3 L22 11.2 Q24.4 12.6 21.7 13.7 L15 16 L11.9 22.6 Q10.6 25.1 9.6 22.4 L3.1 5.6 Q2.6 2.6 5.6 3.3 Z"/>
 </svg>`
 
+const MARK_SVG = `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M4 5.2c0-1.5 1.6-2 2.6-1l3 2.9h4.8l3-2.9c1-1 2.6-.5 2.6 1V14a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6Z"/>
+  <circle cx="9" cy="12.6" r="1.5"/><circle cx="15" cy="12.6" r="1.5"/>
+</svg>`
+
+// No outlines: the band turns the page into a rounded card on the state color, and
+// the pill hangs from it in the same fill. The colors are fixed rather than themed,
+// because they sit on pages of any color.
 const STYLE = `
   :host { all: initial; }
   .ov {
-    position: absolute; inset: 0; pointer-events: none;
+    position: absolute; inset: 0; pointer-events: none; overflow: hidden;
     font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
-    --ov: #1f9cf0;
+    --ov: #1d5ae5; --ink: #ffffff; --chip: #ffffff; --chip-ink: #96172f; --chip-hover: #ffd3da;
+    --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
   }
-  .ov[data-mode="approval"] { --ov: #f5a623; }
-  .ov[data-mode="paused"] { --ov: #8b98a9; }
+  .ov[data-mode="approval"] { --ov: #ffc95c; --ink: #3d2800; }
+  .ov[data-mode="paused"] { --ov: #262a32; --ink: #f0f3f8; --chip: #2a66f5; --chip-ink: #ffffff; --chip-hover: #1f55d8; }
   .hidden { display: none !important; }
-  .frame {
-    position: absolute; inset: 3px; border: 2px solid var(--ov); border-radius: 11px;
-    box-shadow:
-      0 0 0 1px rgba(255, 255, 255, 0.55),
-      0 0 0 5px color-mix(in srgb, var(--ov) 16%, transparent),
-      inset 0 0 26px color-mix(in srgb, var(--ov) 9%, transparent);
+  .frame { position: absolute; inset: 6px; border-radius: 18px; box-shadow: 0 0 0 40px var(--ov); }
+  .frame::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit;
+    box-shadow: inset 0 0 34px color-mix(in srgb, var(--ov) 42%, transparent);
     animation: ov-breathe 2.4s ease-in-out infinite;
   }
-  @keyframes ov-breathe { 0%, 100% { opacity: 0.78; } 50% { opacity: 1; } }
+  @keyframes ov-breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
   .badge {
-    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    display: inline-flex; align-items: center; gap: 7px;
-    height: 28px; padding: 0 5px 0 10px; max-width: calc(100vw - 24px);
-    border-radius: 999px; background: rgba(18, 21, 26, 0.9); color: #ffffff;
-    font-size: 12px; font-weight: 600; letter-spacing: 0.005em; line-height: 1;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ov) 55%, transparent), 0 8px 22px rgba(0, 0, 0, 0.35);
-    backdrop-filter: blur(8px); pointer-events: auto; white-space: nowrap;
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: 9px; box-sizing: border-box;
+    height: 44px; padding: 2px 8px 0 14px; max-width: calc(100vw - 48px);
+    border-radius: 0 0 22px 22px; background: var(--ov); color: var(--ink);
+    font-size: 13px; font-weight: 600; line-height: 1; pointer-events: auto; white-space: nowrap;
   }
-  .dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--ov); flex: none; }
-  .dot::after {
-    content: ''; position: absolute; inset: -4px; border-radius: 50%;
-    border: 1.5px solid var(--ov); opacity: 0; animation: ov-ping 1.7s ease-out infinite;
-  }
-  @keyframes ov-ping {
-    0% { transform: scale(0.55); opacity: 0.75; }
-    70%, 100% { transform: scale(1.35); opacity: 0; }
-  }
-  .text { overflow: hidden; text-overflow: ellipsis; }
+  .mark { width: 20px; height: 20px; flex: none; fill: var(--ink); }
+  .mark circle { fill: var(--ov); animation: ov-blink 4.2s linear infinite; transform-box: fill-box; transform-origin: center; }
+  .ov[data-mode="paused"] .mark circle { animation: none; transform: scaleY(0.25); }
+  @keyframes ov-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.12); } }
+  .text { overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
   .btn {
-    height: 20px; padding: 0 8px; border-radius: 999px; border: 0;
-    background: rgba(255, 255, 255, 0.12); color: #ffffff;
-    font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; flex: none;
+    height: 28px; padding: 0 13px; margin-left: 3px; border-radius: 999px; border: 0; outline: 0;
+    background: var(--chip); color: var(--chip-ink);
+    font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; flex: none;
   }
-  .btn:hover { background: rgba(255, 255, 255, 0.22); }
+  .btn:hover, .btn:focus-visible { background: var(--chip-hover); }
   .ring {
-    position: absolute; border: 2px solid var(--ov); border-radius: 6px;
-    background: color-mix(in srgb, var(--ov) 10%, transparent);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7), 0 0 0 5px color-mix(in srgb, var(--ov) 16%, transparent);
-    transition: left 0.24s cubic-bezier(0.22, 0.8, 0.3, 1), top 0.24s cubic-bezier(0.22, 0.8, 0.3, 1),
-      width 0.24s cubic-bezier(0.22, 0.8, 0.3, 1), height 0.24s cubic-bezier(0.22, 0.8, 0.3, 1),
-      opacity 0.14s ease;
+    position: absolute; border-radius: 10px; background: color-mix(in srgb, var(--ov) 26%, transparent);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--ov) 26%, transparent);
+    transition: left 0.24s var(--ease), top 0.24s var(--ease), width 0.24s var(--ease), height 0.24s var(--ease), opacity 0.14s ease;
   }
   .cursor {
-    position: absolute; width: 22px; height: 26px; margin: 0;
-    transform: translate(-2px, -2px); overflow: visible;
-    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4));
-    transition: left 0.24s cubic-bezier(0.22, 0.8, 0.3, 1), top 0.24s cubic-bezier(0.22, 0.8, 0.3, 1),
-      opacity 0.14s ease;
+    position: absolute; width: 26px; height: 28px; margin: 0;
+    transform: translate(-4px, -4px); overflow: visible;
+    transition: left 0.24s var(--ease), top 0.24s var(--ease), opacity 0.14s ease;
   }
-  .cursor path { fill: var(--ov); stroke: #ffffff; stroke-width: 1.6; stroke-linejoin: round; }
+  .cursor path { fill: var(--ov); stroke: #ffffff; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
   .label {
-    position: absolute; max-width: 280px; padding: 3px 7px; border-radius: 5px;
-    background: var(--ov); color: #ffffff; font-size: 11px; font-weight: 600; line-height: 1.35;
+    position: absolute; box-sizing: border-box; max-width: 300px; padding: 6px 12px; border-radius: 4px 14px 14px 14px;
+    background: var(--ov); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1.35;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55), 0 6px 16px rgba(0, 0, 0, 0.28);
-    transition: left 0.24s cubic-bezier(0.22, 0.8, 0.3, 1), top 0.24s cubic-bezier(0.22, 0.8, 0.3, 1),
-      opacity 0.14s ease;
+    transition: left 0.24s var(--ease), top 0.24s var(--ease), opacity 0.14s ease;
   }
-  .label .verb { opacity: 0.78; font-weight: 500; }
+  .label .verb { font-weight: 500; }
   .ripple {
-    position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px;
-    border-radius: 50%; border: 2px solid var(--ov);
-    background: color-mix(in srgb, var(--ov) 22%, transparent);
-    opacity: 0; pointer-events: none;
+    position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px;
+    border-radius: 50%; background: var(--ov); opacity: 0; pointer-events: none;
   }
   .ripple.go { animation: ov-click 0.52s ease-out 1; }
   @keyframes ov-click {
-    0% { transform: scale(0.6); opacity: 0.85; }
-    100% { transform: scale(3.6); opacity: 0; }
+    0% { transform: scale(0.6); opacity: 0.6; }
+    100% { transform: scale(3.8); opacity: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .frame, .dot::after { animation: none; }
+    .frame::after, .mark circle { animation: none; }
     .ring, .cursor, .label { transition: none; }
   }
 `
@@ -162,7 +153,7 @@ export function createOverlay(): OverlayController {
       <div class="ov" data-mode="idle">
         <div class="frame hidden"></div>
         <div class="badge hidden">
-          <span class="dot"></span>
+          ${MARK_SVG}
           <span class="text"></span>
           <button class="btn" type="button"></button>
         </div>
@@ -223,8 +214,8 @@ export function createOverlay(): OverlayController {
       el.label.classList.remove('hidden')
       const lw = el.label.offsetWidth
       const lh = el.label.offsetHeight
-      let lx = cx + 14
-      let ly = cy + 16
+      let lx = cx + 20
+      let ly = cy + 20
       if (lx + lw > window.innerWidth - 10) lx = Math.max(10, cx - lw - 14)
       if (ly + lh > window.innerHeight - 10) ly = Math.max(10, cy - lh - 14)
       el.label.style.left = `${lx}px`

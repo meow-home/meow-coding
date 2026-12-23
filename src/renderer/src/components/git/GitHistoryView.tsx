@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpCircle, ChevronLeft, ChevronRight, GitCommit as GitCommitIcon, Search } from '../icons'
 import type { GitCommit, GitDiffFile, GitDiffResult } from '@shared/types'
 import GitDiffView from './GitDiffView'
-import { t, useT } from '../../i18n'
+import { splitChangePath } from './GitChangesView'
+import { authorInitial, authorTone, daysAgo, groupCommitsByDay } from './commit-groups'
+import { getLanguage, t, useT } from '../../i18n'
+import { usePaneStripInline } from '../../theme'
 
 interface Props {
   projectPath: string
@@ -31,6 +34,26 @@ function relativeTime(seconds: number): string {
   return shortDate.format(new Date(seconds * 1000))
 }
 
+/** The heading of a day card. */
+function dayLabel(date: Date): string {
+  const age = daysAgo(date)
+  if (age === 0) return t('Today')
+  if (age === 1) return t('Yesterday')
+  const sameYear = date.getFullYear() === new Date().getFullYear()
+  const label = date.toLocaleDateString(getLanguage(), {
+    weekday: 'long', day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' })
+  })
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+/** Inside a day card the day is known: today stays relative, older rows give the time. */
+function timeInDay(seconds: number): string {
+  const date = new Date(seconds * 1000)
+  return daysAgo(date) === 0
+    ? relativeTime(seconds)
+    : date.toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit' })
+}
+
 /** English keeps a real plural; Vietnamese uses one form for both counts. */
 function fileCountLabel(n: number): string {
   return t(n === 1 ? '{n} file' : '{n} files', { n })
@@ -46,10 +69,12 @@ const STATUS: Record<string, { char: string; cls: string }> = {
 
 /**
  * The History tab: a flat commit log. A commit expands in place to its message and
- * changed files; a file then swaps the list for that file's diff.
+ * changed files; a file then swaps the list for that file's diff. The Bento skins lay
+ * the same log out as one card per day.
  */
 export default function GitHistoryView({ projectPath, reloadToken, upstream }: Props) {
   const t = useT()
+  const cards = usePaneStripInline()
   const [commits, setCommits] = useState<GitCommit[]>([])
   const [count, setCount] = useState(PAGE)
   const [hasMore, setHasMore] = useState(false)
@@ -119,26 +144,39 @@ export default function GitHistoryView({ projectPath, reloadToken, upstream }: P
   }, [openHash, projectPath])
 
   const renderDetail = (commit: GitCommit) => {
-    const body = commit.message.split('\n').slice(1).join('\n').trim()
+    const body = commit.message.trim()
     const additions = detail?.files.reduce((sum, f) => sum + f.additions, 0) ?? 0
     const deletions = detail?.files.reduce((sum, f) => sum + f.deletions, 0) ?? 0
+    const totals = (
+      <span className="git-nums">
+        {additions > 0 && <span className="add">+{additions}</span>}
+        {deletions > 0 && <span className="del">−{deletions}</span>}
+      </span>
+    )
     return (
       <div className="git-commit-detail">
         <div className="git-commit-detail-meta">
           <span className="git-commit-sha">{commit.shortHash}</span>
-          <span className="git-dot">·</span>
-          <span>{commit.author}</span>
-          <span className="git-dot">·</span>
-          <span>{fullDate.format(new Date(commit.date * 1000))}</span>
+          {cards ? (
+            <>
+              <span>{new Date(commit.date * 1000).toLocaleString(getLanguage(), { dateStyle: 'medium', timeStyle: 'short' })}</span>
+              {totals}
+            </>
+          ) : (
+            <>
+              <span className="git-dot">·</span>
+              <span>{commit.author}</span>
+              <span className="git-dot">·</span>
+              <span>{fullDate.format(new Date(commit.date * 1000))}</span>
+            </>
+          )}
         </div>
         {body && <pre className="git-commit-message">{body}</pre>}
         {openFile ? (
           <>
             <button className="git-back-row" onClick={() => setOpenFile(null)}>
               <ChevronLeft size={13} aria-hidden="true" />
-              <span>
-                {fileCountLabel(detail?.files.length ?? 0)}
-              </span>
+              <span>{cards ? t('All files') : fileCountLabel(detail?.files.length ?? 0)}</span>
               <span className="git-back-path" title={openFile.path}><bdi>{openFile.path}</bdi></span>
             </button>
             <div className="git-inline-diff">
@@ -154,19 +192,26 @@ export default function GitHistoryView({ projectPath, reloadToken, upstream }: P
             <div className="git-inline-note">{t('No file changes.')}</div>
           ) : (
             <div className="git-commit-files">
-              <div className="git-commit-files-head">
-                <span>{fileCountLabel(detail.files.length)}</span>
-                <span className="git-nums">
-                  {additions > 0 && <span className="add">+{additions}</span>}
-                  {deletions > 0 && <span className="del">−{deletions}</span>}
-                </span>
-              </div>
+              {!cards && (
+                <div className="git-commit-files-head">
+                  <span>{fileCountLabel(detail.files.length)}</span>
+                  {totals}
+                </div>
+              )}
               {detail.files.map(file => {
                 const badge = STATUS[file.status] ?? STATUS.modified
+                const { name, dir } = splitChangePath(file.path)
                 return (
                   <button key={file.path} className="git-commit-file" onClick={() => setOpenFile(file)} title={file.path}>
                     <span className={`git-file-status ${badge.cls}`}>{badge.char}</span>
-                    <span className="git-commit-file-path">{file.path}</span>
+                    {cards ? (
+                      <span className="git-file-name">
+                        <span className="git-file-base">{name}</span>
+                        {dir && <span className="git-file-dir"><bdi>{dir}</bdi></span>}
+                      </span>
+                    ) : (
+                      <span className="git-commit-file-path">{file.path}</span>
+                    )}
                     <span className="git-nums">
                       {file.additions > 0 && <span className="add">+{file.additions}</span>}
                       {file.deletions > 0 && <span className="del">−{file.deletions}</span>}
@@ -177,6 +222,49 @@ export default function GitHistoryView({ projectPath, reloadToken, upstream }: P
             </div>
           )
         ) : null}
+      </div>
+    )
+  }
+
+  const renderCommit = (commit: GitCommit) => {
+    const isOpen = openHash === commit.hash
+    const unpushedLabel = upstream ? t('Not pushed to {upstream}', { upstream }) : t('Not pushed yet')
+    return (
+      <div key={commit.hash} className={`git-commit${isOpen ? ' open' : ''}`}>
+        <button
+          className={`git-commit-row${isOpen ? ' open' : ''}`}
+          onClick={() => void toggleCommit(commit)}
+          aria-expanded={isOpen}
+        >
+          {cards
+            ? <span className={`git-commit-avatar ${authorTone(commit.author)}`} aria-hidden="true">{authorInitial(commit.author)}</span>
+            : <ChevronRight size={12} className="git-row-chevron" aria-hidden="true" />}
+          <span className="git-commit-main">
+            <span className="git-commit-subject" title={commit.subject}>{commit.subject}</span>
+            <span className="git-commit-meta">
+              {cards ? (
+                <>
+                  <span>{commit.author}</span>
+                  <span>{timeInDay(commit.date)}</span>
+                </>
+              ) : (
+                <>
+                  <span className="git-commit-sha">{commit.shortHash}</span>
+                  <span className="git-dot">·</span>
+                  <span>{commit.author}</span>
+                  <span className="git-commit-when">{relativeTime(commit.date)}</span>
+                </>
+              )}
+            </span>
+          </span>
+          {commit.unpushed && (
+            <span className="git-commit-unpushed" role="img" aria-label={unpushedLabel} title={unpushedLabel}>
+              <ArrowUpCircle size={14} aria-hidden="true" />
+            </span>
+          )}
+          {cards && <ChevronRight size={14} className="git-row-chevron" aria-hidden="true" />}
+        </button>
+        {isOpen && renderDetail(commit)}
       </div>
     )
   }
@@ -193,40 +281,14 @@ export default function GitHistoryView({ projectPath, reloadToken, upstream }: P
         />
       </div>
       <div className="git-scroll">
-        {filtered.map(commit => {
-          const isOpen = openHash === commit.hash
-          return (
-            <div key={commit.hash}>
-              <button
-                className={`git-commit-row${isOpen ? ' open' : ''}`}
-                onClick={() => void toggleCommit(commit)}
-                aria-expanded={isOpen}
-              >
-                <ChevronRight size={12} className="git-row-chevron" aria-hidden="true" />
-                <span className="git-commit-main">
-                  <span className="git-commit-subject" title={commit.subject}>{commit.subject}</span>
-                  <span className="git-commit-meta">
-                    <span className="git-commit-sha">{commit.shortHash}</span>
-                    <span className="git-dot">·</span>
-                    <span>{commit.author}</span>
-                    <span className="git-commit-when">{relativeTime(commit.date)}</span>
-                  </span>
-                </span>
-                {commit.unpushed && (
-                  <span
-                    className="git-commit-unpushed"
-                    role="img"
-                    aria-label={upstream ? t('Not pushed to {upstream}', { upstream }) : t('Not pushed yet')}
-                    title={upstream ? t('Not pushed to {upstream}', { upstream }) : t('Not pushed yet')}
-                  >
-                    <ArrowUpCircle size={14} aria-hidden="true" />
-                  </span>
-                )}
-              </button>
-              {isOpen && renderDetail(commit)}
-            </div>
-          )
-        })}
+        {cards
+          ? groupCommitsByDay(filtered).map(day => (
+              <section key={day.commits[0].hash} className="git-day">
+                <h3 className="git-day-label">{dayLabel(day.date)}</h3>
+                <div className="git-day-card">{day.commits.map(renderCommit)}</div>
+              </section>
+            ))
+          : filtered.map(renderCommit)}
         {filtered.length === 0 && !loading && (
           <div className="git-empty">
             <GitCommitIcon size={22} aria-hidden="true" />

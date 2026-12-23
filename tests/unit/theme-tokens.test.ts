@@ -90,3 +90,46 @@ describe('theme palettes', () => {
     expect(contrast(ink!, theme.get('--accent')!)).toBeGreaterThanOrEqual(4.3)
   })
 })
+
+describe('Bento palettes', () => {
+  const source = readFileSync(resolve(__dirname, '../../src/renderer/src/styles.css'), 'utf8')
+  const palette = (id: string): Record<string, string> => {
+    const start = source.indexOf(`[data-theme="${id}"] {`)
+    const body = source.slice(start, source.indexOf('}', start))
+    return Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6});/gi)].map(m => [m[1], m[2]]))
+  }
+  const rgb = (hex: string): number[] => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+  const luminance = (hex: string): number => {
+    const [r, g, b] = rgb(hex).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrast = (a: string, b: string): number => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+    return (hi + 0.05) / (lo + 0.05)
+  }
+
+  for (const id of ['bento-light', 'bento-dark']) {
+    it(`${id} keeps text readable on every surface`, () => {
+      const t = palette(id)
+      for (const surface of ['--bg', '--bg-panel', '--bg-raised', '--bg-active']) {
+        for (const ink of ['--text', '--text-dim', '--text-faint']) {
+          expect(contrast(t[ink], t[surface]), `${ink} on ${surface}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+      expect(contrast(t['--pane-ink-dim'], t['--bg-pane'])).toBeGreaterThanOrEqual(4.5)
+      for (const tone of ['blue', 'violet', 'cyan', 'green', 'red', 'amber']) {
+        expect(contrast(t[`--ink-${tone}`], t[`--tint-${tone}`]), tone).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+
+    it(`${id} has no violet`, () => {
+      for (const [token, hex] of Object.entries(palette(id))) {
+        const [r, g, b] = rgb(hex)
+        const max = Math.max(r, g, b)
+        const chroma = max - Math.min(r, g, b)
+        const violet = chroma > 0.12 && max === b && r > g
+        expect(violet, `${token} ${hex}`).toBe(false)
+      }
+    })
+  }
+})

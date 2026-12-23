@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AlertTriangle, CloudOff, GitBranch, RefreshCw } from '../icons'
+import { AlertTriangle, CloudOff, FileList, GitBranch, RefreshCw } from '../icons'
 import type { GitStatusDetail } from '@shared/types'
 import PaneToolbar from '../pane/PaneToolbar'
 import GitChangesView from './GitChangesView'
@@ -65,6 +65,7 @@ export default function GitPanel({ projectPath }: Props) {
   const [busy, setBusy] = useState(false)
   const [gitError, setGitError] = useState<GitError | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
+  const [listOpen, setListOpen] = useState(true)
 
   // The composer's diff stats ask for this view even when the pane is already
   // mounted on History, so the shortcut always lands on the working tree.
@@ -168,6 +169,17 @@ export default function GitPanel({ projectPath }: Props) {
           {!status.upstream && <CloudOff size={12} className="git-sync-local" aria-hidden="true" />}
         </span>
       )}
+      {tab === 'changes' && dirtyCount > 0 && (
+        <button
+          className={`icon-btn${listOpen ? ' active' : ''}`}
+          title={listOpen ? t('Hide changed files') : t('Show changed files')}
+          aria-label={t('Toggle changed files')}
+          aria-pressed={listOpen}
+          onClick={() => setListOpen(open => !open)}
+        >
+          <FileList size={14} aria-hidden="true" />
+        </button>
+      )}
       <button
         className="icon-btn"
         title={t('Refresh')}
@@ -206,7 +218,7 @@ export default function GitPanel({ projectPath }: Props) {
           <div className="git-empty-sub">{t('Open a folder that is tracked by Git to see its changes.')}</div>
         </div>
       ) : tab === 'changes' ? (
-        <GitChangesView projectPath={projectPath} status={status} />
+        <GitChangesView projectPath={projectPath} status={status} listOpen={listOpen} />
       ) : (
         <GitHistoryView projectPath={projectPath} reloadToken={reloadToken} upstream={status.upstream} />
       )}

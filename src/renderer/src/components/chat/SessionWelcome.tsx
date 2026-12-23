@@ -6,8 +6,8 @@ interface Props {
   onPick: (text: string) => void
 }
 
-const INK = '#1b2140'
-const WINDOW = '#12183a'
+const INK = '#171a22'
+const WINDOW = '#0e1420'
 
 /** Rows of rounded bars standing in for lines of code: [x, y, width, color]. */
 function Bars({ rows, height = 7 }: { rows: [number, number, number, string][]; height?: number }) {
@@ -35,7 +35,7 @@ function HeroArt() {
       <circle cx="94" cy="138" r="4.5" fill="#3ddc97" />
       <Bars
         rows={[
-          [66, 160, 40, '#b79cff'], [112, 160, 74, '#ffffff'],
+          [66, 160, 40, '#a9c9ff'], [112, 160, 74, '#ffffff'],
           [90, 175, 58, '#7fe3ff'], [154, 175, 40, '#ffa62b'],
           [90, 190, 34, '#ff7a8f'], [130, 190, 66, '#7fe3ff'],
           [90, 205, 82, '#ffffff'],
@@ -45,10 +45,10 @@ function HeroArt() {
       <rect x="122" y="108" width="28" height="22" rx="11" fill={INK} />
       <rect x="190" y="108" width="28" height="22" rx="11" fill={INK} />
       <rect x="206" y="206" width="112" height="46" rx="23" fill="#ffffff" />
-      <circle cx="229" cy="229" r="13" fill="#6b3df0" />
+      <circle cx="229" cy="229" r="13" fill="#1d5ae5" />
       <path d="m223.5 229 4 4 7-8" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="250" y="218" width="50" height="7" rx="3.5" fill={INK} />
-      <rect x="250" y="232" width="34" height="7" rx="3.5" fill="#c5cdf0" />
+      <rect x="250" y="232" width="34" height="7" rx="3.5" fill="#c5cddc" />
     </svg>
   )
 }
@@ -59,7 +59,7 @@ function BugArt() {
       <rect x="70" y="18" width="150" height="90" rx="14" fill="#ffffff" />
       <Bars
         rows={[
-          [86, 36, 30, '#2f56e0'], [122, 36, 60, '#c9d8ff'],
+          [86, 36, 30, '#1d5ae5'], [122, 36, 60, '#c9d8ff'],
           [86, 51, 80, '#ff8fa0'],
           [86, 66, 64, '#4fd3a0'],
           [86, 81, 44, '#c9d8ff']
@@ -75,9 +75,9 @@ function FeatureArt() {
   return (
     <svg viewBox="0 0 288 124" aria-hidden="true">
       <rect x="72" y="26" width="66" height="66" rx="18" fill="#ffffff" />
-      <rect x="150" y="26" width="66" height="66" rx="18" fill="#c9b6ff" />
-      <path d="M183 45v28M169 59h28" stroke="#4a22c4" strokeWidth="6" strokeLinecap="round" />
-      <Bars height={8} rows={[[86, 42, 38, '#6b3df0'], [86, 58, 26, '#d9ccff'], [86, 74, 32, '#d9ccff']]} />
+      <rect x="150" y="26" width="66" height="66" rx="18" fill="#bcd3ff" />
+      <path d="M183 45v28M169 59h28" stroke="#1546b4" strokeWidth="6" strokeLinecap="round" />
+      <Bars height={8} rows={[[86, 42, 38, '#1d5ae5'], [86, 58, 26, '#c9d8f2'], [86, 74, 32, '#c9d8f2']]} />
     </svg>
   )
 }
@@ -88,7 +88,7 @@ function ExploreArt() {
       <rect x="62" y="20" width="110" height="86" rx="14" fill={WINDOW} />
       <Bars
         rows={[
-          [78, 38, 24, '#b79cff'], [108, 38, 42, '#ffffff'],
+          [78, 38, 24, '#a9c9ff'], [108, 38, 42, '#ffffff'],
           [78, 53, 60, '#7fe3ff'],
           [78, 68, 36, '#ffa62b'],
           [78, 83, 52, '#ffffff']

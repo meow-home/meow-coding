@@ -4,64 +4,57 @@
   <meta charset="UTF-8" />
   <style>
     :root {
-      --bg: #ffffff;
-      --text: #1e1e1e;
-      --text-dim: #666666;
-      --text-hint: #888888;
-      --input-bg: #ffffff;
-      --input-border: #cccccc;
-      --btn-bg: #f5f5f5;
-      --btn-border: #cccccc;
-      --btn-text: #1e1e1e;
-      --accent: #1565c0;
-      --dot-green: #2e7d32;
-      --dot-red: #c62828;
-      --dot-amber: #f9a825;
+      color-scheme: light dark;
+      --canvas: #dde1e8; --card: #ffffff; --field: #e8ebf1; --field-focus: #b3d0ff; --control: #d2d8e2;
+      --text: #11151f; --dim: #404756; --accent: #1d5ae5; --accent-hover: #1647bb;
+      --green: #c4efd9; --green-ink: #09553a; --amber: #ffe2a6; --amber-ink: #644000; --red: #ffd3da; --red-ink: #96172f;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #161618;
-        --text: #ffffff;
-        --text-dim: #b0b0b0;
-        --text-hint: #808080;
-        --input-bg: #1a1a1d;
-        --input-border: rgba(255, 255, 255, 0.15);
-        --btn-bg: #242428;
-        --btn-border: rgba(255, 255, 255, 0.15);
-        --btn-text: #ffffff;
-        --accent: #007acc;
-        --dot-green: #4ade9f;
-        --dot-red: #ff5f56;
-        --dot-amber: #ffb454;
+        --canvas: #050608; --card: #15171c; --field: #262a32; --field-focus: #2f5096; --control: #3a404c;
+        --text: #f0f3f8; --dim: #c8ced9; --accent: #2a66f5; --accent-hover: #1f55d8;
+        --green: #14513f; --green-ink: #9ff0cd; --amber: #5a4012; --amber-ink: #ffdb9f; --red: #662438; --red-ink: #ffc3cd;
       }
     }
-    body { font-family: system-ui, sans-serif; width: 280px; margin: 0; padding: 12px; color: var(--text); background: var(--bg); }
-    h1 { font-size: 14px; margin: 0 0 8px; color: var(--text); }
-    .row { margin: 6px 0; font-size: 12px; }
-    label { display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 2px; }
-    input { width: 100%; box-sizing: border-box; padding: 4px 6px; font-size: 12px; color: var(--text); background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 4px; }
-    .status { font-size: 12px; margin-bottom: 8px; color: var(--text); }
-    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-    .dot.green { background: var(--dot-green); }
-    .dot.red { background: var(--dot-red); }
-    .dot.amber { background: var(--dot-amber); }
-    button { margin-top: 8px; padding: 5px 10px; font-size: 12px; border: 1px solid var(--btn-border); border-radius: 4px; background: var(--btn-bg); color: var(--btn-text); cursor: pointer; }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .hint { font-size: 11px; color: var(--text-hint); margin-top: 8px; }
+    * { box-sizing: border-box; }
+    body { width: 300px; margin: 0; padding: 8px; background: var(--canvas); color: var(--text); font: 13px/1.45 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    header { display: flex; align-items: center; gap: 9px; padding: 5px 8px 11px; }
+    header img { width: 28px; height: 28px; border-radius: 9px; }
+    h1 { margin: 0; font-size: 14px; font-weight: 700; }
+    section { border-radius: 20px; padding: 13px 15px; }
+    .status { --dot: var(--amber-ink); margin-bottom: 8px; background: var(--amber); color: var(--amber-ink); }
+    .status[data-state="paired"] { --dot: var(--green-ink); background: var(--green); color: var(--green-ink); }
+    .status[data-state="offline"] { --dot: var(--red-ink); background: var(--red); color: var(--red-ink); }
+    .status-line { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 700; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dot); flex: none; }
+    .hint { margin: 3px 0 0 18px; font-size: 12px; }
+    .settings { background: var(--card); padding: 12px; }
+    label { display: block; margin: 0 4px 6px; font-size: 12px; font-weight: 600; color: var(--dim); }
+    .row { display: flex; gap: 6px; }
+    input, button { height: 34px; border: 0; outline: 0; border-radius: 999px; font: inherit; color: var(--text); }
+    input { flex: 1; min-width: 0; padding: 0 14px; background: var(--field); appearance: textfield; }
+    input::-webkit-inner-spin-button { appearance: none; }
+    input:focus { background: var(--field-focus); }
+    button { padding: 0 14px; background: var(--control); font-weight: 600; cursor: pointer; }
+    button:hover, button:focus-visible { background: var(--field-focus); }
+    button.primary { width: 100%; margin-top: 8px; background: var(--accent); color: #ffffff; }
+    button.primary:hover, button.primary:focus-visible { background: var(--accent-hover); }
   </style>
 </head>
 <body>
-  <h1>Meow Browser Bridge</h1>
-  <div class="status"><span id="dot" class="dot amber"></span><span id="statusText">Connecting...</span></div>
-  <div class="row">
-    <label>Bridge port</label>
-    <div style="display:flex; gap:4px;">
+  <header><img src="icons/128x128.png" alt="" /><h1>Meow Browser Bridge</h1></header>
+  <section class="status" id="status" data-state="waiting" role="status">
+    <div class="status-line"><span class="dot"></span><span id="statusText">Connecting...</span></div>
+    <p class="hint" id="hint">Looking for Meow on this computer.</p>
+  </section>
+  <section class="settings">
+    <label for="port">Bridge port</label>
+    <div class="row">
       <input id="port" type="number" value="3927" />
-      <button id="detectBtn" title="Auto-detect Meow port">Detect</button>
+      <button id="detectBtn" type="button" title="Auto-detect Meow port">Detect</button>
     </div>
-  </div>
-  <button id="saveBtn" class="primary">Save &amp; connect</button>
-  <div class="hint" id="hint">Approve this extension in Meow &rarr; Browser Bridge.</div>
+    <button id="saveBtn" type="button" class="primary">Save &amp; connect</button>
+  </section>
   <script src="popup.js"></script>
 </body>
 </html>

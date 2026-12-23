@@ -27,8 +27,8 @@ const viSettings: Record<string, string> = {
   'Color Theme & Appearance': 'Giao diện & Màu sắc',
   'Thirteen themes: the rounded Bento pair, the two original palettes and nine structural skins — mono, editorial, glass, sticker, cobalt, the two macOS materials and the two Kuromi skins.':
     'Mười ba theme: cặp Bento bo tròn, hai bảng màu gốc và chín biến thể giao diện — mono, editorial, glass, sticker, cobalt, hai chất liệu macOS và hai skin Kuromi.',
-  'Light canvas, soft tints.': 'Nền sáng, mảng màu nhạt.',
-  'Night blue, lighter layers.': 'Nền xanh đêm, lớp nổi sáng dần.',
+  'White and gray, blue accents.': 'Trắng và xám, nhấn xanh dương.',
+  'Black canvas, blue accents.': 'Nền đen, nhấn xanh dương.',
   'Font Size & Typography': 'Cỡ chữ & Kiểu chữ',
   'Select base text sizing across the editor, chat feeds, overlay panels, and dialogs.':
     'Chọn cỡ chữ nền cho editor, khung chat, panel nổi và hộp thoại.',
