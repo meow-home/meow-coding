@@ -549,8 +549,8 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
   `*` default), `--radius-lg` 8px.
 - Menus share one metric set (tokens in `:root`, px at the 12px CSS root): `--menu-radius` 8px
   (container corner), `--menu-pad` 4px (container padding), `--menu-item-h` 24px,
-  `--menu-item-pad-x` 8px, `--menu-icon` 16px, and `--menu-fs` = `--fs-sm` — menu rows sit two
-  steps below body text, which is what keeps the compact row from looking cramped. Rows are
+  `--menu-item-pad-x` 8px, `--menu-icon` 16px, and `--menu-fs` = `--fs-md` — menu rows read at
+  body size (the 24px row still leaves room around a 12px face). Rows are
   **contiguous** (`gap: 0`) and each is `min-height: 24px` with `padding: 0 8px`. `.menu-sep` is an inset hairline between groups; `.menu-head` is a muted
   non-interactive context row (it ellipsizes, `min-width: 0`, so a long project path never stretches
   the menu). Every menu container is 12rem wide with an 18rem ceiling (`min-width` / `max-width`):
