@@ -2332,6 +2332,12 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .title-bar-session .icon-btn { -webkit-app-region: no-drag; flex: 0 0 auto; }
 .title-bar-session .base-dropdown-container { flex: 0 0 auto; }
 .title-bar-brand.collapsed + .title-bar-session { padding-left: 0.333333rem; }
+/* With the pane open its tab strip must start exactly at the pane's left edge (the slot's width is
+   measured against it). The session title is already ellipsized to nothing in that state, so drop
+   the padding it would otherwise hold in front of the strip — those 11px pushed the slot right and,
+   once the row no longer fit (a maximized pane), slid the title-bar buttons under the OS caption
+   strip. */
+.title-bar.pane-open .title-bar-session { padding-left: 0; }
 .title-bar-session .icon-btn:hover { background: var(--bg-hover); color: var(--text); }
 .title-bar-toolbar-btn {
   -webkit-app-region: no-drag;

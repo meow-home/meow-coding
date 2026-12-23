@@ -133,8 +133,29 @@ test('maximize covers the chat and resets when the project changes', async () =>
 
     const docked = await rectOf(window, '.workspace-pane')
     const chat = await rectOf(window, '.chat-panel')
+    // Docked too: the strip starts where the pane does, not after the session title's padding.
+    const dockedSlot = await rectOf(window, '.title-bar-pane')
+    expect(dockedSlot!.x).toBeCloseTo(docked!.x, 0)
     await window.getByRole('button', { name: 'Maximize pane', exact: true }).click()
     await expect(window.locator('.workspace-pane.maximized')).toBeVisible()
+
+    // The strip still starts at the pane's left edge and the title-bar buttons stay clear of the
+    // OS caption strip. The slot is measured from the pane, so a slot that kept the session
+    // title's padding pushed the buttons right — a maximized pane overflowed the row and slid
+    // them under the OS-painted caption buttons (invisible until a session switch re-measured).
+    const strip = await window.evaluate(() => {
+      const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect()
+      const right = document.querySelector('.title-bar-right')!
+      return {
+        slotLeft: rect('.title-bar-pane').left,
+        paneLeft: rect('.workspace-pane.maximized').left,
+        toolsRight: rect('.title-bar-tools').right,
+        barRight: rect('.title-bar').right,
+        caption: parseFloat(getComputedStyle(right).marginRight)
+      }
+    })
+    expect(strip.slotLeft).toBeCloseTo(strip.paneLeft, 0)
+    expect(strip.toolsRight).toBeLessThanOrEqual(strip.barRight - strip.caption + 0.5)
 
     // The maximized pane fills the pane area edge to edge, chat included.
     const main = await rectOf(window, '.main')

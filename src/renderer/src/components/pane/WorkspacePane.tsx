@@ -87,14 +87,23 @@ export default function WorkspacePane({
 
   // The title-bar slot spans from this pane's left edge to the title-bar tools. Its width is written
   // straight to the DOM before paint (not through React state), so a drag moves both in one frame.
+  //
+  // Measure the space the tools RESERVE (their width + the caption-strip margin), never their current
+  // left edge: the slot's own width feeds back into the bar's layout, so once the row overflows the
+  // tools are pushed right, the next measurement reads a wider slot, and it creeps further right —
+  // far enough to slide the buttons under the OS-painted caption strip. The reserved width does not
+  // depend on the slot, so this measurement is stable. Keep the fractional result: rounding to whole
+  // pixels shifted the slot's left border up to 0.5px off the pane's border below.
   const syncStripHost = useCallback(() => {
     const el = rootRef.current
     if (!el || !stripHost) return
+    const bar = stripHost.parentElement
     const tools = stripHost.nextElementSibling as HTMLElement | null
-    const right = tools ? tools.getBoundingClientRect().left : stripHost.getBoundingClientRect().right
-    // Keep the fractional width: rounding to whole pixels shifted the slot's left
-    // border up to 0.5px off the pane's border below at rem-based fractional widths.
-    stripHost.style.width = `${Math.max(0, right - el.getBoundingClientRect().left)}px`
+    const barRight = (bar ?? stripHost).getBoundingClientRect().right
+    const reserved = tools
+      ? tools.getBoundingClientRect().width + (parseFloat(getComputedStyle(tools).marginRight) || 0)
+      : 0
+    stripHost.style.width = `${Math.max(0, barRight - reserved - el.getBoundingClientRect().left)}px`
   }, [stripHost])
   useLayoutEffect(syncStripHost)
   useLayoutEffect(() => {

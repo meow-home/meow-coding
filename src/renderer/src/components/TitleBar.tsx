@@ -71,7 +71,7 @@ export default function TitleBar({
   return (
     <div
       ref={barRef}
-      className={`title-bar title-bar-${platform}`}
+      className={`title-bar title-bar-${platform}${paneOpen ? ' pane-open' : ''}`}
       onDoubleClick={() => { if (showCustomControls) void window.api.toggleMaximizeWindow() }}
     >
       <div
