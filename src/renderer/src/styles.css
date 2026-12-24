@@ -7685,80 +7685,80 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
    canvas (--bg) > panel (--bg-chat) > card (--bg-raised) > control (--bg-active).
    This block closes the file, so it wins over a base rule of equal specificity. */
 [data-theme="bento-light"] {
-  --bg: #d4d4d4;
+  --bg: #eceef2;
   --bg-panel: #ffffff;
-  --bg-raised: #ececec;
-  --field-focus: #a3dbff;
-  --act-green: #22d97f;
-  --act-red: #ff6675;
-  --gray-soft: #d0d0d0;
-  --gray-strong: #1a1a1a;
-  --gray-ink: #0a0a0a;
-  --act-green-strong: #00703a;
-  --act-red-strong: #8a0015;
+  --bg-raised: #f1f3f7;
+  --field-focus: #e4ecfc;
+  --act-green: #d3efe0;
+  --act-red: #fbdde1;
+  --gray-soft: #ffffff;
+  --gray-strong: #15171c;
+  --gray-ink: #15171c;
+  --act-green-strong: #0d7a4f;
+  --act-red-strong: #c4163a;
   --on-red-strong: #ffffff;
   --stop: #e0142c;
   --stop-hover: #b80f22;
-  --red-solid: #d0021b;
+  --red-solid: #c4163a;
   --on-red-solid: #ffffff;
-  --dot-run-on: #d6ffec;
-  --dot-wait-on: #fff0b8;
-  --art-blue: #2ea3ff;
-  --art-cyan: #00a9e6;
-  --border-doc: #bdbdbd;
-  --field-focus-pane: #d9f1ff;
-  --bg-menu: #e2e2e2;
-  --bg-hover: #d6d6d6;
-  --bg-active: #d6d6d6;
-  --bg-elevated: #d6d6d6;
-  --bg-elevated-hover: #e2e2e2;
+  --dot-run-on: #12a36b;
+  --dot-wait-on: #e08a00;
+  --art-blue: #1d56d0;
+  --art-cyan: #0b86bd;
+  --border-doc: #d2d6dd;
+  --field-focus-pane: #ffffff;
+  --bg-menu: #dbe2ee;
+  --bg-hover: #e0e4eb;
+  --bg-active: #e0e4eb;
+  --bg-elevated: #e0e4eb;
+  --bg-elevated-hover: #dbe2ee;
   --bg-sidebar: #ffffff;
-  --menu-hover: rgba(0, 0, 0, 0.08);
+  --menu-hover: rgba(29, 86, 208, 0.08);
   --menu-active: #ffffff;
   --menu-border: rgba(18, 22, 43, 0);
-  --bg-tab-inactive: #ececec;
-  --bg-input: #ececec;
-  --bg-input-hover: #d6d6d6;
-  --bg-code: #ececec;
-  --code-text: #141414;
+  --bg-tab-inactive: #f1f3f7;
+  --bg-input: #f1f3f7;
+  --bg-input-hover: #e0e4eb;
+  --bg-code: #f1f3f7;
+  --code-text: #2b303a;
   --bg-chat: #ffffff;
-  --bg-bubble: #ececec;
-  --bg-bubble-user: #2ea3ff;
-  --chat-text: #0a0a0a;
-  --terminal-bg: #0a0a0a;
+  --bg-bubble: #f1f3f7;
+  --bg-bubble-user: #1d56d0;
+  --chat-text: #15171c;
+  --terminal-bg: #15171c;
   --terminal-fg: #f0f0f0;
 
-  --text: #0a0a0a;
-  --text-strong: #000000;
-  --text-dim: #262626;
-  --text-faint: #3d3d3d;
+  --text: #15171c;
+  --text-strong: #0b0c0f;
+  --text-dim: #3d434e;
+  --text-faint: #4a515c;
 
-  --accent: #2ea3ff;
-  --accent-hover: #5cb9ff;
-  --accent-strong: #0047c2;
-  --accent-dim: #cfebff;
-  --accent-dim-hover: #ade0ff;
-  --accent-border: #2ea3ff;
-  --focus-ring: #0047c2;
-  --status-bg: #2ea3ff;
-  --on-accent: #000f21;
-  --scrollbar-thumb: rgba(0, 0, 0, 0.35);
+  --accent: #1d56d0;
+  --accent-hover: #153f9c;
+  --accent-strong: #1849b4;
+  --accent-dim: #e4ecfc;
+  --accent-dim-hover: #d3e1fb;
+  --accent-border: #1d56d0;
+  --focus-ring: #1849b4;
+  --status-bg: #1d56d0;
+  --on-accent: #ffffff;
+  --scrollbar-thumb: rgba(21, 23, 28, 0.26);
 
-  --blue: #0047c2;
-  --green: #005a2c;
-  --green-deep: #005a2c;
-  --yellow: #7a4300;
-  --orange: #8f3a00;
-  --red: #a00014;
+  --blue: #1849b4;
+  --green: #0a5a3b;
+  --green-deep: #0a5a3b;
+  --yellow: #774700;
+  --orange: #8a4300;
+  --red: #a30f2c;
 
   --ctx-system: #2a66f5;
   --ctx-tools: #19b37d;
   --ctx-mcp: #f2a20c;
   --ctx-messages: #38b6e8;
-  --ctx-free: #bdbdbd;
+  --ctx-free: #d2d6dd;
 
-  --md-mention: #7a4300;
-  --md-blockquote-border: #bdbdbd;
+  --md-mention: #774700;
+  --md-blockquote-border: #d2d6dd;
   --md-table-border: rgba(18, 22, 43, 0);
 
   --hairline: rgba(18, 22, 43, 0.001);
@@ -7767,120 +7767,120 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
   --shadow-2: 0 0 0 transparent;
   --shadow-3: 0 0 0 transparent;
   --shadow-panel: 0 0 0 transparent;
-  --git-diff-add: #b8f7d4;
-  --git-diff-del: #ffd0d5;
-  --git-diff-meta: #ececec;
+  --git-diff-add: #e0f3e9;
+  --git-diff-del: #fdecef;
+  --git-diff-meta: #f1f3f7;
 
   /* skin-only tokens: the pane sheet, the selected row on a panel, the seam that
      replaces separators, and per meaning: a small fill (tint) with the ink on it, the
      same hue as text on a neutral surface (tone), and the fill of a large area (wash). */
-  --bg-pane: #9ad8ff;
-  --pane-ink-dim: #04182b;
-  --bg-selected: #bce6ff;
-  --seam: #bdbdbd;
-  --scrim: rgba(0, 0, 0, 0.55);
-  --hero: #2ea3ff;
-  --hero-art: #9ad8ff;
-  --tint-blue: #6cc5ff;
-  --ink-blue: #00182e;
-  --tone-blue: #0047c2;
-  --wash-blue: #cfebff;
-  --tint-violet: #d0d0d0;
-  --ink-violet: #141414;
-  --tone-violet: #141414;
-  --wash-violet: #d6d6d6;
-  --tint-cyan: #3fd0ff;
-  --ink-cyan: #001c29;
-  --tone-cyan: #00557a;
-  --wash-cyan: #bdeeff;
-  --tint-green: #22d97f;
-  --ink-green: #00210f;
-  --tone-green: #005a2c;
-  --wash-green: #b8f7d4;
-  --tint-red: #ff6675;
-  --ink-red: #240005;
-  --tone-red: #a00014;
-  --wash-red: #ffd0d5;
-  --tint-amber: #ffbf1f;
-  --ink-amber: #241600;
-  --tone-amber: #7a4300;
-  --wash-amber: #ffe49a;
+  --bg-pane: #d3e1fb;
+  --pane-ink-dim: #2b3a5c;
+  --bg-selected: #e4ecfc;
+  --seam: #d2d6dd;
+  --scrim: rgba(21, 23, 28, 0.45);
+  --hero: #1d56d0;
+  --hero-art: #d3e6ff;
+  --tint-blue: #dbe7ff;
+  --ink-blue: #1849b4;
+  --tone-blue: #1849b4;
+  --wash-blue: #e4ecfc;
+  --tint-violet: #e6e9ee;
+  --ink-violet: #2b303a;
+  --tone-violet: #2b303a;
+  --wash-violet: #eceef2;
+  --tint-cyan: #d6f0fd;
+  --ink-cyan: #075a80;
+  --tone-cyan: #075a80;
+  --wash-cyan: #d6f0fd;
+  --tint-green: #d3efe0;
+  --ink-green: #0a5a3b;
+  --tone-green: #0a5a3b;
+  --wash-green: #e0f3e9;
+  --tint-red: #fbdde1;
+  --ink-red: #a30f2c;
+  --tone-red: #a30f2c;
+  --wash-red: #fdecef;
+  --tint-amber: #fbe6b8;
+  --ink-amber: #6b4000;
+  --tone-amber: #774700;
+  --wash-amber: #fdf1d9;
 }
 [data-theme="bento-dark"] {
-  --bg: #000000;
-  --bg-panel: #181818;
-  --bg-raised: #2a2a2a;
-  --field-focus: #4d4d4d;
-  --act-green: #1fe88a;
-  --act-red: #ff6b7c;
-  --gray-soft: #d6d6d6;
-  --gray-strong: #ffffff;
-  --gray-ink: #0a0a0a;
-  --act-green-strong: #7dffc0;
-  --act-red-strong: #ff9eaa;
-  --on-red-strong: #240005;
+  --bg: #0b0c0f;
+  --bg-panel: #15171c;
+  --bg-raised: #21242b;
+  --field-focus: #30343e;
+  --act-green: #0f8553;
+  --act-red: #d93651;
+  --gray-soft: #3a3f4b;
+  --gray-strong: #f4f5f8;
+  --gray-ink: #f4f5f8;
+  --act-green-strong: #0f8052;
+  --act-red-strong: #d42a4a;
+  --on-red-strong: #ffffff;
   --stop: #e0142c;
   --stop-hover: #b80f22;
-  --red-solid: #ff6b7c;
-  --on-red-solid: #240005;
-  --dot-run-on: #d6ffec;
-  --dot-wait-on: #fff0b8;
-  --art-blue: #2ea3ff;
-  --art-cyan: #00a9e6;
-  --border-doc: #525252;
-  --field-focus-pane: #404040;
-  --bg-menu: #383838;
-  --bg-hover: #404040;
-  --bg-active: #404040;
-  --bg-elevated: #404040;
-  --bg-elevated-hover: #383838;
-  --bg-sidebar: #181818;
-  --menu-hover: rgba(255, 255, 255, 0.12);
-  --menu-active: #4d4d4d;
+  --red-solid: #d42a4a;
+  --on-red-solid: #ffffff;
+  --dot-run-on: #3ee09a;
+  --dot-wait-on: #ffc24a;
+  --art-blue: #2b69ec;
+  --art-cyan: #0b86bd;
+  --border-doc: #3a3f4b;
+  --field-focus-pane: #30343e;
+  --bg-menu: #30343e;
+  --bg-hover: #30343e;
+  --bg-active: #30343e;
+  --bg-elevated: #30343e;
+  --bg-elevated-hover: #30343e;
+  --bg-sidebar: #15171c;
+  --menu-hover: rgba(255, 255, 255, 0.08);
+  --menu-active: #434955;
   --menu-border: rgba(18, 22, 43, 0);
-  --bg-tab-inactive: #2a2a2a;
-  --bg-input: #2a2a2a;
-  --bg-input-hover: #404040;
-  --bg-code: #2a2a2a;
-  --code-text: #ebebeb;
-  --bg-chat: #181818;
-  --bg-bubble: #2a2a2a;
-  --bg-bubble-user: #4dbbff;
-  --chat-text: #f7f7f7;
-  --terminal-bg: #000000;
+  --bg-tab-inactive: #21242b;
+  --bg-input: #21242b;
+  --bg-input-hover: #30343e;
+  --bg-code: #21242b;
+  --code-text: #e6e9ef;
+  --bg-chat: #15171c;
+  --bg-bubble: #21242b;
+  --bg-bubble-user: #2b69ec;
+  --chat-text: #f4f5f8;
+  --terminal-bg: #0b0c0f;
   --terminal-fg: #f0f0f0;
 
-  --text: #f7f7f7;
+  --text: #f4f5f8;
   --text-strong: #ffffff;
-  --text-dim: #e3e3e3;
-  --text-faint: #cccccc;
+  --text-dim: #d5d9e2;
+  --text-faint: #b9bfcb;
 
-  --accent: #4dbbff;
-  --accent-hover: #85d1ff;
-  --accent-strong: #80cfff;
-  --accent-dim: #383838;
-  --accent-dim-hover: #4d4d4d;
-  --accent-border: #4dbbff;
-  --focus-ring: #80cfff;
-  --status-bg: #4dbbff;
-  --on-accent: #00101f;
-  --scrollbar-thumb: rgba(255, 255, 255, 0.34);
+  --accent: #2b69ec;
+  --accent-hover: #4a82f5;
+  --accent-strong: #c3d7ff;
+  --accent-dim: #23407f;
+  --accent-dim-hover: #2c4f9b;
+  --accent-border: #2b69ec;
+  --focus-ring: #c3d7ff;
+  --status-bg: #2b69ec;
+  --on-accent: #ffffff;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.24);
 
-  --blue: #80cfff;
-  --green: #33ed98;
-  --green-deep: #33ed98;
-  --yellow: #ffca3a;
-  --orange: #ff9a4d;
-  --red: #ff9ca7;
+  --blue: #a9c4ff;
+  --green: #6fe6ac;
+  --green-deep: #6fe6ac;
+  --yellow: #ffd074;
+  --orange: #ffb27a;
+  --red: #ffa9b4;
 
   --ctx-system: #2a66f5;
   --ctx-tools: #19b37d;
   --ctx-mcp: #f2a20c;
   --ctx-messages: #38b6e8;
-  --ctx-free: #525252;
+  --ctx-free: #3a3f4b;
 
-  --md-mention: #ffca3a;
-  --md-blockquote-border: #525252;
+  --md-mention: #ffd074;
+  --md-blockquote-border: #3a3f4b;
   --md-table-border: rgba(18, 22, 43, 0);
 
   --hairline: rgba(18, 22, 43, 0.001);
@@ -7889,44 +7889,44 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
   --shadow-2: 0 0 0 transparent;
   --shadow-3: 0 0 0 transparent;
   --shadow-panel: 0 0 0 transparent;
-  --git-diff-add: #2a2a2a;
-  --git-diff-del: #2a2a2a;
-  --git-diff-meta: #2a2a2a;
+  --git-diff-add: #21242b;
+  --git-diff-del: #21242b;
+  --git-diff-meta: #21242b;
 
   /* skin-only tokens: the pane sheet, the selected row on a panel, the seam that
      replaces separators, and per meaning: a small fill (tint) with the ink on it, the
      same hue as text on a neutral surface (tone), and the fill of a large area (wash). */
-  --bg-pane: #363636;
-  --pane-ink-dim: #ebebeb;
-  --bg-selected: #404040;
-  --seam: #525252;
-  --scrim: rgba(0, 0, 0, 0.82);
-  --hero: #4dbbff;
-  --hero-art: #a8deff;
-  --tint-blue: #4dbbff;
-  --ink-blue: #00101f;
-  --tone-blue: #80cfff;
-  --wash-blue: #2a2a2a;
-  --tint-violet: #e0e0e0;
-  --ink-violet: #141414;
-  --tone-violet: #ebebeb;
-  --wash-violet: #404040;
-  --tint-cyan: #1fd6ff;
-  --ink-cyan: #001a21;
-  --tone-cyan: #47defc;
-  --wash-cyan: #2a2a2a;
-  --tint-green: #1fe88a;
-  --ink-green: #001f10;
-  --tone-green: #33ed98;
-  --wash-green: #2a2a2a;
-  --tint-red: #ff6b7c;
-  --ink-red: #240005;
-  --tone-red: #ff9ca7;
-  --wash-red: #2a2a2a;
-  --tint-amber: #ffc21f;
-  --ink-amber: #1f1400;
-  --tone-amber: #ffca3a;
-  --wash-amber: #2a2a2a;
+  --bg-pane: #262a33;
+  --pane-ink-dim: #d5d9e2;
+  --bg-selected: #23407f;
+  --seam: #3a3f4b;
+  --scrim: rgba(0, 0, 0, 0.72);
+  --hero: #2b69ec;
+  --hero-art: #2b69ec;
+  --tint-blue: #2b69ec;
+  --ink-blue: #ffffff;
+  --tone-blue: #a9c4ff;
+  --wash-blue: #21242b;
+  --tint-violet: #434955;
+  --ink-violet: #ffffff;
+  --tone-violet: #e6e9ef;
+  --wash-violet: #2b2f39;
+  --tint-cyan: #0b7dad;
+  --ink-cyan: #ffffff;
+  --tone-cyan: #8bdcff;
+  --wash-cyan: #21242b;
+  --tint-green: #0f8553;
+  --ink-green: #ffffff;
+  --tone-green: #6fe6ac;
+  --wash-green: #21242b;
+  --tint-red: #d93651;
+  --ink-red: #ffffff;
+  --tone-red: #ffa9b4;
+  --wash-red: #21242b;
+  --tint-amber: #ffc24a;
+  --ink-amber: #2a1c00;
+  --tone-amber: #ffd074;
+  --wash-amber: #21242b;
 }
 /* The accent is a bright fill, too light to be text on white: where a base rule paints text
    with it, use the readable blue. :where() keeps the base specificity, so any skin rule below wins. */
@@ -8303,6 +8303,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 }
 [data-theme^="bento"] .workspace-pane .terminal-view-container { padding: 0.666667rem; background: var(--terminal-bg); }
 [data-theme^="bento"] .workspace-pane .browser-tab-body { padding: 0.666667rem; }
+[data-theme^="bento"] .workspace-pane .browser-viewport { border-radius: 1rem; }
 [data-theme^="bento"] .browser-toolbar { border-bottom: 0; }
 [data-theme^="bento"] .pane-toolbar .browser-url-input { border: 0; border-radius: var(--r-pill); background: var(--bg-panel); height: 2.333333rem; }
 [data-theme^="bento"] .workspace-pane :is(.browser-banner, .terminal-error-bar, .git-error-banner) { margin-bottom: 0.5rem; border: 0; border-radius: 1rem; background: var(--bg-raised); }
@@ -8733,7 +8734,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 /* The hover sidebar lies exactly over the chat card's left edge, where the docked one sits. */
 [data-theme^="bento"] .sidebar-popover { top: 3.333333rem; bottom: 2.333333rem; left: 0.833333rem; width: 20.666667rem; max-height: none; border: 0; border-radius: 2.333333rem; box-shadow: none; background: var(--bg-menu); }
 [data-theme^="bento"] .sidebar-popover .sidebar { flex: 1; min-height: 0; width: 100%; }
-[data-theme^="bento"] .sidebar-popover :is(.sidebar-header-item, .sidebar-settings-btn, .sidebar-footer-menu) { background: var(--bg-panel); }
+[data-theme^="bento"] .sidebar-popover :is(.sidebar-settings-btn, .sidebar-footer-menu) { background: var(--bg-panel); }
 
 /* Dialogs: the round close button and the pill buttons sit one inset from the edge, so their
    corners run parallel to the card's (radius = inset + half a control). */
@@ -8842,3 +8843,21 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] .chat-input-stop { background: var(--stop); color: #ffffff; }
 [data-theme^="bento"] .chat-input-stop:hover { background: var(--stop-hover); color: #ffffff; }
 [data-theme^="bento"] .chat-input-stop .chat-stop-glyph { width: 0.95rem; height: 0.95rem; border-radius: 0.25rem; }
+/* Color use: one deep blue with white ink for primary actions, a pale blue row for what is
+   selected, an ink pill for the active tab, a soft glow on the canvas and a gradient hero. */
+[data-theme="bento-light"] { --seg: #15171c; --on-seg: #ffffff; --brand: linear-gradient(120deg, #1a4fd6, #2f74ee 60%, #3a9bf5); --glow: radial-gradient(900px 520px at 0 0, #cfe4ff, transparent 70%), radial-gradient(900px 520px at 100% 0, #d3ecff, transparent 70%); }
+[data-theme="bento-dark"] { --seg: #f4f5f8; --on-seg: #15171c; --brand: linear-gradient(120deg, #1a4fd6, #2b69ec 60%, #2f8fe8); --glow: radial-gradient(900px 520px at 0 0, #14203d, transparent 70%); }
+[data-theme^="bento"] .sidebar-header-item, [data-theme^="bento"] .sidebar-header-item:hover { background: var(--accent); color: var(--on-accent); }
+[data-theme^="bento"] .sidebar-header-item:hover { background: var(--accent-hover); }
+[data-theme^="bento"] .session-row.active, [data-theme^="bento"] .settings-nav-item.active { background: var(--accent-dim); color: var(--accent-strong); }
+[data-theme^="bento"] .session-row.active :is(.session-sub-icon, .session-menu .icon-btn), [data-theme^="bento"] .session-row.sub-session.active svg { color: var(--accent-strong); }
+[data-theme^="bento"] .session-row.active .session-menu .icon-btn:hover { background: var(--accent-dim-hover); color: var(--accent-strong); }
+[data-theme^="bento"] .workspace-pane .git-view.active, [data-theme^="bento"] :is(.font-preset-btn, .mcp-type-btn).active { background: var(--seg); color: var(--on-seg); }
+[data-theme^="bento"] body { background: var(--glow), var(--bg); }
+[data-theme^="bento"] .session-welcome-hero { background: var(--brand); }
+[data-theme="bento-light"] .session-welcome-tile:is(.tile-fix, .tile-feature, .tile-explore) { --tile-ink: var(--text); }
+[data-theme="bento-dark"] .session-welcome-tile:is(.tile-fix, .tile-feature, .tile-explore) { background: var(--bg-panel); --tile-ink: var(--text); }
+[data-theme="bento-dark"] .chat-prompt-actions button.allow { --act-soft: var(--bg-active); --act-ink: var(--tone-green); }
+[data-theme="bento-dark"] .chat-prompt-actions button.deny { --act-soft: var(--bg-active); --act-ink: var(--tone-red); }
+[data-theme="bento-dark"] .chat-prompt-actions button:is(.allow, .deny):not(:disabled):is(:hover, .focused, .selected, :focus-visible) { color: #ffffff; }
+[data-theme="bento-dark"] .chat-prompt-actions button:is(.allow, .deny):not(:disabled):is(:hover, .focused, .selected, :focus-visible) kbd { background: #ffffff; color: var(--act); }

@@ -27,11 +27,11 @@ const STYLE = `
   .ov {
     position: absolute; inset: 0; pointer-events: none; overflow: hidden;
     font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
-    --ov: #2ea3ff; --ink: #000f21; --chip: #e0142c; --chip-ink: #ffffff; --chip-hover: #b80f22;
+    --ov: #1d56d0; --ink: #ffffff; --chip: #ffffff; --chip-ink: #a30f2c; --chip-hover: #fbdde1;
     --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
   }
-  .ov[data-mode="approval"] { --ov: #ffbf1f; --ink: #241600; }
-  .ov[data-mode="paused"] { --ov: #2a2a2a; --ink: #f7f7f7; --chip: #4dbbff; --chip-ink: #00101f; --chip-hover: #85d1ff; }
+  .ov[data-mode="approval"] { --ov: #ffc24a; --ink: #2a1c00; }
+  .ov[data-mode="paused"] { --ov: #15171c; --ink: #f4f5f8; --chip: #2b69ec; --chip-ink: #ffffff; --chip-hover: #1d56d0; }
   .hidden { display: none !important; }
   .frame { position: absolute; inset: 6px; border-radius: 18px; box-shadow: 0 0 0 40px var(--ov); }
   .frame::after {

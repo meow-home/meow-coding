@@ -19,14 +19,14 @@ export const THEME_OPTIONS: ThemeOption[] = [
     label: 'Bento Light',
     description: 'White and gray, blue accents.',
     kind: 'light',
-    swatches: ['#ffffff', '#2ea3ff', '#9ad8ff']
+    swatches: ['#ffffff', '#1d56d0', '#d3e1fb']
   },
   {
     id: 'bento-dark',
     label: 'Bento Dark',
     description: 'Black canvas, blue accents.',
     kind: 'dark',
-    swatches: ['#181818', '#4dbbff', '#363636']
+    swatches: ['#15171c', '#2b69ec', '#262a33']
   },
   {
     id: 'dark',

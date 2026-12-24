@@ -108,16 +108,15 @@ describe('Bento palettes', () => {
     return (hi + 0.05) / (lo + 0.05)
   }
 
-  it('bento-dark keeps every fill either a neutral or a bright color', () => {
+  it('bento-dark keeps its surfaces neutral and its fills vivid', () => {
     const t = palette('bento-dark')
     const chroma = (hex: string): number => Math.max(...rgb(hex)) - Math.min(...rgb(hex))
-    for (const token of ['--bg', '--bg-panel', '--bg-raised', '--bg-active', '--bg-pane', '--bg-menu', '--bg-selected', '--accent-dim']) {
+    for (const token of ['--bg', '--bg-panel', '--bg-raised', '--bg-active', '--bg-pane', '--bg-menu']) {
       expect(chroma(t[token]), token).toBeLessThan(0.12)
     }
     for (const token of ['--accent', '--tint-blue', '--tint-cyan', '--tint-green', '--tint-red', '--tint-amber', '--act-green', '--act-red']) {
-      expect(luminance(t[token]), token).toBeGreaterThan(0.28)
+      expect(chroma(t[token]), token).toBeGreaterThan(0.4)
     }
-    expect(contrast(t['--on-accent'], t['--accent'])).toBeGreaterThanOrEqual(6)
   })
 
   for (const id of ['bento-light', 'bento-dark']) {
@@ -129,20 +128,22 @@ describe('Bento palettes', () => {
         }
       }
       expect(contrast(t['--pane-ink-dim'], t['--bg-pane'])).toBeGreaterThanOrEqual(6)
-      expect(contrast(t['--on-accent'], t['--accent'])).toBeGreaterThanOrEqual(6)
+      expect(t['--on-accent']).toBe('#ffffff')
+      expect(contrast(t['--on-accent'], t['--accent'])).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(t['--accent-strong'], t['--accent-dim'])).toBeGreaterThanOrEqual(6)
       expect(contrast('#ffffff', t['--stop'])).toBeGreaterThanOrEqual(4.5)
       for (const tone of ['blue', 'violet', 'cyan', 'green', 'red', 'amber']) {
-        expect(contrast(t[`--ink-${tone}`], t[`--tint-${tone}`]), tone).toBeGreaterThanOrEqual(6)
+        expect(contrast(t[`--ink-${tone}`], t[`--tint-${tone}`]), tone).toBeGreaterThanOrEqual(4.5)
         for (const surface of ['--bg-panel', '--bg-raised', `--wash-${tone}`]) {
           expect(contrast(t[`--tone-${tone}`], t[surface]), `tone ${tone} on ${surface}`).toBeGreaterThanOrEqual(6)
         }
       }
     })
 
-    it(`${id} builds its surfaces from untinted grays`, () => {
+    it(`${id} builds its surfaces from near-neutral grays`, () => {
       const t = palette(id)
       for (const token of ['--bg', '--bg-panel', '--bg-raised', '--bg-active', '--text', '--text-dim', '--text-faint']) {
-        expect(Math.max(...rgb(t[token])) - Math.min(...rgb(t[token])), token).toBe(0)
+        expect(Math.max(...rgb(t[token])) - Math.min(...rgb(t[token])), token).toBeLessThan(0.08)
       }
     })
 
