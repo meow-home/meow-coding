@@ -6,14 +6,14 @@
     :root {
       color-scheme: light dark;
       --canvas: #dde1e8; --card: #ffffff; --field: #e8ebf1; --field-focus: #b3d0ff; --control: #d2d8e2;
-      --text: #11151f; --dim: #404756; --accent: #1d5ae5; --accent-hover: #1647bb;
+      --text: #11151f; --dim: #404756; --accent: #1d5ae5; --accent-hover: #1647bb; --on-accent: #ffffff;
       --green: #c4efd9; --green-ink: #09553a; --amber: #ffe2a6; --amber-ink: #644000; --red: #ffd3da; --red-ink: #96172f;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --canvas: #050608; --card: #15171c; --field: #262a32; --field-focus: #2f5096; --control: #3a404c;
-        --text: #f0f3f8; --dim: #c8ced9; --accent: #2a66f5; --accent-hover: #1f55d8;
-        --green: #14513f; --green-ink: #9ff0cd; --amber: #5a4012; --amber-ink: #ffdb9f; --red: #662438; --red-ink: #ffc3cd;
+        --canvas: #050608; --card: #15171c; --field: #262a32; --field-focus: #4a5263; --control: #3a404c;
+        --text: #f0f3f8; --dim: #c8ced9; --accent: #4d94ff; --accent-hover: #74acff; --on-accent: #04122b;
+        --green: #3ee09a; --green-ink: #03291a; --amber: #ffc24a; --amber-ink: #2e1c00; --red: #ff7085; --red-ink: #3a0410;
       }
     }
     * { box-sizing: border-box; }
@@ -37,7 +37,7 @@
     input:focus { background: var(--field-focus); }
     button { padding: 0 14px; background: var(--control); font-weight: 600; cursor: pointer; }
     button:hover, button:focus-visible { background: var(--field-focus); }
-    button.primary { width: 100%; margin-top: 8px; background: var(--accent); color: #ffffff; }
+    button.primary { width: 100%; margin-top: 8px; background: var(--accent); color: var(--on-accent); }
     button.primary:hover, button.primary:focus-visible { background: var(--accent-hover); }
   </style>
 </head>

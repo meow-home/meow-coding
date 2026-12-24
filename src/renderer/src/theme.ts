@@ -26,7 +26,7 @@ export const THEME_OPTIONS: ThemeOption[] = [
     label: 'Bento Dark',
     description: 'Black canvas, blue accents.',
     kind: 'dark',
-    swatches: ['#15171c', '#2a66f5', '#122c66']
+    swatches: ['#15171c', '#4d94ff', '#2b3039']
   },
   {
     id: 'dark',

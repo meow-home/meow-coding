@@ -34,7 +34,7 @@ const FEATURED: Partial<Record<Theme, PreviewPalette>> = {
   },
   'bento-dark': {
     canvas: '#050608', panel: '#15171c', card: '#262a32', control: '#3a404c',
-    accent: '#2a66f5', soft: '#1c3f8c', ink: '#f0f3f8', faint: '#aeb5c3'
+    accent: '#4d94ff', soft: '#8fc0ff', ink: '#f0f3f8', faint: '#aeb5c3'
   }
 }
 

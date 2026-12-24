@@ -108,6 +108,18 @@ describe('Bento palettes', () => {
     return (hi + 0.05) / (lo + 0.05)
   }
 
+  it('bento-dark keeps every fill either a neutral or a bright color', () => {
+    const t = palette('bento-dark')
+    const chroma = (hex: string): number => Math.max(...rgb(hex)) - Math.min(...rgb(hex))
+    for (const token of ['--bg', '--bg-panel', '--bg-raised', '--bg-active', '--bg-pane', '--bg-menu', '--bg-selected', '--accent-dim']) {
+      expect(chroma(t[token]), token).toBeLessThan(0.12)
+    }
+    for (const token of ['--accent', '--tint-blue', '--tint-cyan', '--tint-green', '--tint-red', '--tint-amber', '--act-green', '--act-red']) {
+      expect(luminance(t[token]), token).toBeGreaterThan(0.28)
+    }
+    expect(contrast(t['--on-accent'], t['--accent'])).toBeGreaterThanOrEqual(4.5)
+  })
+
   for (const id of ['bento-light', 'bento-dark']) {
     it(`${id} keeps text readable on every surface`, () => {
       const t = palette(id)
@@ -119,6 +131,9 @@ describe('Bento palettes', () => {
       expect(contrast(t['--pane-ink-dim'], t['--bg-pane'])).toBeGreaterThanOrEqual(4.5)
       for (const tone of ['blue', 'violet', 'cyan', 'green', 'red', 'amber']) {
         expect(contrast(t[`--ink-${tone}`], t[`--tint-${tone}`]), tone).toBeGreaterThanOrEqual(4.5)
+        for (const surface of ['--bg-panel', '--bg-raised', `--wash-${tone}`]) {
+          expect(contrast(t[`--tone-${tone}`], t[surface]), `tone ${tone} on ${surface}`).toBeGreaterThanOrEqual(4.5)
+        }
       }
     })
 
