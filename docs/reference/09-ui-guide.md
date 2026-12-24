@@ -417,6 +417,12 @@ Chat conventions:
   summary line (`.tool-cluster-thumbs`); clicking one opens the lightbox without toggling the cluster.
   The system prompt's identity section (`CHAT_MEDIA_NOTE` in `src/main/agent/prompt.ts`) tells the
   model to reference local images/videos with markdown image syntax.
+- **Math is `$$…$$` only.** `marked-katex-extension` runs in its non-standard mode, where ANY
+  `$…$` pair is a formula; two prices in one sentence (`… $10 … $10`) therefore rendered as an
+  italic KaTeX run with the words jammed together — and KaTeX logged `unicodeTextInMathMode`
+  warnings for the Vietnamese diacritics. `markdownMath.ts` (`escapeSingleDollars`) escapes every
+  lone `$` outside code before parsing, so prices stay prose and only explicit `$$` delimiters reach
+  KaTeX (block and inline). Code fences, inline code spans and an existing `\$` are untouched.
 - **Tool-call clustering.** Every `tool` item renders inside a `.tool-cluster` group at render time
   (see `ToolCluster.tsx`) — even a lone tool call gets a 1-tool cluster. The cluster is a single
   collapsed summary line (`Read 2 files, ran a command  +12 −3 ›`), not a card, so a long run of tool
