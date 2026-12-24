@@ -195,12 +195,12 @@ export function policyFor(app: AppFacts, denied: ReadonlySet<string>): AppPolicy
 Files: new `src/main/computer/{driver-protocol,driver}.ts`, `tests/helpers/fake-desktop-driver.ts`, tests with a scripted Node child
 process.
 
-- [ ] Tests: responses are matched by id when out of order; a partial line is buffered; a non-JSON line is logged and
+- [x] Tests: responses are matched by id when out of order; a partial line is buffered; a non-JSON line is logged and
       skipped; a timeout kills the process, rejects with `app not responding` and the next call starts a new one; exit rejects
       all pending calls; an aborted signal rejects; `dispose` ends the process; the process stops after the idle time.
-- [ ] One request runs at a time, because UI Automation calls share one worker thread in the helper.
-- [ ] `hello` returns a protocol version. A mismatch fails with a message that names both versions.
-- [ ] Path: `resources/desktop-helper/meow-desktop.exe` when packaged, else `out/desktop-helper/win32-x64/`. A missing file
+- [x] One request runs at a time, because UI Automation calls share one worker thread in the helper.
+- [x] `hello` returns a protocol version. A mismatch fails with a message that names both versions.
+- [x] Path: `resources/desktop-helper/meow-desktop.exe` when packaged, else `out/desktop-helper/win32-x64/`. A missing file
       returns `computer use helper is not installed`.
 
 ## Task 8: Windows helper — discovery and capture

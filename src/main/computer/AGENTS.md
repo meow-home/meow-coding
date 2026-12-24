@@ -12,6 +12,8 @@ Status: PARTIAL — the parts below exist, no agent tool uses them yet.
 | `tiers.ts` | Pure. `policyFor(app, denied)`: blocked, or a tier (`view`/`click`/`full`) with a warning. Matches executable name, original file name, product, publisher and Store package; the strictest match wins, so renaming a file does not raise its tier. Classic console windows are always at most `click`. `appIdFromExe` is the identity of a desktop app (lower-case path without Squirrel's `app-<version>` folder). `createSelfCheck` recognizes Meow, including development builds of other checkouts. |
 | `grants.ts` | Pure. `GrantStore`: approvals per owner (session), in memory; end after 2 h without `use` or 24 h in total. `list` does not count as use. |
 | `coords.ts` | Pure. `toWindowPoint` maps a screenshot pixel to a window-relative physical pixel (`stale` when the window was resized, `outside` when not in the image); `toImageRect` does the reverse for element rectangles. |
+| `driver-protocol.ts` | Methods, results and error codes exchanged with the helper `meow-desktop`, and `PROTOCOL_VERSION`. `DesktopDriver` is the interface the rest of the code uses; tests use `tests/helpers/fake-desktop-driver.ts`. |
+| `driver.ts` | `HelperDriver`: starts the helper on the first call, sends one request at a time as JSON lines over stdio, checks the version, kills it after 10 s without an answer, stops it after 5 idle minutes and on `dispose`. An abort releases the caller at once. Only the helper is killed, never its tree: apps it launched belong to the user. `desktopHelperPath` finds the executable. |
 
 ## Conventions
 
