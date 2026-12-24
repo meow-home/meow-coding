@@ -27,7 +27,7 @@ const STYLE = `
   .ov {
     position: absolute; inset: 0; pointer-events: none; overflow: hidden;
     font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
-    --ov: #1d5ae5; --ink: #ffffff; --chip: #ffffff; --chip-ink: #96172f; --chip-hover: #ffd3da;
+    --ov: #144cc9; --ink: #ffffff; --chip: #ffffff; --chip-ink: #700b1e; --chip-hover: #ffb4c0;
     --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
   }
   .ov[data-mode="approval"] { --ov: #ffc95c; --ink: #3d2800; }

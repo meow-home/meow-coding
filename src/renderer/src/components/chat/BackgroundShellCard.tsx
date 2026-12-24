@@ -64,8 +64,8 @@ export default memo(function BackgroundShellCard({ notice, onOpenTasks }: Props)
         title={notice.command}
         onClick={() => setOpen(v => !v)}
       >
-        <StatusMark exitCode={notice.exitCode} />
-        <span className="chat-bg-shell-badge">{t('background bash')}</span>
+        <span className="chat-bg-shell-icon"><StatusMark exitCode={notice.exitCode} /></span>
+        <span className="chat-bg-shell-badge">{t('Background command')}</span>
         <span className="chat-bg-shell-cmd">{stripCdPrefix(notice.command)}</span>
         <span className="chat-bg-shell-meta">{meta}</span>
         <ChevronRight className="chat-bg-shell-chevron" aria-hidden="true" />

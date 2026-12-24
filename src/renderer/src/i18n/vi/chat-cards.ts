@@ -48,7 +48,7 @@ const viChatCards: Record<string, string> = {
   "Updates live · outside this turn's steps": 'Cập nhật trực tiếp · ngoài các bước của lượt này',
 
   // Background shell row (a finished `bash` run in the feed)
-  'background bash': 'bash nền',
+  'Background command': 'Lệnh nền',
   'exit {code}': 'mã thoát {code}',
   'Copy output': 'Sao chép đầu ra',
   'Open in tasks': 'Mở trong Tác vụ nền',

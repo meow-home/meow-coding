@@ -117,7 +117,7 @@ describe('Bento palettes', () => {
     for (const token of ['--accent', '--tint-blue', '--tint-cyan', '--tint-green', '--tint-red', '--tint-amber', '--act-green', '--act-red']) {
       expect(luminance(t[token]), token).toBeGreaterThan(0.28)
     }
-    expect(contrast(t['--on-accent'], t['--accent'])).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(t['--on-accent'], t['--accent'])).toBeGreaterThanOrEqual(6)
   })
 
   for (const id of ['bento-light', 'bento-dark']) {
@@ -125,14 +125,14 @@ describe('Bento palettes', () => {
       const t = palette(id)
       for (const surface of ['--bg', '--bg-panel', '--bg-raised', '--bg-active']) {
         for (const ink of ['--text', '--text-dim', '--text-faint']) {
-          expect(contrast(t[ink], t[surface]), `${ink} on ${surface}`).toBeGreaterThanOrEqual(4.5)
+          expect(contrast(t[ink], t[surface]), `${ink} on ${surface}`).toBeGreaterThanOrEqual(6)
         }
       }
-      expect(contrast(t['--pane-ink-dim'], t['--bg-pane'])).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(t['--pane-ink-dim'], t['--bg-pane'])).toBeGreaterThanOrEqual(6)
       for (const tone of ['blue', 'violet', 'cyan', 'green', 'red', 'amber']) {
-        expect(contrast(t[`--ink-${tone}`], t[`--tint-${tone}`]), tone).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(t[`--ink-${tone}`], t[`--tint-${tone}`]), tone).toBeGreaterThanOrEqual(6)
         for (const surface of ['--bg-panel', '--bg-raised', `--wash-${tone}`]) {
-          expect(contrast(t[`--tone-${tone}`], t[surface]), `tone ${tone} on ${surface}`).toBeGreaterThanOrEqual(4.5)
+          expect(contrast(t[`--tone-${tone}`], t[surface]), `tone ${tone} on ${surface}`).toBeGreaterThanOrEqual(6)
         }
       }
     })

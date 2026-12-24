@@ -3146,13 +3146,12 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 }
 .chat-bg-shell-head:hover, .chat-bg-shell.open .chat-bg-shell-head { color: var(--text); }
 .chat-bg-shell-head:focus-visible { outline: 0.083333rem solid var(--focus-ring); outline-offset: 0.083333rem; }
+.chat-bg-shell-icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; }
 .chat-bg-shell-mark { flex-shrink: 0; width: 1rem; height: 1rem; color: var(--text-faint); }
 .chat-bg-shell.status-ok .chat-bg-shell-mark { color: var(--green); }
 .chat-bg-shell.status-failed .chat-bg-shell-mark { color: var(--red); }
 .chat-bg-shell-badge {
-  flex-shrink: 0;
-  font-family: var(--font-mono); font-size: calc(var(--fs-sm) * var(--fs-mono-scale));
-  color: var(--text-faint); padding: 0 0.083333rem;
+  flex-shrink: 0; color: var(--text); font-weight: var(--fw-medium);
 }
 .chat-bg-shell-cmd {
   flex: 1 1 auto; min-width: 0;
@@ -4599,8 +4598,8 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
 }
-.status-connected { background: rgba(34, 197, 94, 0.12); color: #22c55e; border: 0.083333rem solid rgba(34, 197, 94, 0.25); }
-.status-failed { background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 0.083333rem solid rgba(239, 68, 68, 0.25); }
+.mcp-status-chip.status-connected { background: rgba(34, 197, 94, 0.12); color: #22c55e; border: 0.083333rem solid rgba(34, 197, 94, 0.25); }
+.mcp-status-chip.status-failed { background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 0.083333rem solid rgba(239, 68, 68, 0.25); }
 
 .mcp-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 .mcp-dot.connected { background: #22c55e; box-shadow: 0 0 6px rgba(34, 197, 94, 0.6); }
@@ -7684,69 +7683,69 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
    canvas (--bg) > panel (--bg-chat) > card (--bg-raised) > control (--bg-active).
    This block closes the file, so it wins over a base rule of equal specificity. */
 [data-theme="bento-light"] {
-  --bg: #dde1e8;
+  --bg: #d3d9e3;
   --bg-panel: #ffffff;
-  --bg-raised: #e8ebf1;
+  --bg-raised: #e4e9f1;
   --field-focus: #b3d0ff;
-  --act-green: #a9e4c8;
-  --act-red: #ffb9c4;
+  --act-green: #92e0ba;
+  --act-red: #ffb4c0;
   --gray-soft: #d3d5da;
   --gray-strong: #3f424e;
   --gray-ink: #11151f;
-  --act-green-strong: #09553a;
-  --act-red-strong: #96172f;
+  --act-green-strong: #05452e;
+  --act-red-strong: #700b1e;
   --on-red-strong: #ffd3da;
-  --red-solid: #96172f;
+  --red-solid: #700b1e;
   --on-red-solid: #ffffff;
   --dot-run-on: #7df0c0;
   --dot-wait-on: #ffd27a;
-  --art-blue: #1d5ae5;
-  --art-cyan: #0a6c96;
+  --art-blue: #144cc9;
+  --art-cyan: #085a7e;
   --border-doc: #bfc7d4;
   --field-focus-pane: #d3e3ff;
   --bg-menu: #c4d7f8;
-  --bg-hover: #d2d8e2;
-  --bg-active: #d2d8e2;
-  --bg-elevated: #d2d8e2;
+  --bg-hover: #cdd4df;
+  --bg-active: #cdd4df;
+  --bg-elevated: #cdd4df;
   --bg-elevated-hover: #c4d7f8;
   --bg-sidebar: #ffffff;
   --menu-hover: rgba(29, 90, 229, 0.10);
   --menu-active: #ffffff;
   --menu-border: rgba(18, 22, 43, 0);
-  --bg-tab-inactive: #e8ebf1;
-  --bg-input: #e8ebf1;
-  --bg-input-hover: #d2d8e2;
-  --bg-code: #e8ebf1;
-  --code-text: #2a3550;
+  --bg-tab-inactive: #e4e9f1;
+  --bg-input: #e4e9f1;
+  --bg-input-hover: #cdd4df;
+  --bg-code: #e4e9f1;
+  --code-text: #222c44;
   --bg-chat: #ffffff;
-  --bg-bubble: #e8ebf1;
-  --bg-bubble-user: #1d5ae5;
+  --bg-bubble: #e4e9f1;
+  --bg-bubble-user: #144cc9;
   --chat-text: #11151f;
   --terminal-bg: #14171d;
   --terminal-fg: #dfe5fb;
 
   --text: #11151f;
   --text-strong: #06080d;
-  --text-dim: #404756;
-  --text-faint: #505868;
+  --text-dim: #333a48;
+  --text-faint: #424958;
 
-  --accent: #1d5ae5;
-  --accent-hover: #1647bb;
-  --accent-strong: #1546b4;
+  --accent: #144cc9;
+  --accent-hover: #0f3b9f;
+  --accent-strong: #0c338a;
   --accent-dim: #d0e0ff;
   --accent-dim-hover: #bfd4ff;
-  --accent-border: #1d5ae5;
-  --focus-ring: #1546b4;
-  --status-bg: #1d5ae5;
+  --accent-border: #144cc9;
+  --focus-ring: #0c338a;
+  --status-bg: #144cc9;
   --on-accent: #ffffff;
   --scrollbar-thumb: rgba(80, 88, 104, 0.40);
 
-  --blue: #1546b4;
-  --green: #09553a;
-  --green-deep: #09553a;
-  --yellow: #644000;
-  --orange: #8a3d06;
-  --red: #96172f;
+  --blue: #0a2f80;
+  --green: #05452e;
+  --green-deep: #05452e;
+  --yellow: #503300;
+  --orange: #6f3003;
+  --red: #700b1e;
 
   --ctx-system: #2a66f5;
   --ctx-tools: #19b37d;
@@ -7754,7 +7753,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
   --ctx-messages: #38b6e8;
   --ctx-free: #bfc7d4;
 
-  --md-mention: #644000;
+  --md-mention: #503300;
   --md-blockquote-border: #bfc7d4;
   --md-table-border: rgba(18, 22, 43, 0);
 
@@ -7764,109 +7763,109 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
   --shadow-2: 0 0 0 transparent;
   --shadow-3: 0 0 0 transparent;
   --shadow-panel: 0 0 0 transparent;
-  --git-diff-add: #c4efd9;
-  --git-diff-del: #ffd3da;
-  --git-diff-meta: #e8ebf1;
+  --git-diff-add: #c9f1dc;
+  --git-diff-del: #ffd9df;
+  --git-diff-meta: #e4e9f1;
 
   /* skin-only tokens: the pane sheet, the selected row on a panel, the seam that
      replaces separators, and per meaning: a small fill (tint) with the ink on it, the
      same hue as text on a neutral surface (tone), and the fill of a large area (wash). */
   --bg-pane: #b4cdfa;
-  --pane-ink-dim: #27406f;
-  --bg-selected: #b5d0ff;
+  --pane-ink-dim: #1c325c;
+  --bg-selected: #bcd5ff;
   --seam: #bfc7d4;
   --scrim: rgba(150, 158, 172, 0.80);
-  --hero: #1d5ae5;
+  --hero: #144cc9;
   --hero-art: #a9c9ff;
-  --tint-blue: #cfe0ff;
-  --ink-blue: #1546b4;
-  --tone-blue: #1546b4;
-  --wash-blue: #cfe0ff;
+  --tint-blue: #b0cdff;
+  --ink-blue: #0a2f80;
+  --tone-blue: #0a2f80;
+  --wash-blue: #d6e4ff;
   --tint-violet: #ccd4e1;
-  --ink-violet: #2a3550;
-  --tone-violet: #2a3550;
+  --ink-violet: #222c44;
+  --tone-violet: #222c44;
   --wash-violet: #ccd4e1;
-  --tint-cyan: #c3e8f8;
-  --ink-cyan: #0a506b;
-  --tone-cyan: #0a506b;
+  --tint-cyan: #9adcf5;
+  --ink-cyan: #064157;
+  --tone-cyan: #064157;
   --wash-cyan: #c3e8f8;
-  --tint-green: #c4efd9;
-  --ink-green: #09553a;
-  --tone-green: #09553a;
-  --wash-green: #c4efd9;
-  --tint-red: #ffd3da;
-  --ink-red: #96172f;
-  --tone-red: #96172f;
-  --wash-red: #ffd3da;
-  --tint-amber: #ffe2a6;
-  --ink-amber: #644000;
-  --tone-amber: #644000;
-  --wash-amber: #ffe2a6;
+  --tint-green: #92e0ba;
+  --ink-green: #05452e;
+  --tone-green: #05452e;
+  --wash-green: #c9f1dc;
+  --tint-red: #ffb4c0;
+  --ink-red: #700b1e;
+  --tone-red: #700b1e;
+  --wash-red: #ffd9df;
+  --tint-amber: #ffd078;
+  --ink-amber: #503300;
+  --tone-amber: #503300;
+  --wash-amber: #ffe5af;
 }
 [data-theme="bento-dark"] {
   --bg: #050608;
-  --bg-panel: #15171c;
-  --bg-raised: #262a32;
+  --bg-panel: #191c22;
+  --bg-raised: #2b3039;
   --field-focus: #4a5263;
-  --act-green: #3ee09a;
-  --act-red: #ff7085;
-  --gray-soft: #c3cad6;
+  --act-green: #4fe6a6;
+  --act-red: #ff93a2;
+  --gray-soft: #ccd2dd;
   --gray-strong: #ffffff;
   --gray-ink: #171b24;
   --act-green-strong: #b4f9d8;
   --act-red-strong: #ffc2cb;
-  --on-red-strong: #3a0410;
-  --red-solid: #ff7085;
-  --on-red-solid: #3a0410;
+  --on-red-strong: #2b0009;
+  --red-solid: #ff93a2;
+  --on-red-solid: #2b0009;
   --dot-run-on: #d6ffec;
   --dot-wait-on: #fff0b8;
   --art-blue: #2d72f8;
   --art-cyan: #0786b8;
   --border-doc: #4a505d;
   --field-focus-pane: #3a4150;
-  --bg-menu: #363d49;
-  --bg-hover: #3a404c;
-  --bg-active: #3a404c;
-  --bg-elevated: #3a404c;
-  --bg-elevated-hover: #363d49;
-  --bg-sidebar: #15171c;
+  --bg-menu: #39414e;
+  --bg-hover: #3d4451;
+  --bg-active: #3d4451;
+  --bg-elevated: #3d4451;
+  --bg-elevated-hover: #39414e;
+  --bg-sidebar: #191c22;
   --menu-hover: rgba(255, 255, 255, 0.09);
-  --menu-active: #4d5666;
+  --menu-active: #485263;
   --menu-border: rgba(18, 22, 43, 0);
-  --bg-tab-inactive: #262a32;
-  --bg-input: #262a32;
-  --bg-input-hover: #3a404c;
-  --bg-code: #262a32;
+  --bg-tab-inactive: #2b3039;
+  --bg-input: #2b3039;
+  --bg-input-hover: #3d4451;
+  --bg-code: #2b3039;
   --code-text: #dfe5f1;
-  --bg-chat: #15171c;
-  --bg-bubble: #262a32;
-  --bg-bubble-user: #4d94ff;
+  --bg-chat: #191c22;
+  --bg-bubble: #2b3039;
+  --bg-bubble-user: #7ab2ff;
   --chat-text: #f0f3f8;
   --terminal-bg: #0d0f13;
   --terminal-fg: #dfe5fb;
 
   --text: #f0f3f8;
   --text-strong: #ffffff;
-  --text-dim: #c8ced9;
-  --text-faint: #aeb5c3;
+  --text-dim: #dde2eb;
+  --text-faint: #ccd3de;
 
-  --accent: #4d94ff;
-  --accent-hover: #74acff;
-  --accent-strong: #8fc0ff;
+  --accent: #7ab2ff;
+  --accent-hover: #a0c9ff;
+  --accent-strong: #a3cbff;
   --accent-dim: #333b4a;
   --accent-dim-hover: #404a5c;
-  --accent-border: #4d94ff;
-  --focus-ring: #8fc0ff;
-  --status-bg: #4d94ff;
-  --on-accent: #04122b;
+  --accent-border: #7ab2ff;
+  --focus-ring: #a3cbff;
+  --status-bg: #7ab2ff;
+  --on-accent: #020e24;
   --scrollbar-thumb: rgba(174, 181, 195, 0.38);
 
-  --blue: #8fc0ff;
+  --blue: #a3cbff;
   --green: #5fe8ae;
   --green-deep: #5fe8ae;
   --yellow: #ffcf70;
   --orange: #ffa66b;
-  --red: #ff8fa0;
+  --red: #ffb0ba;
 
   --ctx-system: #2a66f5;
   --ctx-tools: #19b37d;
@@ -7884,44 +7883,44 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
   --shadow-2: 0 0 0 transparent;
   --shadow-3: 0 0 0 transparent;
   --shadow-panel: 0 0 0 transparent;
-  --git-diff-add: #262a32;
-  --git-diff-del: #262a32;
-  --git-diff-meta: #262a32;
+  --git-diff-add: #2b3039;
+  --git-diff-del: #2b3039;
+  --git-diff-meta: #2b3039;
 
   /* skin-only tokens: the pane sheet, the selected row on a panel, the seam that
      replaces separators, and per meaning: a small fill (tint) with the ink on it, the
      same hue as text on a neutral surface (tone), and the fill of a large area (wash). */
-  --bg-pane: #2b3039;
-  --pane-ink-dim: #d3d9e4;
-  --bg-selected: #3a4354;
+  --bg-pane: #333a46;
+  --pane-ink-dim: #dde2eb;
+  --bg-selected: #363f50;
   --seam: #4a505d;
   --scrim: rgba(0, 0, 0, 0.78);
-  --hero: #4d94ff;
-  --hero-art: #a9ccff;
-  --tint-blue: #6eaaff;
-  --ink-blue: #04183a;
-  --tone-blue: #8fc0ff;
-  --wash-blue: #262a32;
+  --hero: #7ab2ff;
+  --hero-art: #bdd9ff;
+  --tint-blue: #8fbfff;
+  --ink-blue: #02112b;
+  --tone-blue: #a3cbff;
+  --wash-blue: #2b3039;
   --tint-violet: #d5dceb;
   --ink-violet: #1a1f2b;
   --tone-violet: #dfe5f1;
-  --wash-violet: #3a404c;
-  --tint-cyan: #4fd5f7;
-  --ink-cyan: #03252f;
+  --wash-violet: #3d4451;
+  --tint-cyan: #66ddfa;
+  --ink-cyan: #021c24;
   --tone-cyan: #7fe0fa;
-  --wash-cyan: #262a32;
-  --tint-green: #3ee09a;
-  --ink-green: #03291a;
+  --wash-cyan: #2b3039;
+  --tint-green: #4fe6a6;
+  --ink-green: #012015;
   --tone-green: #5fe8ae;
-  --wash-green: #262a32;
-  --tint-red: #ff7085;
-  --ink-red: #3a0410;
-  --tone-red: #ff8fa0;
-  --wash-red: #262a32;
-  --tint-amber: #ffc24a;
-  --ink-amber: #2e1c00;
+  --wash-green: #2b3039;
+  --tint-red: #ff93a2;
+  --ink-red: #2b0009;
+  --tone-red: #ffb0ba;
+  --wash-red: #2b3039;
+  --tint-amber: #ffcc66;
+  --ink-amber: #221400;
   --tone-amber: #ffcf70;
-  --wash-amber: #262a32;
+  --wash-amber: #2b3039;
 }
 
 [data-theme^="bento"] {
@@ -8411,11 +8410,11 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] .theme-card-btn { border: 0; border-radius: 1.333333rem; background: var(--bg-active); }
 [data-theme^="bento"] .theme-card-btn:hover { background: var(--bg-menu); }
 [data-theme^="bento"] .theme-card-icon { border: 0; background: var(--bg-panel); }
-[data-theme^="bento"] :is(.badge-allow, .badge-secure, .status-connected, .summary-pill.badge-allow) { background: var(--tint-green); color: var(--ink-green); }
+[data-theme^="bento"] :is(.badge-allow, .badge-secure, .mcp-status-chip.status-connected, .summary-pill.badge-allow) { background: var(--tint-green); color: var(--ink-green); }
 [data-theme^="bento"] :is(.badge-ask, .badge-default) { background: var(--tint-amber); color: var(--ink-amber); }
-[data-theme^="bento"] :is(.badge-deny, .status-failed) { background: var(--tint-red); color: var(--ink-red); }
+[data-theme^="bento"] :is(.badge-deny, .mcp-status-chip.status-failed) { background: var(--tint-red); color: var(--ink-red); }
 [data-theme^="bento"] .badge-key { background: var(--bg-active); }
-[data-theme^="bento"] :is(.permission-badge, .summary-pill, .badge-default, .badge-secure, .badge-key, .status-connected, .status-failed) { border: 0; border-radius: var(--r-pill); }
+[data-theme^="bento"] :is(.permission-badge, .summary-pill, .badge-default, .badge-secure, .badge-key, .mcp-status-chip.status-connected, .mcp-status-chip.status-failed) { border: 0; border-radius: var(--r-pill); }
 [data-theme^="bento"] .provider-custom-divider span { background: var(--bg-raised); }
 
 /* New session: the welcome takes the chat surface, cards sit straight on the canvas and
@@ -8768,3 +8767,23 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] .badge-allow > .permission-menu-icon { background: var(--act-green); color: var(--ink-green); }
 [data-theme^="bento"] .badge-ask > .permission-menu-icon { background: var(--tint-amber); color: var(--ink-amber); }
 [data-theme^="bento"] .badge-deny > .permission-menu-icon { background: var(--act-red); color: var(--ink-red); }
+/* A finished background command: the same card as the running-tasks row, so the hue stays on the icon and the exit code. */
+[data-theme^="bento"] .chat-bg-shell { border-radius: 1.333333rem; background: var(--bg-raised); overflow: hidden; }
+[data-theme^="bento"] .chat-bg-shell-head { min-height: 3.333333rem; padding: 0 0.916667rem 0 0.583333rem; gap: 0.666667rem; color: var(--text); }
+[data-theme^="bento"] .chat-bg-shell-head:is(:hover, :focus-visible) { outline: 0; background: var(--bg-active); }
+[data-theme^="bento"] .chat-bg-shell-icon { width: 2.166667rem; height: 2.166667rem; border-radius: 0.833333rem; background: var(--bg-selected); color: var(--text); }
+[data-theme^="bento"] .chat-bg-shell.status-ok .chat-bg-shell-icon { background: var(--tint-green); color: var(--ink-green); }
+[data-theme^="bento"] .chat-bg-shell.status-failed .chat-bg-shell-icon { background: var(--tint-red); color: var(--ink-red); }
+[data-theme^="bento"] .chat-bg-shell .chat-bg-shell-mark { color: inherit; }
+[data-theme^="bento"] .chat-bg-shell-badge { font-weight: var(--fw-bold); }
+[data-theme^="bento"] .chat-bg-shell-cmd { color: var(--text-dim); }
+[data-theme^="bento"] .chat-bg-shell-meta { font-family: var(--font-ui); font-size: var(--fs-base); color: var(--text-dim); }
+[data-theme^="bento"] .chat-bg-shell.status-failed .chat-bg-shell-meta { font-weight: var(--fw-semibold); color: var(--tone-red); }
+[data-theme^="bento"] .chat-bg-shell-chevron { color: var(--text-dim); }
+[data-theme^="bento"] .chat-bg-shell-body { gap: 0.5rem; padding: 0.166667rem 0.583333rem 0.583333rem; }
+[data-theme^="bento"] :is(.chat-bg-shell-command, .chat-bg-shell-output) { padding: 0.666667rem 0.833333rem; border-radius: 0.833333rem; background: var(--bg-panel); color: var(--text); }
+[data-theme^="bento"] .chat-bg-shell-note { padding: 0 0.333333rem; color: var(--text-dim); font-style: normal; }
+[data-theme^="bento"] :is(.chat-bg-shell-action, .btn, .icon-btn, .tasks-act):disabled { opacity: 0.7; }
+[data-theme^="bento"] .session-row.sub-session svg { color: var(--text-dim); opacity: 1; }
+[data-theme^="bento"] .session-row.sub-session.active svg { color: var(--on-accent); }
+[data-theme="bento-light"] .session-welcome-tile.tile-feature { background: var(--bg-panel); }
