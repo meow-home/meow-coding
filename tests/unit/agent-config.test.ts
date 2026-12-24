@@ -7,6 +7,7 @@ import {
   DEFAULT_MCP_OUTPUT_TOKENS,
   DEFAULT_MEOW_CONFIG,
   MAX_OUTPUT_HARD_CAP,
+  activeComputerSettings,
   configToSettings,
   loadMeowConfig,
   migrateUnlimitedSteps,
@@ -680,6 +681,30 @@ describe('mcpOutput config', () => {
     expect(settings.mcpOutput?.maxTokens).toBe(60000)
     const back = settingsToConfig(settings)
     expect(back.mcpOutput?.maxTokens).toBe(60000)
+  })
+})
+
+describe('computer config', () => {
+  it('is off by default and for invalid values', () => {
+    expect(loadMeowConfig(file).computer).toEqual({ enabled: false, deniedApps: [] })
+    writeFileSync(file, JSON.stringify({ computer: { enabled: 'yes', deniedApps: ['C:\\A.exe', 'c:\\a.exe', 1, ''] } }))
+    expect(loadMeowConfig(file).computer).toEqual({ enabled: false, deniedApps: ['c:\\a.exe'] })
+  })
+
+  it('survives a settings save, also one that omits it', () => {
+    const computer = { enabled: true, deniedApps: ['c:\\a.exe'] }
+    writeFileSync(file, JSON.stringify({ computer }))
+    const cfg = loadMeowConfig(file)
+    expect(settingsToConfig(configToSettings(cfg), cfg).computer).toEqual(computer)
+    expect(settingsToConfig({ ...configToSettings(cfg), computer: undefined }, cfg).computer).toEqual(computer)
+  })
+
+  it('applies on Windows only', () => {
+    writeFileSync(file, JSON.stringify({ computer: { enabled: true } }))
+    const cfg = loadMeowConfig(file)
+    expect(activeComputerSettings(cfg, 'win32').enabled).toBe(true)
+    expect(activeComputerSettings(cfg, 'linux').enabled).toBe(false)
+    expect(activeComputerSettings(cfg, 'darwin').enabled).toBe(false)
   })
 })
 

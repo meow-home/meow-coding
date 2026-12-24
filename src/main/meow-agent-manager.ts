@@ -36,7 +36,7 @@ import { loadUserTools } from './agent/plugin'
 import { instructionsText, loadInstructions } from './agent/instructions'
 import { snapshotEnvironment } from './agent/env'
 import { loadMemoryIndex, memoryDir, memoryRulesText } from './agent/memory'
-import { buildSystemPrompt, languageNote, systemPromptSections, turnContextSections, type BrowserReminderState } from './agent/prompt'
+import { buildSystemPrompt, languageNote, systemPromptSections, turnContextSections, type BrowserReminderState, type ComputerReminderState } from './agent/prompt'
 import { t } from './i18n'
 import { buildContextSections, sumTokens, type ToolLike } from './agent/context-report'
 import { toLlmMessages } from './agent/message'
@@ -67,7 +67,7 @@ import type { SessionDelegation, TurnEndReason } from '../shared/types'
 import type { DelegationAgent } from './session-delegation-service'
 import type { DelegatedTurnInput, DelegationResultInput, AgentTurnResult } from './agent/run-context'
 import type { AccountEndpointResolver } from './agent/config'
-import type { ToolContext, ToolDefinition } from './agent/tools/types'
+import { toolForModel, type ToolContext, type ToolDefinition } from './agent/tools/types'
 import type { NotificationService } from './notification-service'
 import type { Vault } from './vault'
 import { HooksExecutor, loadProjectHooks, mergeHooksConfig } from './agent/hooks'
@@ -141,6 +141,11 @@ export interface MeowAgentManagerDeps {
   onArtifact?: (entry: Omit<ArtifactEntry, 'id' | 'ts'>) => void
   /** Per-session browser backend state for the turn reminder; omitted when no browser is wired. */
   browserState?: (ownerId: string) => BrowserReminderState | null
+  /** Computer use; `tools` is empty while it is off and is read again after every settings save. */
+  computer?: {
+    tools(): ToolDefinition[]
+    state(ownerId: string): ComputerReminderState
+  }
   /** Stores each sub-agent's feed so the pane and the Tasks list keep history. */
   subagents?: SubagentTranscriptStore
   /** Stores each session's background shells and watches, so they outlive the process. */
@@ -1338,7 +1343,8 @@ ${content}` : content
     })
     const memoryIndex = memoryEnabled ? await loadMemoryIndex(agent.cwd) : undefined
     const toolMap = this.runnerTools.get(agent.id) ?? this.tools
-    const tools: ToolLike[] = [...toolMap.values()].map(t => ({
+    const acceptsImages = this.modelAcceptsImages(cfg, resolved.provider, resolved.model)
+    const tools: ToolLike[] = [...toolMap.values()].map(t => toolForModel(t, acceptsImages)).map(t => ({
       name: t.name,
       description: t.description,
       schema: t.schema
@@ -1796,6 +1802,7 @@ ${content}` : content
     )
     this.tools = new Map([
       ...this.deps.tools,
+      ...(this.deps.computer?.tools() ?? []).map(t => [t.name, t] as const),
       ...userTools.map(t => [t.name, t] as const),
       ...this.mcp.getTools()
     ])
@@ -2073,7 +2080,8 @@ ${content}` : content
             : Promise.resolve({ path: memoryDir(agent.cwd), lines: [] as string[], truncated: false })
         ])
         const browser = runnerTools.has('browser_start') ? this.deps.browserState?.(agent.id) ?? null : null
-        return turnContextSections(env, memory, browser)
+        const computer = runnerTools.has('computer_status') ? this.deps.computer?.state(agent.id) ?? null : null
+        return turnContextSections(env, memory, browser, computer)
       },
       runContext: () => this.activeRunCtx(agent.id),
       memoryDir: agentMemoryDir,

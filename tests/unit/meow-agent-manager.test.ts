@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { z } from 'zod'
 import { MeowAgentManager } from '../../src/main/meow-agent-manager'
 import type { MeowAgentManagerDeps } from '../../src/main/meow-agent-manager'
 import { makeSessionStore } from '../helpers/session-store'
@@ -82,6 +83,7 @@ async function makeManager(opts: StubLlmOptions & {
   subagents?: SubagentTranscriptStore
   taskHistory?: TaskHistoryStore
   toolImages?: ToolImageStore
+  computer?: MeowAgentManagerDeps['computer']
 } = {}) {
   const cfgDir = mkdtempSync(path.join(tmpdir(), 'meow-mgr-cfg-'))
   const defaultCfg = path.join(cfgDir, 'meow.json')
@@ -168,6 +170,7 @@ async function makeManager(opts: StubLlmOptions & {
     subagents: opts.subagents,
     taskHistory: opts.taskHistory,
     toolImages: opts.toolImages,
+    computer: opts.computer,
     env: { ANTHROPIC_API_KEY: 'sk-test' } as NodeJS.ProcessEnv
   })
   manager.setOnEvent(e => events.push(e))
@@ -796,6 +799,31 @@ describe('MeowAgentManager', () => {
     const renamed = manager.renameSession('a1', s.id, 'My custom title')
     expect(renamed?.title).toBe('My custom title')
     expect(manager.listSessions('a1')[0].title).toBe('My custom title')
+  })
+
+  it('offers computer use from the next turn after it is turned on, and nothing while it is off', async () => {
+    let on = false
+    const status: ToolDefinition = { name: 'computer_status', description: 'x', schema: z.object({}), run: async () => ({}) }
+    const { manager, llmCalls, llmMessages, events } = await makeManager({
+      computer: { tools: () => (on ? [status] : []), state: () => ({ apps: [] }) }
+    })
+    const turn = async (text: string): Promise<void> => {
+      const before = events.filter(e => e.type === 'done').length
+      await manager.send('a1', text)
+      await vi.waitFor(() => expect(events.filter(e => e.type === 'done').length).toBe(before + 1))
+    }
+    await turn('one')
+    expect(llmCalls.at(-1)).not.toContain('computer_status')
+    expect(JSON.stringify(llmMessages.at(-1))).not.toContain('Computer use:')
+    on = true
+    await manager.reload()
+    await turn('two')
+    expect(llmCalls.at(-1)).toContain('computer_status')
+    expect(JSON.stringify(llmMessages.at(-1))).toContain('Computer use:')
+    on = false
+    await manager.reload()
+    await turn('three')
+    expect(llmCalls.at(-1)).not.toContain('computer_status')
   })
 
   it('getSettings has no built-in provider presets', async () => {

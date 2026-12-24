@@ -347,8 +347,8 @@ decide(ctx, toolName, input):
 - **`canPrompt: false` means deny.** No channel to ask through is not permission to proceed. This is
   what makes background subagents safe.
 - **Plan mode** (`PLAN_RULES`) allows `read`, `glob`, `grep`, `webfetch`, `websearch`, `skill`,
-  `question`, `task`; asks for `bash` and `browser_*`; denies `write`, `edit`, `apply-patch`,
-  `revert`, `git`, `todowrite`.
+  `question`, `task`; asks for `bash`, `browser_*` and `computer_*`; denies `write`, `edit`, `apply-patch`,
+  `revert`, `git`, `todowrite`, `computer_app_act`.
 - **Bash is the leak.** A model denied `write` will happily run `sed -i`, `echo > file`, or
   `node -e "fs.writeFileSync(...)"`. `isWriteBashCommand` detects write redirects, write-ish command
   tokens (`sed -i`, `perl -i`, `tee`, `dd`, `mv`, `rm`, `cp`, `mkdir`, `touch`, `chmod`, `chown`,
@@ -361,8 +361,11 @@ Defaults from `DEFAULT_MEOW_CONFIG.permission`:
 
 | Rule | Tools |
 |---|---|
-| `allow` | `read`, `write`, `edit`, `glob`, `grep`, `apply-patch`, `todowrite`, `task`, `revert`, `skill`, `question`, `browser_*` |
+| `allow` | `read`, `write`, `edit`, `glob`, `grep`, `apply-patch`, `todowrite`, `task`, `revert`, `skill`, `question`, `browser_*`, `computer_*` |
 | `ask` | `bash`, `office` |
+
+`computer_*` is allowed because every app needs the user's approval on a card of its own; no permission rule and no saved
+allow answers that card.
 
 The `browser_*` default lets the tools run without a permission prompt but does not skip the browser's own
 site and script prompts. Defaults are merged into `meow.json` on every settings save, so a stored
@@ -809,7 +812,7 @@ reference, but the next turn must see the new mode.
 
 ## 3.15 Harness prompt, environment, and memory
 
-- **Static/dynamic split:** static content (identity, project instructions, memory rules, skills, mode, reply language, precedence) goes into the system prompt via `buildSystemPrompt` (provider-cached); dynamic content (env snapshot + memory index + browser state) is built by `turnContextSections` and sent as a `<system-reminder>` note stored on the user message's `context` (`turn-context.ts`), recomputed per run: the first message carries the full baseline (`renderContext`), later ones only the changed, added or removed sections (`renderContextUpdate`), and nothing is attached on a retry or when the last non-error transcript item is not a user message. The browser block (`browserReminderLines`) is added only when the runner has `browser_start`; it reports the session's current backend (settings default or switched), the settings default and Chrome pairing (from `MeowAgentManagerDeps.browserState`, composed in `index.ts` from `BrowserRouter.targetFor` + the bridge status), and tells the agent to pick a backend per task: builtin for localhost/dev servers/previews/public pages, Chrome for the user's own sign-ins, the user's named browser when given, and fall back to the other one only when `browser_start` fails.
+- **Static/dynamic split:** static content (identity, project instructions, memory rules, skills, mode, reply language, precedence) goes into the system prompt via `buildSystemPrompt` (provider-cached); dynamic content (env snapshot + memory index + browser state) is built by `turnContextSections` and sent as a `<system-reminder>` note stored on the user message's `context` (`turn-context.ts`), recomputed per run: the first message carries the full baseline (`renderContext`), later ones only the changed, added or removed sections (`renderContextUpdate`), and nothing is attached on a retry or when the last non-error transcript item is not a user message. The browser block (`browserReminderLines`) is added only when the runner has `browser_start`; it reports the session's current backend (settings default or switched), the settings default and Chrome pairing (from `MeowAgentManagerDeps.browserState`, composed in `index.ts` from `BrowserRouter.targetFor` + the bridge status), and tells the agent to pick a backend per task: builtin for localhost/dev servers/previews/public pages, Chrome for the user's own sign-ins, the user's named browser when given, and fall back to the other one only when `browser_start` fails. The computer block (`computerReminderLines`) is added only when the runner has `computer_status`; it lists the apps approved for the session and the rules for using them.
 - **Identity notes:** the identity section always appends `CHAT_MEDIA_NOTE` and then `PARALLEL_TOOLS_NOTE` (both in `prompt.ts`, also when the base system prompt is empty). `PARALLEL_TOOLS_NOTE` asks the model to put independent tool calls in one response, combine related read-only shell commands, and wait only when a call needs an earlier result; the scheduler is unchanged, so calls in one response still run in model order and only concurrency-safe ones run together. Every subagent's system prompt gets the same note.
 - **Precedence:** `AGENTS.md`/`CLAUDE.md` > memory > skills > base `systemPrompt`.
 - **Reply language:** `languageNote(cfg.language)` adds a `Language` section only for a translated language (currently `vi`), asking for prose in that language while code, identifiers, paths, commit messages and repository files stay English. English needs no section, so its cached prompt prefix is unchanged.

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import type { AgentSettings, AppLanguage, CompactionSettings, MeowSettings, ModelRef, NotificationsSettings, PermissionRule } from '../../shared/types'
+import type { AgentSettings, AppLanguage, CompactionSettings, ComputerSettings, MeowSettings, ModelRef, NotificationsSettings, PermissionRule } from '../../shared/types'
 import type { McpServerConfig } from './mcp/manager'
 import { normalizeHooks } from './hooks'
 import type { HooksConfig } from './hooks'
@@ -66,6 +66,7 @@ export interface MeowConfig {
   sampling?: SamplingOverrides
   terminal?: { shell?: string; args?: string[] }
   browser?: { backend?: 'builtin' | 'chrome'; siteApproval?: 'ask' | 'off' }
+  computer?: ComputerSettings
   /** Interface + agent reply language; unset = English. */
   language?: AppLanguage
 }
@@ -156,6 +157,10 @@ export const DEFAULT_BROWSER_CONFIG: BrowserConfig = {
   backend: 'builtin',
   siteApproval: 'ask'
 }
+export const DEFAULT_COMPUTER_CONFIG: ComputerSettings = {
+  enabled: false,
+  deniedApps: []
+}
 export const DEFAULT_LANGUAGE: AppLanguage = 'en'
 
 export const DEFAULT_MEOW_CONFIG: MeowConfig = {
@@ -191,7 +196,9 @@ export const DEFAULT_MEOW_CONFIG: MeowConfig = {
     monitor: 'allow',
     office: 'ask',
     question: 'allow',
-    'browser_*': 'allow'
+    'browser_*': 'allow',
+    // Every app needs the user's approval on a card of its own.
+    'computer_*': 'allow'
   },
   mcp: {},
   maxSteps: DEFAULT_MAX_STEPS,
@@ -330,6 +337,20 @@ function normalizeNotifications(raw: Partial<NotificationsConfig> | undefined): 
   }
 }
 
+export function normalizeComputer(raw: { enabled?: unknown; deniedApps?: unknown } | undefined): ComputerSettings {
+  const denied = Array.isArray(raw?.deniedApps) ? raw.deniedApps.filter((id): id is string => typeof id === 'string' && id !== '') : []
+  return {
+    enabled: raw?.enabled === true,
+    deniedApps: [...new Set(denied.map(id => id.toLowerCase()))]
+  }
+}
+
+/** What applies on this computer: the helper exists for Windows only. */
+export function activeComputerSettings(cfg: MeowConfig, platform: NodeJS.Platform = process.platform): ComputerSettings {
+  const settings = normalizeComputer(cfg.computer)
+  return { ...settings, enabled: settings.enabled && platform === 'win32' }
+}
+
 export function normalizeBrowser(raw: { backend?: unknown; siteApproval?: unknown } | undefined): BrowserConfig {
   const backend = raw?.backend === 'builtin' || raw?.backend === 'chrome'
     ? raw.backend
@@ -410,6 +431,7 @@ function mergeDefaults(raw: Partial<MeowConfig>): MeowConfig {
     sampling: normalizeSampling(raw.sampling),
     terminal: normalizeTerminal(raw.terminal),
     browser: normalizeBrowser(raw.browser),
+    computer: normalizeComputer(raw.computer),
     language: normalizeLanguage(raw.language)
   }
 }
@@ -546,6 +568,7 @@ export function configToSettings(cfg: MeowConfig): MeowSettings {
     notifications: cfg.notifications ? normalizeNotifications(cfg.notifications) : DEFAULT_NOTIFICATIONS,
     ...(cfg.lastUsedModel ? { lastUsedModel: cfg.lastUsedModel } : {}),
     browser: normalizeBrowser(cfg.browser),
+    computer: normalizeComputer(cfg.computer),
     language: normalizeLanguage(cfg.language)
   }
 }
@@ -605,6 +628,7 @@ export function settingsToConfig(settings: MeowSettings, base: MeowConfig = DEFA
     // settingsToConfig drops every key it does not list, so a settings save must
     // carry the browser choice through or it would erase it.
     browser: normalizeBrowser(settings.browser ?? base.browser),
+    computer: normalizeComputer(settings.computer ?? base.computer),
     // Same rule as browser: settingsToConfig drops unlisted keys, so the language
     // choice must be carried through or a settings save would reset it to English.
     language: normalizeLanguage(settings.language ?? base.language),

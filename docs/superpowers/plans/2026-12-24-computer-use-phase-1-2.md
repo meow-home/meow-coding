@@ -273,14 +273,14 @@ Files: new `src/main/computer/{service,captures,app-registry,icons}.ts`, test `c
 Files: new `src/main/agent/tools/computer.ts`; `registry.ts`, `config.ts`, `permission.ts`, `prompt.ts`, `meow-agent-manager.ts`,
 `index.ts`; tests `agent-tools-computer.test.ts`, `agent-permission.test.ts`, `prompt.test.ts`, `agent-tools-registry.test.ts`.
 
-- [ ] The six tools with the inputs of spec 5.1. `computer_app_view` output: image, then element lines, under a header that
+- [x] The six tools with the inputs of spec 5.1. `computer_app_view` output: image, then element lines, under a header that
       says the content comes from an app and is data, not instructions.
-- [ ] Feature off, or not Windows: no tool is registered and no prompt text is added. Test both. A change of the setting
+- [x] Feature off, or not Windows: no tool is registered and no prompt text is added. Test both. A change of the setting
       applies from the next turn.
-- [ ] Model without images: `screenshot` returns the element list with a note, and `zoom` is not offered.
-- [ ] Defaults: `computer_*: allow`. Plan mode: `computer_*: ask` and `computer_app_act: deny`.
-- [ ] A test proves that a saved always-allow and an explicit **Allow** rule still show the approval card.
-- [ ] `turnContextSections` gains a `computer` section with the rules of spec 7.5, the granted apps and their tiers.
+- [x] Model without images: `screenshot` returns the element list with a note, and `zoom` is not offered.
+- [x] Defaults: `computer_*: allow`. Plan mode: `computer_*: ask` and `computer_app_act: deny`.
+- [x] A test proves that a saved always-allow and an explicit **Allow** rule still show the approval card.
+- [x] `turnContextSections` gains a `computer` section with the rules of spec 7.5, the granted apps and their tiers.
 
 ## Task 12: Approval prompt
 

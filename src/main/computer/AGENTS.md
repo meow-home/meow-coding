@@ -3,7 +3,7 @@
 Computer use: lets a session see and operate approved desktop apps in the background, on Windows. Design:
 `docs/superpowers/specs/2026-12-24-computer-use-design.md`; plan: `docs/superpowers/plans/2026-12-24-computer-use-phase-1-2.md`.
 
-Status: PARTIAL — the service is wired into `MainApp` but always off: the agent tools, the approval card and the settings are missing.
+Status: PARTIAL — the agent tools (`src/main/agent/tools/computer.ts`) work once `computer.enabled` is set in `meow.json`; the approval card and the settings tab are missing, so every request for access is denied.
 
 ## Key files
 

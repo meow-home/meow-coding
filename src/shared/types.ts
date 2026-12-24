@@ -308,6 +308,12 @@ export interface ChatMessage {
 /** What a session may do with an approved desktop app. */
 export type ComputerTier = 'view' | 'click' | 'full'
 
+export interface ComputerSettings {
+  enabled: boolean
+  /** App ids (`ComputerAccessApp.id`) no session may use. */
+  deniedApps: string[]
+}
+
 export interface ComputerAccessApp {
   /** Executable path or Store app id. */
   id: string
@@ -576,6 +582,8 @@ export interface MeowSettings {
   lastUsedModel?: ModelRef
   /** Browser backend and site-approval policy (meow.json `browser`). */
   browser?: { backend: 'builtin' | 'chrome'; siteApproval: 'ask' | 'off' }
+  /** Computer use (meow.json `computer`). */
+  computer?: ComputerSettings
   /** Interface + agent reply language (meow.json `language`); unset = English. */
   language?: AppLanguage
 }

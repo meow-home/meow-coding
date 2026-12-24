@@ -8,7 +8,7 @@ import path from 'node:path'
 import { createJsonStore } from './json-store'
 import { AppDatabase } from './db/app-database'
 import { resetToSingleSession } from './fresh-start'
-import { loadMeowConfig, migrateUnlimitedSteps } from './agent/config'
+import { activeComputerSettings, loadMeowConfig, migrateUnlimitedSteps } from './agent/config'
 import { WorkspaceStore } from './workspace-store'
 import { PtyManager } from './pty-manager'
 import { TerminalManager } from './terminal-manager'
@@ -40,6 +40,7 @@ import type { LearnedLimitEntry } from './agent/learned-limits'
 import { SavedPermissions } from './agent/saved-permissions'
 import type { SavedPermission } from './agent/saved-permissions'
 import { createDefaultTools } from './agent/tools/registry'
+import { createComputerTools } from './agent/tools/computer'
 import { isImagePath, isTextPath, openWithSystemApp, readFileContent, readImageDataUrl } from './file-viewer'
 import { MeowAgentManager } from './meow-agent-manager'
 import { SessionDelegationService } from './session-delegation-service'
@@ -79,7 +80,7 @@ import { registerCliAgentsIpc } from './cli-agents/ipc'
 import { registerMediaProtocol, registerMediaScheme } from './media-protocol'
 import { Channels } from '../shared/ipc'
 import { formatLogArg, safeJson } from '../shared/log-helpers'
-import type { AgentState, AppTheme, Command, FileOpenResult, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, ProjectSearchHit, PromptResponse, SessionDelegation, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent, Workspace, WorkspaceRuntime } from '../shared/types'
+import type { AgentState, AppTheme, Command, ComputerSettings, FileOpenResult, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, ProjectSearchHit, PromptResponse, SessionDelegation, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent, Workspace, WorkspaceRuntime } from '../shared/types'
 
 let win: BrowserWindow | null = null
 let isQuitting = false
@@ -151,6 +152,11 @@ function packageName(dir: string): string | undefined {
   } catch {
     return undefined
   }
+}
+
+/** Re-read on every call, so a settings save applies without a restart. */
+function computerSettings(): ComputerSettings {
+  return activeComputerSettings(loadMeowConfig(path.join(app.getPath('userData'), 'meow.json')))
 }
 
 export class MainApp {
@@ -241,8 +247,7 @@ export class MainApp {
       file: desktopHelperPath({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, appPath: app.getAppPath() }),
       log: message => this.systemLogger.log('INFO', 'main', `computer: ${message}`)
     }),
-    // Stays off until the settings tab can turn it on; no tool uses the service yet either.
-    settings: () => ({ enabled: false, deniedApps: [] }),
+    settings: computerSettings,
     isSelf: createSelfCheck({ execPath: process.execPath, pid: process.pid, projectName: packageName }),
     ownerTitle: owner => this.findWorkspaceByAgent(owner)?.agents.find(agent => agent.id === owner)?.name,
     windowsDir: process.env.SystemRoot ?? 'C:\\Windows',
@@ -290,6 +295,10 @@ export class MainApp {
         chromePaired: this.browserBridge.getStatus().paired,
         builtinAvailable: true
       }
+    },
+    computer: {
+      tools: () => (computerSettings().enabled ? createComputerTools(this.computer) : []),
+      state: ownerId => ({ apps: this.computer.status(ownerId).apps })
     },
     userSkillsDir: path.join(app.getPath('userData'), 'skills'),
     userAgentsDir: path.join(app.getPath('userData'), 'agents'),

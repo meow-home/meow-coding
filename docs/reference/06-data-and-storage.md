@@ -171,6 +171,7 @@ writes it through `settingsToConfig`.
   "lsp": { "enabled": true, "diagnosticsTimeoutMs": 3000 },
   "notifications": { "needsInput": true, "onDone": true },
   "language": "en",                          // interface + agent reply language: "en" | "vi"
+  "computer": { "enabled": false, "deniedApps": [] }, // computer use (Windows); deniedApps holds lower-case executable paths or Store app ids
 
   // ── Terminal ─────────────────────────────────────────────────────────────
   "terminal": {

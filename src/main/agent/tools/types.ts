@@ -4,7 +4,7 @@ import type { BackgroundProcessStore } from '../background-process-store'
 import type { MonitorStore } from '../monitor-store'
 import type { PollMonitorStore } from '../poll-monitor-store'
 import type { AgentRunContext } from '../run-context'
-import type { ArtifactEntry, QuestionPrompt, QueuedMessage, TodoItem, ToolCallData, ToolImage } from '../../../shared/types'
+import type { ArtifactEntry, ComputerAccessRequest, QuestionPrompt, QueuedMessage, TodoItem, ToolCallData, ToolImage } from '../../../shared/types'
 
 export type ToolSchema = z.ZodType | Record<string, unknown>
 
@@ -17,6 +17,8 @@ export interface ToolDefinition {
    * which is the only safe default for MCP and user tools.
    */
   concurrencySafe?: boolean
+  /** Replaces parts of the definition for a model that does not accept images. */
+  withoutImages?: Partial<Pick<ToolDefinition, 'description' | 'schema'>>
   run(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolRunResult>
 }
 
@@ -58,12 +60,22 @@ export interface ToolContext {
   // Stores an image for `ToolRunResult.images`; null when the bytes are not a
   // readable PNG or JPEG. Absent = tools cannot return images here.
   saveImage?(bytes: Uint8Array, mimeType: string): Promise<ToolImage | null>
+  // Whether the model reads the images a tool returns.
+  acceptsImages?: boolean
+  // Shows the approval card for desktop apps; true = the user allowed them all.
+  // No permission rule answers it. Absent = nobody can answer.
+  askComputerAccess?(request: ComputerAccessRequest): Promise<boolean>
   // Long-lived background shell processes (bash run_in_background / bash_output / kill_shell).
   backgroundProcs?: BackgroundProcessStore
   // Async watches over background shells (monitor tool).
   monitors?: MonitorStore
   // Interval polling of a command (monitor tool, command mode).
   pollMonitors?: PollMonitorStore
+}
+
+/** The definition as a model with or without image input gets it. */
+export function toolForModel(tool: ToolDefinition, acceptsImages: boolean): ToolDefinition {
+  return acceptsImages || !tool.withoutImages ? tool : { ...tool, ...tool.withoutImages }
 }
 
 export interface SubagentToolEvent {
