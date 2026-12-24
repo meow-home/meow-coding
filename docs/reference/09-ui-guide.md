@@ -788,11 +788,14 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     (`usePaneStripInline`), the title bar keeps only the pane toggle. In a narrow pane the Git tab stacks
     the file list (at most 40% of the height, scrolling) over the diff. No field
     draws a focus ring or outline: focus lightens the whole field (`--field-focus`, `--field-focus-pane`).
-    The palettes are blue with white and gray (light) and blue with near-black (dark), with no violet;
-    `--tint-violet` / `--ink-violet` keep their names but hold slate. Each hue has four tokens: `--tint-*` (fill of
+    The palettes are white, black and untinted grays with vivid colors: light is white cards on gray `#d4d4d4`
+    with accent `#2ea3ff`, dark is black with cards from `#181818` and accent `#4dbbff`. There is no violet;
+    `--tint-violet` / `--ink-violet` keep their names but hold gray. The accent is a bright fill with near-black
+    ink (`--on-accent`) in both; blue text uses `--tone-blue`. The composer's stop button is solid red with a
+    white square (`--stop`, `--stop-hover`). Each hue has four tokens: `--tint-*` (fill of
     a small control) with `--ink-*` on it, `--tone-*` (the hue as text on a neutral surface) and `--wash-*` (fill of
     a large area: prompt cards, diff rows). In dark, surfaces are neutral blacks and grays only (the pane is a
-    lighter charcoal), every colored fill is bright with near-black ink, and washes are neutral. Menu rows are
+    lighter gray), every colored fill is bright with near-black ink, and washes are neutral. Menu rows are
     rounded and separated by a small gap. On/off settings use `common/Switch.tsx`; checkboxes are filled rounded
     squares. Green, red and amber mean status only,
     and the permission buttons follow them: green allow, gray always, red deny (`--act-green`, `--gray-soft`,

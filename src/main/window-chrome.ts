@@ -25,8 +25,8 @@ const TITLE_BAR_COLORS: Record<TitleBarTheme, { color: string; symbolColor: stri
   'kuromi-midnight': { color: '#1b1520', symbolColor: '#e6dfec' },
   // Transparent on purpose: the bento bar is the window canvas while the pane is closed and the
   // pane's own colour while it is open, so the strip must show whatever the page paints below it.
-  'bento-light': { color: '#00000000', symbolColor: '#11151f' },
-  'bento-dark': { color: '#00000000', symbolColor: '#f0f3f8' }
+  'bento-light': { color: '#00000000', symbolColor: '#0a0a0a' },
+  'bento-dark': { color: '#00000000', symbolColor: '#f7f7f7' }
 }
 
 export function getTitleBarOverlay(theme: TitleBarTheme): { color: string; symbolColor: string } {

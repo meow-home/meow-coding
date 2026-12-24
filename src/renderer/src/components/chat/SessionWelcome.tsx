@@ -35,7 +35,7 @@ function HeroArt() {
       <circle cx="94" cy="138" r="4.5" fill="#3ddc97" />
       <Bars
         rows={[
-          [66, 160, 40, '#a9c9ff'], [112, 160, 74, '#ffffff'],
+          [66, 160, 40, '#9ad8ff'], [112, 160, 74, '#ffffff'],
           [90, 175, 58, '#7fe3ff'], [154, 175, 40, '#ffa62b'],
           [90, 190, 34, '#ff7a8f'], [130, 190, 66, '#7fe3ff'],
           [90, 205, 82, '#ffffff'],
@@ -88,7 +88,7 @@ function ExploreArt() {
       <rect x="62" y="20" width="110" height="86" rx="14" fill={WINDOW} />
       <Bars
         rows={[
-          [78, 38, 24, '#a9c9ff'], [108, 38, 42, '#ffffff'],
+          [78, 38, 24, '#9ad8ff'], [108, 38, 42, '#ffffff'],
           [78, 53, 60, '#7fe3ff'],
           [78, 68, 36, '#ffa62b'],
           [78, 83, 52, '#ffffff']

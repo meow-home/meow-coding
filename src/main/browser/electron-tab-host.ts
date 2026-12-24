@@ -21,8 +21,8 @@ const SHIELD_DOCUMENT = `<!doctype html>
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
   #ring { position: absolute; border-radius: 10px; background: rgba(29,90,229,.26); box-shadow: 0 0 0 5px rgba(29,90,229,.26); display: none; }
   #cursor { position: absolute; width: 26px; height: 28px; transform: translate(-4px, -4px); overflow: visible; display: none; }
-  #cursor path { fill: #144cc9; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
-  #label { position: absolute; font: 600 12px/1.35 'Segoe UI', system-ui, sans-serif; color: #fff; background: #144cc9; padding: 6px 12px; border-radius: 4px 14px 14px 14px; white-space: nowrap; display: none; }
+  #cursor path { fill: #2ea3ff; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
+  #label { position: absolute; font: 600 12px/1.35 'Segoe UI', system-ui, sans-serif; color: #000f21; background: #2ea3ff; padding: 6px 12px; border-radius: 4px 14px 14px 14px; white-space: nowrap; display: none; }
   #label:empty { visibility: hidden; }
 </style></head>
 <body>

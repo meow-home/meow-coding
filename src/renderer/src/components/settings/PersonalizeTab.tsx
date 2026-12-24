@@ -29,12 +29,12 @@ interface PreviewPalette {
 /** The themes shown as large preview cards; the preview paints the theme's own colors, not the live ones. */
 const FEATURED: Partial<Record<Theme, PreviewPalette>> = {
   'bento-light': {
-    canvas: '#d3d9e3', panel: '#ffffff', card: '#e4e9f1', control: '#cdd4df',
-    accent: '#144cc9', soft: '#d0e0ff', ink: '#11151f', faint: '#424958'
+    canvas: '#d4d4d4', panel: '#ffffff', card: '#ececec', control: '#d6d6d6',
+    accent: '#2ea3ff', soft: '#cfebff', ink: '#0a0a0a', faint: '#3d3d3d'
   },
   'bento-dark': {
-    canvas: '#050608', panel: '#191c22', card: '#2b3039', control: '#3d4451',
-    accent: '#7ab2ff', soft: '#a3cbff', ink: '#f0f3f8', faint: '#ccd3de'
+    canvas: '#000000', panel: '#181818', card: '#2a2a2a', control: '#404040',
+    accent: '#4dbbff', soft: '#80cfff', ink: '#f7f7f7', faint: '#cccccc'
   }
 }
 

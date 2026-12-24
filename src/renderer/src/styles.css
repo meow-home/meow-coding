@@ -7685,198 +7685,80 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
    canvas (--bg) > panel (--bg-chat) > card (--bg-raised) > control (--bg-active).
    This block closes the file, so it wins over a base rule of equal specificity. */
 [data-theme="bento-light"] {
-  --bg: #d3d9e3;
+  --bg: #d4d4d4;
   --bg-panel: #ffffff;
-  --bg-raised: #e4e9f1;
-  --field-focus: #b3d0ff;
-  --act-green: #92e0ba;
-  --act-red: #ffb4c0;
-  --gray-soft: #d3d5da;
-  --gray-strong: #3f424e;
-  --gray-ink: #11151f;
-  --act-green-strong: #05452e;
-  --act-red-strong: #700b1e;
-  --on-red-strong: #ffd3da;
-  --red-solid: #700b1e;
+  --bg-raised: #ececec;
+  --field-focus: #a3dbff;
+  --act-green: #22d97f;
+  --act-red: #ff6675;
+  --gray-soft: #d0d0d0;
+  --gray-strong: #1a1a1a;
+  --gray-ink: #0a0a0a;
+  --act-green-strong: #00703a;
+  --act-red-strong: #8a0015;
+  --on-red-strong: #ffffff;
+  --stop: #e0142c;
+  --stop-hover: #b80f22;
+  --red-solid: #d0021b;
   --on-red-solid: #ffffff;
-  --dot-run-on: #7df0c0;
-  --dot-wait-on: #ffd27a;
-  --art-blue: #144cc9;
-  --art-cyan: #085a7e;
-  --border-doc: #bfc7d4;
-  --field-focus-pane: #d3e3ff;
-  --bg-menu: #c4d7f8;
-  --bg-hover: #cdd4df;
-  --bg-active: #cdd4df;
-  --bg-elevated: #cdd4df;
-  --bg-elevated-hover: #c4d7f8;
-  --bg-sidebar: #ffffff;
-  --menu-hover: rgba(29, 90, 229, 0.10);
-  --menu-active: #ffffff;
-  --menu-border: rgba(18, 22, 43, 0);
-  --bg-tab-inactive: #e4e9f1;
-  --bg-input: #e4e9f1;
-  --bg-input-hover: #cdd4df;
-  --bg-code: #e4e9f1;
-  --code-text: #222c44;
-  --bg-chat: #ffffff;
-  --bg-bubble: #e4e9f1;
-  --bg-bubble-user: #144cc9;
-  --chat-text: #11151f;
-  --terminal-bg: #14171d;
-  --terminal-fg: #dfe5fb;
-
-  --text: #11151f;
-  --text-strong: #06080d;
-  --text-dim: #333a48;
-  --text-faint: #424958;
-
-  --accent: #144cc9;
-  --accent-hover: #0f3b9f;
-  --accent-strong: #0c338a;
-  --accent-dim: #d0e0ff;
-  --accent-dim-hover: #bfd4ff;
-  --accent-border: #144cc9;
-  --focus-ring: #0c338a;
-  --status-bg: #144cc9;
-  --on-accent: #ffffff;
-  --scrollbar-thumb: rgba(80, 88, 104, 0.40);
-
-  --blue: #0a2f80;
-  --green: #05452e;
-  --green-deep: #05452e;
-  --yellow: #503300;
-  --orange: #6f3003;
-  --red: #700b1e;
-
-  --ctx-system: #2a66f5;
-  --ctx-tools: #19b37d;
-  --ctx-mcp: #f2a20c;
-  --ctx-messages: #38b6e8;
-  --ctx-free: #bfc7d4;
-
-  --md-mention: #503300;
-  --md-blockquote-border: #bfc7d4;
-  --md-table-border: rgba(18, 22, 43, 0);
-
-  --hairline: rgba(18, 22, 43, 0.001);
-  --hairline-strong: rgba(18, 22, 43, 0.001);
-  --shadow-1: 0 0 0 transparent;
-  --shadow-2: 0 0 0 transparent;
-  --shadow-3: 0 0 0 transparent;
-  --shadow-panel: 0 0 0 transparent;
-  --git-diff-add: #c9f1dc;
-  --git-diff-del: #ffd9df;
-  --git-diff-meta: #e4e9f1;
-
-  /* skin-only tokens: the pane sheet, the selected row on a panel, the seam that
-     replaces separators, and per meaning: a small fill (tint) with the ink on it, the
-     same hue as text on a neutral surface (tone), and the fill of a large area (wash). */
-  --bg-pane: #b4cdfa;
-  --pane-ink-dim: #1c325c;
-  --bg-selected: #bcd5ff;
-  --seam: #bfc7d4;
-  --scrim: rgba(150, 158, 172, 0.80);
-  --hero: #144cc9;
-  --hero-art: #a9c9ff;
-  --tint-blue: #b0cdff;
-  --ink-blue: #0a2f80;
-  --tone-blue: #0a2f80;
-  --wash-blue: #d6e4ff;
-  --tint-violet: #ccd4e1;
-  --ink-violet: #222c44;
-  --tone-violet: #222c44;
-  --wash-violet: #ccd4e1;
-  --tint-cyan: #9adcf5;
-  --ink-cyan: #064157;
-  --tone-cyan: #064157;
-  --wash-cyan: #c3e8f8;
-  --tint-green: #92e0ba;
-  --ink-green: #05452e;
-  --tone-green: #05452e;
-  --wash-green: #c9f1dc;
-  --tint-red: #ffb4c0;
-  --ink-red: #700b1e;
-  --tone-red: #700b1e;
-  --wash-red: #ffd9df;
-  --tint-amber: #ffd078;
-  --ink-amber: #503300;
-  --tone-amber: #503300;
-  --wash-amber: #ffe5af;
-}
-[data-theme="bento-dark"] {
-  --bg: #050608;
-  --bg-panel: #191c22;
-  --bg-raised: #2b3039;
-  --field-focus: #4a5263;
-  --act-green: #4fe6a6;
-  --act-red: #ff93a2;
-  --gray-soft: #ccd2dd;
-  --gray-strong: #ffffff;
-  --gray-ink: #171b24;
-  --act-green-strong: #b4f9d8;
-  --act-red-strong: #ffc2cb;
-  --on-red-strong: #2b0009;
-  --red-solid: #ff93a2;
-  --on-red-solid: #2b0009;
   --dot-run-on: #d6ffec;
   --dot-wait-on: #fff0b8;
-  --art-blue: #2d72f8;
-  --art-cyan: #0786b8;
-  --border-doc: #4a505d;
-  --field-focus-pane: #3a4150;
-  --bg-menu: #39414e;
-  --bg-hover: #3d4451;
-  --bg-active: #3d4451;
-  --bg-elevated: #3d4451;
-  --bg-elevated-hover: #39414e;
-  --bg-sidebar: #191c22;
-  --menu-hover: rgba(255, 255, 255, 0.09);
-  --menu-active: #485263;
+  --art-blue: #2ea3ff;
+  --art-cyan: #00a9e6;
+  --border-doc: #bdbdbd;
+  --field-focus-pane: #d9f1ff;
+  --bg-menu: #e2e2e2;
+  --bg-hover: #d6d6d6;
+  --bg-active: #d6d6d6;
+  --bg-elevated: #d6d6d6;
+  --bg-elevated-hover: #e2e2e2;
+  --bg-sidebar: #ffffff;
+  --menu-hover: rgba(0, 0, 0, 0.08);
+  --menu-active: #ffffff;
   --menu-border: rgba(18, 22, 43, 0);
-  --bg-tab-inactive: #2b3039;
-  --bg-input: #2b3039;
-  --bg-input-hover: #3d4451;
-  --bg-code: #2b3039;
-  --code-text: #dfe5f1;
-  --bg-chat: #191c22;
-  --bg-bubble: #2b3039;
-  --bg-bubble-user: #7ab2ff;
-  --chat-text: #f0f3f8;
-  --terminal-bg: #0d0f13;
-  --terminal-fg: #dfe5fb;
+  --bg-tab-inactive: #ececec;
+  --bg-input: #ececec;
+  --bg-input-hover: #d6d6d6;
+  --bg-code: #ececec;
+  --code-text: #141414;
+  --bg-chat: #ffffff;
+  --bg-bubble: #ececec;
+  --bg-bubble-user: #2ea3ff;
+  --chat-text: #0a0a0a;
+  --terminal-bg: #0a0a0a;
+  --terminal-fg: #f0f0f0;
 
-  --text: #f0f3f8;
-  --text-strong: #ffffff;
-  --text-dim: #dde2eb;
-  --text-faint: #ccd3de;
+  --text: #0a0a0a;
+  --text-strong: #000000;
+  --text-dim: #262626;
+  --text-faint: #3d3d3d;
 
-  --accent: #7ab2ff;
-  --accent-hover: #a0c9ff;
-  --accent-strong: #a3cbff;
-  --accent-dim: #333b4a;
-  --accent-dim-hover: #404a5c;
-  --accent-border: #7ab2ff;
-  --focus-ring: #a3cbff;
-  --status-bg: #7ab2ff;
-  --on-accent: #020e24;
-  --scrollbar-thumb: rgba(174, 181, 195, 0.38);
+  --accent: #2ea3ff;
+  --accent-hover: #5cb9ff;
+  --accent-strong: #0047c2;
+  --accent-dim: #cfebff;
+  --accent-dim-hover: #ade0ff;
+  --accent-border: #2ea3ff;
+  --focus-ring: #0047c2;
+  --status-bg: #2ea3ff;
+  --on-accent: #000f21;
+  --scrollbar-thumb: rgba(0, 0, 0, 0.35);
 
-  --blue: #a3cbff;
-  --green: #5fe8ae;
-  --green-deep: #5fe8ae;
-  --yellow: #ffcf70;
-  --orange: #ffa66b;
-  --red: #ffb0ba;
+  --blue: #0047c2;
+  --green: #005a2c;
+  --green-deep: #005a2c;
+  --yellow: #7a4300;
+  --orange: #8f3a00;
+  --red: #a00014;
 
   --ctx-system: #2a66f5;
   --ctx-tools: #19b37d;
   --ctx-mcp: #f2a20c;
   --ctx-messages: #38b6e8;
-  --ctx-free: #4a505d;
+  --ctx-free: #bdbdbd;
 
-  --md-mention: #ffcf70;
-  --md-blockquote-border: #4a505d;
+  --md-mention: #7a4300;
+  --md-blockquote-border: #bdbdbd;
   --md-table-border: rgba(18, 22, 43, 0);
 
   --hairline: rgba(18, 22, 43, 0.001);
@@ -7885,45 +7767,204 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
   --shadow-2: 0 0 0 transparent;
   --shadow-3: 0 0 0 transparent;
   --shadow-panel: 0 0 0 transparent;
-  --git-diff-add: #2b3039;
-  --git-diff-del: #2b3039;
-  --git-diff-meta: #2b3039;
+  --git-diff-add: #b8f7d4;
+  --git-diff-del: #ffd0d5;
+  --git-diff-meta: #ececec;
 
   /* skin-only tokens: the pane sheet, the selected row on a panel, the seam that
      replaces separators, and per meaning: a small fill (tint) with the ink on it, the
      same hue as text on a neutral surface (tone), and the fill of a large area (wash). */
-  --bg-pane: #333a46;
-  --pane-ink-dim: #dde2eb;
-  --bg-selected: #363f50;
-  --seam: #4a505d;
-  --scrim: rgba(0, 0, 0, 0.78);
-  --hero: #7ab2ff;
-  --hero-art: #bdd9ff;
-  --tint-blue: #8fbfff;
-  --ink-blue: #02112b;
-  --tone-blue: #a3cbff;
-  --wash-blue: #2b3039;
-  --tint-violet: #d5dceb;
-  --ink-violet: #1a1f2b;
-  --tone-violet: #dfe5f1;
-  --wash-violet: #3d4451;
-  --tint-cyan: #66ddfa;
-  --ink-cyan: #021c24;
-  --tone-cyan: #7fe0fa;
-  --wash-cyan: #2b3039;
-  --tint-green: #4fe6a6;
-  --ink-green: #012015;
-  --tone-green: #5fe8ae;
-  --wash-green: #2b3039;
-  --tint-red: #ff93a2;
-  --ink-red: #2b0009;
-  --tone-red: #ffb0ba;
-  --wash-red: #2b3039;
-  --tint-amber: #ffcc66;
-  --ink-amber: #221400;
-  --tone-amber: #ffcf70;
-  --wash-amber: #2b3039;
+  --bg-pane: #9ad8ff;
+  --pane-ink-dim: #04182b;
+  --bg-selected: #bce6ff;
+  --seam: #bdbdbd;
+  --scrim: rgba(0, 0, 0, 0.55);
+  --hero: #2ea3ff;
+  --hero-art: #9ad8ff;
+  --tint-blue: #6cc5ff;
+  --ink-blue: #00182e;
+  --tone-blue: #0047c2;
+  --wash-blue: #cfebff;
+  --tint-violet: #d0d0d0;
+  --ink-violet: #141414;
+  --tone-violet: #141414;
+  --wash-violet: #d6d6d6;
+  --tint-cyan: #3fd0ff;
+  --ink-cyan: #001c29;
+  --tone-cyan: #00557a;
+  --wash-cyan: #bdeeff;
+  --tint-green: #22d97f;
+  --ink-green: #00210f;
+  --tone-green: #005a2c;
+  --wash-green: #b8f7d4;
+  --tint-red: #ff6675;
+  --ink-red: #240005;
+  --tone-red: #a00014;
+  --wash-red: #ffd0d5;
+  --tint-amber: #ffbf1f;
+  --ink-amber: #241600;
+  --tone-amber: #7a4300;
+  --wash-amber: #ffe49a;
 }
+[data-theme="bento-dark"] {
+  --bg: #000000;
+  --bg-panel: #181818;
+  --bg-raised: #2a2a2a;
+  --field-focus: #4d4d4d;
+  --act-green: #1fe88a;
+  --act-red: #ff6b7c;
+  --gray-soft: #d6d6d6;
+  --gray-strong: #ffffff;
+  --gray-ink: #0a0a0a;
+  --act-green-strong: #7dffc0;
+  --act-red-strong: #ff9eaa;
+  --on-red-strong: #240005;
+  --stop: #e0142c;
+  --stop-hover: #b80f22;
+  --red-solid: #ff6b7c;
+  --on-red-solid: #240005;
+  --dot-run-on: #d6ffec;
+  --dot-wait-on: #fff0b8;
+  --art-blue: #2ea3ff;
+  --art-cyan: #00a9e6;
+  --border-doc: #525252;
+  --field-focus-pane: #404040;
+  --bg-menu: #383838;
+  --bg-hover: #404040;
+  --bg-active: #404040;
+  --bg-elevated: #404040;
+  --bg-elevated-hover: #383838;
+  --bg-sidebar: #181818;
+  --menu-hover: rgba(255, 255, 255, 0.12);
+  --menu-active: #4d4d4d;
+  --menu-border: rgba(18, 22, 43, 0);
+  --bg-tab-inactive: #2a2a2a;
+  --bg-input: #2a2a2a;
+  --bg-input-hover: #404040;
+  --bg-code: #2a2a2a;
+  --code-text: #ebebeb;
+  --bg-chat: #181818;
+  --bg-bubble: #2a2a2a;
+  --bg-bubble-user: #4dbbff;
+  --chat-text: #f7f7f7;
+  --terminal-bg: #000000;
+  --terminal-fg: #f0f0f0;
+
+  --text: #f7f7f7;
+  --text-strong: #ffffff;
+  --text-dim: #e3e3e3;
+  --text-faint: #cccccc;
+
+  --accent: #4dbbff;
+  --accent-hover: #85d1ff;
+  --accent-strong: #80cfff;
+  --accent-dim: #383838;
+  --accent-dim-hover: #4d4d4d;
+  --accent-border: #4dbbff;
+  --focus-ring: #80cfff;
+  --status-bg: #4dbbff;
+  --on-accent: #00101f;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.34);
+
+  --blue: #80cfff;
+  --green: #33ed98;
+  --green-deep: #33ed98;
+  --yellow: #ffca3a;
+  --orange: #ff9a4d;
+  --red: #ff9ca7;
+
+  --ctx-system: #2a66f5;
+  --ctx-tools: #19b37d;
+  --ctx-mcp: #f2a20c;
+  --ctx-messages: #38b6e8;
+  --ctx-free: #525252;
+
+  --md-mention: #ffca3a;
+  --md-blockquote-border: #525252;
+  --md-table-border: rgba(18, 22, 43, 0);
+
+  --hairline: rgba(18, 22, 43, 0.001);
+  --hairline-strong: rgba(18, 22, 43, 0.001);
+  --shadow-1: 0 0 0 transparent;
+  --shadow-2: 0 0 0 transparent;
+  --shadow-3: 0 0 0 transparent;
+  --shadow-panel: 0 0 0 transparent;
+  --git-diff-add: #2a2a2a;
+  --git-diff-del: #2a2a2a;
+  --git-diff-meta: #2a2a2a;
+
+  /* skin-only tokens: the pane sheet, the selected row on a panel, the seam that
+     replaces separators, and per meaning: a small fill (tint) with the ink on it, the
+     same hue as text on a neutral surface (tone), and the fill of a large area (wash). */
+  --bg-pane: #363636;
+  --pane-ink-dim: #ebebeb;
+  --bg-selected: #404040;
+  --seam: #525252;
+  --scrim: rgba(0, 0, 0, 0.82);
+  --hero: #4dbbff;
+  --hero-art: #a8deff;
+  --tint-blue: #4dbbff;
+  --ink-blue: #00101f;
+  --tone-blue: #80cfff;
+  --wash-blue: #2a2a2a;
+  --tint-violet: #e0e0e0;
+  --ink-violet: #141414;
+  --tone-violet: #ebebeb;
+  --wash-violet: #404040;
+  --tint-cyan: #1fd6ff;
+  --ink-cyan: #001a21;
+  --tone-cyan: #47defc;
+  --wash-cyan: #2a2a2a;
+  --tint-green: #1fe88a;
+  --ink-green: #001f10;
+  --tone-green: #33ed98;
+  --wash-green: #2a2a2a;
+  --tint-red: #ff6b7c;
+  --ink-red: #240005;
+  --tone-red: #ff9ca7;
+  --wash-red: #2a2a2a;
+  --tint-amber: #ffc21f;
+  --ink-amber: #1f1400;
+  --tone-amber: #ffca3a;
+  --wash-amber: #2a2a2a;
+}
+/* The accent is a bright fill, too light to be text on white: where a base rule paints text
+   with it, use the readable blue. :where() keeps the base specificity, so any skin rule below wins. */
+:where([data-theme^="bento"]) .project-rail li.active .project-avatar,
+:where([data-theme^="bento"]) .update-toast-icon,
+:where([data-theme^="bento"]) .sb-icon-accent,
+:where([data-theme^="bento"]) .browser-pill-off,
+:where([data-theme^="bento"]) .browser-code,
+:where([data-theme^="bento"]) .chat-compacted.running,
+:where([data-theme^="bento"]) .chat-retry,
+:where([data-theme^="bento"]) .chat-mention,
+:where([data-theme^="bento"]) .chat-slash,
+:where([data-theme^="bento"]) .tool-call-badge,
+:where([data-theme^="bento"]) .chat-option.selected .chat-option-mark,
+:where([data-theme^="bento"]) .chat-option.custom .chat-option-label,
+:where([data-theme^="bento"]) .chat-mention-name,
+:where([data-theme^="bento"]) .settings-nav-item.active,
+:where([data-theme^="bento"]) .codex-status-refreshing,
+:where([data-theme^="bento"]) .settings-status-info,
+:where([data-theme^="bento"]) .mcp-icon-badge,
+:where([data-theme^="bento"]) .context-icon-badge,
+:where([data-theme^="bento"]) .provider-icon-badge,
+:where([data-theme^="bento"]) .provider-back-btn,
+:where([data-theme^="bento"]) .font-preset-btn.active,
+:where([data-theme^="bento"]) .chat-md a,
+:where([data-theme^="bento"]) .variant-item.active,
+:where([data-theme^="bento"]) .model-item.active,
+:where([data-theme^="bento"]) .mode-item.mode-build.active,
+:where([data-theme^="bento"]) .command-name,
+:where([data-theme^="bento"]) .menu-item-check,
+:where([data-theme^="bento"]) .chat-file-link,
+:where([data-theme^="bento"]) .artifact-badge,
+:where([data-theme^="bento"]) .files-hit-line,
+:where([data-theme^="bento"]) .file-icon-gitignore,
+:where([data-theme^="bento"]) .theme-card-btn.active,
+:where([data-theme^="bento"]) .theme-card-btn.active .theme-card-title,
+:where([data-theme^="bento"]) .theme-check,
+:where([data-theme^="bento"]) .mcp-type-btn.active { color: var(--tone-blue); }
 
 [data-theme^="bento"] {
   --font-ui: 'Inter Variable', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
@@ -8301,8 +8342,8 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] .git-diff-line + .git-diff-line { margin-top: 0.083333rem; }
 [data-theme^="bento"] :is(.git-hunk-header, .git-diff-gap) { background: var(--bg-raised); }
 [data-theme^="bento"] :is(.git-diff-line.add, .git-diff-line.del) .git-diff-num { color: inherit; }
-[data-theme^="bento"] .git-diff-line.add { color: var(--act-green-strong); }
-[data-theme^="bento"] .git-diff-line.del { color: var(--act-red-strong); }
+[data-theme^="bento"] .git-diff-line.add { color: var(--tone-green); }
+[data-theme^="bento"] .git-diff-line.del { color: var(--tone-red); }
 [data-theme^="bento"] .workspace-pane .git-commit-message { border-radius: 1rem; padding: 0.583333rem 0.833333rem; background: var(--bg-raised); }
 [data-theme^="bento"] .workspace-pane .git-load-more { border: 0; border-radius: var(--r-pill); background: var(--bg-active); color: var(--text); }
 [data-theme^="bento"] .diff-line.add { background: var(--wash-green); }
@@ -8798,3 +8839,6 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] .session-row:not(.active) { font-weight: var(--fw-regular); }
 [data-theme^="bento"] .project-row { position: relative; }
 [data-theme^="bento"] .project-list > li:not(.active) .project-row:not(:hover, :focus-within):not(:has([aria-expanded="true"].icon-btn)) .project-actions { position: absolute; right: 0.333333rem; opacity: 0; pointer-events: none; }
+[data-theme^="bento"] .chat-input-stop { background: var(--stop); color: #ffffff; }
+[data-theme^="bento"] .chat-input-stop:hover { background: var(--stop-hover); color: #ffffff; }
+[data-theme^="bento"] .chat-input-stop .chat-stop-glyph { width: 0.95rem; height: 0.95rem; border-radius: 0.25rem; }

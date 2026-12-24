@@ -129,11 +129,20 @@ describe('Bento palettes', () => {
         }
       }
       expect(contrast(t['--pane-ink-dim'], t['--bg-pane'])).toBeGreaterThanOrEqual(6)
+      expect(contrast(t['--on-accent'], t['--accent'])).toBeGreaterThanOrEqual(6)
+      expect(contrast('#ffffff', t['--stop'])).toBeGreaterThanOrEqual(4.5)
       for (const tone of ['blue', 'violet', 'cyan', 'green', 'red', 'amber']) {
         expect(contrast(t[`--ink-${tone}`], t[`--tint-${tone}`]), tone).toBeGreaterThanOrEqual(6)
         for (const surface of ['--bg-panel', '--bg-raised', `--wash-${tone}`]) {
           expect(contrast(t[`--tone-${tone}`], t[surface]), `tone ${tone} on ${surface}`).toBeGreaterThanOrEqual(6)
         }
+      }
+    })
+
+    it(`${id} builds its surfaces from untinted grays`, () => {
+      const t = palette(id)
+      for (const token of ['--bg', '--bg-panel', '--bg-raised', '--bg-active', '--text', '--text-dim', '--text-faint']) {
+        expect(Math.max(...rgb(t[token])) - Math.min(...rgb(t[token])), token).toBe(0)
       }
     })
 
