@@ -3,6 +3,7 @@ import { marked } from 'marked'
 import markedKatex from 'marked-katex-extension'
 import DOMPurify from 'dompurify'
 import { normalizeMarkdownTables } from './markdownTable'
+import { escapeSingleDollars } from './markdownMath'
 import { isPathLike } from './markdownPaths'
 import { shellLanguage } from './commandBlocks'
 import { useT } from '../../i18n'
@@ -92,7 +93,7 @@ export default function MarkdownText({ text, onOpenFile, onRunCommand }: Props) 
   const runLabel = t('Run in terminal')
   const copyLabel = t('Copy command')
   const html = useMemo(() => {
-    const raw = marked.parse(normalizeMarkdownTables(text), { async: false }) as string
+    const raw = marked.parse(escapeSingleDollars(normalizeMarkdownTables(text)), { async: false }) as string
     const sanitized = DOMPurify.sanitize(raw, DOMPURIFY_CONFIG)
     // Post-process instead of a custom marked renderer: keeps the default
     // renderer for link text/escaping and avoids global marked.use mutations.

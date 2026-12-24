@@ -6,8 +6,9 @@ import type { AgentRunContext } from './run-context'
 import { t } from '../i18n'
 import { formatLlmError } from './llm'
 import { toLlmMessages } from './message'
-import type { ToLlmOptions, TranscriptItem } from './message'
-import type { ToolContext, ToolDefinition } from './tools/types'
+import { imagesToDrop } from './image-pruning'
+import type { ToLlmOptions, ToolImageOptions, TranscriptItem } from './message'
+import { toolForModel, type ToolContext, type ToolDefinition } from './tools/types'
 import type { PermissionDecision } from './permission'
 import { planCompaction, serializeItems, buildCompactionPrompt, buildInlineCompactionPrompt, compactTranscript, compactWithPrefix, PROMPT_CACHE_TTL_MS, SUMMARY_MIN_OUTPUT_TOKENS, COMPACTION_MARKER, hardTruncate, usableContextTokens, fitHeadToBudget, resolveCompactionSettings } from './compact'
 import { instructionFilesForFile } from './instructions'
@@ -71,6 +72,8 @@ export interface LoopDeps {
   /** Saves a project-level always-allow for a tool (the permission prompt's Always). */
   saveAlwaysAllow?: (toolName: string) => void
   ask: (promptId: string, tool: string | undefined, info: PendingPromptInfo) => Promise<PromptResponse | null>
+  /** Nobody can answer a prompt of this run (background sub-agent). */
+  unattended?: boolean
   /**
    * Top-level sessions pause and ask the user once automatic recovery is
    * exhausted; subagents (unset) end the turn as 'stuck' for their parent.
@@ -92,6 +95,14 @@ export interface LoopDeps {
   maxOutputTokensWire?: number
   /** Provider reject context overflow — ghi trần context học được. */
   onContextOverflow?: (promptTokens: number, message?: string) => void
+  /** Whether the model reads images; absent = no, tool images become a text note. */
+  acceptsImages?: () => boolean
+  /** Base64 content of a stored tool image, or null when the file is gone. */
+  loadImage?: (path: string) => string | null
+  /** The image saver for the session running now, taken when a tool starts so a later session switch does not move its images. */
+  imageSaver?: () => ToolContext['saveImage']
+  /** Marks the images of these calls as no longer sent (copies replace the stored calls). */
+  dropImages?: (toolIds: string[]) => void
   compaction?: CompactionSettings
   toolOutput?: { maxBytes: number; maxLines: number }
   truncation?: TruncationStore
@@ -365,6 +376,7 @@ export class SessionRunner {
       if (!adjust?.rerun) steps++
       const isLastStep = this.maxSteps > 0 && steps >= this.maxSteps
 
+      this.pruneImages()
       await this.compactIfOverThreshold(signal)
 
       const llmMessages = this.buildMessages(isLastStep, adjust?.note === true)
@@ -763,7 +775,10 @@ export class SessionRunner {
   // Appends one completed call. The tool-loop check sees the tool's own result
   // (before any note), and its note rides on that result.
   private finishCall(call: ToolCallData, cut?: CutReason): Exclude<ToolLoopVerdict, { kind: 'ok' }> | undefined {
-    const verdict = this.toolLoop.observe({ tool: call.tool, input: call.input, output: call.output, error: call.error })
+    // Image paths are content hashes, so a new picture is a new result even
+    // when the text around it is the same.
+    const output = call.images ? [call.output, ...call.images.map(i => i.path)].join('\n') : call.output
+    const verdict = this.toolLoop.observe({ tool: call.tool, input: call.input, output, error: call.error })
     const tripped = verdict.kind === 'ok' ? undefined : verdict
     if (tripped) {
       attachNote(call, toolLoopNote(tripped))
@@ -914,6 +929,13 @@ export class SessionRunner {
             })
             return resp?.text ?? null
           },
+          askComputerAccess: this.deps.unattended ? undefined : async (access) => {
+            const prompt = { promptId: randomUUID(), kind: 'computer-access' as const, access }
+            this.deps.onEvent({ type: 'prompt-request', agentId, ...prompt })
+            // Without a tool name, so that an answer can never be saved as an always-allow.
+            const resp = await this.deps.ask(prompt.promptId, undefined, prompt)
+            return resp?.allow === true && signal?.aborted !== true
+          },
           onFileRead: (filePath) => {
             const skip = new Set([...this.attachedInstructions, ...(this.deps.systemInstructionPaths ?? [])])
             const files = instructionFilesForFile(filePath, skip)
@@ -922,6 +944,8 @@ export class SessionRunner {
             return `<system-reminder>\n${files.map(f => `Instructions from: ${f.path}\n${f.content}`).join('\n\n')}\n</system-reminder>`
           },
           onArtifact: (entry) => this.deps.onArtifact?.(entry),
+          saveImage: this.deps.imageSaver?.(),
+          acceptsImages: this.deps.acceptsImages?.() ?? false,
           backgroundProcs: this.deps.backgroundProcs,
           monitors: this.deps.monitors,
           pollMonitors: this.deps.pollMonitors
@@ -931,6 +955,7 @@ export class SessionRunner {
           call.output = r.output
           call.error = r.error
           if (r.metadata) call.metadata = r.metadata
+          if (r.images?.length) call.images = r.images
           if (!r.error) {
             // The tool has already run, so PostToolUse can only reshape what the
             // model reads: replace the output, or add context beside it.
@@ -986,6 +1011,7 @@ export class SessionRunner {
   private visibleToolDefs(): ToolDefinition[] {
     return [...this.deps.tools.values()]
       .filter(t => this.deps.decidePermission(t.name) !== 'deny')
+      .map(t => toolForModel(t, this.deps.acceptsImages?.() ?? false))
   }
 
   // Khi usable <= 0 (context nhỏ hơn buffer + reserve — thường là model có
@@ -1190,8 +1216,25 @@ export class SessionRunner {
   private toLlmOpts(): ToLlmOptions {
     return {
       ...(this.deps.llm.echoAllReasoning?.(this.deps.model) ? { echoAllReasoning: true } : {}),
+      images: this.imageOpts(),
       ...this.truncationOpts()
     }
+  }
+
+  private pruneImages(): void {
+    if (!this.deps.dropImages || this.imageOpts().form === 'none') return
+    const ids = imagesToDrop(this.deps.getItems())
+    if (ids.length === 0) return
+    this.deps.dropImages(ids)
+    // Both describe the request as it was with the dropped images.
+    this.lastTokens = undefined
+    this.lastRequest = undefined
+  }
+
+  private imageOpts(): ToolImageOptions {
+    const { loadImage, acceptsImages, llm } = this.deps
+    if (!loadImage || !acceptsImages?.()) return { form: 'none', load: () => null }
+    return { form: llm.toolImageForm ?? 'user-message', load: loadImage }
   }
 
   private truncationOpts(): { truncate?: (toolId: string, text: string) => string } {

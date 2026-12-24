@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import type { AgentSettings, AppLanguage, CompactionSettings, MeowSettings, ModelRef, NotificationsSettings, PermissionRule } from '../../shared/types'
+import type { AgentSettings, AppLanguage, CompactionSettings, ComputerSettings, MeowSettings, ModelRef, NotificationsSettings, PermissionRule } from '../../shared/types'
 import type { McpServerConfig } from './mcp/manager'
 import { normalizeHooks } from './hooks'
 import type { HooksConfig } from './hooks'
@@ -18,6 +18,8 @@ export interface MeowProviderConfig {
   models: string[]
   /** Provider type for API compatibility (e.g. 'deepseek', 'openai'). */
   providerType?: string
+  /** Per-model override of the catalog's image support. */
+  imageModels?: Record<string, boolean>
 }
 
 export interface MeowAgentConfig {
@@ -64,6 +66,7 @@ export interface MeowConfig {
   sampling?: SamplingOverrides
   terminal?: { shell?: string; args?: string[] }
   browser?: { backend?: 'builtin' | 'chrome'; siteApproval?: 'ask' | 'off' }
+  computer?: ComputerSettings
   /** Interface + agent reply language; unset = English. */
   language?: AppLanguage
 }
@@ -154,6 +157,11 @@ export const DEFAULT_BROWSER_CONFIG: BrowserConfig = {
   backend: 'builtin',
   siteApproval: 'ask'
 }
+export const DEFAULT_COMPUTER_CONFIG: ComputerSettings = {
+  enabled: false,
+  deniedApps: [],
+  showPointer: true
+}
 export const DEFAULT_LANGUAGE: AppLanguage = 'en'
 
 export const DEFAULT_MEOW_CONFIG: MeowConfig = {
@@ -189,7 +197,9 @@ export const DEFAULT_MEOW_CONFIG: MeowConfig = {
     monitor: 'allow',
     office: 'ask',
     question: 'allow',
-    'browser_*': 'allow'
+    'browser_*': 'allow',
+    // Every app needs the user's approval on a card of its own.
+    'computer_*': 'allow'
   },
   mcp: {},
   maxSteps: DEFAULT_MAX_STEPS,
@@ -211,6 +221,12 @@ type RawProvider = Partial<MeowProviderConfig> & Record<string, unknown>
  */
 export const OLLAMA_CLOUD_BASE_URL = 'https://ollama.com/v1'
 
+function normalizeImageModels(raw: unknown): Record<string, boolean> | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined
+  const entries = Object.entries(raw).filter((e): e is [string, boolean] => typeof e[1] === 'boolean')
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined
+}
+
 function normalizeProvider(raw: RawProvider): MeowProviderConfig {
   const models = Array.isArray(raw.models)
     ? (raw.models as string[]).filter(m => typeof m === 'string' && m.trim() !== '')
@@ -226,7 +242,8 @@ function normalizeProvider(raw: RawProvider): MeowProviderConfig {
     // Must be preserved: the runtime uses it to pick provider-specific LLM
     // handling (e.g. DeepSeek reasoning_content echo) and the settings UI
     // shows it in the provider edit modal.
-    providerType: typeof raw.providerType === 'string' ? raw.providerType : undefined
+    providerType: typeof raw.providerType === 'string' ? raw.providerType : undefined,
+    imageModels: normalizeImageModels(raw.imageModels)
   }
 }
 
@@ -321,6 +338,21 @@ function normalizeNotifications(raw: Partial<NotificationsConfig> | undefined): 
   }
 }
 
+export function normalizeComputer(raw: { enabled?: unknown; deniedApps?: unknown; showPointer?: unknown } | undefined): ComputerSettings {
+  const denied = Array.isArray(raw?.deniedApps) ? raw.deniedApps.filter((id): id is string => typeof id === 'string' && id !== '') : []
+  return {
+    enabled: raw?.enabled === true,
+    deniedApps: [...new Set(denied.map(id => id.toLowerCase()))],
+    showPointer: raw?.showPointer !== false
+  }
+}
+
+/** What applies on this computer: the helper exists for Windows only. */
+export function activeComputerSettings(cfg: MeowConfig, platform: NodeJS.Platform = process.platform): ComputerSettings {
+  const settings = normalizeComputer(cfg.computer)
+  return { ...settings, enabled: settings.enabled && platform === 'win32' }
+}
+
 export function normalizeBrowser(raw: { backend?: unknown; siteApproval?: unknown } | undefined): BrowserConfig {
   const backend = raw?.backend === 'builtin' || raw?.backend === 'chrome'
     ? raw.backend
@@ -401,6 +433,7 @@ function mergeDefaults(raw: Partial<MeowConfig>): MeowConfig {
     sampling: normalizeSampling(raw.sampling),
     terminal: normalizeTerminal(raw.terminal),
     browser: normalizeBrowser(raw.browser),
+    computer: normalizeComputer(raw.computer),
     language: normalizeLanguage(raw.language)
   }
 }
@@ -513,7 +546,8 @@ export function configToSettings(cfg: MeowConfig): MeowSettings {
       keyRef: p.keyRef,
       baseUrl: p.baseUrl,
       models: p.models,
-      providerType: p.providerType
+      providerType: p.providerType,
+      imageModels: p.imageModels
     })),
     defaultProvider: cfg.model,
     agents: Object.entries(cfg.agents).map(([name, a]) => ({
@@ -536,6 +570,7 @@ export function configToSettings(cfg: MeowConfig): MeowSettings {
     notifications: cfg.notifications ? normalizeNotifications(cfg.notifications) : DEFAULT_NOTIFICATIONS,
     ...(cfg.lastUsedModel ? { lastUsedModel: cfg.lastUsedModel } : {}),
     browser: normalizeBrowser(cfg.browser),
+    computer: normalizeComputer(cfg.computer),
     language: normalizeLanguage(cfg.language)
   }
 }
@@ -551,6 +586,7 @@ export function settingsToConfig(settings: MeowSettings, base: MeowConfig = DEFA
       baseUrl: p.baseUrl || undefined,
       models,
       providerType: p.providerType || undefined,
+      imageModels: normalizeImageModels(p.imageModels),
       apiKeyEnv: p.apiKey || p.keyRef ? undefined : `${p.id.trim().toUpperCase()}_API_KEY`
     }
   }
@@ -594,6 +630,7 @@ export function settingsToConfig(settings: MeowSettings, base: MeowConfig = DEFA
     // settingsToConfig drops every key it does not list, so a settings save must
     // carry the browser choice through or it would erase it.
     browser: normalizeBrowser(settings.browser ?? base.browser),
+    computer: normalizeComputer(settings.computer ?? base.computer),
     // Same rule as browser: settingsToConfig drops unlisted keys, so the language
     // choice must be carried through or a settings save would reset it to English.
     language: normalizeLanguage(settings.language ?? base.language),

@@ -36,7 +36,7 @@ import { loadUserTools } from './agent/plugin'
 import { instructionsText, loadInstructions } from './agent/instructions'
 import { snapshotEnvironment } from './agent/env'
 import { loadMemoryIndex, memoryDir, memoryRulesText } from './agent/memory'
-import { buildSystemPrompt, languageNote, systemPromptSections, turnContextSections, type BrowserReminderState } from './agent/prompt'
+import { buildSystemPrompt, languageNote, systemPromptSections, turnContextSections, type BrowserReminderState, type ComputerReminderState } from './agent/prompt'
 import { t } from './i18n'
 import { buildContextSections, sumTokens, type ToolLike } from './agent/context-report'
 import { toLlmMessages } from './agent/message'
@@ -46,6 +46,7 @@ import { suggestFiles } from './file-suggest'
 import { SnapshotStore } from './agent/snapshot'
 import type { SnapshotTurn } from './agent/snapshot'
 import { TruncationStore } from './agent/truncation'
+import { IMAGE_RETENTION_MS, type ToolImageStore } from './tool-images'
 import { CommandStore, uniqueCommands, projectCommands, resolveCommand } from './agent/commands'
 import { calcCost, EMPTY_USAGE } from './agent/usage'
 import type { ModelPrice } from './agent/usage'
@@ -66,7 +67,7 @@ import type { SessionDelegation, TurnEndReason } from '../shared/types'
 import type { DelegationAgent } from './session-delegation-service'
 import type { DelegatedTurnInput, DelegationResultInput, AgentTurnResult } from './agent/run-context'
 import type { AccountEndpointResolver } from './agent/config'
-import type { ToolContext, ToolDefinition } from './agent/tools/types'
+import { toolForModel, type ToolContext, type ToolDefinition } from './agent/tools/types'
 import type { NotificationService } from './notification-service'
 import type { Vault } from './vault'
 import { HooksExecutor, loadProjectHooks, mergeHooksConfig } from './agent/hooks'
@@ -117,6 +118,8 @@ export interface MeowAgentManagerDeps {
     getCodexVariantOptions(accountId: string, model: string, selectedVariant: string | undefined): Promise<VariantDescriptor | undefined>
   }>
   truncation: TruncationStore
+  /** Images returned by tools; absent = tools cannot return images. */
+  toolImages?: ToolImageStore
   commands?: CommandStore
   prices?: Record<string, { input?: number; output?: number; cacheRead?: number; cacheWrite?: number }>
   projectPath?: string
@@ -138,6 +141,11 @@ export interface MeowAgentManagerDeps {
   onArtifact?: (entry: Omit<ArtifactEntry, 'id' | 'ts'>) => void
   /** Per-session browser backend state for the turn reminder; omitted when no browser is wired. */
   browserState?: (ownerId: string) => BrowserReminderState | null
+  /** Computer use; `tools` is empty while it is off and is read again after every settings save. */
+  computer?: {
+    tools(): ToolDefinition[]
+    state(ownerId: string): ComputerReminderState
+  }
   /** Stores each sub-agent's feed so the pane and the Tasks list keep history. */
   subagents?: SubagentTranscriptStore
   /** Stores each session's background shells and watches, so they outlive the process. */
@@ -220,6 +228,7 @@ export class MeowAgentManager {
   private learnedLimits: LearnedLimitsStore
   private limitsService: LimitsService
   private modelVariants = new Map<string, Record<string, VariantBody>>()
+  private modelImages = new Map<string, boolean>()
   private redoStacks = new Map<string, Array<{ items: ChatTranscriptItem[]; turn: SnapshotTurn }>>()
   private backgrounds = new Map<string, boolean>()
   private backgroundProcs = new BackgroundProcessStore({
@@ -553,7 +562,9 @@ export class MeowAgentManager {
     this.deps.subagents?.deleteForAgent(agentId)
     this.deps.taskHistory?.deleteForAgent(agentId)
     // Capture session ids before deleteForAgent purges them from the store.
+    const sessionIds = this.deps.store.list(agentId).map(s => s.id)
     this.deps.store.deleteForAgent(agentId)
+    for (const id of sessionIds) this.deps.toolImages?.removeSession(id)
   }
 
   private activeSessionId(agentId: string): string {
@@ -566,6 +577,13 @@ export class MeowAgentManager {
 
   private activeRunCtx(agentId: string): AgentRunContext | undefined {
     return this.activeRuns.get(agentId)?.context
+  }
+
+  private imageSaver(agentId: string): ToolContext['saveImage'] {
+    const images = this.deps.toolImages
+    if (!images) return undefined
+    const sessionId = this.runSessionId(agentId)
+    return (bytes, mimeType) => images.save(sessionId, bytes, mimeType)
   }
 
   private runSessionId(agentId: string): string {
@@ -705,6 +723,7 @@ export class MeowAgentManager {
       ask: async () => null,
       agentId,
       signal: controller.signal,
+      saveImage: this.imageSaver(agentId),
       emitSubagent: (id, e) => this.emit({ type: 'subagent-event', agentId, taskId: id, ...e })
     }
     void handle.resume(taskId, trimmed, ctx)
@@ -1324,7 +1343,8 @@ ${content}` : content
     })
     const memoryIndex = memoryEnabled ? await loadMemoryIndex(agent.cwd) : undefined
     const toolMap = this.runnerTools.get(agent.id) ?? this.tools
-    const tools: ToolLike[] = [...toolMap.values()].map(t => ({
+    const acceptsImages = this.modelAcceptsImages(cfg, resolved.provider, resolved.model)
+    const tools: ToolLike[] = [...toolMap.values()].map(t => toolForModel(t, acceptsImages)).map(t => ({
       name: t.name,
       description: t.description,
       schema: t.schema
@@ -1508,7 +1528,11 @@ ${content}` : content
     }
     const nextProviders = [
       ...settings.providers.filter(p => p.id !== providerId),
-      { id: providerId, apiKey: plainKey, keyRef, baseUrl: base, models: finalModels, providerType: providerType ?? existing?.providerType }
+      {
+        id: providerId, apiKey: plainKey, keyRef, baseUrl: base, models: finalModels,
+        providerType: providerType ?? existing?.providerType,
+        imageModels: existing?.imageModels
+      }
     ]
     const defaultProvider = settings.providers.some(p => p.id === settings.defaultProvider)
       ? settings.defaultProvider
@@ -1544,6 +1568,7 @@ ${content}` : content
 
   truncationCleanup(): void {
     this.deps.truncation.cleanup(7)
+    this.deps.toolImages?.purgeOlderThan(Date.now() - IMAGE_RETENTION_MS)
   }
 
   listCommands(projectPath: string): Command[] {
@@ -1753,7 +1778,9 @@ ${content}` : content
     try {
       const providers = await this.deps.catalog.fetch()
       this.modelVariants.clear()
+      this.modelImages.clear()
       for (const [providerId, p] of Object.entries(providers)) {
+        for (const [model, accepts] of Object.entries(p.images ?? {})) this.modelImages.set(`${providerId}/${model}`, accepts)
         for (const model of p.models) {
           const variants = p.variants?.[model]
           if (variants && Object.keys(variants).length > 0) {
@@ -1775,6 +1802,7 @@ ${content}` : content
     )
     this.tools = new Map([
       ...this.deps.tools,
+      ...(this.deps.computer?.tools() ?? []).map(t => [t.name, t] as const),
       ...userTools.map(t => [t.name, t] as const),
       ...this.mcp.getTools()
     ])
@@ -1824,6 +1852,8 @@ ${content}` : content
       resolved.providerType,
       cfg.sampling
     )
+    const acceptsImages = (): boolean => this.modelAcceptsImages(cfg, resolved.provider, resolved.model)
+    const loadImage = this.deps.toolImages && ((file: string) => this.deps.toolImages!.load(file))
     const resolveSubagentModel = async (query: string): Promise<ResolvedSubagentModel> => {
       const ref = await this.resolveRequestedModel(query)
       if (
@@ -1831,14 +1861,19 @@ ${content}` : content
         ref.model === resolved.model &&
         (ref.accountId ?? undefined) === (agent.accountId ?? undefined)
       ) {
-        return { provider: ref.provider, model: resolved.model, llm: llmClient }
+        return { provider: ref.provider, model: resolved.model, llm: llmClient, acceptsImages }
       }
       const subResolved = this.resolveAgentConfig(cfg, agent.name, `${ref.provider}/${ref.model}`, ref.accountId)
       if (!subResolved.apiKey) {
         throw new Error(`[meow] Model "${modelLabel(ref)}" has no API key configured.`)
       }
       const subLlm = (this.deps.createLlm ?? createLlm)(subResolved.provider, subResolved.apiKey, subResolved.baseUrl, undefined, subResolved.providerType, cfg.sampling)
-      return { provider: subResolved.provider, model: subResolved.model, llm: subLlm }
+      return {
+        provider: subResolved.provider,
+        model: subResolved.model,
+        llm: subLlm,
+        acceptsImages: () => this.modelAcceptsImages(cfg, subResolved.provider, subResolved.model)
+      }
     }
     // Subagents spend real tokens, so their usage is billed to the session too,
     // but it must not overwrite lastUsageByAgent: that drives the parent's
@@ -1891,6 +1926,8 @@ ${content}` : content
       model: resolved.model,
       tools: this.tools,
       resolveModel: resolveSubagentModel,
+      acceptsImages,
+      loadImage,
       hooks,
       affinity: () => sessionAffinity(this.activeSessionId(agent.id)),
       maxContextTokens: contextTokens,
@@ -1908,7 +1945,7 @@ ${content}` : content
         isSavedAllow: (tool) => this.deps.savedPermissions.isAllowed(agent.cwd, tool),
         canPrompt: true
       }),
-      ask: (promptId, tool) => this.awaitPrompt(agent.id, promptId, tool, { promptId, kind: 'permission' }),
+      ask: (promptId, tool, info) => this.awaitPrompt(agent.id, promptId, tool, info),
       saveAlwaysAllow: (tool) => this.deps.savedPermissions.save(agent.cwd, tool),
       onPromptRequest: (e, meta) => this.emit({
         ...e,
@@ -2043,11 +2080,15 @@ ${content}` : content
             : Promise.resolve({ path: memoryDir(agent.cwd), lines: [] as string[], truncated: false })
         ])
         const browser = runnerTools.has('browser_start') ? this.deps.browserState?.(agent.id) ?? null : null
-        return turnContextSections(env, memory, browser)
+        const computer = runnerTools.has('computer_status') ? this.deps.computer?.state(agent.id) ?? null : null
+        return turnContextSections(env, memory, browser, computer)
       },
       runContext: () => this.activeRunCtx(agent.id),
       memoryDir: agentMemoryDir,
       llm: llmClient,
+      acceptsImages,
+      loadImage,
+      imageSaver: () => this.imageSaver(agent.id),
       tools: runnerTools,
       hooks,
       affinity: () => sessionAffinity(this.activeSessionId(agent.id)),
@@ -2092,6 +2133,7 @@ ${content}` : content
       appendTool: (tool) => this.deps.store.appendTool(this.runSessionId(agent.id), tool),
       setMessageContext: (messageId, context) =>
         this.deps.store.setMessageContext(this.runSessionId(agent.id), messageId, context),
+      dropImages: (toolIds) => this.deps.store.markImagesDropped(this.runSessionId(agent.id), toolIds),
       backgroundProcs: this.backgroundProcs,
       monitors: this.monitors,
       pollMonitors: this.pollMonitors,
@@ -2125,6 +2167,13 @@ ${content}` : content
       this.deps.vault ? (ref: string) => this.deps.vault!.getSecret(ref) : undefined,
       { accountId, resolveEndpoint: (id) => this.deps.connections?.getChatEndpoint(id) ?? null }
     )
+  }
+
+  /** The user's setting wins over the catalog; a model nobody knows about counts as text only. */
+  private modelAcceptsImages(cfg: MeowConfig, provider: string, model: string): boolean {
+    // Codex accounts serve OpenAI models, which the catalog lists under `openai`.
+    const catalogId = provider === 'codex' ? 'openai' : provider
+    return cfg.provider[provider]?.imageModels?.[model] ?? this.modelImages.get(`${catalogId}/${model}`) ?? false
   }
 
   private priceFor(provider: string, model: string): ModelPrice | undefined {

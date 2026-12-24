@@ -23,6 +23,8 @@ vocabulary is "session".
 - `src/shared` — shared types + IPC contract. **DO NOT** import Node/Electron here.
 - `src/browser-extension` — Chrome MV3 extension (built separately with esbuild → `out/browser-extension`,
   copy to `userData/browser-extension/` to Load unpacked on a real Chrome profile).
+- `src/main/computer` — computer use on Windows (in progress): app approvals, tiers, coordinates, helper process.
+- `sidecars/meow-desktop/windows` — the helper `meow-desktop.exe` (C# 5, built with the `csc.exe` that ships in Windows).
 - `src/main/browser` — built-in browser (Electron tab host, `EmbeddedBrowser`, CDP commands) + backend router + BrowserBridge (local WS server + extension approval) + Chrome launcher/install guide.
 
 Alias `@shared` → `src/shared` (configured in electron.vite.config.ts, vitest.config.ts, tsconfig).
@@ -34,6 +36,8 @@ Alias `@shared` → `src/shared` (configured in electron.vite.config.ts, vitest.
 - `npm test` — unit + integration (Vitest).
 - `npm run typecheck` — tsc node + web + extension.
 - `npm run build:extension` — build Chrome extension (esbuild → `out/browser-extension`).
+- `npm run build:desktop-helper` — build the computer use helper → `out/desktop-helper` (Windows only; runs before dev, build and dist).
+- `npm run smoke:desktop-helper` — check the helper against two test windows it opens itself (Windows only; run after changing `sidecars/meow-desktop`).
 - `npm run e2e` — Playwright smoke (requires `npm run build` first).
 - `npm run dist` / `dist:dir` / `dist:linux` / `dist:mac` — package via electron-builder.
 - `npm run check:i18n` — verify every `t('…')` key has a Vietnamese entry (or is listed in

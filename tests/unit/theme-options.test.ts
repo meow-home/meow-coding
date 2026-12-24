@@ -11,15 +11,8 @@ const IDS = [
   'bento-dark',
   'dark',
   'light',
-  'terminal',
-  'paper',
-  'glass',
-  'sticker',
-  'cobalt',
   'macos',
-  'macos-dark',
-  'kuromi-pastel',
-  'kuromi-midnight'
+  'macos-dark'
 ]
 
 describe('theme options', () => {
@@ -29,7 +22,9 @@ describe('theme options', () => {
 
   it('is the list the storage guard accepts', () => {
     for (const option of THEME_OPTIONS) expect(isTheme(option.id)).toBe(true)
-    expect(isTheme('kuromi')).toBe(false)
+    for (const removed of ['terminal', 'paper', 'glass', 'sticker', 'cobalt', 'kuromi-pastel', 'kuromi-midnight']) {
+      expect(isTheme(removed), removed).toBe(false)
+    }
     expect(isTheme(null)).toBe(false)
   })
 

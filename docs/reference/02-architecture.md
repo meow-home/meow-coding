@@ -21,6 +21,7 @@ Meow Coding is three Electron processes plus two optional companions that connec
 │         │                                            │  ├ stores/services│ │
 │         │                                            │  ├ BrowserBridge  │ │
 │         │                                            │  ├ EmbeddedBrowser│ │
+│         │                                            │  ├ ComputerService│ │
 │         │                                            │  ├ ConnectionsMgr │ │
 │         │                                            └───────────────────┘ │
 └─────────┼──────────────────────────────────────────────────┬───────┬───────┘
@@ -64,6 +65,7 @@ and the tsconfigs.
 | `index.ts` | `MainApp` — the composition root. Constructs every store/service, wires PTY and chat events to the renderer, registers all IPC handlers, manages the window/tray/quit lifecycle. |
 | `meow-agent-manager.ts` | `MeowAgentManager` — orchestrates the native agent: registration, sessions, turns, the message queue, permissions prompts, subagent wiring, MCP/user tools, settings, stats. **The only place that orchestrates the native agent.** |
 | `cli-agents/` | Antigravity CLI (`agy`) as a headless delegation worker: binary check, policy + parser, run manager, and the `delegate_cli` target. No accounts or sessions. See its AGENTS.md. |
+| `computer/` | Computer use on Windows: `ComputerService` (app approvals, tiers, window locks, order of checks) in front of `HelperDriver`, which runs the helper process `meow-desktop.exe`. Used by the `computer_*` tools; off by default (`computer.enabled` in `meow.json`). See its AGENTS.md. |
 
 
 ### Process & terminal
@@ -257,6 +259,7 @@ TerminalManager.flush()
  → SessionDelegationService.suspend() + flush()
  → MeowAgentManager.dispose()   (stop idle-compact timer, abort all turns + background subagents,
                                  close MCP, dispose LSP)
+ → ComputerService.dispose()   (end the desktop helper; apps it started keep running)
  → ConnectionsManager.dispose() (stop the cliproxy sidecar, remove its runtime dir)
  → BrowserBridge.close()
  → EmbeddedBrowser.closeAll()   (detach the debugger, drop the view, close every tab's webContents)

@@ -14,15 +14,8 @@ const TITLE_BAR_COLORS: Record<TitleBarTheme, { color: string; symbolColor: stri
   // Must equal `--bg-chat`: the bar paints the chat surface.
   dark: { color: '#23272e', symbolColor: '#abb2bf' },
   light: { color: '#ffffff', symbolColor: '#1e1e1e' },
-  terminal: { color: '#0a0e0c', symbolColor: '#eafff1' },
-  paper: { color: '#fbf7ee', symbolColor: '#12100c' },
-  glass: { color: '#0d0b18', symbolColor: '#efeaff' },
-  sticker: { color: '#fffaf0', symbolColor: '#0d0b09' },
-  cobalt: { color: '#0d1726', symbolColor: '#eef5ff' },
   macos: { color: '#ffffff', symbolColor: '#1d1d1f' },
   'macos-dark': { color: '#1e1e20', symbolColor: '#f5f5f7' },
-  'kuromi-pastel': { color: '#faf7fc', symbolColor: '#3a3042' },
-  'kuromi-midnight': { color: '#1b1520', symbolColor: '#e6dfec' },
   // Transparent on purpose: the bento bar is the window canvas while the pane is closed and the
   // pane's own colour while it is open, so the strip must show whatever the page paints below it.
   'bento-light': { color: '#00000000', symbolColor: '#15171c' },

@@ -1,14 +1,14 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, powerMonitor, screen, session, shell } from 'electron'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { existsSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { mkdir, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { createJsonStore } from './json-store'
 import { AppDatabase } from './db/app-database'
 import { resetToSingleSession } from './fresh-start'
-import { loadMeowConfig, migrateUnlimitedSteps } from './agent/config'
+import { activeComputerSettings, loadMeowConfig, migrateUnlimitedSteps } from './agent/config'
 import { WorkspaceStore } from './workspace-store'
 import { PtyManager } from './pty-manager'
 import { TerminalManager } from './terminal-manager'
@@ -29,11 +29,22 @@ import { importDelegations } from './db/import-delegations'
 import { SnapshotStore } from './agent/snapshot'
 import { importSnapshots } from './db/import-snapshots'
 import { TruncationStore } from './agent/truncation'
+import { ToolImageStore } from './tool-images'
+import { normalizeImage } from './normalize-image'
+import { HelperDriver, desktopHelperPath } from './computer/driver'
+import type { DesktopDriver } from './computer/driver-protocol'
+import { E2EDesktopDriver } from './computer/e2e-driver'
+import { appIcon } from './computer/icons'
+import { WindowOverlay } from './computer/overlay'
+import { createOverlaySurface } from './computer/overlay-window'
+import { ComputerService } from './computer/service'
+import { createSelfCheck } from './computer/tiers'
 import { LearnedLimitsStore } from './agent/learned-limits'
 import type { LearnedLimitEntry } from './agent/learned-limits'
 import { SavedPermissions } from './agent/saved-permissions'
 import type { SavedPermission } from './agent/saved-permissions'
 import { createDefaultTools } from './agent/tools/registry'
+import { createComputerTools } from './agent/tools/computer'
 import { isImagePath, isTextPath, openWithSystemApp, readFileContent, readImageDataUrl } from './file-viewer'
 import { MeowAgentManager } from './meow-agent-manager'
 import { SessionDelegationService } from './session-delegation-service'
@@ -73,7 +84,7 @@ import { registerCliAgentsIpc } from './cli-agents/ipc'
 import { registerMediaProtocol, registerMediaScheme } from './media-protocol'
 import { Channels } from '../shared/ipc'
 import { formatLogArg, safeJson } from '../shared/log-helpers'
-import type { AgentState, AppTheme, Command, FileOpenResult, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, ProjectSearchHit, PromptResponse, SessionDelegation, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent, Workspace, WorkspaceRuntime } from '../shared/types'
+import type { AgentState, AppTheme, Command, ComputerSettings, FileOpenResult, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, ProjectSearchHit, PromptResponse, SessionDelegation, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent, Workspace, WorkspaceRuntime } from '../shared/types'
 
 let win: BrowserWindow | null = null
 let isQuitting = false
@@ -136,6 +147,20 @@ function openSystemTerminal(cwd: string): void {
     const shell = process.env.SHELL || '/bin/bash'
     spawn(shell, [], { cwd, detached: true, stdio: 'ignore' }).unref()
   }
+}
+
+/** `name` in the package.json of a folder. */
+function packageName(dir: string): string | undefined {
+  try {
+    return JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')).name
+  } catch {
+    return undefined
+  }
+}
+
+/** Re-read on every call, so a settings save applies without a restart. */
+function computerSettings(): ComputerSettings {
+  return activeComputerSettings(loadMeowConfig(path.join(app.getPath('userData'), 'meow.json')))
 }
 
 export class MainApp {
@@ -221,6 +246,27 @@ export class MainApp {
       await partition.clearCache()
     }
   })
+  private desktopDriver: DesktopDriver = !app.isPackaged && process.env.MEOW_E2E_FAKE_DESKTOP === '1' ? new E2EDesktopDriver() : new HelperDriver({
+    file: desktopHelperPath({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, appPath: app.getAppPath() }),
+    log: message => this.systemLogger.log('INFO', 'main', `computer: ${message}`)
+  })
+  computer = new ComputerService({
+    driver: this.desktopDriver,
+    overlay: new WindowOverlay({
+      driver: this.desktopDriver,
+      enabled: () => computerSettings().showPointer,
+      createSurface: createOverlaySurface,
+      log: message => this.systemLogger.log('INFO', 'main', `computer: ${message}`)
+    }),
+    settings: computerSettings,
+    isSelf: createSelfCheck({ execPath: process.execPath, pid: process.pid, projectName: packageName }),
+    ownerTitle: owner => this.findWorkspaceByAgent(owner)?.agents.find(agent => agent.id === owner)?.name,
+    windowsDir: process.env.SystemRoot ?? 'C:\\Windows',
+    captureDir: path.join(app.getPath('userData'), 'computer-captures'),
+    log: message => this.systemLogger.log('INFO', 'main', `computer: ${message}`),
+    icon: appIcon,
+    onChange: (agentId, apps) => { win?.webContents.send(Channels.EventComputerState, { agentId, apps }) }
+  })
   browserRouter = new BrowserRouter({
     backends: {
       builtin: this.embeddedBrowser,
@@ -262,6 +308,10 @@ export class MainApp {
         builtinAvailable: true
       }
     },
+    computer: {
+      tools: () => (computerSettings().enabled ? createComputerTools(this.computer) : []),
+      state: ownerId => ({ apps: this.computer.status(ownerId).apps })
+    },
     userSkillsDir: path.join(app.getPath('userData'), 'skills'),
     userAgentsDir: path.join(app.getPath('userData'), 'agents'),
     userToolsDir: path.join(app.getPath('userData'), 'tools'),
@@ -271,6 +321,7 @@ export class MainApp {
     taskHistory: new TaskHistoryStore(this.db),
     savedPermissions: new SavedPermissions(createJsonStore<SavedPermission>(path.join(app.getPath('userData'), 'permissions.json'))),
     truncation: new TruncationStore(path.join(app.getPath('userData'), 'truncation')),
+    toolImages: new ToolImageStore(path.join(app.getPath('userData'), 'tool-images'), normalizeImage),
     catalog: new ModelsCatalog(path.join(app.getPath('userData'), 'models.json')),
     learnedLimits: new LearnedLimitsStore(
       createJsonStore<LearnedLimitEntry>(path.join(app.getPath('userData'), 'learned-limits.json'), { debounceMs: 500 })
@@ -510,6 +561,10 @@ export class MainApp {
         // the delegation scheduler can now treat the target as available.
         this.delegationService.notifyAgentAvailable(event.agentId)
         this.embeddedBrowser.releaseOwner(event.agentId)
+        this.computer.releaseOwner(event.agentId)
+      } else if (event.type === 'subagent-event' && event.sub === 'done' && !this.meowAgent.isRunning(event.agentId)) {
+        // A background sub-agent can take a window after the turn that started it.
+        this.computer.releaseOwner(event.agentId)
       }
       if (event.type === 'error') {
         mainApp.systemLogger.log('ERROR', 'agent', `agent ${event.agentId}: ${event.message}`)
@@ -809,6 +864,13 @@ export class MainApp {
   }
 
   backgroundProcsList(agentId: string) { return this.meowAgent.backgroundProcsList(agentId) }
+  /** Aborts first, so that no action in progress can take a window again. */
+  async stopComputer(agentId: string): Promise<void> {
+    const stopped = this.meowAgent.stopAndDrain(agentId)
+    this.computer.releaseOwner(agentId)
+    await stopped
+  }
+
   monitorsList(agentId: string) { return this.meowAgent.monitorsList(agentId) }
   monitorsCancel(id: string): void { this.meowAgent.monitorsCancel(id) }
   subagentCancel(agentId: string, taskId: string): boolean {
@@ -871,6 +933,7 @@ export class MainApp {
       await this.delegationService.handleAgentRemoved(id)
       await this.terminals.removeSession(id)
       this.embeddedBrowser.removeSession(id)
+      this.computer.removeSession(id)
       this.browserRouter.forget(id)
       await this.pty.stop(id)
       this.workspaces.removeAgent(projectPath, id)
@@ -1160,6 +1223,9 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.AgentSetBackground, (_e, agentId: string, background: boolean) =>
     mainApp.setAgentBackground(agentId, background))
   ipcMain.handle(Channels.BackgroundProcsList, (_e, agentId: string) => mainApp.backgroundProcsList(agentId))
+  ipcMain.handle(Channels.ComputerStatus, (_e, agentId: string) => ({ apps: mainApp.computer.appsInUse(agentId) }))
+  ipcMain.handle(Channels.ComputerAppsList, () => mainApp.computer.listApps())
+  ipcMain.handle(Channels.ComputerStop, (_e, agentId: string) => mainApp.stopComputer(agentId))
   ipcMain.handle(Channels.MonitorsList, (_e, agentId: string) => mainApp.monitorsList(agentId))
   ipcMain.handle(Channels.MonitorsCancel, (_e, id: string) => mainApp.monitorsCancel(id))
   ipcMain.handle(Channels.SubagentCancel, (_e, agentId: string, taskId: string) =>
@@ -1523,6 +1589,8 @@ app.on('before-quit', (event) => {
   void mainApp.externalApi.stop()
   void mainApp.delegationService.flush().then(() => {
     return mainApp.meowAgent.dispose()
+  }).then(() => {
+    return mainApp.computer.dispose()
   }).then(() => {
     return mainApp.connections.dispose()
   }).then(() => {

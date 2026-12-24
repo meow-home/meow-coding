@@ -19,6 +19,7 @@ import {
 import type { CatalogProviderSummary, MeowSettings, ProviderSettings } from '@shared/types'
 import BaseModal from '../common/BaseModal'
 import BaseSelect from '../common/BaseSelect'
+import Switch from '../common/Switch'
 import ConfirmDialog from '../ConfirmDialog'
 import { useT } from '../../i18n'
 
@@ -264,6 +265,17 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
     onChange({ defaultProvider: id })
   }
 
+  // Stored only where it differs from the catalog, so later catalog fixes apply.
+  const setAcceptsImages = (id: string, model: string, accepts: boolean, inCatalog: boolean) => {
+    onChange({
+      providers: settings.providers.map(p => {
+        if (p.id !== id) return p
+        const { [model]: _previous, ...rest } = p.imageModels ?? {}
+        return { ...p, imageModels: accepts === inCatalog ? rest : { ...rest, [model]: accepts } }
+      })
+    })
+  }
+
   const toggleExpand = async (id: string, initialModels: string[]) => {
     if (expandedId === id) {
       setExpandedId(null)
@@ -322,6 +334,7 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
             const isDefault = settings.defaultProvider === p.id
             const isExpanded = expandedId === p.id
             const displayModels = modelsMap[p.id] || p.models
+            const catalogImages = catalog.find(c => c.id === p.id)?.imageModels ?? []
 
             return (
               <div className={`provider-card ${isDefault ? 'is-default' : ''}`} key={p.id}>
@@ -418,16 +431,30 @@ export default function ProvidersTab({ settings, catalog, onChange, onPersisted,
                   </button>
 
                   {isExpanded && (
-                    <div className="provider-models-chips">
+                    <div className="provider-models-list">
                       {loadingModels === p.id ? (
                         <span className="provider-models-loading">{t('Loading models...')}</span>
                       ) : displayModels.length > 0 ? (
-                        displayModels.map(m => (
-                          <span className="provider-model-chip" key={m}>
-                            <Cpu size={11} />
-                            <span>{m}</span>
-                          </span>
-                        ))
+                        <>
+                          <div className="provider-models-head">
+                            <span>{t('Turn on for models that can read images returned by tools.')}</span>
+                            <span>{t('Accepts images')}</span>
+                          </div>
+                          {displayModels.map(m => {
+                            const inCatalog = catalogImages.includes(m)
+                            return (
+                              <div className="provider-model-row" key={m}>
+                                <Cpu size={11} />
+                                <span className="provider-model-name" title={m}>{m}</span>
+                                <Switch
+                                  checked={p.imageModels?.[m] ?? inCatalog}
+                                  onChange={on => setAcceptsImages(p.id, m, on, inCatalog)}
+                                  ariaLabel={t('{model} accepts images', { model: m })}
+                                />
+                              </div>
+                            )
+                          })}
+                        </>
                       ) : (
                         <span className="provider-models-empty">{t('No models available. Click "Sync" or add them in Edit.')}</span>
                       )}

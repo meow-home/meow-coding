@@ -154,6 +154,18 @@ describe('compactTranscript', () => {
 })
 
 describe('hardTruncate', () => {
+  it('drops the images of the results it clears', () => {
+    const image = { path: 'a.png', mimeType: 'image/png', width: 1, height: 1 }
+    const items: TranscriptItem[] = [
+      { kind: 'message', message: { id: 'u', role: 'user', text: 'go', createdAt: 1 } },
+      { kind: 'message', message: { id: 'a', role: 'assistant', text: '', createdAt: 1 } },
+      { kind: 'tool', tool: { id: 't', tool: 'shot', input: {}, output: 'x'.repeat(40_000), permission: 'allowed', images: [image] } }
+    ]
+    const out = hardTruncate(items, 2000)
+    expect(out[2]).toMatchObject({ kind: 'tool', tool: { output: CLEARED_OUTPUT, images: [{ ...image, dropped: true }] } })
+    expect(items[2]).toMatchObject({ tool: { images: [image] } })
+  })
+
   it('clears tool outputs to get the transcript under the target', () => {
     const items = [msg('user', 'q'), msg('assistant', 'a'), tool('x'.repeat(20000))]
     const out = hardTruncate(items, 2000)

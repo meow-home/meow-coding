@@ -396,6 +396,35 @@ describe('subagent permission', () => {
     expect(prompts[0]?.taskId).toBeTruthy()
   })
 
+  it('asks for desktop apps through the parent, but not from the background', async () => {
+    const access = { reason: 'r', apps: [{ id: 'a', name: 'A', tier: 'full' as const }] }
+    const answers: unknown[] = []
+    const tool: ToolDefinition = {
+      ...stubTool('computer_request_access'),
+      run: async (_input, ctx) => {
+        answers.push(ctx.askComputerAccess ? await ctx.askComputerAccess(access) : 'nobody')
+        return { output: 'x' }
+      }
+    }
+    const ask = vi.fn(async () => ({ allow: true }))
+    const onPromptRequest = vi.fn()
+    const onBackgroundResult = vi.fn()
+    const run = (background: boolean) => createTaskTool({
+      llm: new ToolCallingLlm(tool.name), model: 'm', tools: new Map([[tool.name, tool]]), permission: allowAll(), ask, onPromptRequest, onBackgroundResult
+    }).run({ prompt: 'x', background }, { cwd: '/proj', ask: async () => null })
+
+    await run(false)
+    expect(answers).toEqual([true])
+    expect(ask).toHaveBeenCalledWith(expect.any(String), undefined, expect.objectContaining({ kind: 'computer-access', access, subagentType: 'subagent' }))
+    expect(onPromptRequest).toHaveBeenCalledTimes(1)
+
+    await run(true)
+    await vi.waitFor(() => expect(onBackgroundResult).toHaveBeenCalled())
+    expect(answers).toEqual([true, 'nobody'])
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(onPromptRequest).toHaveBeenCalledTimes(1)
+  })
+
   it('denies rather than hanging when a background subagent needs to ask', async () => {
     const ran: string[] = []
     const bash: ToolDefinition = {

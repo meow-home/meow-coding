@@ -43,6 +43,12 @@ by `TruncationStore`. The file is keyed by the tool call id (not the tool name),
 the same tool cannot overwrite the file an earlier preview names; JSON payloads are pretty-printed on
 disk. Without this a single verbose MCP call could consume the entire context.
 
+### Images
+
+`image` parts (PNG or JPEG) are stored through `ToolContext.saveImage` and returned in
+`ToolRunResult.images`. A result with images only reads `(1 image)`; an image that cannot be decoded
+adds `[1 image could not be read.]`. Hook calls (`callTool`) get the text form without the images.
+
 ### Wiring
 
 MCP tools are merged into the agent tool map in `MeowAgentManager.syncTools()`, after user tools.
@@ -299,6 +305,24 @@ Every session gets its own tabs inside the app window and the agent drives them 
   `prompt()` never returns in Electron (navigate away); the `browser_handoff` sidebar badge can lag
   behind the panel; terminal links use string columns, so a row with wide characters can be off by
   one per wide character; popups count toward the 8-tab app cap.
+
+## 8.3c Computer use (desktop apps, Windows)
+
+`src/main/computer` lets a session see and operate desktop apps in the background, through the helper `meow-desktop.exe`
+(`sidecars/meow-desktop/windows`). Off by default; Settings → Computer use turns it on after stating the risks. The tools are listed in
+[4.3b](04-tool-catalog.md#43b-computer-tools-computer_).
+
+- **Approval:** each app needs the user's yes on a card, per session, kept in memory (2 h without use, 24 h in total). Some apps are always
+  blocked (Meow itself, password managers, Windows security dialogs). Browsers and trading apps are view only; terminals and
+  editors allow clicks but no typing.
+- **Denied apps** in the settings are refused without a card, also when a session had approval.
+- **One session per window**, until its turn ends. The chat shows a bar with **Stop** meanwhile. An action is refused while the user is
+  working in the same window.
+- **Drawing:** a frame, a label and a pointer of Meow's own show where it works. They lie directly above the window, let clicks through and are
+  not part of the pictures the model gets. The user's mouse does not move. An action waits about 0.35 s for the pointer when the window can
+  be seen. **Show what Meow is doing** in the settings turns it off.
+- **Limits:** these are guardrails, not a sandbox. Actions that need the foreground, apps running as administrator and
+  password fields are refused. A click on a file or list item selects it but does not open it, and Excel cells cannot be typed into.
 
 ## 8.4 OfficeCLI
 

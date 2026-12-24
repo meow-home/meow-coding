@@ -169,6 +169,7 @@ loop:
                           reset steps = 0, continue        ← steering
   steps++ (not on a recovery re-run)
   isLastStep = maxSteps > 0 && steps >= maxSteps   (maxSteps 0 = unlimited)
+  pruneImages()         (20 live tool images → all but the newest 5 are marked `dropped`)
   await compactIfOverThreshold(signal)
   llmMessages = toLlmMessages(items, opts)  (+ recoveryNote() on a recovery re-run, + MAX_STEPS_PROMPT when isLastStep)
   emit step-start{step}
@@ -193,6 +194,11 @@ loop:
   decide hooks + permission for every call (up front, concurrently)
   run calls in model-order batches (concurrencySafe + allow together, ≤ 10 in flight; others alone)
   append each result in model order; a tool-loop verdict or the cut adds a [meow] note to that result
+  (images a tool saved with `ToolContext.saveImage`, today those in MCP results, are stored on the call as
+  `images: ToolImage[]`; `toLlmMessages` sends them inside the
+  result on Anthropic/Google, in one user message after all results of the step on OpenAI-compatible providers,
+  and as a text note when the model does not read images or the image was dropped; pruning in batches breaks
+  the provider's prompt cache at most once per 15 images, and the files stay so the chat still shows them)
   a tool-loop trip, or a repetition surviving alongside calls, climbs the same ladder (several trips in
   one response move it once): level 2 sets antiRepetition on the next step, level 3 force-compacts first,
   past level 3 → the same pauseForRecovery() pause (Continue/Stop/custom), Stop ending
@@ -283,6 +289,7 @@ Notable details:
 | `getTodos()` | Reads the session's current todo list back (a `LoopDeps` dep, also passed through to `ToolContext` so `todowrite` can compare against the previous list) so the loop can nudge a stale one and restate a carried-over list at turn start; absent for subagents, which is also why they never get the nudge |
 | `emitSubagent(taskId, e)` | Bubbles subagent progress up as `subagent-event` |
 | `ask(question)` | Emits `prompt-request` (`kind: 'question'`) and awaits the answer |
+| `askComputerAccess(request)` | Emits `prompt-request` (`kind: 'computer-access'`) and awaits the answer; only an explicit allow counts. No permission rule or saved always-allow answers it. Absent when nobody can answer (`LoopDeps.unattended`, a background sub-agent), so the request is denied at once. A foreground sub-agent asks through its parent session |
 | `preapproved` | `true` when the user chose the tool-level `allow`: a rule that differs from the built-in defaults, a saved always-allow or a PreToolUse hook (`isPreapproved` in `permission.ts`). A default allow or a prompt answer does not set it; tools with their own in-page gate (`browser_*`) skip that second prompt |
 | `saveAlwaysAllow(toolName)` | Saves the same project-level always-allow the permission prompt's Always button saves (`SavedPermissions`), so an in-page gate's `Always allow` answer stops the following calls from prompting |
 | `onFileRead(filePath)` | Returns a `<system-reminder>` block with nearby `AGENTS.md`/`CLAUDE.md` content, deduped across the session |
@@ -341,8 +348,8 @@ decide(ctx, toolName, input):
 - **`canPrompt: false` means deny.** No channel to ask through is not permission to proceed. This is
   what makes background subagents safe.
 - **Plan mode** (`PLAN_RULES`) allows `read`, `glob`, `grep`, `webfetch`, `websearch`, `skill`,
-  `question`, `task`; asks for `bash` and `browser_*`; denies `write`, `edit`, `apply-patch`,
-  `revert`, `git`, `todowrite`.
+  `question`, `task`; asks for `bash`, `browser_*` and `computer_*`; denies `write`, `edit`, `apply-patch`,
+  `revert`, `git`, `todowrite`, `computer_app_act`.
 - **Bash is the leak.** A model denied `write` will happily run `sed -i`, `echo > file`, or
   `node -e "fs.writeFileSync(...)"`. `isWriteBashCommand` detects write redirects, write-ish command
   tokens (`sed -i`, `perl -i`, `tee`, `dd`, `mv`, `rm`, `cp`, `mkdir`, `touch`, `chmod`, `chown`,
@@ -355,8 +362,11 @@ Defaults from `DEFAULT_MEOW_CONFIG.permission`:
 
 | Rule | Tools |
 |---|---|
-| `allow` | `read`, `write`, `edit`, `glob`, `grep`, `apply-patch`, `todowrite`, `task`, `revert`, `skill`, `question`, `browser_*` |
+| `allow` | `read`, `write`, `edit`, `glob`, `grep`, `apply-patch`, `todowrite`, `task`, `revert`, `skill`, `question`, `browser_*`, `computer_*` |
 | `ask` | `bash`, `office` |
+
+`computer_*` is allowed because every app needs the user's approval on a card of its own; no permission rule and no saved
+allow answers that card.
 
 The `browser_*` default lets the tools run without a permission prompt but does not skip the browser's own
 site and script prompts. Defaults are merged into `meow.json` on every settings save, so a stored
@@ -803,7 +813,7 @@ reference, but the next turn must see the new mode.
 
 ## 3.15 Harness prompt, environment, and memory
 
-- **Static/dynamic split:** static content (identity, project instructions, memory rules, skills, mode, reply language, precedence) goes into the system prompt via `buildSystemPrompt` (provider-cached); dynamic content (env snapshot + memory index + browser state) is built by `turnContextSections` and sent as a `<system-reminder>` note stored on the user message's `context` (`turn-context.ts`), recomputed per run: the first message carries the full baseline (`renderContext`), later ones only the changed, added or removed sections (`renderContextUpdate`), and nothing is attached on a retry or when the last non-error transcript item is not a user message. The browser block (`browserReminderLines`) is added only when the runner has `browser_start`; it reports the session's current backend (settings default or switched), the settings default and Chrome pairing (from `MeowAgentManagerDeps.browserState`, composed in `index.ts` from `BrowserRouter.targetFor` + the bridge status), and tells the agent to pick a backend per task: builtin for localhost/dev servers/previews/public pages, Chrome for the user's own sign-ins, the user's named browser when given, and fall back to the other one only when `browser_start` fails.
+- **Static/dynamic split:** static content (identity, project instructions, memory rules, skills, mode, reply language, precedence) goes into the system prompt via `buildSystemPrompt` (provider-cached); dynamic content (env snapshot + memory index + browser state) is built by `turnContextSections` and sent as a `<system-reminder>` note stored on the user message's `context` (`turn-context.ts`), recomputed per run: the first message carries the full baseline (`renderContext`), later ones only the changed, added or removed sections (`renderContextUpdate`), and nothing is attached on a retry or when the last non-error transcript item is not a user message. The browser block (`browserReminderLines`) is added only when the runner has `browser_start`; it reports the session's current backend (settings default or switched), the settings default and Chrome pairing (from `MeowAgentManagerDeps.browserState`, composed in `index.ts` from `BrowserRouter.targetFor` + the bridge status), and tells the agent to pick a backend per task: builtin for localhost/dev servers/previews/public pages, Chrome for the user's own sign-ins, the user's named browser when given, and fall back to the other one only when `browser_start` fails. The computer block (`computerReminderLines`) is added only when the runner has `computer_status`; it lists the apps approved for the session and the rules for using them.
 - **Identity notes:** the identity section always appends `CHAT_MEDIA_NOTE` and then `PARALLEL_TOOLS_NOTE` (both in `prompt.ts`, also when the base system prompt is empty). `PARALLEL_TOOLS_NOTE` asks the model to put independent tool calls in one response, combine related read-only shell commands, and wait only when a call needs an earlier result; the scheduler is unchanged, so calls in one response still run in model order and only concurrency-safe ones run together. Every subagent's system prompt gets the same note.
 - **Precedence:** `AGENTS.md`/`CLAUDE.md` > memory > skills > base `systemPrompt`.
 - **Reply language:** `languageNote(cfg.language)` adds a `Language` section only for a translated language (currently `vi`), asking for prose in that language while code, identifiers, paths, commit messages and repository files stay English. English needs no section, so its cached prompt prefix is unchanged.

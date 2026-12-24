@@ -130,6 +130,59 @@ describe('McpManager', () => {
     expect(status[0].error).toMatch(/no transport/)
   })
 
+  describe('images in results', () => {
+    const image = (data: string) => ({ type: 'image' as const, data: Buffer.from(data).toString('base64'), mimeType: 'image/png' })
+    // Bytes starting with "bad" stand for a file that is not a readable image.
+    const saveImage: ToolContext['saveImage'] = async (bytes, mimeType) => {
+      const text = Buffer.from(bytes).toString()
+      return text.startsWith('bad') ? null : { path: `${text}.png`, mimeType, width: 1, height: 1 }
+    }
+    const stored = (name: string) => ({ path: `${name}.png`, mimeType: 'image/png', width: 1, height: 1 })
+    const connect = async (content: unknown[], maxTokens?: number): Promise<McpManager> => {
+      const server = new Server({ name: 'mock', version: '1' }, { capabilities: { tools: {} } })
+      servers.push(server)
+      server.setRequestHandler(ListToolsRequestSchema, async () => ({
+        tools: [{ name: 'shot', description: 'shot', inputSchema: { type: 'object', properties: {} } }]
+      }))
+      server.setRequestHandler(CallToolRequestSchema, async () => ({ content: content as never }))
+      const [serverSide, clientSide] = InMemoryTransport.createLinkedPair()
+      await server.connect(serverSide)
+      const mcp = new McpManager({ createTransport: () => clientSide, getMcpOutputMaxTokens: () => maxTokens })
+      managers.push(mcp)
+      await mcp.connect({ mock: { command: 'node' } })
+      return mcp
+    }
+    const run = async (content: unknown[], maxTokens?: number) =>
+      (await connect(content, maxTokens)).getTools().get('mcp__mock__shot')!.run({}, { ...ctx, saveImage })
+
+    it('returns the text and the stored images', async () => {
+      expect(await run([{ type: 'text', text: 'page' }, image('a')])).toEqual({ output: 'page', images: [stored('a')] })
+    })
+
+    it('names the images when there is no text, without base64', async () => {
+      expect(await run([image('a')])).toEqual({ output: '(1 image)', images: [stored('a')] })
+      expect(await run([image('a'), image('b')])).toEqual({ output: '(2 images)', images: [stored('a'), stored('b')] })
+    })
+
+    it('says when an image could not be read', async () => {
+      expect(await run([{ type: 'text', text: 'page' }, image('bad')])).toEqual({ output: 'page\n[1 image could not be read.]' })
+      expect(await run([image('a'), image('bad')])).toEqual({
+        output: '(1 image)\n[1 image could not be read.]', images: [stored('a')]
+      })
+    })
+
+    it('applies the token limit to the text only', async () => {
+      const big = await run([{ type: 'text', text: 'word '.repeat(2000) }, image('a')], 50)
+      expect(big.output).toContain('[truncated]')
+      expect(big.images).toEqual([stored('a')])
+      expect((await run([{ type: 'text', text: 'ok' }, image('a'.repeat(100_000))], 50)).output).toBe('ok')
+    })
+
+    it('keeps base64 out of a direct call too', async () => {
+      expect(await (await connect([image('a')])).callTool('mock', 'shot', {})).toEqual({ output: '(1 image)' })
+    })
+  })
+
   it('reports tool errors via result.error', async () => {
     const server = new Server({ name: 'mock', version: '1' }, { capabilities: { tools: {} } })
     servers.push(server)

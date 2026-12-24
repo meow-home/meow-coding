@@ -13,6 +13,7 @@
 | E2E | Playwright 1.62 (`_electron.launch`) |
 | Packager | electron-builder 26 |
 | Sidecar | Go (`sidecars/meow-cliproxy`) |
+| Computer use helper | C# 5 with the `csc.exe` of .NET Framework 4.8, which ships in Windows (`sidecars/meow-desktop/windows`) |
 
 ## 10.2 npm scripts
 
@@ -28,6 +29,8 @@
 | `e2e` | `playwright test` — **requires `npm run build` first** |
 | `build:extension` | esbuild → `out/browser-extension` |
 | `build:cliproxy` | Go build → `out/cliproxy/<os>-<arch>/meow-cliproxy[.exe]` |
+| `build:desktop-helper` | `csc.exe` → `out/desktop-helper/win32-x64/meow-desktop.exe`; does nothing on other systems. Runs before `dev`, `build`, `dist` and `dist:dir` |
+| `smoke:desktop-helper` | Runs the helper against a WinForms window and an Electron page it opens itself; about 30 s, Windows only. Also a step of the Windows release job |
 | `regen:models` | Regenerate `src/main/models-snapshot.json` from models.dev |
 | `dist` / `dist:dir` | Package Windows (NSIS + portable) / unpacked dir |
 | `dist:linux` / `dist:linux:dir` | Package Linux (AppImage + deb) |
@@ -82,6 +85,7 @@ Output goes to `out/{main,preload,renderer}`; `package.json` `main` points at `.
 | `out/browser-extension` | `browser-extension` |
 | `resources/tray-icon.png` | `tray-icon.png` |
 | `out/cliproxy/<CLIPROXY_PLATFORM>-<CLIPROXY_ARCH>/meow-cliproxy*` | `cliproxy` |
+| `out/desktop-helper/win32-x64/meow-desktop.exe` (Windows only) | `desktop-helper` |
 | `resources/third-party/CLIProxyAPI-LICENSE` | `third-party/CLIProxyAPI-LICENSE` |
 | `resources/third-party/ripgrep-LICENSE` | `third-party/ripgrep-LICENSE` |
 
@@ -154,6 +158,7 @@ Each e2e test launches the real app with `_electron.launch({ args: ['.'] })` and
 
 `MEOW_E2E_MOCK_CONNECTIONS=1` swaps the connections backend for `E2EConnectionFixtures` so OAuth is
 never exercised in tests.
+`MEOW_E2E_FAKE_DESKTOP=1` does the same for the computer use helper (`computer-use.spec.ts`, Windows only).
 
 ### Required before claiming completion
 

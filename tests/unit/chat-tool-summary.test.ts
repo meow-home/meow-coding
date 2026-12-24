@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ToolCallData } from '../../src/shared/types'
-import { callTarget, describeRunning, diffStats, isSubagentCall, stripCdPrefix, subagentCallTitle, summarizeCalls } from '../../src/renderer/src/components/chat/toolSummary'
+import { callTarget, computerCallTitle, computerSteps, describeRunning, diffStats, isSubagentCall, stripCdPrefix, subagentCallTitle, summarizeCalls } from '../../src/renderer/src/components/chat/toolSummary'
 
 let seq = 0
 function call(tool: string, input: Record<string, unknown>, extra: Partial<ToolCallData> = {}): ToolCallData {
@@ -75,6 +75,41 @@ describe('subagentCallTitle', () => {
   it('recognises the three spawning tools', () => {
     expect(['task', 'delegate_session', 'delegate_cli'].every(isSubagentCall)).toBe(true)
     expect(isSubagentCall('bash')).toBe(false)
+  })
+})
+
+describe('computer use', () => {
+  const act = call('computer_app_act', {
+    app: 'Notepad', summary: 'Save the note',
+    actions: [
+      { type: 'click', element: 14 }, { type: 'type', element: 5, text: 'hi' }, { type: 'click', x: 3, y: 4 },
+      { type: 'key', element: 5, key: 'Enter' }, { type: 'menu', path: ['File', 'Save'] }, { type: 'screenshot' }
+    ]
+  }, { metadata: { computer: { app: 'Notepad', lines: [{ type: 'click', outcome: 'done' }, { type: 'type', outcome: 'error' }] } } })
+
+  it('titles a call with its summary or the apps it names', () => {
+    expect(computerCallTitle(act)).toBe('Save the note')
+    expect(computerCallTitle(call('computer_request_access', { apps: ['Notepad', 'C:\\x\\calc.exe'], reason: 'r' }))).toBe('Notepad, calc.exe')
+    expect(computerCallTitle(call('computer_status', {}))).toBe('')
+  })
+
+  it('lists the actions with their outcomes', () => {
+    expect(computerSteps(act)).toEqual([
+      { text: 'click [14]', outcome: 'done' }, { text: 'type [5] "hi"', outcome: 'error' }, { text: 'click 3,4', outcome: undefined },
+      { text: 'key [5] Enter', outcome: undefined }, { text: 'menu File > Save', outcome: undefined }, { text: 'screenshot', outcome: undefined }
+    ])
+    expect(computerSteps(call('computer_app_view', { app: 'Notepad' }))).toBeNull()
+    expect(computerSteps(call('computer_app_act', { actions: [null] }))).toEqual([{ text: '', outcome: undefined }])
+  })
+
+  it('names the app in the summary and while running', () => {
+    const view = call('computer_app_view', { app: 'Notepad', view: 'screenshot' })
+    expect(summarizeCalls([view, act])).toBe('Used Notepad')
+    expect(summarizeCalls([view, call('computer_app_view', { app: 'Paint' })])).toBe('Used the computer (2 steps)')
+    expect(summarizeCalls([call('computer_request_access', { apps: ['Notepad'] })])).toBe('Asked to use desktop apps')
+    expect(describeRunning(act)).toBe('Using Notepad: Save the note')
+    expect(describeRunning(view)).toBe('Using Notepad')
+    expect(describeRunning(call('computer_request_access', {}))).toBe('Waiting for you')
   })
 })
 

@@ -65,6 +65,13 @@ describe('decidePermission (plan mode)', () => {
     expect(decidePermission('plan', {}, () => true, 'edit')).toBe('deny')
   })
 
+  it('allows computer tools by default, and only looking in plan mode', () => {
+    const rules = DEFAULT_MEOW_CONFIG.permission
+    expect(decidePermission('build', rules, noSaved, 'computer_app_act')).toBe('allow')
+    expect(decidePermission('plan', rules, noSaved, 'computer_app_view')).toBe('ask')
+    expect(decidePermission('plan', rules, () => true, 'computer_app_act')).toBe('deny')
+  })
+
   it('asks for browser tools in plan mode even if config allows them', () => {
     expect(decidePermission('plan', { 'browser_*': 'allow' }, noSaved, 'browser_click')).toBe('ask')
     expect(decidePermission('plan', { 'browser_*': 'allow' }, () => true, 'browser_click')).toBe('ask')

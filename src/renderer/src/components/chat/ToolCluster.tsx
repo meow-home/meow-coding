@@ -119,7 +119,7 @@ export default memo(function ToolCluster({ steps, live, cwd, onOpenChanges, onOp
           ? <ThoughtStep key={s.id} text={s.text} />
           // Steps stay collapsed even while running — the header already
           // names the active step; the user clicks a row to see its body.
-          : <ToolCallCard key={s.call.id} call={s.call} collapseWhileRunning />
+          : <ToolCallCard key={s.call.id} call={s.call} collapseWhileRunning onOpenImage={onOpenImage} />
         )}
       </div>
     </details>

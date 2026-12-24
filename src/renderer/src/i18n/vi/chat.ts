@@ -1,5 +1,6 @@
 /** Chat surface: composer, feed, pickers, context footer, tool and task cards. */
 const viChat: Record<string, string> = {
+  'Meow is using {app}': 'Meow đang dùng {app}',
   // Composer ("+" menu, model/mode/variant pickers)
   Add: 'Thêm',
   'Add files or photos': 'Thêm tệp hoặc ảnh',

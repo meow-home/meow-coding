@@ -29,7 +29,8 @@ const DEFAULT_TOOLS = [
   'browser_evaluate',
   'browser_click',
   'browser_type',
-  'browser_select'
+  'browser_select',
+  'computer_*'
 ]
 
 // Browser tools whose in-page gate (script approval / non-loopback site approval)
@@ -58,7 +59,8 @@ const TOOL_METADATA: Record<string, { description: string }> = {
   browser_evaluate: { description: 'Run scripts in the page with your signed-in session' },
   browser_click: { description: 'Click on a non-loopback site in the browser' },
   browser_type: { description: 'Type into a non-loopback site in the browser' },
-  browser_select: { description: 'Select an option on a non-loopback site in the browser' }
+  browser_select: { description: 'Select an option on a non-loopback site in the browser' },
+  'computer_*': { description: 'Desktop apps, when computer use is on; you still approve each app' }
 }
 
 const PERMISSION_CONFIG: Record<

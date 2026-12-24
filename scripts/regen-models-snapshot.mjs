@@ -27,6 +27,7 @@ async function main() {
         if (m.limit.output !== undefined) raw.limit.output = m.limit.output
       }
       if (Array.isArray(m.reasoning_options)) raw.reasoning_options = m.reasoning_options
+      if (Array.isArray(m.modalities?.input)) raw.image = m.modalities.input.includes('image')
       models[mid] = raw
     }
     out[pid] = {

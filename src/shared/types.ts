@@ -5,15 +5,8 @@ export const DRAFT_SESSION_ID = 'draft'
 export type AppTheme =
   | 'dark'
   | 'light'
-  | 'terminal'
-  | 'paper'
-  | 'glass'
-  | 'sticker'
-  | 'cobalt'
   | 'macos'
   | 'macos-dark'
-  | 'kuromi-pastel'
-  | 'kuromi-midnight'
   | 'bento-light'
   | 'bento-dark'
 
@@ -305,6 +298,55 @@ export interface ChatMessage {
   createdAt: number
 }
 
+/** What a session may do with an approved desktop app. */
+export type ComputerTier = 'view' | 'click' | 'full'
+
+export interface ComputerSettings {
+  enabled: boolean
+  /** App ids (`ComputerAccessApp.id`) no session may use. */
+  deniedApps: string[]
+  /** Draw a frame and Meow's own pointer over the window in use. */
+  showPointer: boolean
+}
+
+/** The desktop apps whose windows a session is using right now. */
+export interface ComputerState {
+  apps: string[]
+}
+
+/** Apps the user can deny. `error` tells why the helper does not work. */
+export interface ComputerAppList {
+  apps: { id: string; name: string }[]
+  error?: string
+}
+
+export interface ComputerAccessApp {
+  /** Executable path or Store app id. */
+  id: string
+  name: string
+  tier: ComputerTier
+  warning?: string
+  /** Data URL. */
+  icon?: string
+}
+
+/** Asks the user whether a session may use desktop apps. */
+export interface ComputerAccessRequest {
+  /** Written by the model; to be shown as plain text and marked as such. */
+  reason: string
+  apps: ComputerAccessApp[]
+}
+
+/** An image a tool returned. The bytes stay in a file; only this reference is stored. */
+export interface ToolImage {
+  path: string
+  mimeType: string
+  width: number
+  height: number
+  /** No longer sent to the model, to keep the request small. The chat still shows it. */
+  dropped?: boolean
+}
+
 export interface ToolCallData {
   id: string
   tool: string
@@ -313,6 +355,7 @@ export interface ToolCallData {
   error?: string
   permission: 'pending' | 'allowed' | 'denied'
   metadata?: Record<string, unknown>
+  images?: ToolImage[]
 }
 
 /**
@@ -360,7 +403,8 @@ export type ChatEvent =
   | { type: 'tool-start'; agentId: string; call: ToolCallData }
   | { type: 'tool-result'; agentId: string; call: ToolCallData }
   | { type: 'prompt-request'; agentId: string; promptId: string
-      kind: 'permission' | 'question'; call?: ToolCallData; question?: string
+      kind: PromptKind; call?: ToolCallData; question?: string
+      access?: ComputerAccessRequest
       options?: QuestionOption[]; multiple?: boolean; custom?: boolean
       submitLabel?: string; skipLabel?: string; customLabel?: string
       taskId?: string; subagentType?: string }
@@ -391,6 +435,7 @@ export type ChatEvent =
       /** The call's input, so the pane renders the chat's own tool cards/summaries. */
       toolInput?: Record<string, unknown>
       toolOutput?: string
+      toolImages?: ToolImage[]
       toolError?: string
       toolPermission?: ToolCallData['permission']
       reasoning?: string; background?: boolean; result?: string
@@ -454,10 +499,14 @@ export interface PromptResponse {
 
 /** Content of a prompt the agent is currently waiting on, so a remounted
  *  chat panel can restore the popup instead of leaving the agent hanging. */
+/** `computer-access` asks for desktop apps; saved always-allows do not answer it. */
+export type PromptKind = 'permission' | 'question' | 'computer-access'
+
 export interface PendingPromptInfo {
   promptId: string
-  kind: 'permission' | 'question'
+  kind: PromptKind
   call?: ToolCallData
+  access?: ComputerAccessRequest
   question?: string
   options?: QuestionOption[]
   multiple?: boolean
@@ -478,6 +527,8 @@ export interface ProviderSettings {
   models: string[]
   /** Provider type for API compatibility (e.g. 'deepseek', 'openai'). Used to handle provider-specific requirements like reasoning_content echo. */
   providerType?: string
+  /** The user's own answer to "does this model read images?", over the catalog's. */
+  imageModels?: Record<string, boolean>
 }
 
 export type PermissionRule = 'allow' | 'ask' | 'deny'
@@ -542,6 +593,8 @@ export interface MeowSettings {
   lastUsedModel?: ModelRef
   /** Browser backend and site-approval policy (meow.json `browser`). */
   browser?: { backend: 'builtin' | 'chrome'; siteApproval: 'ask' | 'off' }
+  /** Computer use (meow.json `computer`). */
+  computer?: ComputerSettings
   /** Interface + agent reply language (meow.json `language`); unset = English. */
   language?: AppLanguage
 }
@@ -576,6 +629,8 @@ export interface CatalogProviderSummary {
   name: string
   api?: string
   modelCount: number
+  /** Models that read images according to the catalog. */
+  imageModels: string[]
 }
 
 export interface McpServerStatus {

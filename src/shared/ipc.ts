@@ -1,5 +1,5 @@
 import type {
-  AgentConfig, AppTheme, AgentState, ArtifactEntry, CatalogProviderSummary, ChatEvent, ChatMessage, Command,
+  AgentConfig, AppTheme, AgentState, ArtifactEntry, CatalogProviderSummary, ChatEvent, ChatMessage, Command, ComputerAppList, ComputerState,
   BackgroundProcInfo, ConnectionAccount, ContextChangedEvent, ContextInfo, DirEntry, FileContentResult, FileOpenResult, FileSuggestion, FileViewerPayload, ImageContentResult, MonitorInfo,
   GitActionResult, GitBlameLine, GitBranch, GitCommit, GitDiffResult, GitStatus, GitStatusDetail,
   ImageAttachment, LogLevel, McpServerStatus, MeowSettings, ModelRef, NewAgentInput, PendingPromptInfo, ProjectSearchHit, PromptResponse,
@@ -117,6 +117,10 @@ export const Channels = {
   EventAgentBackground: 'agent:background',
   BackgroundProcsList: 'procs:list',
   TasksHistory: 'procs:history',
+  ComputerStatus: 'computer:status',
+  ComputerAppsList: 'computer:apps',
+  ComputerStop: 'computer:stop',
+  EventComputerState: 'computer:state',
   MonitorsList: 'procs:monitors',
   MonitorsCancel: 'procs:monitors-cancel',
   SubagentCancel: 'agent:subagent-cancel',
@@ -343,6 +347,13 @@ export interface AgentApi {
   backgroundProcsList(agentId: string): Promise<BackgroundProcInfo[]>
   /** Stored shells and watches of the session, so its task history survives a restart. */
   tasksHistory(agentId: string): Promise<TaskHistoryRow[]>
+  /** Desktop apps the session is using right now. */
+  getComputerStatus(agentId: string): Promise<ComputerState>
+  /** Reads the installed apps through the helper, so it also shows whether the helper works. */
+  listComputerApps(): Promise<ComputerAppList>
+  /** Stops the turn and gives the session's windows back. */
+  stopComputer(agentId: string): Promise<void>
+  onComputerState(cb: (e: ComputerState & { agentId: string }) => void): () => void
   monitorsList(agentId: string): Promise<MonitorInfo[]>
   /** Stops a watching monitor, or dismisses a resolved one from the task list. */
   monitorsCancel(id: string): Promise<void>

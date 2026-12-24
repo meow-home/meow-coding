@@ -19,7 +19,8 @@ Two independent ways to reach a model:
     "apiKeyEnv": "<ID>_API_KEY",  // env fallback, auto-set when neither of the above is present
     "baseUrl": "https://…",
     "models":  ["model-a", "model-b"],
-    "providerType": "deepseek"    // optional API-compatibility hint
+    "providerType": "deepseek",   // optional API-compatibility hint
+    "imageModels": { "model-b": true }  // optional: overrides the catalog on whether a model reads images
   }
 },
 "model": "<default provider id>"
@@ -137,7 +138,7 @@ API:
 
 | Method | Returns |
 |---|---|
-| `fetch()` | `Record<providerId, CatalogProvider>` — `{ name, api, npm, models[], limits, variants }` |
+| `fetch()` | `Record<providerId, CatalogProvider>` — `{ name, api, npm, models[], limits, variants, images }` (`images`: model id → whether it reads images, from `modalities.input`; absent when unknown) |
 | `list()` | `CatalogProviderSummary[]` for the Providers UI |
 | `getModelLimit(providerId, modelId)` | `{ context?, output? }` |
 | `getVariants` / `getVariantOptions` | Variant ids / the provider option body for one variant |

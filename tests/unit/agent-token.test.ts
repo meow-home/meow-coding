@@ -36,6 +36,13 @@ describe('estimateUsage', () => {
     expect(estimateUsage(items)).toBeLessThan(5000)
   })
 
+  it('counts an image inside a tool result the same way', () => {
+    const part = { type: 'image-data', data: 'A'.repeat(1_000_000), mediaType: 'image/png' }
+    const messages = [{ role: 'tool', content: [{ type: 'tool-result', output: { type: 'content', value: [part] } }] }]
+    expect(estimateUsage(messages)).toBeGreaterThan(1000)
+    expect(estimateUsage(messages)).toBeLessThan(5000)
+  })
+
   it('still counts ordinary text content by length', () => {
     const tokens = estimateUsage([{ role: 'user', content: 'y'.repeat(3500) }])
     expect(tokens).toBeGreaterThan(990)

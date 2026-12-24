@@ -46,6 +46,8 @@ in `src/main/index.ts`).
 | `logs/<agentId>.log` | `log-manager.ts` | text | Raw PTY output, append-only |
 | `logs/<YYYY-MM-DD>-log.txt` | `system-logger.ts` | text | App-wide system log (main/render/agent), append-only, pruned after 7 days on startup |
 | `truncation/<agentId>-<toolId>.txt` | `agent/truncation.ts` | text | Full text of truncated tool output, JSON pretty-printed; MCP output is keyed by the call id so a repeat call cannot overwrite an earlier file; cleaned up after 7 days on startup |
+| `computer-captures/*.jpg` | `computer/captures.ts` | image | Window pictures on their way from the desktop helper; each is deleted once read, leftovers at the next capture after a start |
+| `tool-images/<sessionId>/*.{png,jpg}` | `tool-images.ts` | image | Images returned by tools, shrunk to 1568 px / 1.15 MP. The transcript stores only the path and size. Deleted with the session, and after 30 days on startup |
 | `connections/index.json` | `connections/connection-store.ts` | `{ version: 1, accounts: ConnectionAccount[] }` | **Metadata only** — never secrets |
 | `connections/vault.json` | `vault.ts` | `{ ref: base64 }` | `safeStorage`-encrypted secrets |
 | `connections/runtime/` | `connections/codex-proxy-manager.ts` | random owner-only dir | Sidecar config containing OAuth tokens; removed on graceful shutdown, stale dirs cleaned at next launch |
@@ -115,7 +117,8 @@ writes it through `settingsToConfig`.
       "apiKeyEnv": "ANTHROPIC_API_KEY",   // env fallback when neither is set
       "baseUrl": "https://api.anthropic.com",
       "models": ["claude-sonnet-4-5"],
-      "providerType": "deepseek"          // optional: forces provider-specific API handling
+      "providerType": "deepseek",         // optional: forces provider-specific API handling
+      "imageModels": { "my-model": true } // optional: whether a model reads images, over the catalog
     }
   },
   "model": "anthropic",                   // the DEFAULT PROVIDER id (historical key name)
@@ -168,6 +171,7 @@ writes it through `settingsToConfig`.
   "lsp": { "enabled": true, "diagnosticsTimeoutMs": 3000 },
   "notifications": { "needsInput": true, "onDone": true },
   "language": "en",                          // interface + agent reply language: "en" | "vi"
+  "computer": { "enabled": false, "deniedApps": [], "showPointer": true }, // computer use (Windows); deniedApps holds lower-case executable paths or Store app ids; showPointer draws a frame and pointer over the window in use
 
   // ── Terminal ─────────────────────────────────────────────────────────────
   "terminal": {
@@ -445,7 +449,7 @@ Everything else: $ARGUMENTS
 
 | Key | Value |
 |---|---|
-| `meow.theme` | one of `'dark'` (default), `'light'`, `'terminal'`, `'paper'`, `'glass'`, `'sticker'`, `'cobalt'`, `'macos'`, `'macos-dark'`, `'kuromi-pastel'`, `'kuromi-midnight'`, `'bento-light'`, `'bento-dark'` |
+| `meow.theme` | one of `'dark'` (default), `'light'`, `'macos'`, `'macos-dark'`, `'bento-light'`, `'bento-dark'` |
 | `meow.language` | `'en'` (default) / `'vi'` — mirror of `meow.json`'s `language` so the first paint is already translated |
 | `meow.rightpanel.open` | `'1'` / `'0'` |
 | `meow.rightpanel.tab` | `'tree'` / `'artifacts'` |
@@ -466,6 +470,7 @@ see [9.7](09-ui-guide.md#97-localization-i18n)).
 | `MEOW_USER_DATA` | `src/main/index.ts` | Overrides the Electron `userData` directory (used by e2e tests) |
 | `MEOW_BROWSER_BRIDGE_PORT` | `src/main/index.ts` | Overrides the browser bridge port `3927`; `0` picks a free one (`playwright.config.ts` sets it so the user's Chrome extension cannot reach a test app) |
 | `MEOW_E2E_MOCK_CONNECTIONS=1` | `src/main/index.ts` | Serves the connection IPC channels from `E2EConnectionFixtures` instead of the real manager |
+| `MEOW_E2E_FAKE_DESKTOP=1` | `src/main/index.ts` | Replaces the computer use helper with `E2EDesktopDriver`; ignored in packaged builds |
 | `MEOW_GIT_BASH_PATH` | `agent/tools/bash.ts` | Explicit Git Bash path on Windows |
 | `TAVILY_API_KEY` | `agent/tools/websearch.ts` | Required for the `websearch` tool |
 | `<PROVIDER>_API_KEY` | `agent/config.ts` `resolveApiKey` | Fallback API key when neither `apiKey` nor `keyRef` is set |

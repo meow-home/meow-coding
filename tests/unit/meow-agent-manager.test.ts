@@ -1,7 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { z } from 'zod'
 import { MeowAgentManager } from '../../src/main/meow-agent-manager'
 import type { MeowAgentManagerDeps } from '../../src/main/meow-agent-manager'
 import { makeSessionStore } from '../helpers/session-store'
@@ -12,6 +13,7 @@ import { AppDatabase } from '../../src/main/db/app-database'
 import { TruncationStore } from '../../src/main/agent/truncation'
 import { SubagentTranscriptStore } from '../../src/main/agent/subagent-transcript-store'
 import { TaskHistoryStore } from '../../src/main/agent/task-history-store'
+import { ToolImageStore } from '../../src/main/tool-images'
 import { CommandStore } from '../../src/main/agent/commands'
 import { SavedPermissions } from '../../src/main/agent/saved-permissions'
 import type { SavedPermission } from '../../src/main/agent/saved-permissions'
@@ -80,6 +82,8 @@ async function makeManager(opts: StubLlmOptions & {
   vault?: Vault
   subagents?: SubagentTranscriptStore
   taskHistory?: TaskHistoryStore
+  toolImages?: ToolImageStore
+  computer?: MeowAgentManagerDeps['computer']
 } = {}) {
   const cfgDir = mkdtempSync(path.join(tmpdir(), 'meow-mgr-cfg-'))
   const defaultCfg = path.join(cfgDir, 'meow.json')
@@ -165,6 +169,8 @@ async function makeManager(opts: StubLlmOptions & {
     vault: opts.vault,
     subagents: opts.subagents,
     taskHistory: opts.taskHistory,
+    toolImages: opts.toolImages,
+    computer: opts.computer,
     env: { ANTHROPIC_API_KEY: 'sk-test' } as NodeJS.ProcessEnv
   })
   manager.setOnEvent(e => events.push(e))
@@ -569,6 +575,37 @@ describe('MeowAgentManager', () => {
     expect(manager.getPendingPrompt('a1')).toBeNull()
   })
 
+  it('getPendingPrompt returns the access card of a sub-agent, and Always saves nothing for it', async () => {
+    const access = { reason: 'r', apps: [{ id: 'a', name: 'A', tier: 'full' as const }] }
+    let answer: boolean | undefined
+    const tool: ToolDefinition = {
+      name: 'computer_request_access', description: 'x', schema: z.object({}),
+      run: async (_input, ctx) => {
+        answer = await ctx.askComputerAccess!(access)
+        return { output: 'x' }
+      }
+    }
+    const call = (toolName: string, toolInput: Record<string, unknown>) =>
+      [{ kind: 'tool-call' as const, toolCallId: toolName, toolName, toolInput }, { kind: 'finish' as const }]
+    const text = [{ kind: 'text' as const, text: 'ok' }, { kind: 'finish' as const }]
+    const { manager, savedPermissions } = await makeManager({
+      computer: { tools: () => [tool], state: () => ({ apps: [] }) },
+      partsQueue: [call('task', { description: 'd', prompt: 'p' }), call(tool.name, {}), text, text]
+    })
+    const save = vi.spyOn(savedPermissions, 'save')
+    manager.newSession('a1')
+    const turn = manager.send('a1', 'go')
+    const info = await vi.waitFor(() => {
+      const pending = manager.getPendingPrompt('a1')
+      expect(pending).toMatchObject({ kind: 'computer-access', access })
+      return pending!
+    })
+    manager.respondPrompt('a1', info.promptId, { allow: true, always: true })
+    await turn
+    expect(answer).toBe(true)
+    expect(save).not.toHaveBeenCalled()
+  })
+
   it('emits onPromptStateChange and listPendingPrompts while an agent waits on input', async () => {
     const states: Array<{ agentId: string; pending: boolean }> = []
     const { manager, events } = await makeManager({
@@ -682,6 +719,71 @@ describe('MeowAgentManager', () => {
     expect(store.get(oldId)?.items.length).toBeGreaterThan(0)
   })
 
+  it('decides image support from the setting, then the catalog, then no', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'meow-mgr-vision-'))
+    const toolImages = new ToolImageStore(path.join(dir, 'img'), bytes => ({ bytes, mimeType: 'image/png', width: 1, height: 1 }))
+    const saved = await toolImages.save('s', Buffer.from('pixels'), 'image/png')
+    const shot = { name: 'read', description: 'read', schema: { parse: () => ({}) } as never, run: async () => ({ output: 'x', images: [saved!] }) }
+    const sentImage = async (catalogFlag?: boolean, setting?: boolean): Promise<boolean> => {
+      const configPath = path.join(dir, `${catalogFlag}-${setting}.json`)
+      writeFileSync(configPath, JSON.stringify({
+        provider: { test: { apiKey: 'k', models: ['m'], ...(setting === undefined ? {} : { imageModels: { m: setting } }) } }, model: 'test'
+      }))
+      const input = catalogFlag ? ['text', 'image'] : ['text']
+      const catalog = new ModelsCatalog(`${configPath}.catalog`, (async () => ({
+        ok: true,
+        json: async () => ({ test: { models: { m: catalogFlag === undefined ? {} : { modalities: { input } } } } })
+      })) as unknown as typeof fetch)
+      const { manager, llmMessages } = await makeManager({
+        configPath, catalog, toolImages, tools: [shot],
+        partsQueue: [[{ kind: 'tool-call', toolCallId: 'c1', toolName: 'read', toolInput: {} }, { kind: 'finish' }]]
+      })
+      await manager.send('a1', 'look')
+      return JSON.stringify(llmMessages[1]).includes(Buffer.from('pixels').toString('base64'))
+    }
+    expect(await sentImage()).toBe(false)
+    expect(await sentImage(true)).toBe(true)
+    expect(await sentImage(false)).toBe(false)
+    expect(await sentImage(true, false)).toBe(false)
+    expect(await sentImage(undefined, true)).toBe(true)
+  })
+
+  it('stores the images a tool saves under the session that is running', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'meow-mgr-img-'))
+    const toolImages = new ToolImageStore(root, bytes => ({ bytes, mimeType: 'image/png', width: 1, height: 1 }))
+    const shot: ToolDefinition = {
+      name: 'read', description: 'read', schema: { parse: () => ({}) } as never,
+      run: async (_input, ctx) => ({ output: 'x', images: [(await ctx.saveImage!(Buffer.from('p'), 'image/png'))!] })
+    }
+    const { manager, store } = await makeManager({
+      toolImages, tools: [shot],
+      partsQueue: [[{ kind: 'tool-call', toolCallId: 'c1', toolName: 'read', toolInput: {} }, { kind: 'finish' }]]
+    })
+    await manager.send('a1', 'look')
+    const session = manager.listSessions('a1')[0].id
+    const call = store.transcript(session).find(it => it.kind === 'tool')
+    expect(call?.kind === 'tool' && path.dirname(call.tool.images![0].path)).toBe(path.join(root, session))
+  })
+
+  it('keeps the image overrides when a provider is edited', async () => {
+    const configPath = path.join(mkdtempSync(path.join(tmpdir(), 'meow-mgr-img-')), 'meow.json')
+    writeFileSync(configPath, JSON.stringify({ provider: { test: { apiKey: 'k', models: ['m'], imageModels: { m: true } } }, model: 'test' }))
+    const { manager } = await makeManager({ configPath })
+    const settings = await manager.connectProvider('test', '', 'http://localhost:1', ['m'])
+    expect(settings.providers.find(p => p.id === 'test')?.imageModels).toEqual({ m: true })
+  })
+
+  it('removeAgent deletes the image folders of its sessions only', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'meow-mgr-img-'))
+    const toolImages = new ToolImageStore(root, bytes => ({ bytes, mimeType: 'image/png', width: 1, height: 1 }))
+    const { manager } = await makeManager({ toolImages })
+    await manager.send('a1', 'hello')
+    await toolImages.save(manager.listSessions('a1')[0].id, Buffer.from('x'), 'image/png')
+    await toolImages.save('other', Buffer.from('x'), 'image/png')
+    manager.removeAgent('a1')
+    expect(readdirSync(root)).toEqual(['other'])
+  })
+
   it('removeAgent deletes the agent sessions', async () => {
     const { manager, store } = await makeManager()
     await manager.send('a1', 'hello')
@@ -728,6 +830,31 @@ describe('MeowAgentManager', () => {
     const renamed = manager.renameSession('a1', s.id, 'My custom title')
     expect(renamed?.title).toBe('My custom title')
     expect(manager.listSessions('a1')[0].title).toBe('My custom title')
+  })
+
+  it('offers computer use from the next turn after it is turned on, and nothing while it is off', async () => {
+    let on = false
+    const status: ToolDefinition = { name: 'computer_status', description: 'x', schema: z.object({}), run: async () => ({}) }
+    const { manager, llmCalls, llmMessages, events } = await makeManager({
+      computer: { tools: () => (on ? [status] : []), state: () => ({ apps: [] }) }
+    })
+    const turn = async (text: string): Promise<void> => {
+      const before = events.filter(e => e.type === 'done').length
+      await manager.send('a1', text)
+      await vi.waitFor(() => expect(events.filter(e => e.type === 'done').length).toBe(before + 1))
+    }
+    await turn('one')
+    expect(llmCalls.at(-1)).not.toContain('computer_status')
+    expect(JSON.stringify(llmMessages.at(-1))).not.toContain('Computer use:')
+    on = true
+    await manager.reload()
+    await turn('two')
+    expect(llmCalls.at(-1)).toContain('computer_status')
+    expect(JSON.stringify(llmMessages.at(-1))).toContain('Computer use:')
+    on = false
+    await manager.reload()
+    await turn('three')
+    expect(llmCalls.at(-1)).not.toContain('computer_status')
   })
 
   it('getSettings has no built-in provider presets', async () => {

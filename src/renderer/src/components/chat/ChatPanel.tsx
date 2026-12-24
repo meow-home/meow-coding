@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { callTarget } from './toolSummary'
 import { AlertCircle, ArrowRight, Check, ChevronDown, Folder, FolderPlus, GitBranch, MessageSquare, Pencil, RotateCw, ShieldCheck, Trash2, X } from '../icons'
-import type { AgentMode, ChatDelegationMeta, ChatEvent, ChatMessage, ChatNotice, ChatTranscriptItem, Command, ContextSection, ImageAttachment, QuestionOption, QueuedMessage, TodoItem, ToolCallData } from '@shared/types'
+import type { AgentMode, ChatDelegationMeta, ChatEvent, ChatMessage, ChatNotice, ChatTranscriptItem, Command, ComputerAccessRequest, ContextSection, ImageAttachment, PromptKind, QuestionOption, QueuedMessage, TodoItem, ToolCallData } from '@shared/types'
 import { DRAFT_SESSION_ID } from '@shared/types'
 import { appendStreamDelta } from '@shared/text'
 import { contextTokens } from '@shared/usage'
@@ -15,6 +15,8 @@ import type { MeowPetEvent } from './MeowPet'
 import { useChatScroll } from './useChatScroll'
 import { buildQuestionAnswer } from './questionAnswer'
 import ToolCallCard from './ToolCallCard'
+import ComputerAccessCard from './ComputerAccessCard'
+import ComputerControlBar from './ComputerControlBar'
 import ToolCluster, { type ClusterStep } from './ToolCluster'
 import TodoCard from './TodoCard'
 import MarkdownText from './MarkdownText'
@@ -136,8 +138,9 @@ function clusterToolRows(items: FeedItem[]): FeedItem[] {
 
 interface PendingPrompt {
   promptId: string
-  promptType: 'permission' | 'question'
+  promptType: PromptKind
   call?: ToolCallData
+  access?: ComputerAccessRequest
   question?: string
   options?: QuestionOption[]
   multiple?: boolean
@@ -474,6 +477,7 @@ function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeCha
         promptId: info.promptId,
         promptType: info.kind,
         call: info.call,
+        access: info.access,
         question: info.question,
         options: info.options,
         multiple: info.multiple,
@@ -776,6 +780,7 @@ if (e.type === 'usage') {
         promptId: e.promptId,
         promptType: e.kind,
         call: e.call,
+        access: e.access,
         question: e.question,
         options: e.options,
         multiple: e.multiple,
@@ -1195,7 +1200,7 @@ if (e.type === 'usage') {
             )
           }
           if (item.kind === 'tool') {
-            return <ToolCallCard key={item.id} call={item.call} />
+            return <ToolCallCard key={item.id} call={item.call} onOpenImage={setLightboxUrl} />
           }
           if (item.kind === 'cluster') {
             return <ToolCluster
@@ -1252,7 +1257,14 @@ if (e.type === 'usage') {
         {running && <div className="chat-running">{t('Meow is working…')}</div>}
         {onOpenTasks && <BackgroundTasksCard agentId={agentId} onOpenPane={onOpenTasks} />}
         {todos.length > 0 && <TodoCard todos={todos} />}
-        {pendingPrompt && (
+        {pendingPrompt?.access && (
+          <ComputerAccessCard
+            key={pendingPrompt.promptId}
+            request={pendingPrompt.access}
+            onAnswer={allow => respond(pendingPrompt.promptId, allow)}
+          />
+        )}
+        {pendingPrompt && pendingPrompt.promptType !== 'computer-access' && (
           <div className="chat-prompt" ref={pendingPrompt.promptType === 'permission' ? promptRef : undefined}
             tabIndex={pendingPrompt.promptType === 'permission' ? -1 : undefined}>
             <div className="chat-prompt-head">
@@ -1414,6 +1426,7 @@ if (e.type === 'usage') {
       )}
       </div>
       <div className="chat-composer">
+        {window.api.platform === 'win32' && <ComputerControlBar agentId={agentId} />}
         {queue.length > 0 && (
           <div className={`chat-queue ${queueCollapsed ? 'collapsed' : ''}`}>
             <button

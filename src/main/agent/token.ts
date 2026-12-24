@@ -27,5 +27,9 @@ export function estimateUsage(value: unknown): number {
 
 function replaceImageData(_key: string, value: unknown): unknown {
   if (typeof value === 'string' && IMAGE_DATA_URL.test(value)) return IMAGE_PLACEHOLDER
+  // An image inside a tool result is bare base64, without the data: prefix.
+  if (value && typeof value === 'object' && (value as { type?: unknown }).type === 'image-data') {
+    return { ...value, data: IMAGE_PLACEHOLDER }
+  }
   return value
 }

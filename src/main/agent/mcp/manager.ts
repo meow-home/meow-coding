@@ -7,8 +7,8 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js'
 import { ListRootsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
-import type { ToolDefinition } from '../tools/types'
-import type { McpServerConfig } from '../../../shared/types'
+import type { ToolContext, ToolDefinition } from '../tools/types'
+import type { McpServerConfig, ToolImage } from '../../../shared/types'
 import { buildSpawnCommand } from '../../pty-manager'
 import type { TruncationStore } from '../truncation'
 import { estimateTokens, charsForTokens } from '../token'
@@ -22,6 +22,47 @@ export type { McpServerConfig }
 export function mcpToolName(serverName: string, toolName: string): string {
   const safe = (s: string): string => s.replace(/[^a-zA-Z0-9_-]/g, '_')
   return `mcp__${safe(serverName)}__${safe(toolName)}`
+}
+
+interface McpContent {
+  type: string
+  text?: string
+  data?: string
+  mimeType?: string
+}
+
+const countImages = (n: number): string => (n === 1 ? '1 image' : `${n} images`)
+
+/**
+ * Splits a result into text and stored images. Image bytes never go into the
+ * text: base64 there costs a lot of context and the model cannot see it.
+ */
+async function readContent(
+  content: McpContent[],
+  saveImage?: ToolContext['saveImage']
+): Promise<{ text: string; note: string; images: ToolImage[] }> {
+  const texts = content.filter(c => c.type === 'text').map(c => c.text ?? '')
+  const pictures = content.filter(c => c.type === 'image')
+  const images: ToolImage[] = []
+  for (const picture of pictures) {
+    try {
+      const image = await saveImage?.(Buffer.from(picture.data ?? '', 'base64'), picture.mimeType ?? '')
+      if (image) images.push(image)
+    } catch (err) {
+      console.warn('[meow] mcp: could not store an image:', err)
+    }
+  }
+  let text = texts.join('\n')
+  if (!text) {
+    const rest = content.filter(c => c.type !== 'text' && c.type !== 'image')
+    const shown = saveImage ? images.length : pictures.length
+    text = [
+      ...(rest.length > 0 || pictures.length === 0 ? [JSON.stringify(pictures.length === 0 ? content : rest)] : []),
+      ...(shown > 0 ? [`(${countImages(shown)})`] : [])
+    ].join('\n')
+  }
+  const failed = saveImage ? pictures.length - images.length : 0
+  return { text, note: failed > 0 ? `[${countImages(failed)} could not be read.]` : '', images }
 }
 
 export interface McpToolInfo {
@@ -188,10 +229,10 @@ export class McpManager {
     if (!conn) return { error: `MCP server "${serverName}" is not connected` }
     try {
       const res = await conn.client.callTool({ name: toolName, arguments: input })
-      const content = (res.content ?? []) as Array<{ type: string; text?: string }>
+      const content = (res.content ?? []) as McpContent[]
       const text = content.filter(c => c.type === 'text').map(c => c.text ?? '').join('\n')
       if (res.isError) return { error: text || 'mcp tool error' }
-      return { output: text || JSON.stringify(content) }
+      return { output: (await readContent(content)).text }
     } catch (err) {
       return { error: err instanceof Error ? err.message : String(err) }
     }
@@ -215,22 +256,25 @@ export class McpManager {
             const current = this.connections.get(serverName)
             if (!current) return { error: `MCP server "${serverName}" is not connected` }
             const res = await current.client.callTool({ name: tool.name, arguments: input })
-            const content = (res.content ?? []) as Array<{ type: string; text?: string }>
-            const texts = content.filter(c => c.type === 'text').map(c => c.text ?? '')
-            const text = texts.join('\n')
+            const content = (res.content ?? []) as McpContent[]
+            const text = content.filter(c => c.type === 'text').map(c => c.text ?? '').join('\n')
             if (res.isError) return { error: text || 'mcp tool error' }
-            const full = text || JSON.stringify(content)
+            const { text: full, note, images } = await readContent(content, callCtx?.saveImage)
+            const result = (output: string) => ({
+              output: [output, note].filter(Boolean).join('\n'),
+              ...(images.length > 0 ? { images } : {})
+            })
             const maxTokens = this.deps.getMcpOutputMaxTokens?.() ?? DEFAULT_MCP_OUTPUT_TOKENS
-            if (estimateTokens(full) <= maxTokens) return { output: full }
+            if (estimateTokens(full) <= maxTokens) return result(full)
             // Exceeds the cap: persist the full output and return a head preview + file path.
             if (this.deps.truncation && callCtx?.agentId) {
               // Key the file by call, not tool name: a second call to the same
               // tool would otherwise overwrite the file the first preview names.
               const fileKey = callCtx.callId ?? `${fullName}-${Date.now()}`
               const preview = this.deps.truncation.truncate(callCtx.agentId, fileKey, full, { maxBytes: charsForTokens(maxTokens) })
-              return { output: preview }
+              return result(preview)
             }
-            return { output: full.slice(0, charsForTokens(maxTokens)) + '\n[truncated]' }
+            return result(full.slice(0, charsForTokens(maxTokens)) + '\n[truncated]')
           }
         })
       }

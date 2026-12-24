@@ -20,6 +20,20 @@ const viChatCards: Record<string, string> = {
   'Open the Git changes': 'Mở thay đổi Git',
   '{count} failed': '{count} thất bại',
 
+  // Computer use: approval card and action outcomes
+  'Allow Meow to use these apps?': 'Cho phép Meow dùng các ứng dụng này?',
+  'Meow says': 'Meow nói',
+  'Allow for this session': 'Cho phép trong session này',
+  'View only': 'Chỉ xem',
+  'Click only': 'Chỉ nhấn chuột',
+  'Full access': 'Toàn quyền',
+  'A click can run code.': 'Một cú nhấn chuột có thể chạy code.',
+  'Can open, change or delete any file.': 'Có thể mở, sửa hoặc xóa mọi tệp.',
+  'Can change system settings.': 'Có thể thay đổi cài đặt hệ thống.',
+  'ineffective': 'không có tác dụng',
+  'unsupported': 'không làm được ở chế độ nền',
+  'not executed': 'chưa thực hiện',
+
   // Todo card
   'Tasks': 'Công việc',
 
@@ -56,6 +70,8 @@ const viChatCards: Record<string, string> = {
 
   // Image lightbox
   'Image preview': 'Xem trước ảnh',
+  'Image no longer available': 'Ảnh không còn nữa',
+  'Image returned by {tool}': 'Ảnh do {tool} trả về',
   'Close (Esc)': 'Đóng (Esc)',
   'Close image': 'Đóng ảnh',
   'Image zoom': 'Thu phóng ảnh',

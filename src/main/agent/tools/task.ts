@@ -3,9 +3,10 @@ import { z } from 'zod'
 import type { LlmClient } from '../llm'
 import { SessionRunner } from '../loop'
 import type { TranscriptItem } from '../message'
-import type { AgentMode, ChatEvent, ChatMessage, MessageTokens, PromptResponse, QueuedMessage, ToolCallData } from '../../../shared/types'
+import type { AgentMode, ChatEvent, ChatMessage, MessageTokens, PendingPromptInfo, PromptResponse, QueuedMessage, ToolCallData } from '../../../shared/types'
 import type { CompactionSettings } from '../compact'
 import type { TruncationStore } from '../truncation'
+import { withImagesDropped } from '../image-pruning'
 import type { SnapshotStore } from '../snapshot'
 import type { ToolContext, ToolDefinition, ToolRunResult } from './types'
 import { collectSubagentRoles } from '../subagent-roles'
@@ -38,11 +39,13 @@ export interface ResolvedSubagentModel {
   provider: string
   model: string
   llm: LlmClient
+  acceptsImages?: () => boolean
 }
 
 interface SubagentModel {
   llm: LlmClient
   model: string
+  acceptsImages?: () => boolean
   // Set only when the subagent runs on a resolved model instead of the parent's.
   used?: { provider: string; model: string }
 }
@@ -104,6 +107,9 @@ export function createTaskTool(opts: {
   // Resolves a model the user asked for (or a custom agent's `model`) against
   // the configured models. Throws a `[meow]` message when nothing matches.
   resolveModel?: (query: string) => Promise<ResolvedSubagentModel>
+  // Whether the parent's model reads images; a resolved model brings its own answer.
+  acceptsImages?: () => boolean
+  loadImage?: (path: string) => string | null
   // Called when a background subagent finishes so the manager can append the
   // result into the main transcript.
   onBackgroundResult?: (id: string, text: string, error?: string) => void
@@ -130,7 +136,7 @@ export function createTaskTool(opts: {
   // Custom agents shown in the schema description so the parent can pick one.
   customAgents?: Array<{ name: string; description: string }>
   // Bubbles a subagent's permission prompt up to the parent's UI.
-  ask?: (promptId: string, tool?: string) => Promise<PromptResponse | null>
+  ask?: (promptId: string, tool: string | undefined, info: PendingPromptInfo) => Promise<PromptResponse | null>
   // Saves a project-level always-allow chosen on a subagent's in-page gate.
   saveAlwaysAllow?: (tool: string) => void
   onPromptRequest?: (e: Extract<ChatEvent, { type: 'prompt-request' }>, meta: { taskId: string; subagentType: string }) => void
@@ -179,13 +185,14 @@ export function createTaskTool(opts: {
     requested: string | undefined
   ): Promise<SubagentModel | { error: string }> => {
     const query = requested?.trim() || (role.model ? `${role.model.provider}/${role.model.model}` : '')
-    if (!query) return { llm: opts.llm, model: opts.model }
+    if (!query) return { llm: opts.llm, model: opts.model, acceptsImages: opts.acceptsImages }
     if (!opts.resolveModel) return { error: `task: no model resolver is configured for "${query}"` }
     try {
       const resolved = await opts.resolveModel(query)
       return {
         llm: resolved.llm,
         model: resolved.model,
+        acceptsImages: resolved.acceptsImages,
         used: { provider: resolved.provider, model: resolved.model }
       }
     } catch (err) {
@@ -247,6 +254,9 @@ export function createTaskTool(opts: {
       affinity: () => affinity,
       cwd: ctx.cwd,
       llm: sub.llm,
+      acceptsImages: sub.acceptsImages,
+      loadImage: opts.loadImage,
+      imageSaver: () => ctx.saveImage,
       tools: safeTools,
       turn: ctx.turn,
       // Derived fresh on every call so a mode switch or a newly saved
@@ -263,7 +273,10 @@ export function createTaskTool(opts: {
       // A background subagent has nobody watching its prompts: asking would park a
       // pending prompt on the parent forever. Deny instead (canPrompt only gates
       // permission decisions, not ctx.ask).
-      ask: background ? (async () => null) : (opts.ask ?? (async () => null)),
+      ask: async (promptId, tool, info) => background || !opts.ask
+        ? null
+        : opts.ask(promptId, tool, { ...info, taskId: id, subagentType: role.name }),
+      unattended: background || !opts.ask,
       saveAlwaysAllow: opts.saveAlwaysAllow,
       hooks: opts.hooks,
       maxSteps: opts.maxSteps ?? 0,
@@ -274,6 +287,9 @@ export function createTaskTool(opts: {
       toolOutput: opts.toolOutput,
       truncation: opts.truncation,
       replaceItems: (next) => { items.length = 0; items.push(...next) },
+      dropImages: (toolIds) => items.forEach((item, i) => {
+        if (item.kind === 'tool' && toolIds.includes(item.tool.id)) items[i] = { ...item, tool: withImagesDropped(item.tool) }
+      }),
       snapshots: opts.snapshots,
       snapshotAgentId: opts.parentAgentId,
       // Report the subagent's own model so the parent bills it at the right
@@ -305,6 +321,7 @@ export function createTaskTool(opts: {
             toolId: e.call.id,
             toolPermission: e.call.permission,
             ...(e.call.output !== undefined ? { toolOutput: e.call.output } : {}),
+            ...(e.call.images ? { toolImages: e.call.images } : {}),
             ...(e.call.error !== undefined ? { toolError: e.call.error } : {}),
             parentTaskId: ctx.taskId
           })
