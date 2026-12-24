@@ -441,6 +441,40 @@ describe('openApp', () => {
   })
 })
 
+describe('what the user interface shows', () => {
+  it('reports the apps in use when they change, and only then', async () => {
+    const onChange = vi.fn()
+    service = new ComputerService({ ...service.deps, onChange })
+    await grant('Notepad')
+    await grant('Google Chrome')
+    expect(onChange).not.toHaveBeenCalled()
+    await service.view(call(), { app: 'Notepad', windowId: '1', view: 'screenshot' })
+    await service.view(call(), { app: 'Notepad', windowId: '5', view: 'screenshot' })
+    expect(onChange.mock.calls).toEqual([['s1', ['Notepad']]])
+    await service.view(call(), { app: 'Google Chrome', view: 'screenshot' })
+    expect(service.appsInUse('s1')).toEqual(['Notepad', 'Google Chrome'])
+    expect(service.appsInUse('s2')).toEqual([])
+    driver.windows = driver.windows.filter(w => w.id !== '2')
+    await service.view(call(), { app: 'Notepad', view: 'windows' })
+    service.releaseOwner('s1')
+    service.releaseOwner('s1')
+    expect(onChange.mock.calls.slice(1)).toEqual([['s1', ['Notepad', 'Google Chrome']], ['s1', ['Notepad']], ['s1', []]])
+  })
+
+  it('lists installed apps that can be denied, once each', async () => {
+    driver.installed.push({ appId: 'notepad2', name: 'Notepad again', target: NOTEPAD.toUpperCase() })
+    const { apps, error } = await service.listApps()
+    expect(error).toBeUndefined()
+    expect(apps.map(a => a.name)).toEqual(['Chat', 'Event Viewer (mmc.exe)', 'File Explorer', 'Google Chrome', 'Máy tính', 'Notepad', 'Visual Studio Code'])
+    expect(apps.find(a => a.name === 'Notepad')!.id).toBe('c:\\windows\\notepad.exe')
+  })
+
+  it('tells why the helper does not work', async () => {
+    driver.on('apps.installed', () => { throw new DriverError('not-installed', 'computer use helper is not installed') })
+    expect(await service.listApps()).toEqual({ apps: [], error: 'computer use helper is not installed' })
+  })
+})
+
 describe('lifetime', () => {
   it('forgets approvals and pictures of a removed session', async () => {
     await grant('Notepad')

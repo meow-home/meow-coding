@@ -3,7 +3,7 @@
 Computer use: lets a session see and operate approved desktop apps in the background, on Windows. Design:
 `docs/superpowers/specs/2026-12-24-computer-use-design.md`; plan: `docs/superpowers/plans/2026-12-24-computer-use-phase-1-2.md`.
 
-Status: PARTIAL — the agent tools (`src/main/agent/tools/computer.ts`) and the approval card (`ComputerAccessCard.tsx`) work once `computer.enabled` is set in `meow.json`; the settings tab and the control bar are missing.
+Status: PARTIAL — background control works end to end on Windows: agent tools (`src/main/agent/tools/computer.ts`), approval card (`ComputerAccessCard.tsx`), control bar (`ComputerControlBar.tsx`) and Settings → Computer use (`ComputerTab.tsx`). Off by default. Full control of the screen and macOS are not implemented.
 
 ## Key files
 
@@ -14,10 +14,11 @@ Status: PARTIAL — the agent tools (`src/main/agent/tools/computer.ts`) and the
 | `coords.ts` | Pure. `toWindowPoint` maps a screenshot pixel to a window-relative physical pixel (`stale` when the window was resized, `outside` when not in the image); `toImageRect` does the reverse for element rectangles. |
 | `driver-protocol.ts` | Methods, results and error codes exchanged with the helper `meow-desktop`, and `PROTOCOL_VERSION`. `DesktopDriver` is the interface the rest of the code uses; tests use `tests/helpers/fake-desktop-driver.ts`. |
 | `driver.ts` | `HelperDriver`: starts the helper on the first call, sends one request at a time as JSON lines over stdio, checks the version, kills it after 10 s without an answer, stops it after 5 idle minutes and on `dispose`. An abort releases the caller at once. Only the helper is killed, never its tree: apps it launched belong to the user. `desktopHelperPath` finds the executable. |
-| `service.ts` | `ComputerService`, the only way to the driver for tools. Every call checks in this order: feature on → owner → app → blocked → granted → tier → window lock → user active in that window (actions only). `accessWindow` holds these checks and runs again before each action of a list. `act` stops at the first failure and marks the rest `not executed`. A lock covers a window and its dialogs until `release`, the end of the turn or the removal of the session. |
+| `service.ts` | `ComputerService`, the only way to the driver for tools. Every call checks in this order: feature on → owner → app → blocked → granted → tier → window lock → user active in that window (actions only). `accessWindow` holds these checks and runs again before each action of a list. `act` stops at the first failure and marks the rest `not executed`. A lock covers a window and its dialogs until `release`, the end of the turn or the removal of the session. `onChange` reports the apps a session holds windows of, for the control bar; `listApps` serves the settings page and never throws. |
 | `app-registry.ts` | Name → app, from the Start menu and the open windows; up to 5 similar names for an unknown one. The tier comes from the app **and** its windows, the strictest wins. A shortcut to a shared Windows program shows the executable in its name (`Event Viewer (mmc.exe)`), because an approval covers the program. |
 | `captures.ts` | Takes pictures through a temporary file and remembers per window which session saw it last, so coordinates and element numbers of another session are `stale`. |
 | `icons.ts` | Icon of an executable for the approval card (Electron). |
+| `e2e-driver.ts` | `E2EDesktopDriver`: a desktop with one Notepad window, used instead of the helper when `MEOW_E2E_FAKE_DESKTOP=1` in an unpackaged build (`tests/e2e/computer-use.spec.ts`). |
 
 ## Helper — `sidecars/meow-desktop/windows`
 

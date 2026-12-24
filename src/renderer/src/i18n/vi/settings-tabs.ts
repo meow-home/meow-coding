@@ -74,6 +74,30 @@ const viSettingsTabs: Record<string, string> = {
   'Execute git version control commands': 'Chạy lệnh quản lý phiên bản Git',
   'Spawn background subagent execution tasks': 'Chạy tác vụ subagent ở chế độ nền',
   'Undo session file changes': 'Hoàn tác thay đổi tệp của session',
+  // Computer use
+  'Desktop apps, when computer use is on; you still approve each app': 'Ứng dụng trên máy, khi đã bật điều khiển máy tính; bạn vẫn duyệt từng ứng dụng',
+  'Computer use': 'Điều khiển máy tính',
+  'Let Meow see and use the desktop apps you approve. It works in the background, so you keep your mouse and keyboard.':
+    'Cho Meow xem và dùng các ứng dụng bạn đã duyệt. Meow làm việc ở chế độ nền nên bạn vẫn dùng chuột và bàn phím như thường.',
+  'Turn on computer use': 'Bật điều khiển máy tính',
+  'Meow asks before each app it wants to use, in every session.': 'Meow hỏi trước khi dùng mỗi ứng dụng, trong từng session.',
+  'Checking the helper…': 'Đang kiểm tra trình trợ giúp…',
+  'The helper does not work: {reason}': 'Trình trợ giúp không hoạt động: {reason}',
+  'The helper works.': 'Trình trợ giúp hoạt động tốt.',
+  'Denied apps': 'Ứng dụng bị chặn',
+  'Requests for these apps are refused without asking you.': 'Yêu cầu dùng các ứng dụng này bị từ chối mà không hỏi bạn.',
+  'Add app': 'Thêm ứng dụng',
+  'Search apps...': 'Tìm ứng dụng...',
+  'No matching app': 'Không có ứng dụng phù hợp',
+  'No denied apps': 'Chưa chặn ứng dụng nào',
+  'Remove {name}': 'Bỏ {name}',
+  'Turn on computer use?': 'Bật điều khiển máy tính?',
+  'Turn on': 'Bật',
+  'Pictures and text of the apps you approve are sent to your model provider.': 'Hình ảnh và nội dung của ứng dụng bạn duyệt sẽ được gửi tới nhà cung cấp model.',
+  'Text on the screen can try to mislead the model, more easily with a weaker one.': 'Chữ trên màn hình có thể tìm cách đánh lừa model, model yếu càng dễ bị lừa.',
+  'Password fields are recognized only when the app marks them.': 'Ô mật khẩu chỉ được nhận ra khi ứng dụng có đánh dấu.',
+  'Approvals limit mistakes; they are not a sandbox. An agent that may run commands can already control the computer.':
+    'Việc duyệt giúp hạn chế sai sót chứ không cách ly hoàn toàn. Agent được phép chạy lệnh vốn đã có thể điều khiển máy tính.',
   'All browser tools; script and site prompts follow the per-tool rules below':
     'Tất cả công cụ trình duyệt; prompt chạy script và thao tác trên trang theo quy tắc từng công cụ bên dưới',
   'Run scripts in the page with your signed-in session':

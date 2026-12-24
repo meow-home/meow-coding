@@ -304,14 +304,14 @@ Files: `config.ts`, `ipc.ts`, `preload/index.ts`, `index.ts`, new `settings/Comp
 `chat/ComputerControlBar.tsx`, `SettingsDialog.tsx`, `PermissionsTab.tsx`, i18n; tests `agent-config.test.ts`, `ipc-contract.test.ts`,
 `computer-tab.test.tsx`, new `tests/e2e/computer-use.spec.ts`.
 
-- [ ] `normalizeComputer` and all three config paths (`loadMeowConfig`, `configToSettings`, `settingsToConfig`). Test that saving
+- [x] `normalizeComputer` and all three config paths (`loadMeowConfig`, `configToSettings`, `settingsToConfig`). Test that saving
       other settings keeps `computer`.
-- [ ] Channels `ComputerStatus`, `ComputerAppsList`, `ComputerStop` and event `EventComputerState`.
-- [ ] Settings tab, on Windows only: on/off with a `ConfirmDialog` that states the risks of spec 7.6 the first time; denied apps
+- [x] Channels `ComputerStatus`, `ComputerAppsList`, `ComputerStop` and event `EventComputerState`.
+- [x] Settings tab, on Windows only: on/off with a `ConfirmDialog` that states the risks of spec 7.6 the first time; denied apps
       picked from the installed list; helper status.
-- [ ] Bar above the composer while the session holds a window: `Meow is using <app>` and **Stop**, which stops the turn.
-- [ ] `PermissionsTab`: add `computer_*`, described as subject to per-app approval.
-- [ ] E2E with a fake driver enabled by `MEOW_E2E_FAKE_DESKTOP=1`: turn on, request, deny; request, allow, act, see the card; Stop.
+- [x] Bar above the composer while the session holds a window: `Meow is using <app>` and **Stop**, which stops the turn.
+- [x] `PermissionsTab`: add `computer_*`, described as subject to per-app approval.
+- [x] E2E with a fake driver enabled by `MEOW_E2E_FAKE_DESKTOP=1`: turn on, request, deny; request, allow, act, see the card; Stop.
       The variable is ignored in packaged builds.
 
 ## Task 14: Final verification

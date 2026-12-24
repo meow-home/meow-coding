@@ -306,6 +306,21 @@ Every session gets its own tabs inside the app window and the agent drives them 
   behind the panel; terminal links use string columns, so a row with wide characters can be off by
   one per wide character; popups count toward the 8-tab app cap.
 
+## 8.3c Computer use (desktop apps, Windows)
+
+`src/main/computer` lets a session see and operate desktop apps in the background, through the helper `meow-desktop.exe`
+(`sidecars/meow-desktop/windows`). Off by default; Settings → Computer use turns it on after stating the risks. The tools are listed in
+[4.3b](04-tool-catalog.md#43b-computer-tools-computer_).
+
+- **Approval:** each app needs the user's yes on a card, per session, kept in memory (2 h without use, 24 h in total). Some apps are always
+  blocked (Meow itself, password managers, Windows security dialogs). Browsers and trading apps are view only; terminals and
+  editors allow clicks but no typing.
+- **Denied apps** in the settings are refused without a card, also when a session had approval.
+- **One session per window**, until its turn ends. The chat shows a bar with **Stop** meanwhile. An action is refused while the user is
+  working in the same window.
+- **Limits:** these are guardrails, not a sandbox. Actions that need the foreground, apps running as administrator and
+  password fields are refused.
+
 ## 8.4 OfficeCLI
 
 `src/main/officecli/binary-manager.ts` + `agent/tools/office.ts`.

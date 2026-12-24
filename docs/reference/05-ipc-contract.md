@@ -60,6 +60,9 @@ function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
 | `FilesSuggest` | `files:suggest` | `suggestFiles(agentId, prefix): FileSuggestion[]` — cwd comes from the session's agent; for a draft session (`DRAFT_SESSION_ID`, no backend agent yet) it falls back to the active project path |
 | `TasksHistory` | `procs:history` | `tasksHistory(agentId)` — the session's stored background shells and watches (`TaskHistoryRow[]`, oldest first), so the Tasks pane lists what ran before a restart |
 | `BackgroundProcsList` | `procs:list` | `backgroundProcsList(agentId): BackgroundProcInfo[]` — running + exited background shells for the agent, for the Tasks panel. Each carries `id`, `command`, `cwd`, `startedAt` (drives the row's elapsed time), `endedAt` (set once it exits, so the clock stops), `status` and `exitCode` |
+| `ComputerStatus` | `computer:status` | `getComputerStatus(agentId): ComputerState` — names of the desktop apps whose windows the session holds, for the control bar of a remounted chat |
+| `ComputerAppsList` | `computer:apps` | `listComputerApps(): ComputerAppList` — installed apps the user can deny, read through the helper; `error` says why the helper does not work |
+| `ComputerStop` | `computer:stop` | `stopComputer(agentId)` — stops the turn like `ChatStop` and gives the session's windows back |
 | `MonitorsList` | `procs:monitors` | `monitorsList(agentId): MonitorInfo[]` — the task-card snapshot: watching monitors first (oldest first), then the last 20 resolved ones (newest first). Each carries `kind` (`shell`/`poll`/`delegation`), `label`, `targetId`, `until` (a human summary, e.g. `/READY/ or exit or 30s`), `status`, `reason`/`detail` once resolved, `startedAt`/`resolvedAt` and `sessionId`; a delegation watch run by a CLI agent also carries `cliAgentId` (`antigravity`), which is what the Tasks panel badges with the Antigravity logo |
 | `MonitorsCancel` | `procs:monitors-cancel` | `monitorsCancel(id)` — stops a watching monitor (the target keeps running) or dismisses a resolved one from the task-card history |
 | `SubagentCancel` | `agent:subagent-cancel` | `subagentCancel(agentId, taskId): boolean` — stops one **background** sub-agent from the Tasks list. A foreground sub-agent belongs to the parent's turn and returns `false` (only Stop ends it) |
@@ -236,6 +239,7 @@ captured in preload).
 | `EventAgentBackground` | `agent:background` | `{ agentId, background }` | `onAgentBackground` |
 | `EventBackgroundProcData` | `procs:data` | `{ id, chunk }` — forwarded only for subscribed shells | `onBackgroundProcData` |
 | `EventBackgroundProcExit` | `procs:exit` | `{ id, exitCode }` — forwarded only for subscribed shells | `onBackgroundProcExit` |
+| `EventComputerState` | `computer:state` | `{ agentId, apps }` — the desktop apps a session uses have changed; empty when it is done | `onComputerState` |
 | `EventMonitorsChanged` | `procs:monitors-changed` | `{ agentId }` — a watch started, resolved or was cancelled; the background tasks card refetches on it | `onMonitorsChanged` |
 | `EventGitStatus` | `git:status` | `GitStatusEvent { projectPath, git }` | `onGitStatus` |
 | `EventContextChanged` | `context:changed` | `ContextChangedEvent { projectPath, files }` | `onContextChanged` |

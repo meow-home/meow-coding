@@ -16,6 +16,7 @@ import { useChatScroll } from './useChatScroll'
 import { buildQuestionAnswer } from './questionAnswer'
 import ToolCallCard from './ToolCallCard'
 import ComputerAccessCard from './ComputerAccessCard'
+import ComputerControlBar from './ComputerControlBar'
 import ToolCluster, { type ClusterStep } from './ToolCluster'
 import TodoCard from './TodoCard'
 import MarkdownText from './MarkdownText'
@@ -1425,6 +1426,7 @@ if (e.type === 'usage') {
       )}
       </div>
       <div className="chat-composer">
+        {window.api.platform === 'win32' && <ComputerControlBar agentId={agentId} />}
         {queue.length > 0 && (
           <div className={`chat-queue ${queueCollapsed ? 'collapsed' : ''}`}>
             <button

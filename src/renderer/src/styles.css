@@ -3873,10 +3873,19 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   background: var(--bg-input); color: var(--text-strong); font-family: var(--font-mono);
   font-size: calc(var(--fs-base) * var(--fs-mono-scale)); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
 }
+/* Above the composer while the session uses a desktop app. */
+.computer-bar {
+  display: flex; align-items: center; gap: 0.666667rem; margin-bottom: 0.5rem; padding: 0.333333rem 0.5rem 0.333333rem 0.833333rem;
+  border: 0.083333rem solid var(--accent-border); border-radius: var(--radius); background: var(--bg-raised);
+}
+.computer-bar-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-strong); }
+.computer-risks { display: flex; flex-direction: column; gap: 0.666667rem; }
+.computer-tab .context-title-group { flex: 1; }
+.computer-denied { display: flex; align-items: center; justify-content: space-between; gap: 0.666667rem; overflow-wrap: anywhere; }
 /* Approval card for desktop apps (ComputerAccessCard). */
 .computer-access-title { color: var(--text-strong); font-weight: var(--fw-semibold); }
 .computer-access-reason {
-  padding: 0.5rem 0.833333rem; border-radius: var(--radius-sm); background: var(--bg-input);
+  padding: 0.5rem 0.833333rem; border: 0.083333rem solid var(--hairline); border-radius: var(--radius-sm); background: var(--bg-input);
   max-height: 12rem; overflow-y: auto; user-select: text;
 }
 .computer-access-reason p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

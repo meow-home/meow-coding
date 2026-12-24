@@ -32,6 +32,7 @@ import { TruncationStore } from './agent/truncation'
 import { ToolImageStore } from './tool-images'
 import { normalizeImage } from './normalize-image'
 import { HelperDriver, desktopHelperPath } from './computer/driver'
+import { E2EDesktopDriver } from './computer/e2e-driver'
 import { appIcon } from './computer/icons'
 import { ComputerService } from './computer/service'
 import { createSelfCheck } from './computer/tiers'
@@ -243,7 +244,7 @@ export class MainApp {
     }
   })
   computer = new ComputerService({
-    driver: new HelperDriver({
+    driver: !app.isPackaged && process.env.MEOW_E2E_FAKE_DESKTOP === '1' ? new E2EDesktopDriver() : new HelperDriver({
       file: desktopHelperPath({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, appPath: app.getAppPath() }),
       log: message => this.systemLogger.log('INFO', 'main', `computer: ${message}`)
     }),
@@ -253,7 +254,8 @@ export class MainApp {
     windowsDir: process.env.SystemRoot ?? 'C:\\Windows',
     captureDir: path.join(app.getPath('userData'), 'computer-captures'),
     log: message => this.systemLogger.log('INFO', 'main', `computer: ${message}`),
-    icon: appIcon
+    icon: appIcon,
+    onChange: (agentId, apps) => { win?.webContents.send(Channels.EventComputerState, { agentId, apps }) }
   })
   browserRouter = new BrowserRouter({
     backends: {
@@ -549,6 +551,9 @@ export class MainApp {
         // the delegation scheduler can now treat the target as available.
         this.delegationService.notifyAgentAvailable(event.agentId)
         this.embeddedBrowser.releaseOwner(event.agentId)
+        this.computer.releaseOwner(event.agentId)
+      } else if (event.type === 'subagent-event' && event.sub === 'done' && !this.meowAgent.isRunning(event.agentId)) {
+        // A background sub-agent can take a window after the turn that started it.
         this.computer.releaseOwner(event.agentId)
       }
       if (event.type === 'error') {
@@ -849,6 +854,13 @@ export class MainApp {
   }
 
   backgroundProcsList(agentId: string) { return this.meowAgent.backgroundProcsList(agentId) }
+  /** Aborts first, so that no action in progress can take a window again. */
+  async stopComputer(agentId: string): Promise<void> {
+    const stopped = this.meowAgent.stopAndDrain(agentId)
+    this.computer.releaseOwner(agentId)
+    await stopped
+  }
+
   monitorsList(agentId: string) { return this.meowAgent.monitorsList(agentId) }
   monitorsCancel(id: string): void { this.meowAgent.monitorsCancel(id) }
   subagentCancel(agentId: string, taskId: string): boolean {
@@ -1201,6 +1213,9 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.AgentSetBackground, (_e, agentId: string, background: boolean) =>
     mainApp.setAgentBackground(agentId, background))
   ipcMain.handle(Channels.BackgroundProcsList, (_e, agentId: string) => mainApp.backgroundProcsList(agentId))
+  ipcMain.handle(Channels.ComputerStatus, (_e, agentId: string) => ({ apps: mainApp.computer.appsInUse(agentId) }))
+  ipcMain.handle(Channels.ComputerAppsList, () => mainApp.computer.listApps())
+  ipcMain.handle(Channels.ComputerStop, (_e, agentId: string) => mainApp.stopComputer(agentId))
   ipcMain.handle(Channels.MonitorsList, (_e, agentId: string) => mainApp.monitorsList(agentId))
   ipcMain.handle(Channels.MonitorsCancel, (_e, id: string) => mainApp.monitorsCancel(id))
   ipcMain.handle(Channels.SubagentCancel, (_e, agentId: string, taskId: string) =>

@@ -3,7 +3,7 @@ import { Channels } from '../shared/ipc'
 
 ipcRenderer.setMaxListeners(100)
 import type { ArtifactsChangedEvent } from '../shared/ipc'
-import type { AppTheme, ChatEvent, Command, ContextChangedEvent, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, PromptResponse, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent } from '../shared/types'
+import type { AppTheme, ChatEvent, Command, ComputerState, ContextChangedEvent, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, PromptResponse, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent } from '../shared/types'
 import type { ActivateAgentEvent, AgentApi, AgentConfigEvent, AgentStateEvent, BrowserInstallGuideEvent, BrowserPanelBounds, BrowserPanelFreezeResult, BrowserPanelRequestEvent, BrowserShortcutEvent, BrowserTabsChangedEvent, GitStatusEvent, PromptStateEvent, TerminalDataEvent, TerminalsChangedEvent, WindowMaximizedChangeEvent, WorkspaceChangedEvent } from '../shared/ipc'
 import type { BrowserStatusInfo, BrowserTabInfo } from '../shared/browser-types'
 import type { ExternalApiStatus } from '../shared/external-api-types'
@@ -242,6 +242,11 @@ const api: AgentApi = {
     subscribe(Channels.EventAgentBackground, cb),
   backgroundProcsList: (agentId: string) => ipcRenderer.invoke(Channels.BackgroundProcsList, agentId),
   tasksHistory: (agentId: string) => ipcRenderer.invoke(Channels.TasksHistory, agentId),
+  getComputerStatus: (agentId: string) => ipcRenderer.invoke(Channels.ComputerStatus, agentId),
+  listComputerApps: () => ipcRenderer.invoke(Channels.ComputerAppsList),
+  stopComputer: (agentId: string) => ipcRenderer.invoke(Channels.ComputerStop, agentId),
+  onComputerState: (cb: (e: ComputerState & { agentId: string }) => void) =>
+    subscribe(Channels.EventComputerState, cb),
   monitorsList: (agentId: string) => ipcRenderer.invoke(Channels.MonitorsList, agentId),
   monitorsCancel: (id: string) => ipcRenderer.invoke(Channels.MonitorsCancel, id),
   subagentCancel: (agentId: string, taskId: string) =>

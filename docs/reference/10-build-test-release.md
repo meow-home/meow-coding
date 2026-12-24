@@ -158,6 +158,7 @@ Each e2e test launches the real app with `_electron.launch({ args: ['.'] })` and
 
 `MEOW_E2E_MOCK_CONNECTIONS=1` swaps the connections backend for `E2EConnectionFixtures` so OAuth is
 never exercised in tests.
+`MEOW_E2E_FAKE_DESKTOP=1` does the same for the computer use helper (`computer-use.spec.ts`, Windows only).
 
 ### Required before claiming completion
 

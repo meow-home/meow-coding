@@ -314,6 +314,17 @@ export interface ComputerSettings {
   deniedApps: string[]
 }
 
+/** The desktop apps whose windows a session is using right now. */
+export interface ComputerState {
+  apps: string[]
+}
+
+/** Apps the user can deny. `error` tells why the helper does not work. */
+export interface ComputerAppList {
+  apps: { id: string; name: string }[]
+  error?: string
+}
+
 export interface ComputerAccessApp {
   /** Executable path or Store app id. */
   id: string

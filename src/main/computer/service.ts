@@ -1,4 +1,4 @@
-import type { ComputerAccessApp, ComputerAccessRequest, ComputerTier, ToolImage } from '../../shared/types'
+import type { ComputerAccessApp, ComputerAccessRequest, ComputerAppList, ComputerTier, ToolImage } from '../../shared/types'
 import { AppRegistry, type ResolvedApp } from './app-registry'
 import { Captures, type Capture } from './captures'
 import { toImageRect, toWindowPoint, type CaptureFrame } from './coords'
@@ -121,6 +121,8 @@ export interface ComputerServiceDeps {
   captureDir: string
   log: (message: string) => void
   icon?: (exe: string) => Promise<string | undefined>
+  /** The apps whose windows a session holds have changed. */
+  onChange?: (owner: string, apps: string[]) => void
   now?: () => number
 }
 
@@ -156,6 +158,8 @@ export class ComputerService {
   private captures: Captures
   /** By the window at the top of the ownership chain, so a dialog belongs to its window. */
   private locks = new Map<string, Lock>()
+  /** What `onChange` last reported per owner. */
+  private reported = new Map<string, string>()
 
   constructor(readonly deps: ComputerServiceDeps) {
     this.grants = new GrantStore(deps.now)
@@ -213,6 +217,20 @@ export class ComputerService {
     return {
       apps: this.grants.list(owner),
       windows: [...this.locks].filter(([, lock]) => lock.owner === owner).map(([id, lock]) => ({ id, app: lock.app }))
+    }
+  }
+
+  /** Names of the apps whose windows the session holds. */
+  appsInUse(owner: string): string[] {
+    return [...new Set([...this.locks.values()].filter(lock => lock.owner === owner).map(lock => lock.app))]
+  }
+
+  /** For the settings page. Never fails: a broken helper is part of the answer. */
+  async listApps(): Promise<ComputerAppList> {
+    try {
+      return { apps: await this.registry.list() }
+    } catch (err) {
+      return { apps: [], error: describeError(err).message }
     }
   }
 
@@ -308,6 +326,7 @@ export class ComputerService {
     for (const [id, lock] of [...this.locks]) {
       if (lock.owner === owner && (!wanted || lock.appId === wanted || lock.app.toLowerCase() === wanted)) this.locks.delete(id)
     }
+    this.report(owner)
   }
 
   /** The session's turn has ended. */
@@ -367,8 +386,18 @@ export class ComputerService {
     }
     if (lock) lock.windows.add(window.id)
     else this.locks.set(root, { owner: call.owner, appId: app.id, app: app.name, windows: new Set([window.id]) })
+    this.report(call.owner)
     this.captures.claim(window.id, call.owner)
     return { ...access, window }
+  }
+
+  private report(owner: string): void {
+    const apps = this.appsInUse(owner)
+    const text = JSON.stringify(apps)
+    if ((this.reported.get(owner) ?? '[]') === text) return
+    if (apps.length) this.reported.set(owner, text)
+    else this.reported.delete(owner)
+    this.deps.onChange?.(owner, apps)
   }
 
   // ── Work on a window that passed the checks ──────────────────────────────
@@ -472,7 +501,9 @@ export class ComputerService {
     const open = new Set(list.windows.map(w => w.id))
     this.captures.keepOnly(open)
     for (const [id, lock] of [...this.locks]) {
-      if (![...lock.windows].some(window => open.has(window))) this.locks.delete(id)
+      if ([...lock.windows].some(window => open.has(window))) continue
+      this.locks.delete(id)
+      this.report(lock.owner)
     }
     return list
   }

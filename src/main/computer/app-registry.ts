@@ -44,6 +44,17 @@ export class AppRegistry {
 
   constructor(private options: AppRegistryOptions) {}
 
+  /** Installed apps the user can decide about, without those that are always blocked. Always reads the list anew. */
+  async list(): Promise<{ id: string; name: string }[]> {
+    await this.refresh(0)
+    const byId = new Map<string, { id: string; name: string }>()
+    for (const { id, name, exe } of this.installed) {
+      if (byId.has(id) || this.policy({ id, name, exe, windows: [] }, new Set()).blocked) continue
+      byId.set(id, { id, name })
+    }
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
+  }
+
   async resolve(
     name: string, windows: WindowInfo[], signal?: AbortSignal
   ): Promise<{ app: ResolvedApp } | { matches: string[] }> {

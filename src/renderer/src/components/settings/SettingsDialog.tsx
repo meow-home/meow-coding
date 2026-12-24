@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Cpu,
   Plug,
+  Eye,
   ShieldCheck,
   Terminal,
   Sliders,
@@ -21,6 +22,7 @@ import ExternalTab from './ExternalTab'
 import UpdatesTab from './UpdatesTab'
 import ProvidersTab from './ProvidersTab'
 import PersonalizeTab from './PersonalizeTab'
+import ComputerTab from './ComputerTab'
 import { useT } from '../../i18n'
 
 export type TabId =
@@ -28,6 +30,7 @@ export type TabId =
   | 'permissions'
   | 'mcp'
   | 'context'
+  | 'computer'
   | 'commands'
   | 'external'
   | 'updates'
@@ -38,6 +41,8 @@ interface TabItem {
   id: TabId
   label: string
   icon: React.ComponentType<{ size?: number; className?: string }>
+  /** Shown only there. */
+  platform?: string
 }
 
 interface TabGroup {
@@ -59,6 +64,7 @@ const TAB_GROUPS: TabGroup[] = [
     title: 'Controls & Context',
     items: [
       { id: 'permissions', label: 'Permissions', icon: ShieldCheck },
+      { id: 'computer', label: 'Computer use', icon: Eye, platform: 'win32' },
       { id: 'commands', label: 'Commands', icon: Terminal },
       { id: 'context', label: 'Context', icon: Sliders },
       { id: 'external', label: 'External delegation', icon: Share2 }
@@ -230,7 +236,7 @@ export default function SettingsDialog({ onClose, projectPath, initialTab = 'pro
                   className={`settings-nav-group ${group.isSystem ? 'settings-nav-group-system' : ''}`}
                 >
                   {group.title && <div className="settings-nav-title">{t(group.title)}</div>}
-                  {group.items.map(item => {
+                  {group.items.filter(item => !item.platform || item.platform === window.api.platform).map(item => {
                     const Icon = item.icon
                     const isActive = tab === item.id
                     return (
@@ -288,6 +294,12 @@ export default function SettingsDialog({ onClose, projectPath, initialTab = 'pro
                 mcpOutput={draft.mcpOutput}
                 resolvedContextTokens={resolvedContextTokens}
                 onChange={ctx => patch(ctx)}
+              />
+            )}
+            {draft && tab === 'computer' && (
+              <ComputerTab
+                settings={draft.computer ?? { enabled: false, deniedApps: [] }}
+                onChange={computer => patch({ computer })}
               />
             )}
             {tab === 'commands' && <CommandsTab projectPath={projectPath} />}
