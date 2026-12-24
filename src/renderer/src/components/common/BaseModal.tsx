@@ -1,4 +1,4 @@
-import React, { useEffect, type ReactNode } from 'react'
+import React, { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from '../icons'
 import { useBrowserOcclusion } from './useBrowserOcclusion'
@@ -99,14 +99,19 @@ function BaseModalRoot({
   backdropClassName = ''
 }: BaseModalProps) {
   useBrowserOcclusion(true, 'overlay')
+  // Read through a ref: a new onClose on re-render must not re-register this modal above
+  // the ones opened over it.
+  const onCloseRef = useRef(onClose)
+  useEffect(() => { onCloseRef.current = onClose })
+  const escapable = closeOnEscape && !!onClose
   useEffect(() => {
-    if (!closeOnEscape || !onClose) return
+    if (!escapable) return
     const id = Symbol('modal')
     modalStack.push(id)
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || modalStack[modalStack.length - 1] !== id) return
       e.preventDefault()
-      onClose()
+      onCloseRef.current?.()
     }
     window.addEventListener('keydown', onKey)
     return () => {
@@ -114,7 +119,7 @@ function BaseModalRoot({
       if (index >= 0) modalStack.splice(index, 1)
       window.removeEventListener('keydown', onKey)
     }
-  }, [closeOnEscape, onClose])
+  }, [escapable])
 
   const handleBackdropClick = () => {
     if (closeOnBackdropClick && onClose) {
