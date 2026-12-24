@@ -120,6 +120,8 @@ describe('BackgroundProcessStore', () => {
     expect(list.length).toBe(1)
     expect(list[0].command).toBe('echo L1')
     expect(list[0].status).toBe('exited')
+    expect(list[0].endedAt).toBeGreaterThanOrEqual(list[0].startedAt)
+    expect(store.list('a2')[0].endedAt).toBeUndefined()
     store.killAllForAgent('a2')
   }, 20000)
 

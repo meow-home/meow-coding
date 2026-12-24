@@ -4,7 +4,7 @@ import type { AgentStatus, AlertLevel, BackgroundProcInfo, ChatMessage, MonitorI
 import ConfirmDialog from '../ConfirmDialog'
 import type { SubagentOverlayItem } from '../chat/SubagentOverlay'
 import { formatDuration, subagentParts, subagentRoleLabel, subagentTitle } from '../chat/subagent-model'
-import { describeRunning, summarizeCalls } from '../chat/toolSummary'
+import { describeRunning, stripCdPrefix, summarizeCalls } from '../chat/toolSummary'
 import { useSubagents } from '../chat/subagentStore'
 import { t, useT } from '../../i18n'
 
@@ -63,16 +63,25 @@ function clock(at: number): string {
 function rowLabel(row: TaskRow): string {
   if (row.kind === 'subagent') return subagentTitle(row.item)
   if (row.kind === 'session') return row.session.name
-  if (row.kind === 'shell') return `bash · ${row.shell.command}`
-  if (row.kind === 'history') return row.row.label
+  if (row.kind === 'shell') return `bash · ${stripCdPrefix(row.shell.command)}`
+  if (row.kind === 'history') {
+    const command = row.row.detail?.command
+    return row.row.kind === 'shell' && typeof command === 'string' ? `bash · ${stripCdPrefix(command)}` : row.row.label
+  }
   return row.monitor.label
 }
 
-/** The right-hand time: how long it ran while live, how long it took once over. */
+/** Elapsed time while live, total time once over. A task that is over without a
+ *  recorded end (the app was closed while it ran) has no known duration. */
+function runTime(live: boolean, startedAt: number | undefined, endedAt: number | undefined, now: number): string {
+  const end = endedAt ?? (live ? now : undefined)
+  return end === undefined || startedAt === undefined ? '—' : formatDuration(end - startedAt, t)
+}
+
+/** The right-hand time of a row. */
 function rowTime(row: TaskRow, now: number): string {
   if (row.kind === 'subagent') {
-    const item = row.item
-    return formatDuration((item.endedAt ?? now) - (item.startedAt ?? now), t)
+    return runTime(row.live, row.item.startedAt ?? (row.live ? now : undefined), row.item.endedAt, now)
   }
   if (row.kind === 'session') {
     const s = row.session
@@ -80,10 +89,9 @@ function rowTime(row: TaskRow, now: number): string {
       ? t('active {ago}', { ago: ago(s.lastOutputAt, now) })
       : ago(s.lastOutputAt, now)
   }
-  if (row.kind === 'shell') return formatDuration(now - row.shell.startedAt, t)
-  if (row.kind === 'history') return formatDuration((row.row.endedAt ?? now) - row.row.startedAt, t)
-  const m = row.monitor
-  return formatDuration((m.resolvedAt ?? now) - m.startedAt, t)
+  if (row.kind === 'shell') return runTime(row.live, row.shell.startedAt, row.shell.endedAt, now)
+  if (row.kind === 'history') return runTime(false, row.row.startedAt, row.row.endedAt, now)
+  return runTime(row.live, row.monitor.startedAt, row.monitor.resolvedAt, now)
 }
 
 /** Last two messages of a background session — the row's "content" while it runs. */
@@ -142,9 +150,9 @@ function SubagentSteps({ item }: { item: SubagentOverlayItem }) {
   )
 }
 
-/** Live output of one background shell. Mounted only while its row is open, so
+/** Output of one background shell, live while it runs. Mounted only while its row is open, so
  *  the subscription follows the row exactly (no polling while collapsed). */
-function ShellOutput({ id }: { id: string }) {
+function ShellOutput({ id, live }: { id: string; live: boolean }) {
   const t = useT()
   const [output, setOutput] = useState('')
   const preRef = useRef<HTMLPreElement>(null)
@@ -170,7 +178,7 @@ function ShellOutput({ id }: { id: string }) {
     <>
       <div className="tasks-block-label">
         <span>{t('Output')}</span>
-        <span className="tasks-live"><span className="tasks-dot run" aria-hidden="true" />{t('live')}</span>
+        {live && <span className="tasks-live"><span className="tasks-dot run" aria-hidden="true" />{t('live')}</span>}
         <span className="tasks-block-spacer" />
         <button className="tasks-mini" onClick={() => void navigator.clipboard.writeText(output)}>{t('Copy')}</button>
       </div>
@@ -412,13 +420,18 @@ export default function TasksPanel({
                       <dt>{t('Started')}</dt><dd>{clock(row.shell.startedAt)} · {ago(row.shell.startedAt, now)}</dd>
                     </>
                   ) : null}
+                  {row.shell.endedAt !== undefined && (
+                    <>
+                      <dt>{t('Finished')}</dt><dd>{clock(row.shell.endedAt)} · {ago(row.shell.endedAt, now)}</dd>
+                    </>
+                  )}
                   {row.shell.status === 'exited' && (
                     <>
                       <dt>Exit</dt><dd>{row.shell.exitCode ?? '?'}</dd>
                     </>
                   )}
                 </dl>
-                <ShellOutput id={row.shell.id} />
+                <ShellOutput id={row.shell.id} live={row.live} />
                 <div className="tasks-actions">
                   {row.live && (
                     <button className="tasks-act stop" onClick={() => void window.api.backgroundProcKill(row.shell.id)}>

@@ -33,6 +33,7 @@ interface Entry {
   command: string
   cwd: string
   startedAt: number
+  endedAt?: number
   child: ChildProcess
   status: 'running' | 'exited'
   exitCode: number | null
@@ -71,11 +72,11 @@ export class BackgroundProcessStore extends EventEmitter {
     return n
   }
 
-  list(agentId: string): { id: string; command: string; cwd: string; startedAt: number; status: 'running' | 'exited'; exitCode: number | null }[] {
-    const out: { id: string; command: string; cwd: string; startedAt: number; status: 'running' | 'exited'; exitCode: number | null }[] = []
+  list(agentId: string): { id: string; command: string; cwd: string; startedAt: number; endedAt?: number; status: 'running' | 'exited'; exitCode: number | null }[] {
+    const out: { id: string; command: string; cwd: string; startedAt: number; endedAt?: number; status: 'running' | 'exited'; exitCode: number | null }[] = []
     for (const e of this.entries.values()) {
       if (e.agentId === agentId) {
-        out.push({ id: e.id, command: e.command, cwd: e.cwd, startedAt: e.startedAt, status: e.status, exitCode: e.exitCode })
+        out.push({ id: e.id, command: e.command, cwd: e.cwd, startedAt: e.startedAt, endedAt: e.endedAt, status: e.status, exitCode: e.exitCode })
       }
     }
     return out
@@ -132,6 +133,7 @@ export class BackgroundProcessStore extends EventEmitter {
     child.on('error', (err) => this.appendOutput(entry, `\n[error] ${err.message}\n`))
     child.on('close', (code) => {
       entry.status = 'exited'
+      entry.endedAt = Date.now()
       entry.exitCode = code
       this.opts.onExit({ id, agentId, sessionId: entry.sessionId, command, exitCode: code })
       this.emit('exit', { id, exitCode: code })

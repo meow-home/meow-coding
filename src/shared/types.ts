@@ -708,6 +708,8 @@ export interface BackgroundProcInfo {
   cwd: string
   /** Epoch ms the shell was spawned; drives the row's elapsed time. */
   startedAt: number
+  /** Epoch ms the shell ended; absent while it runs. */
+  endedAt?: number
   status: 'running' | 'exited'
   exitCode: number | null
 }

@@ -40,7 +40,7 @@ export class TaskHistoryStore {
       'ON CONFLICT (agent_id, id) DO UPDATE SET ' +
       'project_path = excluded.project_path, label = excluded.label, status = excluded.status, ' +
       'started_at = MIN(task_history.started_at, excluded.started_at), ' +
-      'ended_at = COALESCE(excluded.ended_at, task_history.ended_at), ' +
+      'ended_at = COALESCE(task_history.ended_at, excluded.ended_at), ' +
       'detail = excluded.detail'
     ).run(
       input.agentId,

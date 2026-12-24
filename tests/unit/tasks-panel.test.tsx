@@ -227,6 +227,33 @@ describe('TasksPanel', () => {
     expect(container.textContent).toContain('Exit0')
   })
 
+  it('stops the clock of a finished task', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      const at = Date.now()
+      api.backgroundProcsList.mockResolvedValue([
+        { id: 'done-1', command: 'cd "E:/repo" && npm test', cwd: 'E:/repo', startedAt: at - 90_000, endedAt: at - 30_000, status: 'exited', exitCode: 0 }
+      ] as never)
+      api.monitorsList.mockResolvedValue([])
+      api.tasksHistory.mockResolvedValue([
+        { id: 'lost', kind: 'shell', label: 'bash · npm run dev', status: 'running', startedAt: at - 600_000, detail: { command: 'npm run dev' } }
+      ] as never)
+      await render({ sessions: [] })
+      act(() => container.querySelector<HTMLElement>('.tasks-done-toggle')!.click())
+      const times = (): string[] => [...container.querySelectorAll('.tcard-time')].map(el => el.textContent ?? '')
+      const before = times()
+      expect(before[0]).toContain('1')
+      expect(before[1]).toBe('—')
+      expect(rowTexts()[0]).toContain('bash · npm test')
+      await act(async () => { await vi.advanceTimersByTimeAsync(125_000) })
+      expect(times()).toEqual(before)
+      act(() => rowEls()[0].click())
+      expect(container.querySelector('.tasks-live')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('has no toolbar or header of its own', async () => {
     await render()
     expect(container.querySelector('.tasks-count')).toBeNull()

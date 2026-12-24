@@ -111,6 +111,11 @@ describe('TaskHistoryStore', () => {
       status: 'exited', startedAt: 10, detail: { command: 'npm test', cwd: '/proj', exitCode: 0 }
     })
 
+    store.upsert({
+      agentId: 'a1', id: 'sh1', kind: 'shell', projectPath: '/proj', label: 'bash · npm test',
+      status: 'exited', startedAt: 10, endedAt: 500, detail: { command: 'npm test', cwd: '/proj', exitCode: 0 }
+    })
+
     const [row] = store.list('a1')
     expect(row.status).toBe('exited')
     expect(row.endedAt).toBe(90)

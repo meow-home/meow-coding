@@ -2216,7 +2216,7 @@ ${content}` : content
         label: `bash · ${shell.command}`,
         status: shell.status,
         startedAt: shell.startedAt,
-        ...(shell.status === 'exited' ? { endedAt: Date.now() } : {}),
+        ...(shell.endedAt !== undefined ? { endedAt: shell.endedAt } : {}),
         detail: { command: shell.command, cwd: shell.cwd, exitCode: shell.exitCode }
       })
     }
