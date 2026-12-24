@@ -7273,12 +7273,11 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] .session-row.sub-session svg { color: var(--text-dim); opacity: 1; }
 [data-theme^="bento"] .session-row.sub-session.active svg { color: var(--on-accent); }
 [data-theme="bento-light"] .session-welcome-tile.tile-feature { background: var(--bg-panel); }
-/* Projects read as folders: a tinted folder glyph and a bold name; their sessions sit one step in, in regular weight. */
-[data-theme^="bento"] .project-row { padding-left: 0.5rem; }
+/* Projects read as folders: a tinted folder glyph and a bold name; their sessions start on the same left edge, in regular weight. */
 [data-theme^="bento"] .project-toggle { gap: 0.5rem; }
 [data-theme^="bento"] .project-folder { flex: 0 0 auto; display: inline-flex; color: var(--tone-blue); }
 [data-theme^="bento"] .project-name { color: var(--text-strong); }
-[data-theme^="bento"] .session-list { margin: 0.166667rem 0 0 1.5rem; }
+[data-theme^="bento"] .session-list { margin: 0.166667rem 0 0; }
 [data-theme^="bento"] .session-row:not(.active) { font-weight: var(--fw-regular); }
 [data-theme^="bento"] .project-row { position: relative; }
 [data-theme^="bento"] .project-list > li:not(.active) .project-row:not(:hover, :focus-within):not(:has([aria-expanded="true"].icon-btn)) .project-actions { position: absolute; right: 0.333333rem; opacity: 0; pointer-events: none; }
