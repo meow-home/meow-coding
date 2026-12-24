@@ -4739,13 +4739,23 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .context-check-info { display: flex; flex-direction: column; gap: 0.15rem; flex: 1; min-width: 0; }
 .context-check-title { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-strong); }
 .context-check-desc { font-size: var(--fs-xs); color: var(--text-dim); }
-.context-checkbox {
-  width: 1.1rem;
-  height: 1.1rem;
-  accent-color: var(--accent);
-  cursor: pointer;
-  flex-shrink: 0;
+.switch {
+  appearance: none; flex: 0 0 auto; position: relative; margin: 0;
+  width: 2.833333rem; height: 1.666667rem; border-radius: 999px;
+  background: var(--text-faint); cursor: pointer;
+  transition: background 140ms ease;
 }
+.switch::before {
+  content: ''; position: absolute; top: 0.25rem; left: 0.25rem;
+  width: 1.166667rem; height: 1.166667rem; border-radius: 50%;
+  background: var(--bg-panel);
+  transition: transform 140ms ease, background 140ms ease;
+}
+.switch:checked { background: var(--accent); }
+.switch:checked::before { transform: translateX(1.166667rem); background: var(--on-accent); }
+.switch:focus-visible { outline: 0.166667rem solid var(--focus-ring); outline-offset: 0.083333rem; }
+.switch:disabled { opacity: 0.5; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .switch, .switch::before { transition: none; } }
 
 /* Providers tab */
 .providers-tab { display: flex; flex-direction: column; gap: 1rem; }
@@ -8728,3 +8738,33 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] .git-diff-line:is(.add, .del) * { color: inherit; }
 [data-theme="bento-dark"] :is(.git-diff-line, .diff-line).add { color: var(--tone-green); background: linear-gradient(90deg, var(--tint-green) 0.333333rem, var(--wash-green) 0.333333rem); }
 [data-theme="bento-dark"] :is(.git-diff-line, .diff-line).del { color: var(--tone-red); background: linear-gradient(90deg, var(--tint-red) 0.333333rem, var(--wash-red) 0.333333rem); }
+/* Rounded rows with their own fill need a gap, or neighbours fuse into one block. */
+[data-theme^="bento"] :is(.dropdown-menu, .sidebar-menu-dropdown, .right-panel-menu, .command-menu, .variant-list, .mode-list, .model-list, .model-group, .add-list) { gap: 0.333333rem; }
+[data-theme^="bento"] .base-dropdown-menu [role="listbox"] { display: flex; flex-direction: column; gap: 0.333333rem; }
+[data-theme^="bento"] .permission-menu-item { padding: 0.5rem 0.833333rem; }
+[data-theme^="bento"] .switch:focus-visible { outline: 0; }
+[data-theme^="bento"] .context-check-row:has(.switch:focus-visible) { background: var(--bg-selected); }
+[data-theme^="bento"] :is(.chat-check, input[type="checkbox"]:not(.switch)) {
+  width: 1.5rem; height: 1.5rem; margin: 0; border: 0; border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--text-faint) 40%, var(--bg-panel)); color: transparent;
+}
+[data-theme^="bento"] .chat-check svg { width: 1rem; height: 1rem; }
+[data-theme^="bento"] .chat-option.focused .chat-check { box-shadow: none; }
+[data-theme^="bento"] input[type="checkbox"]:not(.switch) { appearance: none; display: inline-grid; place-content: center; vertical-align: middle; }
+[data-theme^="bento"] input[type="checkbox"]:not(.switch)::before {
+  content: ''; width: 0.833333rem; height: 0.833333rem; background: currentColor;
+  clip-path: polygon(14% 47%, 4% 58%, 39% 92%, 97% 24%, 86% 14%, 38% 70%);
+}
+[data-theme^="bento"] input[type="checkbox"]:not(.switch):checked { background: var(--accent); color: var(--on-accent); }
+[data-theme^="bento"] .chat-option.selected .chat-check { background: var(--on-accent); color: var(--accent); }
+[data-theme^="bento"] .switch:not(:checked) { background: color-mix(in srgb, var(--text-faint) 60%, var(--bg-panel)); }
+[data-theme="bento-dark"] .switch:not(:checked)::before { background: var(--text-strong); }
+/* The hue sits on the icon only, so the row's own text keeps its contrast. */
+[data-theme^="bento"] .permission-menu-item:not(.active, :hover) { background: transparent; }
+[data-theme^="bento"] .permission-menu-item:hover { background: var(--menu-hover); }
+[data-theme^="bento"] .permission-menu-item.active { background: var(--menu-active); }
+[data-theme^="bento"] .permission-menu-item { color: var(--text-strong); }
+[data-theme^="bento"] .permission-menu-icon { width: 2rem; height: 2rem; border-radius: 0.666667rem; }
+[data-theme^="bento"] .badge-allow > .permission-menu-icon { background: var(--act-green); color: var(--ink-green); }
+[data-theme^="bento"] .badge-ask > .permission-menu-icon { background: var(--tint-amber); color: var(--ink-amber); }
+[data-theme^="bento"] .badge-deny > .permission-menu-icon { background: var(--act-red); color: var(--ink-red); }

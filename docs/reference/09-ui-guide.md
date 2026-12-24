@@ -790,7 +790,9 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     `--tint-violet` / `--ink-violet` keep their names but hold slate. Each hue has four tokens: `--tint-*` (fill of
     a small control) with `--ink-*` on it, `--tone-*` (the hue as text on a neutral surface) and `--wash-*` (fill of
     a large area: prompt cards, diff rows). In dark, surfaces are neutral blacks and grays only (the pane is a
-    lighter charcoal), every colored fill is bright with near-black ink, and washes are neutral. Green, red and amber mean status only,
+    lighter charcoal), every colored fill is bright with near-black ink, and washes are neutral. Menu rows are
+    rounded and separated by a small gap. On/off settings use `common/Switch.tsx`; checkboxes are filled rounded
+    squares. Green, red and amber mean status only,
     and the permission buttons follow them: green allow, gray always, red deny (`--act-green`, `--gray-soft`,
     `--act-red`). Resize handles sit in the middle of the gap between two cards. Model replies (`.chat-md`)
     keep the classic document look with small radii and hairlines (`--border-doc`). Dialog close buttons are

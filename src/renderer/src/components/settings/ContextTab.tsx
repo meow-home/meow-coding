@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Gauge, Bell, Sliders, ChevronDown, ChevronRight, Zap, FileText, Cpu, BellRing } from '../icons'
 import type { CompactionSettings, NotificationsSettings, ToolOutputSettings } from '@shared/types'
 import { useT } from '../../i18n'
+import Switch from '../common/Switch'
 
 interface Props {
   maxSteps: number
@@ -114,18 +115,17 @@ export default function ContextTab({
             </div>
           </div>
 
-          <div className="context-check-row" onClick={() => setComp({ auto: !compaction.auto })}>
+          <label className="context-check-row">
             <div className="context-check-info">
               <span className="context-check-title">{t('Auto-compact context')}</span>
               <span className="context-check-desc">{t('Automatically summarize older context when the context limit is approached.')}</span>
             </div>
-            <input
-              type="checkbox"
-              className="context-checkbox"
+            <Switch
               checked={compaction.auto}
-              onChange={e => e.stopPropagation()}
+              ariaLabel={t('Auto-compact context')}
+              onChange={checked => setComp({ auto: checked })}
             />
-          </div>
+          </label>
         </div>
       </div>
 
@@ -142,37 +142,29 @@ export default function ContextTab({
         </div>
 
         <div className="context-card-body">
-          <div
-            className="context-check-row"
-            onClick={() => setNotifications({ needsInput: !notifications.needsInput })}
-          >
+          <label className="context-check-row">
             <div className="context-check-info">
               <span className="context-check-title">{t('Notify when input is required')}</span>
               <span className="context-check-desc">{t('Trigger notification when an agent pauses for user confirmation or input.')}</span>
             </div>
-            <input
-              type="checkbox"
-              className="context-checkbox"
+            <Switch
               checked={notifications.needsInput}
-              onChange={e => e.stopPropagation()}
+              ariaLabel={t('Notify when input is required')}
+              onChange={checked => setNotifications({ needsInput: checked })}
             />
-          </div>
+          </label>
 
-          <div
-            className="context-check-row"
-            onClick={() => setNotifications({ onDone: !notifications.onDone })}
-          >
+          <label className="context-check-row">
             <div className="context-check-info">
               <span className="context-check-title">{t('Notify on completion or error')}</span>
               <span className="context-check-desc">{t('Send alert when an agent finishes running or encounters an unhandled error.')}</span>
             </div>
-            <input
-              type="checkbox"
-              className="context-checkbox"
+            <Switch
               checked={notifications.onDone}
-              onChange={e => e.stopPropagation()}
+              ariaLabel={t('Notify on completion or error')}
+              onChange={checked => setNotifications({ onDone: checked })}
             />
-          </div>
+          </label>
         </div>
       </div>
 
