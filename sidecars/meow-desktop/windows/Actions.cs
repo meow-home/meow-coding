@@ -75,7 +75,14 @@ namespace MeowDesktop
                         ? "a text field needs no click; type into it directly"
                         : "this control does not accept a background click");
                 }
-                return Watch(window, press);
+                // Asked before the press, which may close the window.
+                var opens = OpensOnInvoke(element);
+                var outcome = Watch(window, press);
+                if (opens && outcome.Detail == null)
+                {
+                    outcome.Detail = "selected; opening it takes a double click, which does not work in the background";
+                }
+                return outcome;
             });
         }
 
@@ -257,10 +264,20 @@ namespace MeowDesktop
             return null;
         }
 
+        /// <summary>For an item that can be selected, "invoke" is what a double click does.</summary>
+        static bool OpensOnInvoke(IUIAutomationElement element)
+        {
+            return element.CurrentControlType == Uia.ListItem
+                && Uia.Pattern<IUIAutomationInvokePattern>(element, Uia.InvokePattern) != null
+                && Uia.Pattern<IUIAutomationSelectionItemPattern>(element, Uia.SelectionItemPattern) != null;
+        }
+
         static Action Press(IUIAutomationElement element)
         {
             var handle = element.CurrentNativeWindowHandle;
             if (handle != IntPtr.Zero && ClassicButton.IsMatch(Native.ClassName(handle))) return () => PressClassic(handle);
+            // A click selects. Invoking a file in a list would open it, and a program would start without approval.
+            if (OpensOnInvoke(element)) return Uia.Pattern<IUIAutomationSelectionItemPattern>(element, Uia.SelectionItemPattern).Select;
             var invoke = Uia.Pattern<IUIAutomationInvokePattern>(element, Uia.InvokePattern);
             if (invoke != null) return invoke.Invoke;
             var toggle = Uia.Pattern<IUIAutomationTogglePattern>(element, Uia.TogglePattern);
@@ -370,6 +387,7 @@ namespace MeowDesktop
         static bool TakesText(IUIAutomationElement element)
         {
             var type = element.CurrentControlType;
+            // Not DataItem: a cell of Excel accepts the text and returns it, but the sheet does not change.
             if (type != Uia.Edit && type != Uia.Document && type != Uia.ComboBox && type != Uia.Spinner) return false;
             if (element.GetCurrentPattern(Uia.ValuePattern) != null) return true;
             var handle = element.CurrentNativeWindowHandle;

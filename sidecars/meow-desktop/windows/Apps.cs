@@ -29,7 +29,6 @@ namespace MeowDesktop
 
         public static object Launch(Params p)
         {
-            var foreground = Native.GetForegroundWindow();
             var before = new HashSet<IntPtr>(Windows.TopLevel());
             Native.HoldForeground(true);
             try
@@ -45,7 +44,12 @@ namespace MeowDesktop
             {
                 Native.HoldForeground(false);
             }
-            return new Dictionary<string, object> { { "foregroundChanged", Native.GetForegroundWindow() != foreground } };
+            // The user may have switched windows meanwhile; only a window that is new was brought up by the app.
+            var foreground = Native.GetForegroundWindow();
+            return new Dictionary<string, object>
+            {
+                { "foregroundChanged", foreground != IntPtr.Zero && !before.Contains(foreground) && Windows.TopLevel().Contains(foreground) }
+            };
         }
 
         static void Add(Dictionary<string, object> target, string key, string value)

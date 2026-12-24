@@ -150,6 +150,8 @@ async function smokeForm(call, id, app) {
   check('refuses a disabled button', off.outcome === 'unsupported', off)
   const agree = await call('window.invoke', on('Agree'))
   check('toggles a checkbox', agree.outcome === 'done' && await app.saw('agree True'), agree)
+  const item = await call('window.invoke', on('setup.exe'))
+  check('selects a file in a list without opening it', await app.saw('file selected') && !app.lines.includes('file opened'), item)
 
   const typed = await call('window.setText', { ...on('Comment'), text: VIETNAMESE })
   check('types Vietnamese text', typed.outcome === 'done' && await app.saw(`comment ${VIETNAMESE}`), typed)

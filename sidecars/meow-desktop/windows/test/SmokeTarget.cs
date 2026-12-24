@@ -102,6 +102,11 @@ static class SmokeTarget
         for (var i = 1; i <= 60; i++) list.Items.Add("Row " + i);
         list.SelectedIndexChanged += (s, e) => Say("row " + list.SelectedItem);
 
+        var files = new ListView { AccessibleName = "Files", View = View.List, Bounds = new Rectangle(380, 250, 110, 60) };
+        files.Items.Add("setup.exe");
+        files.ItemSelectionChanged += (s, e) => { if (e.IsSelected) Say("file selected"); };
+        files.ItemActivate += (s, e) => Say("file opened");
+
         var classic = new MainMenu();
         var file = classic.MenuItems.Add("&File");
         file.MenuItems.Add("&Reset", (s, e) => Say("menu reset"));
@@ -109,7 +114,7 @@ static class SmokeTarget
         file.MenuItems.Add("Export").MenuItems.Add("As text...\tCtrl+T", (s, e) => Say("menu export"));
         form.Menu = classic;
 
-        form.Controls.AddRange(new Control[] { color, save, status, dead, ask, off, agree, comment, secret, locked, list });
+        form.Controls.AddRange(new Control[] { color, save, status, dead, ask, off, agree, comment, secret, locked, list, files });
         return form;
     }
 

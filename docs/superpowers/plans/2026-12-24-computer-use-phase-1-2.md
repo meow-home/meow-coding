@@ -316,14 +316,14 @@ Files: `config.ts`, `ipc.ts`, `preload/index.ts`, `index.ts`, new `settings/Comp
 
 ## Task 14: Final verification
 
-- [ ] At the same time: `npm run typecheck`, `npm test`, `npm run check:i18n`. Then `npm run build`, then at the same time
+- [x] At the same time: `npm run typecheck`, `npm test`, `npm run check:i18n`. Then `npm run build`, then at the same time
       `npm run e2e` and `npm run smoke:desktop-helper`. Compare e2e failures with `master`.
-- [ ] Feature off: the tool definitions and system prompt of a request are identical to `master`.
-- [ ] `npm run dist:dir`: the packaged app finds and starts the helper.
-- [ ] Quit the app during an action and confirm that no `meow-desktop.exe` remains.
-- [ ] Manual, with the user's agreement: Notepad, Explorer, Excel, an Electron app, a Store app, an administrator window, two
+- [x] Feature off: the tool definitions and system prompt of a request are identical to `master`.
+- [x] `npm run dist:dir`: the packaged app finds and starts the helper.
+- [x] Quit the app during an action and confirm that no `meow-desktop.exe` remains.
+- [ ] Manual (Notepad, Explorer, Excel and Calculator done; results in 2.1 of the spec), with the user's agreement: Notepad, Explorer, Excel, an Electron app, a Store app, an administrator window, two
       monitors with different scales. Keep typing in another app meanwhile and confirm that no key is lost.
-- [ ] Docs: reference pages 02, 04, 05, 06, 08, 09, 10; spec status and measured results.
+- [x] Docs: reference pages 02, 04, 05, 06, 08, 09, 10; spec status and measured results.
 
 ## Order
 

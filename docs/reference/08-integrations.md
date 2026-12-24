@@ -319,7 +319,7 @@ Every session gets its own tabs inside the app window and the agent drives them 
 - **One session per window**, until its turn ends. The chat shows a bar with **Stop** meanwhile. An action is refused while the user is
   working in the same window.
 - **Limits:** these are guardrails, not a sandbox. Actions that need the foreground, apps running as administrator and
-  password fields are refused.
+  password fields are refused. A click on a file or list item selects it but does not open it, and Excel cells cannot be typed into.
 
 ## 8.4 OfficeCLI
 

@@ -64,6 +64,20 @@ Measured again while building the helper, with windows that may take the focus (
 | A completely covered page, read before | Actions work, but picture and elements **do not update**. With a 20-pixel strip visible, everything updates |
 | Typing into a React-controlled field (G5, first part) | Works, and React keeps the text |
 
+Measured with real apps in the final check of phases 1 and 2 (2026-12-24, one monitor at 100%):
+
+| Question | Result |
+|---|---|
+| Calculator (Store app): clicks by element and by point | Works |
+| File Explorer: click on a file | `Invoke` **opened** the file. A click on a list item now selects it; opening needs a double click and is not available in the background |
+| Notepad: Vietnamese text, Enter, menus, answering "Save?" | Works |
+| Excel: ribbon, cells and pictures can be read, a click selects a cell | Works |
+| Excel: typing into a cell or the formula bar | **Not possible.** A cell accepts `SetValue` and returns the new text, but the sheet does not change, so the helper refuses it |
+| Packaged app quit or killed during an action | No helper remains. After a kill one capture file can remain in `userData` |
+| Feature off | Tools, system prompt and the rest of the request are identical to `master` |
+
+Not tested: two monitors with different scales, an administrator window, and a systematic check that no key is lost.
+
 **Not established:** hiding Meow's own windows from capture (`WDA_EXCLUDEFROMCAPTURE`). The call returned success, but a
 system window covered the measured area both times. `SendInput`, drag, mixed-DPI monitors and macOS were not tested.
 Section 11 lists these as gates.
@@ -212,7 +226,7 @@ For each action:
 
 | Action | Windows technique, in order | Otherwise |
 |---|---|---|
-| Click an element or point | UIA `Invoke`, `Toggle`, `SelectionItem`, `ExpandCollapse`; window messages for classic controls | `unsupported: needs full control` |
+| Click an element or point | UIA `Invoke`, `Toggle`, `SelectionItem`, `ExpandCollapse` (a list item is only selected); window messages for classic controls | `unsupported: needs full control` |
 | Type | `ValuePattern.SetValue`, read back; `EM_REPLACESEL` for classic edits | same |
 | Key | `WM_KEYDOWN/UP`, unmodified keys, classic controls only | same |
 | Scroll | `ScrollPattern`, then `WM_MOUSEWHEEL` | same |
