@@ -172,9 +172,9 @@ that the answer describes it. This uses the user's API keys, so ask before runni
 Files: new `src/main/computer/{grants,tiers,coords,types}.ts`, `src/main/computer/AGENTS.md` and `CLAUDE.md` (`@AGENTS.md`), tests in
 `tests/unit/computer/`.
 
-- [ ] `grants.ts` tests with a fake clock: expires 2 h after last use; expires at 24 h despite use; owners are separate;
+- [x] `grants.ts` tests with a fake clock: expires 2 h after last use; expires at 24 h despite use; owners are separate;
       `clearOwner`.
-- [ ] `tiers.ts` tests: Chrome, Edge, Firefox → `view`; Windows Terminal, VS Code, JetBrains → `click`; Notepad, Excel → `full`;
+- [x] `tiers.ts` tests: Chrome, Edge, Firefox → `view`; Windows Terminal, VS Code, JetBrains → `click`; Notepad, Excel → `full`;
       Meow, KeePass, Windows Security, `consent.exe`, `CredentialUIBroker.exe` → blocked; `chrome.exe` renamed to
       `notes.exe` stays `view` through its original file name; a denied app is blocked. Explorer, Settings, Registry Editor, terminals
       and editors carry the warnings from spec 7.2.
@@ -186,8 +186,8 @@ export function policyFor(app: AppFacts, denied: ReadonlySet<string>): AppPolicy
 ```
 
       When the file name and the original name disagree, the stricter result wins.
-- [ ] Meow is recognized by executable path and process tree, so dev builds running as `electron.exe` are blocked too.
-- [ ] `coords.ts` tests: 1920×1080 → 1429×804; a point maps back within 1 px at the four corners; negative window origin;
+- [x] Meow is recognized by executable path and process tree, so dev builds running as `electron.exe` are blocked too.
+- [x] `coords.ts` tests: 1920×1080 → 1429×804; a point maps back within 1 px at the four corners; negative window origin;
       a changed window size gives `stale`; a point outside the image is refused.
 
 ## Task 7: Driver

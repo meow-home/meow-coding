@@ -23,6 +23,7 @@ vocabulary is "session".
 - `src/shared` — shared types + IPC contract. **DO NOT** import Node/Electron here.
 - `src/browser-extension` — Chrome MV3 extension (built separately with esbuild → `out/browser-extension`,
   copy to `userData/browser-extension/` to Load unpacked on a real Chrome profile).
+- `src/main/computer` — computer use on Windows (in progress): app approvals, tiers, coordinates.
 - `src/main/browser` — built-in browser (Electron tab host, `EmbeddedBrowser`, CDP commands) + backend router + BrowserBridge (local WS server + extension approval) + Chrome launcher/install guide.
 
 Alias `@shared` → `src/shared` (configured in electron.vite.config.ts, vitest.config.ts, tsconfig).

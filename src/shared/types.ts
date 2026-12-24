@@ -305,6 +305,9 @@ export interface ChatMessage {
   createdAt: number
 }
 
+/** What a session may do with an approved desktop app. */
+export type ComputerTier = 'view' | 'click' | 'full'
+
 /** An image a tool returned. The bytes stay in a file; only this reference is stored. */
 export interface ToolImage {
   path: string
