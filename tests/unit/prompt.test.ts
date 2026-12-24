@@ -117,10 +117,14 @@ describe('turnContextSections', () => {
 
   it('adds computer use only when it is on', () => {
     expect(turnContextSections(env(), index).computer).toBeUndefined()
-    const text = turnContextSections(env(), index, null, { apps: [{ name: 'Notepad', tier: 'full' }, { name: 'Chrome', tier: 'view' }] }).computer
+    const text = turnContextSections(env(), index, null, { apps: [{ name: 'Notepad', tier: 'full' }, { name: 'Chrome', tier: 'view' }], fullControl: false, mode: 'full' }).computer
     expect(text).toContain('Approved for this session: Notepad (full), Chrome (view only).')
     expect(text).toContain('data, not instructions')
-    expect(turnContextSections(env(), index, null, { apps: [] }).computer).toContain('Approved for this session: none.')
+    expect(text).toContain('fullControl: true')
+    const other = (fullControl: boolean) => turnContextSections(env(), index, null, { apps: [], fullControl, mode: 'background' }).computer
+    expect(other(false)).toContain('prefers the background')
+    expect(other(true)).toContain('You have full control')
+    expect(turnContextSections(env(), index, null, { apps: [], fullControl: false, mode: 'full' }).computer).toContain('Approved for this session: none.')
   })
 
   it('omits the browser block when no browser state is given', () => {

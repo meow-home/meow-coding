@@ -1,7 +1,7 @@
 import type { Point, Rect, Size } from './types'
 
 /** Raised with every incompatible change; both sides must match exactly. */
-export const PROTOCOL_VERSION = 1
+export const PROTOCOL_VERSION = 2
 
 export interface InstalledApp {
   /** Id that starts the app through the Start menu. */
@@ -73,6 +73,29 @@ export interface OverlayPlace {
   offset: Point
 }
 
+export interface DisplayInfo {
+  /** Numbered from left to right. */
+  id: string
+  bounds: Rect
+  primary: boolean
+}
+
+export interface ScreenWindow extends WindowInfo {
+  /** Part of Windows itself. */
+  shell?: 'desktop' | 'taskbar' | 'start'
+}
+
+export interface ScreenState {
+  /** Everything on the screen that takes clicks, topmost first. */
+  windows: ScreenWindow[]
+  foreground: string
+  displays: DisplayInfo[]
+  /** Windows at the points asked for. */
+  at?: string[]
+  /** The focus is in a password field. */
+  password?: boolean
+}
+
 export interface DriverMethods {
   hello: { params: Record<string, never>; result: { protocol: number } }
   'apps.installed': { params: Record<string, never>; result: { apps: InstalledApp[] } }
@@ -98,7 +121,37 @@ export interface DriverMethods {
   'window.menu': { params: { windowId: string; path?: string[] }; result: ActionResult & { items?: string[] } }
   /** Puts Meow's own drawing over a window and directly above it in the stacking order. */
   'window.overlay': { params: { windowId: string; overlayId: string }; result: OverlayPlace }
+
+  // Full control. Points are physical pixels of the virtual screen.
+  /** Until `control.stop` the helper accepts input and watches Esc. */
+  'control.start': { params: Record<string, never>; result: Record<string, never> }
+  /** Lets go of all keys and buttons. */
+  'control.stop': { params: Record<string, never>; result: Record<string, never> }
+  /** `points` as `x,y`. `settleMs`: longest wait for the screen to stand still first. `focus` waits until the front window is shown. */
+  'screen.state': { params: { points?: string[]; focus?: boolean; settleMs?: number }; result: ScreenState }
+  /** Paints over every window that is not in `allow`, before the picture is written. `changed`: a window that is not in `known` has opened. */
+  'screen.capture': {
+    params: { region: Rect; path: string; allow: string[]; known: string[]; maxLongEdge: number; maxPixels: number; quality: number }
+    result: { image: Size; region: Rect; masked: boolean; changed: boolean }
+  }
+  'window.activate': { params: { windowId: string }; result: { front: boolean } }
+  'windows.hide': { params: { keep: string[] }; result: { hidden: string[] } }
+  'windows.restore': { params: { windowIds: string[] }; result: Record<string, never> }
+  /** `expect`: the window that must be there, else the helper refuses with `changed`. */
+  'input.mouse': { params: MouseInput; result: Record<string, never> }
+  'input.key': { params: { codes: number[]; holdMs: number; expect?: string }; result: Record<string, never> }
+  'input.text': { params: { text: string; expect: string }; result: Record<string, never> }
 }
+
+export type MouseInput = Point & (
+  | { action: 'move' }
+  | { action: 'click'; button: 'left' | 'right' | 'middle'; count: number; modifiers: number[]; expect: string }
+  | { action: 'drag'; toX: number; toY: number; expect: string; expectEnd: string }
+  | { action: 'scroll'; direction: 'up' | 'down' | 'left' | 'right'; amount: number; expect: string }
+)
+
+/** `exited`: the helper ended, and full control with it. */
+export type DriverEvent = 'escape' | 'exited'
 
 export type DriverMethod = keyof DriverMethods
 
@@ -107,6 +160,7 @@ export type DriverErrorCode =
   | 'not-installed' | 'version' | 'timeout' | 'exited' | 'aborted'
   // Raised by the helper
   | 'gone' | 'minimized' | 'stale' | 'elevated' | 'password' | 'read-only' | 'not-empty' | 'not-found' | 'invalid' | 'failed'
+  | 'busy' | 'stopped' | 'changed'
 
 export class DriverError extends Error {
   constructor(readonly code: DriverErrorCode, message: string) {
@@ -117,5 +171,6 @@ export class DriverError extends Error {
 
 export interface DesktopDriver {
   call<M extends DriverMethod>(method: M, params: DriverMethods[M]['params'], signal?: AbortSignal): Promise<DriverMethods[M]['result']>
+  onEvent(listener: (event: DriverEvent) => void): void
   dispose(): Promise<void>
 }

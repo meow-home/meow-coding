@@ -52,6 +52,9 @@ const DICTIONARIES: Record<AppLanguage, Record<string, string>> = {
 
     // Label over a desktop app in use
     'Meow is using {app}': 'Meow đang dùng {app}',
+    // Label at the top of the screen during full control
+    'Meow is using your computer': 'Meow đang điều khiển máy',
+    'Press Esc to stop': 'Nhấn Esc để dừng',
 
     // Chrome control overlay (content script strings sent with bridge commands)
     'Meow is controlling this tab': 'Meow đang điều khiển tab này',

@@ -1,25 +1,19 @@
-import type { ComputerAccessApp, ComputerAccessRequest, ComputerAppList, ComputerTier, ToolImage } from '../../shared/types'
+import type { ComputerAccessApp, ComputerAccessRequest, ComputerAppList, ComputerState, ComputerTier, ToolImage } from '../../shared/types'
 import { AppRegistry, type ResolvedApp } from './app-registry'
 import { Captures, type Capture } from './captures'
 import { toImageRect, toWindowPoint, type CaptureFrame } from './coords'
+import { ComputerError, describeError } from './errors'
 import { DriverError, type ActionResult, type DesktopDriver, type ElementInfo, type Target, type WindowInfo, type WindowList } from './driver-protocol'
 import { GrantStore } from './grants'
 import type { ActivityOverlay, OverlayTarget } from './overlay'
+import { ScreenControl, type ControlOverlay, type ScreenAction, type ScreenLine, type ScreenResult } from './screen-control'
+import { TIER_ALLOWS, TIER_RANK, lowerTier } from './tiers'
 import type { Point, Rect, Size } from './types'
 
 /** A window counts as used by the user for this long after their last input. */
 export const USER_ACTIVE_MS = 2_000
 
-export type ComputerErrorCode =
-  | 'off' | 'no-owner' | 'unknown-app' | 'blocked' | 'not-granted' | 'tier' | 'locked' | 'user-has-app'
-  | 'no-window' | 'minimized' | 'stale' | 'invalid' | 'no-images'
-
-export class ComputerError extends Error {
-  constructor(readonly code: ComputerErrorCode, message: string, readonly matches: string[] = []) {
-    super(message)
-    this.name = 'ComputerError'
-  }
-}
+export { ComputerError, type ComputerErrorCode } from './errors'
 
 /** What a tool call brings along. */
 export interface ComputerCall {
@@ -121,16 +115,20 @@ export interface ActRequest {
 export interface ComputerServiceDeps {
   driver: DesktopDriver
   /** Read on every call, so a change applies at once. */
-  settings: () => { enabled: boolean; deniedApps: string[] }
+  settings: () => { enabled: boolean; deniedApps: string[]; hideOtherApps?: boolean }
   isSelf: (exe: string, pid?: number) => boolean
   ownerTitle: (owner: string) => string | undefined
   windowsDir: string
   captureDir: string
   log: (message: string) => void
   icon?: (exe: string) => Promise<string | undefined>
-  /** The apps whose windows a session holds have changed. */
-  onChange?: (owner: string, apps: string[]) => void
+  /** What a session uses has changed: windows of apps, or the whole screen. */
+  onChange?: (owner: string, state: ComputerState) => void
   overlay?: ActivityOverlay
+  controlOverlay?: ControlOverlay
+  meowWindow?: { hide(): void; show(): void }
+  /** The user pressed Esc during full control, which has ended by then. */
+  onEscape?: (owner: string) => void
   now?: () => number
 }
 
@@ -141,16 +139,8 @@ interface Access { app: ResolvedApp; tier: ComputerTier; list: WindowList }
 
 interface WindowAccess extends Access { window: WindowInfo }
 
-const TIER_RANK: Record<ComputerTier, number> = { view: 0, click: 1, full: 2 }
-
 const NEEDED_TIER: Record<ComputerAction['type'], ComputerTier> = {
   screenshot: 'view', zoom: 'view', click: 'click', scroll: 'click', type: 'full', key: 'full', menu: 'full'
-}
-
-const TIER_ALLOWS: Record<ComputerTier, string> = {
-  view: 'be viewed, not operated',
-  click: 'be viewed, clicked and scrolled, not typed into',
-  full: 'be operated'
 }
 
 const isLook = (action: ComputerAction): boolean => NEEDED_TIER[action.type] === 'view'
@@ -164,6 +154,7 @@ export class ComputerService {
   private grants: GrantStore
   private registry: AppRegistry
   private captures: Captures
+  private screen: ScreenControl
   /** By the window at the top of the ownership chain, so a dialog belongs to its window. */
   private locks = new Map<string, Lock>()
   /** What `onChange` last reported per owner. */
@@ -173,11 +164,27 @@ export class ComputerService {
     this.grants = new GrantStore(deps.now)
     this.registry = new AppRegistry(deps)
     this.captures = new Captures(deps.driver, deps.captureDir)
+    this.screen = new ScreenControl({ ...deps, overlay: deps.controlOverlay }, this.registry, this.grants, this.captures, {
+      denied: () => new Set(deps.settings().deniedApps.map(id => id.toLowerCase())),
+      hideOtherApps: () => deps.settings().hideOtherApps !== false,
+      assertFree: (window, windows, owner) => this.assertFree(rootOf(window.id, windows), owner),
+      changed: owner => {
+        this.report(owner)
+        this.deps.overlay?.hide(owner)
+      }
+    })
   }
 
-  /** One card for all apps that are neither approved yet nor refused. */
-  async requestAccess(call: ComputerCall, request: { apps: string[]; reason: string }): Promise<AccessResult[]> {
+  /**
+   * One card for all apps that are neither approved yet nor refused, and for full control. That starts as soon as
+   * the user allows it and lasts until the end of the turn.
+   */
+  async requestAccess(
+    call: ComputerCall, request: { apps: string[]; reason: string; fullControl?: boolean }
+  ): Promise<{ apps: AccessResult[]; fullControl: boolean }> {
     const denied = this.enter(call)
+    const wantsControl = request.fullControl === true && !this.screen.holds(call.owner)
+    if (wantsControl) this.screen.assertAvailable(call.owner)
     const { windows } = await this.listWindows(call.signal)
     const results: AccessResult[] = []
     const card = new Map<string, { app: ComputerAccessApp; exe: string; results: AccessResult[] }>()
@@ -203,34 +210,61 @@ export class ComputerService {
       entry.results.push(result)
       card.set(app.id, entry)
     }
-    if (card.size > 0 && call.ask) {
+    if ((card.size > 0 || wantsControl) && call.ask) {
       const entries = [...card.values()]
       await Promise.all(entries.map(async entry => {
         const icon = entry.exe ? await this.deps.icon?.(entry.exe).catch(() => undefined) : undefined
         if (icon) entry.app.icon = icon
       }))
-      const allowed = await call.ask({ reason: request.reason, apps: entries.map(entry => entry.app) })
+      const allowed = await call.ask({
+        reason: request.reason, apps: entries.map(entry => entry.app), ...(wantsControl ? { fullControl: true } : {})
+      })
       if (allowed && !call.signal?.aborted) {
         for (const entry of entries) {
           this.grants.add(call.owner, entry.app)
           for (const result of entry.results) result.status = 'granted'
         }
+        if (wantsControl) await this.screen.start(call)
       }
     }
     for (const result of results) this.deps.log(`${result.name ?? 'unknown app'} access ${result.status}`)
-    return results
+    return { apps: results, fullControl: this.screen.holds(call.owner) }
   }
 
-  status(owner: string): { apps: Array<{ id: string; name: string; tier: ComputerTier }>; windows: Array<{ id: string; app: string }> } {
+  viewScreen(call: ComputerCall, request: { view: 'screenshot' | 'zoom' | 'displays'; display?: string; region?: Rect }): Promise<ScreenResult> {
+    this.enter(call)
+    return this.screen.view(call, request)
+  }
+
+  actOnScreen(call: ComputerCall, request: { actions: ScreenAction[]; summary: string }): Promise<ScreenResult & { lines: ScreenLine[] }> {
+    this.enter(call)
+    return this.screen.act(call, request)
+  }
+
+  /** Whether the session has the pointer and the keyboard. */
+  controls(owner: string): boolean {
+    return this.screen.holds(owner)
+  }
+
+  status(owner: string): {
+    apps: Array<{ id: string; name: string; tier: ComputerTier }>; windows: Array<{ id: string; app: string }>; fullControl: boolean
+  } {
     return {
+      fullControl: this.screen.holds(owner),
       apps: this.grants.list(owner),
       windows: [...this.locks].filter(([, lock]) => lock.owner === owner).map(([id, lock]) => ({ id, app: lock.app }))
     }
   }
 
-  /** Names of the apps whose windows the session holds. */
-  appsInUse(owner: string): string[] {
-    return [...new Set([...this.locks.values()].filter(lock => lock.owner === owner).map(lock => lock.app))]
+  /** Whichever session has it. The turn goes on without it. */
+  endFullControl(): void {
+    this.screen.stop()
+  }
+
+  /** What the control bar shows. */
+  inUse(owner: string): ComputerState {
+    const apps = [...new Set([...this.locks.values()].filter(lock => lock.owner === owner).map(lock => lock.app))]
+    return { apps, fullControl: this.screen.holds(owner) }
   }
 
   /** For the settings page. Never fails: a broken helper is part of the answer. */
@@ -246,13 +280,20 @@ export class ComputerService {
   async openApp(call: ComputerCall, name: string): Promise<{ app: { name: string; tier: ComputerTier }; started: boolean; windows: WindowSummary[]; foregroundChanged: boolean }> {
     const { app, tier } = await this.accessApp(call, name)
     const summary = { name: app.name, tier }
-    if (app.windows.length > 0) return { app: summary, started: false, windows: app.windows.map(summarize), foregroundChanged: false }
+    const raise = async (windows: WindowInfo[]): Promise<boolean> => {
+      const window = windows.find(w => w.modal) ?? windows[0]
+      return window ? this.screen.activate(call.owner, window.id, call.signal) : false
+    }
+    if (app.windows.length > 0) {
+      return { app: summary, started: false, windows: app.windows.map(summarize), foregroundChanged: await raise(app.windows) }
+    }
     const { launchId } = app
     if (!launchId) throw new ComputerError('no-window', `${app.name} has no window and cannot be started from here`)
     return this.logged(app.name, 'open', async () => {
       const { foregroundChanged } = await this.deps.driver.call('app.launch', { appId: launchId }, call.signal)
       const found = await this.registry.resolve(app.id, (await this.listWindows(call.signal)).windows, call.signal)
-      return { app: summary, started: true, windows: 'app' in found ? found.app.windows.map(summarize) : [], foregroundChanged }
+      const windows = 'app' in found ? found.app.windows : []
+      return { app: summary, started: true, windows: windows.map(summarize), foregroundChanged: await raise(windows) || foregroundChanged }
     })
   }
 
@@ -262,7 +303,7 @@ export class ComputerService {
       return { app: { name: app.name, tier }, windows: app.windows.map(summarize), images: [] }
     }
     const { app, tier, window } = await this.accessWindow(call, request.app, request.windowId, [])
-    this.deps.overlay?.show(call.owner, { windowId: window.id, app: app.name })
+    this.drawing(call.owner)?.show(call.owner, { windowId: window.id, app: app.name })
     const result: ViewResult = { app: { name: app.name, tier }, window: summarize(window), images: [] }
     return this.logged(app.name, `view ${request.view}`, async () => {
       switch (request.view) {
@@ -291,7 +332,8 @@ export class ComputerService {
     const { app } = first
     let { window } = first
     const target: OverlayTarget = { windowId: window.id, app: app.name, summary: request.summary }
-    this.deps.overlay?.show(call.owner, target)
+    const overlay = this.drawing(call.owner)
+    overlay?.show(call.owner, target)
     // Every coordinate in the list was chosen by looking at this picture.
     const frame = this.captures.frame(window.id, call.owner)
     const result: ActResult = {
@@ -316,8 +358,8 @@ export class ComputerService {
             line.outcome = 'done'
           } else {
             const spot = this.spot(window, frame, action)
-            if (spot) await this.deps.overlay?.point(call.owner, target, spot, call.signal)
-            if (action.type === 'click') this.deps.overlay?.press(call.owner)
+            if (spot) await overlay?.point(call.owner, target, spot, call.signal)
+            if (action.type === 'click') overlay?.press(call.owner)
             const { outcome, detail, replaced, foregroundChanged } = await this.perform(call, window, frame, action)
             Object.assign(line, { outcome, ...(detail ? { detail } : {}), ...(replaced !== undefined ? { replaced } : {}), ...(foregroundChanged ? { foregroundChanged } : {}) })
           }
@@ -334,8 +376,9 @@ export class ComputerService {
     return result
   }
 
-  /** Gives windows back before the turn ends. Approvals stay. */
+  /** Gives windows, and without an app also the screen, back before the turn ends. Approvals stay. */
   release(owner: string, app?: string): void {
+    if (!app) this.screen.stop(owner)
     const wanted = app?.trim().toLowerCase()
     for (const [id, lock] of [...this.locks]) {
       if (lock.owner === owner && (!wanted || lock.appId === wanted || lock.app.toLowerCase() === wanted)) this.locks.delete(id)
@@ -358,6 +401,7 @@ export class ComputerService {
   async dispose(): Promise<void> {
     this.locks.clear()
     this.deps.overlay?.dispose()
+    await this.screen.dispose()
     await this.deps.driver.dispose()
   }
 
@@ -391,12 +435,10 @@ export class ComputerService {
       throw new ComputerError('tier', `${app.name} can only ${TIER_ALLOWS[tier]}`)
     }
     const root = rootOf(window.id, list.windows)
+    this.assertFree(root, call.owner)
     const lock = this.locks.get(root)
-    if (lock && lock.owner !== call.owner) {
-      const title = this.deps.ownerTitle(lock.owner)
-      throw new ComputerError('locked', `the window is in use by ${title ? `the session "${title}"` : 'another session'}`)
-    }
-    const usedByUser = list.idleMs < USER_ACTIVE_MS && list.foreground !== undefined && rootOf(list.foreground, list.windows) === root
+    // In full control the last input was Meow's own.
+    const usedByUser = !this.screen.holds(call.owner) && list.idleMs < USER_ACTIVE_MS && list.foreground !== undefined && rootOf(list.foreground, list.windows) === root
     if (usedByUser && !actions.every(isLook)) {
       throw new ComputerError('user-has-app', `the user is working in this window of ${app.name}`)
     }
@@ -407,13 +449,26 @@ export class ComputerService {
     return { ...access, window }
   }
 
+  private assertFree(root: string, owner: string): void {
+    const lock = this.locks.get(root)
+    if (!lock || lock.owner === owner) return
+    const title = this.deps.ownerTitle(lock.owner)
+    throw new ComputerError('locked', `the window is in use by ${title ? `the session "${title}"` : 'another session'}`)
+  }
+
+  /** In full control the real pointer shows where Meow works. */
+  private drawing(owner: string): ActivityOverlay | undefined {
+    return this.screen.holds(owner) ? undefined : this.deps.overlay
+  }
+
   private report(owner: string): void {
-    const apps = this.appsInUse(owner)
-    const text = JSON.stringify(apps)
-    if ((this.reported.get(owner) ?? '[]') === text) return
-    if (apps.length) this.reported.set(owner, text)
-    else this.reported.delete(owner)
-    this.deps.onChange?.(owner, apps)
+    const state = this.inUse(owner)
+    const idle = state.apps.length === 0 && !state.fullControl
+    const text = idle ? '' : JSON.stringify(state)
+    if ((this.reported.get(owner) ?? '') === text) return
+    if (idle) this.reported.delete(owner)
+    else this.reported.set(owner, text)
+    this.deps.onChange?.(owner, state)
   }
 
   // ── Work on a window that passed the checks ──────────────────────────────
@@ -550,17 +605,8 @@ export class ComputerService {
   }
 }
 
-function describeError(err: unknown): { code: string; message: string } {
-  if (err instanceof ComputerError || err instanceof DriverError) return { code: err.code, message: err.message }
-  return { code: 'failed', message: err instanceof Error ? err.message : String(err) }
-}
-
 function staleFrame(): ComputerError {
   return new ComputerError('stale', 'there is no picture of the window in its present size; take a new screenshot')
-}
-
-function lowerTier(a: ComputerTier, b: ComputerTier): ComputerTier {
-  return TIER_RANK[a] <= TIER_RANK[b] ? a : b
 }
 
 function sizeOf(window: WindowInfo): Size {

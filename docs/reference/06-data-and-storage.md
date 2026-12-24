@@ -46,7 +46,7 @@ in `src/main/index.ts`).
 | `logs/<agentId>.log` | `log-manager.ts` | text | Raw PTY output, append-only |
 | `logs/<YYYY-MM-DD>-log.txt` | `system-logger.ts` | text | App-wide system log (main/render/agent), append-only, pruned after 7 days on startup |
 | `truncation/<agentId>-<toolId>.txt` | `agent/truncation.ts` | text | Full text of truncated tool output, JSON pretty-printed; MCP output is keyed by the call id so a repeat call cannot overwrite an earlier file; cleaned up after 7 days on startup |
-| `computer-captures/*.jpg` | `computer/captures.ts` | image | Window pictures on their way from the desktop helper; each is deleted once read, leftovers at the next capture after a start |
+| `computer-captures/*.jpg` | `computer/captures.ts` | image | Window and screen pictures on their way from the desktop helper; each is deleted once read, leftovers at the next capture after a start |
 | `tool-images/<sessionId>/*.{png,jpg}` | `tool-images.ts` | image | Images returned by tools, shrunk to 1568 px / 1.15 MP. The transcript stores only the path and size. Deleted with the session, and after 30 days on startup |
 | `connections/index.json` | `connections/connection-store.ts` | `{ version: 1, accounts: ConnectionAccount[] }` | **Metadata only** — never secrets |
 | `connections/vault.json` | `vault.ts` | `{ ref: base64 }` | `safeStorage`-encrypted secrets |
@@ -171,7 +171,7 @@ writes it through `settingsToConfig`.
   "lsp": { "enabled": true, "diagnosticsTimeoutMs": 3000 },
   "notifications": { "needsInput": true, "onDone": true },
   "language": "en",                          // interface + agent reply language: "en" | "vi"
-  "computer": { "enabled": false, "deniedApps": [], "showPointer": true }, // computer use (Windows); deniedApps holds lower-case executable paths or Store app ids; showPointer draws a frame and pointer over the window in use
+  "computer": { "enabled": false, "deniedApps": [], "showPointer": true, "mode": "full", "hideOtherApps": true }, // computer use (Windows); deniedApps holds lower-case executable paths or Store app ids; showPointer draws a frame and pointer over the window in use in the background; mode is what the model is told to prefer (full | background); hideOtherApps minimizes unapproved apps during full control
 
   // ── Terminal ─────────────────────────────────────────────────────────────
   "terminal": {

@@ -28,8 +28,7 @@ namespace MeowDesktop
                 region.Intersect(whole);
                 if (region.Width <= 0 || region.Height <= 0) throw new Failure("invalid", "the region is outside the window");
 
-                var size = Fit(region.Size, p.Int("maxLongEdge"), p.Int("maxPixels"));
-                using (var image = Scale(picture, region, size)) Save(image, p.Text("path"), p.Int("quality"));
+                var size = Write(picture, region, p);
 
                 // The title bar and border are drawn even when the content never was.
                 var content = Rectangle.Intersect(region, Relative(Native.ClientRect(window), bounds));
@@ -41,6 +40,14 @@ namespace MeowDesktop
                     { "blank", content.Width > 0 && content.Height > 0 && IsSingleColor(picture, content) }
                 };
             }
+        }
+
+        /// <summary>Saves a part of the picture, scaled as the parameters say. Returns its size.</summary>
+        public static Size Write(Bitmap picture, Rectangle region, Params p)
+        {
+            var size = Fit(region.Size, p.Int("maxLongEdge"), p.Int("maxPixels"));
+            using (var image = Scale(picture, region, size)) Save(image, p.Text("path"), p.Int("quality"));
+            return size;
         }
 
         /// <summary>The whole window as it draws itself, whatever covers it on the screen.</summary>

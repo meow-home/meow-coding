@@ -27,6 +27,18 @@ interface Rule {
   packages?: string[]
 }
 
+export const TIER_RANK: Record<ComputerTier, number> = { view: 0, click: 1, full: 2 }
+
+export const TIER_ALLOWS: Record<ComputerTier, string> = {
+  view: 'be viewed, not operated',
+  click: 'be viewed, clicked and scrolled, not typed into',
+  full: 'be operated'
+}
+
+export function lowerTier(a: ComputerTier, b: ComputerTier): ComputerTier {
+  return TIER_RANK[a] <= TIER_RANK[b] ? a : b
+}
+
 const RUNS_CODE = 'A click can run code.'
 
 const SELF: AppPolicy = { blocked: true, reason: 'Meow cannot control itself.' }

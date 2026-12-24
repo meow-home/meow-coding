@@ -20,6 +20,10 @@ interface WindowView {
 
 export type Capture = DriverMethods['window.capture']['result'] & { bytes: Uint8Array }
 
+export type ScreenCapture = DriverMethods['screen.capture']['result'] & { bytes: Uint8Array }
+
+type FileParams = Pick<DriverMethods['window.capture']['params'], 'path' | 'maxLongEdge' | 'maxPixels' | 'quality'>
+
 /**
  * Takes pictures of windows and remembers what a session last saw of each. The
  * helper writes a picture to a file, which is deleted as soon as it was read.
@@ -71,9 +75,18 @@ export class Captures {
   }
 
   take(windowId: string, region: Rect | undefined, signal?: AbortSignal): Promise<Capture> {
+    return this.shoot(file => this.driver.call('window.capture', { windowId, ...(region ? { region } : {}), ...file }), signal)
+  }
+
+  /** A part of the screen on which only the windows in `allow` can be seen. */
+  takeScreen(region: Rect, allow: string[], known: string[], signal?: AbortSignal): Promise<ScreenCapture> {
+    return this.shoot(file => this.driver.call('screen.capture', { region, allow, known, ...file }), signal)
+  }
+
+  private shoot<T>(capture: (file: FileParams) => Promise<T>, signal?: AbortSignal): Promise<T & { bytes: Uint8Array }> {
     // The helper finishes a capture it has started. The file is therefore
     // awaited and deleted even when the caller stops waiting.
-    const work = this.capture(windowId, region)
+    const work = this.toFile(capture)
     if (!signal) return work
     return new Promise((resolve, reject) => {
       const stop = (): void => reject(new DriverError('aborted', 'stopped'))
@@ -83,13 +96,11 @@ export class Captures {
     })
   }
 
-  private async capture(windowId: string, region: Rect | undefined): Promise<Capture> {
+  private async toFile<T>(capture: (file: FileParams) => Promise<T>): Promise<T & { bytes: Uint8Array }> {
     await (this.ready ??= this.emptyDir())
     const file = path.join(this.dir, `${randomUUID()}.jpg`)
     try {
-      const result = await this.driver.call('window.capture', {
-        windowId, path: file, ...(region ? { region } : {}), maxLongEdge: MAX_LONG_EDGE, maxPixels: MAX_PIXELS, quality: JPEG_QUALITY
-      })
+      const result = await capture({ path: file, maxLongEdge: MAX_LONG_EDGE, maxPixels: MAX_PIXELS, quality: JPEG_QUALITY })
       return { ...result, bytes: await readFile(file) }
     } finally {
       await rm(file, { force: true }).catch(() => {})

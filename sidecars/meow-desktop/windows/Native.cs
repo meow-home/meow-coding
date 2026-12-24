@@ -6,7 +6,7 @@ using System.Text;
 
 namespace MeowDesktop
 {
-    static class Native
+    static partial class Native
     {
         public const int DwmExtendedFrameBounds = 9;
         public const int DwmCloaked = 14;

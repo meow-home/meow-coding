@@ -4,7 +4,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { APP_CONTENT_NOTICE, createComputerTools } from '../../src/main/agent/tools/computer'
-import { toolForModel, type ToolContext, type ToolDefinition } from '../../src/main/agent/tools/types'
+import { toolsForModel, type ToolContext, type ToolDefinition } from '../../src/main/agent/tools/types'
 import { DriverError } from '../../src/main/computer/driver-protocol'
 import { ComputerService } from '../../src/main/computer/service'
 import { FakeDesktopDriver, fakeElement, fakeWindow } from '../helpers/fake-desktop-driver'
@@ -60,16 +60,20 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
 describe('definitions', () => {
-  it('offers six tools, none of them parallel', () => {
+  it('offers eight tools, none of them parallel', () => {
     expect([...tools.keys()]).toEqual([
-      'computer_request_access', 'computer_status', 'computer_open_app', 'computer_app_view', 'computer_app_act', 'computer_release'
+      'computer_request_access', 'computer_status', 'computer_open_app', 'computer_app_view', 'computer_app_act',
+      'computer_screen_view', 'computer_screen_act', 'computer_release'
     ])
+    const names = (images: boolean) => toolsForModel(tools.values(), images).map(t => t.name)
+    expect(names(true)).toHaveLength(8)
+    expect(names(false).filter(name => name.includes('screen'))).toEqual([])
     expect([...tools.values()].some(t => t.concurrencySafe)).toBe(false)
   })
 
   it('offers zoom only to a model that accepts images', () => {
     const text = (name: string, images: boolean): string =>
-      JSON.stringify(z.toJSONSchema(toolForModel(tools.get(name)!, images).schema as z.ZodType))
+      JSON.stringify(z.toJSONSchema(toolsForModel([tools.get(name)!], images)[0].schema as z.ZodType))
     for (const name of ['computer_app_view', 'computer_app_act']) {
       expect(text(name, true)).toContain('zoom')
       expect(text(name, false)).not.toMatch(/zoom|region/)
@@ -112,6 +116,48 @@ describe('access', () => {
 
   it('needs a session', async () => {
     expect((await run('computer_status', {}, { agentId: undefined })).error).toContain('no session context')
+  })
+})
+
+describe('full control', () => {
+  const screenAct = (actions: unknown[]) => run('computer_screen_act', { actions, summary: 'Test' })
+
+  beforeEach(() => {
+    driver.foreground = '1'
+    driver.on('screen.capture', ({ path: file, region }) => {
+      writeFileSync(file, 'jpeg')
+      return { image: { width: region.width, height: region.height }, region, masked: true, changed: false }
+    })
+  })
+
+  it('is asked for with the apps, works on the screen and is given back', async () => {
+    expect((await screenAct([{ type: 'wait' }])).error).toContain('fullControl: true')
+    const { output } = await run('computer_request_access', { apps: ['Notepad'], reason: 'x', fullControl: true })
+    expect(output).toContain('full control: granted')
+    expect((await run('computer_status', {})).output).toContain('Full control: yes')
+    const view = await run('computer_screen_view', { view: 'screenshot' })
+    expect(view.images).toHaveLength(1)
+    expect(view.output).toContain('In front: "notepad"')
+    expect(view.output).toContain('not approved')
+    const done = await screenAct([{ type: 'click', x: 150, y: 100 }, { type: 'type', text: 'secret' }, { type: 'key', key: 'win+r' }])
+    expect(done.output).toMatch(/^1\. click: done\n2\. type: done\n3\. key: error: "win\+r"/)
+    expect(done.output).not.toContain('secret')
+    expect(done.images).toHaveLength(1)
+    expect((await run('computer_release', {})).output).toBe('Released.')
+    expect((await run('computer_status', {})).output).not.toContain('Full control')
+  })
+
+  it('reports a denial', async () => {
+    ask.mockResolvedValue(false)
+    const { output } = await run('computer_request_access', { apps: ['Notepad'], reason: 'x', fullControl: true })
+    expect(output).toContain('full control: denied')
+  })
+
+  it('checks the whole list before the first action', async () => {
+    await run('computer_request_access', { apps: ['Notepad'], reason: 'x', fullControl: true })
+    for (const bad of [{ type: 'click', x: 1 }, { type: 'drag', x: 1, y: 1 }, { type: 'scroll', x: 1, y: 1 }, { type: 'key' }, { type: 'type' }, { type: 'zoom' }]) {
+      expect((await screenAct([{ type: 'wait', seconds: 0 }, bad])).error).toContain('action 2')
+    }
   })
 })
 

@@ -63,20 +63,21 @@ export interface ComputerStep {
   outcome?: string
 }
 
-/** The actions of a `computer_app_act` call, with their outcomes once it has run. */
+/** The actions of a `computer_app_act` or `computer_screen_act` call, with their outcomes once it has run. */
 export function computerSteps(call: ToolCallData): ComputerStep[] | null {
   const actions = call.input?.actions
-  if (call.tool !== 'computer_app_act' || !Array.isArray(actions)) return null
+  if (!['computer_app_act', 'computer_screen_act'].includes(call.tool) || !Array.isArray(actions)) return null
   const result = call.metadata?.computer as { lines?: { outcome?: string }[] } | undefined
   return actions.map((raw, i) => {
     const a = (raw ?? {}) as Record<string, unknown>
-    const target = a.element !== undefined ? `[${a.element}]` : a.x !== undefined ? `${a.x},${a.y}` : ''
+    const kind = a.type === 'click' ? [a.button, a.count === 2 && 'double', a.type].filter(Boolean).join(' ') : a.type
+    const target = a.element !== undefined ? `[${a.element}]` : a.x !== undefined ? `${a.x},${a.y}${a.toX !== undefined ? ` → ${a.toX},${a.toY}` : ''}` : ''
     const detail = a.type === 'type' && typeof a.text === 'string' ? JSON.stringify(a.text)
       : a.type === 'key' ? a.key
         : a.type === 'scroll' ? a.direction
           : a.type === 'menu' && Array.isArray(a.path) ? a.path.join(' > ') : ''
     return {
-      text: [a.type, target, detail].filter(Boolean).join(' '),
+      text: [kind, target, detail].filter(Boolean).join(' '),
       outcome: result?.lines?.[i]?.outcome
     }
   })

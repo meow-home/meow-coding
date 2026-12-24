@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import {
   DriverError, PROTOCOL_VERSION,
-  type DesktopDriver, type DriverErrorCode, type DriverMethod, type DriverMethods
+  type DesktopDriver, type DriverErrorCode, type DriverEvent, type DriverMethod, type DriverMethods
 } from './driver-protocol'
 
 export const DRIVER_TIMEOUT_MS = 10_000
@@ -36,7 +36,7 @@ class HelperProcess {
   private buffer = ''
   private nextId = 1
 
-  constructor(private options: HelperDriverOptions) {
+  constructor(private options: HelperDriverOptions, private emit: (event: DriverEvent) => void) {
     this.proc = spawn(options.file, options.args ?? [], { stdio: 'pipe', windowsHide: true })
     this.proc.stdout.setEncoding('utf8')
     this.proc.stdout.on('data', (chunk: string) => this.receive(chunk))
@@ -87,6 +87,7 @@ class HelperProcess {
     if (this.ended) return
     this.ended = reason
     this.pending?.reject(reason)
+    this.emit('exited')
   }
 
   private receive(chunk: string): void {
@@ -97,13 +98,14 @@ class HelperProcess {
   }
 
   private handle(line: string): void {
-    let message: { id?: number; ok?: boolean; result?: unknown; error?: { code: DriverErrorCode; message: string } }
+    let message: { event?: string; id?: number; ok?: boolean; result?: unknown; error?: { code: DriverErrorCode; message: string } }
     try {
       message = JSON.parse(line)
     } catch {
       this.options.log(`desktop helper: skipped a line that is not JSON (${line.length} characters)`)
       return
     }
+    if (message?.event === 'escape') return this.emit('escape')
     if (!this.pending || message?.id !== this.pending.id) return
     if (message.ok) this.pending.resolve(message.result)
     else this.pending.reject(new DriverError(message.error?.code ?? 'failed', message.error?.message ?? 'unknown error'))
@@ -116,8 +118,15 @@ export class HelperDriver implements DesktopDriver {
   private queue: Promise<unknown> = Promise.resolve()
   private idle: NodeJS.Timeout | null = null
   private disposed = false
+  /** Between `control.start` and `control.stop`. Stopping the helper would end full control. */
+  private inControl = false
+  private listeners: Array<(event: DriverEvent) => void> = []
 
   constructor(private options: HelperDriverOptions) {}
+
+  onEvent(listener: (event: DriverEvent) => void): void {
+    this.listeners.push(listener)
+  }
 
   call<M extends DriverMethod>(method: M, params: DriverMethods[M]['params'], signal?: AbortSignal): Promise<DriverMethods[M]['result']> {
     const aborted = (): DriverError => new DriverError('aborted', 'stopped')
@@ -146,10 +155,12 @@ export class HelperDriver implements DesktopDriver {
     if (this.idle) clearTimeout(this.idle)
     try {
       const helper = await this.start()
+      if (method === 'control.start') this.inControl = true
+      if (method === 'control.stop') this.inControl = false
       return await helper.request(method, params, this.options.timeoutMs ?? DRIVER_TIMEOUT_MS)
     } finally {
-      this.idle = setTimeout(() => void this.stop(), this.options.idleMs ?? DRIVER_IDLE_MS)
-      this.idle.unref()
+      if (!this.inControl) this.idle = setTimeout(() => void this.stop(), this.options.idleMs ?? DRIVER_IDLE_MS)
+      this.idle?.unref()
     }
   }
 
@@ -157,7 +168,10 @@ export class HelperDriver implements DesktopDriver {
     if (this.disposed) throw new DriverError('exited', 'computer use helper was stopped')
     if (this.helper && !this.helper.ended) return this.helper
     if (!existsSync(this.options.file)) throw new DriverError('not-installed', 'computer use helper is not installed')
-    const helper = new HelperProcess(this.options)
+    const helper = new HelperProcess(this.options, event => {
+      if (event === 'exited') this.inControl = false
+      for (const listener of this.listeners) listener(event)
+    })
     this.helper = helper
     const { protocol } = await helper.request('hello', {}, this.options.timeoutMs ?? DRIVER_TIMEOUT_MS) as { protocol: number }
     if (protocol !== PROTOCOL_VERSION) {

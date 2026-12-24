@@ -71,6 +71,11 @@ export class AppRegistry {
     return strictestPolicy([own, ...app.windows.map(w => this.windowPolicy(w, denied))])
   }
 
+  /** The app a window belongs to. */
+  ofWindow(window: WindowInfo, denied: ReadonlySet<string>): { id: string; name: string; policy: AppPolicy } {
+    return { id: windowAppId(window), name: windowAppName(window), policy: this.windowPolicy(window, denied) }
+  }
+
   private windowPolicy(window: WindowInfo, denied: ReadonlySet<string>): AppPolicy {
     return policyFor({
       id: windowAppId(window),

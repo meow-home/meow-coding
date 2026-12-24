@@ -5,6 +5,7 @@ import {
   type ComputerService, type ElementList, type ViewElement, type ViewRequest, type WindowSummary
 } from '../../computer/service'
 import { DriverError, type DriverErrorCode } from '../../computer/driver-protocol'
+import { MAX_HOLD_S, MAX_WAIT_S, type ScreenAction, type ScreenResult } from '../../computer/screen-control'
 import type { Rect } from '../../computer/types'
 import type { ToolContext, ToolDefinition, ToolRunResult } from './types'
 
@@ -25,6 +26,12 @@ const windowId = z.string().optional().describe('Window from view "windows". Def
 const accessSchema = z.object({
   apps: z.array(z.string().min(1)).min(1).max(10).describe('Every app the task needs, by name, e.g. ["Notepad", "Excel"].'),
   reason: z.string().min(1).describe('One sentence for the user: what you want to do with these apps.')
+})
+
+const controlSchema = accessSchema.extend({
+  fullControl: z.boolean().optional().describe(
+    'Also ask for the pointer and the keyboard until the end of the turn, for the computer_screen_* tools.'
+  )
 })
 
 const openSchema = z.object({ app })
@@ -63,8 +70,37 @@ const actSchema = (kinds: [ComputerAction['type'], ...ComputerAction['type'][]])
   summary: z.string().min(1).describe('The effect in a few words, shown to the user, e.g. "Save the invoice as PDF".')
 })
 
+const screenViewSchema = z.object({
+  view: z.enum(['screenshot', 'zoom', 'displays']).describe(
+    'screenshot: the whole monitor. zoom: part of the last screenshot in full resolution (needs region). displays: the monitors.'
+  ),
+  display: z.string().optional().describe('For screenshot: monitor to look at from now on. Default: the one with the app in front.'),
+  region: region.optional().describe('For zoom, in pixels of the last screenshot.')
+})
+
+const screenActSchema = z.object({
+  actions: z.array(z.object({
+    type: z.enum(['click', 'move', 'drag', 'scroll', 'type', 'key', 'wait', 'screenshot', 'zoom']),
+    x: z.number().optional().describe('For click, move, drag and scroll: pixel of the last screenshot taken before this call; needs y.'),
+    y: z.number().optional(),
+    toX: z.number().optional().describe('For drag: where to let go; needs toY.'),
+    toY: z.number().optional(),
+    button: z.enum(['left', 'right', 'middle']).optional().describe('For click, default left.'),
+    count: z.number().int().min(1).max(3).optional().describe('For click: 2 = double click.'),
+    modifiers: z.array(z.enum(['ctrl', 'alt', 'shift'])).optional().describe('For click: keys held meanwhile.'),
+    text: z.string().optional().describe('For type: goes to the focused field, so click it first. A line break presses Enter.'),
+    key: z.string().optional().describe('For key: e.g. enter, ctrl+s, alt+tab, win (opens Start).'),
+    repeat: z.number().int().min(1).max(50).optional().describe('For key.'),
+    direction: z.enum(['up', 'down', 'left', 'right']).optional().describe('For scroll.'),
+    amount: z.number().int().min(1).max(50).optional().describe('For scroll: number of steps, default 3.'),
+    seconds: z.number().min(0).max(MAX_WAIT_S).optional().describe(`For wait; for key: how long to hold it, at most ${MAX_HOLD_S}.`),
+    region: region.optional().describe('For zoom, in pixels of the last screenshot.')
+  })).min(1).max(MAX_ACTIONS).describe('Run in order; the first failure stops the list.'),
+  summary: z.string().min(1).describe('What you are doing, in a few words. The user sees it on the screen.')
+})
+
 const releaseSchema = z.object({
-  app: z.string().optional().describe('Only the windows of this app. Default: all windows this session holds.')
+  app: z.string().optional().describe('Only the windows of this app. Default: everything, also full control.')
 })
 
 const fullView = viewSchema(['windows', 'screenshot', 'zoom', 'find', 'menu'])
@@ -74,32 +110,48 @@ const VIEW = 'Look at a window of an approved app, also while it is covered. Ele
 const ACT =
   'Operate a window of an approved app in the background: the user keeps the mouse, keyboard and focus. ' +
   'Prefer element numbers over coordinates. End the list with a screenshot to see the result. ' +
-  'An action that needs the foreground returns "unsupported"; ask the user to do that step. '
+  'An action that needs the foreground returns "unsupported"; use full control for it. '
 
-export type ComputerToolService = Pick<ComputerService, 'requestAccess' | 'status' | 'openApp' | 'view' | 'act' | 'release'>
+const SCREEN_ACT =
+  'Use the real pointer and keyboard on the whole screen, like a person: open apps from Start or the taskbar, click, drag, type, press keys. ' +
+  'Needs full control. The result always ends with a screenshot taken when the screen stands still, so do not ask for one. ' +
+  'Put steps that need no look in between into one call, e.g. click a field, type, press enter. '
+
+export type ComputerToolService = Pick<ComputerService, 'requestAccess' | 'status' | 'openApp' | 'view' | 'act' | 'viewScreen' | 'actOnScreen' | 'release'>
 
 export function createComputerTools(service: ComputerToolService): ToolDefinition[] {
   return [
-    define('computer_request_access', accessSchema,
-      'Ask the user to let this session use desktop apps on their computer. Needed once per app before any other computer_* tool. ' +
-      'Request all apps of a task together. The user answers on a card; a denial is final unless the user brings it up again.',
-      async (input, ctx, call) => ({ output: accessText(await service.requestAccess(call, input), ctx) })),
+    {
+      ...define('computer_request_access', controlSchema,
+        'Ask the user to let this session use desktop apps on their computer. Needed once per app before any other computer_* tool. ' +
+        'With fullControl also for the pointer and the keyboard, once per turn. ' +
+        'Request all apps of a task together. The user answers on a card; a denial is final unless the user brings it up again.',
+        async (input, ctx, call) => {
+          if (input.fullControl && !ctx.acceptsImages) return { error: 'computer_request_access: full control needs a model that accepts images' }
+          const { apps, fullControl } = await service.requestAccess(call, input)
+          const text = accessText(apps, ctx)
+          if (!input.fullControl) return { output: text }
+          return { output: `${text}\n${fullControl ? CONTROL_NOTE : '- full control: denied. Do not ask again unless the user brings it up.'}` }
+        }),
+      withoutImages: { schema: accessSchema }
+    },
 
     define('computer_status', z.object({}),
-      'List the desktop apps this session may use, with their access level, and the windows it holds.',
+      'List the desktop apps this session may use, with their access level, the windows it holds, and whether it has full control.',
       async (_input, _ctx, call) => {
-        const { apps, windows } = service.status(call.owner)
+        const { apps, windows, fullControl } = service.status(call.owner)
         return {
           output: [
             apps.length ? 'Approved apps:' : 'No apps are approved for this session.',
             ...apps.map(a => `- ${a.name}: ${LEVEL[a.tier]}`),
+            ...(fullControl ? ['Full control: yes, until the end of the turn.'] : []),
             ...(windows.length ? ['Windows held by this session:', ...windows.map(w => `- ${w.id} (${w.app})`)] : [])
           ].join('\n')
         }
       }),
 
     define('computer_open_app', openSchema,
-      'Start an approved app without bringing it to the front, or list its windows when it is already running.',
+      'Start an approved app, or list its windows when it is already running. Brings it to the front only in full control.',
       async (input, _ctx, call) => {
         const { app, started, windows, foregroundChanged } = await service.openApp(call, input.app)
         return {
@@ -156,8 +208,38 @@ export function createComputerTools(service: ComputerToolService): ToolDefinitio
       withoutImages: { schema: actSchema(['click', 'type', 'key', 'scroll', 'menu', 'screenshot']) }
     },
 
+    {
+      ...define('computer_screen_view', screenViewSchema,
+        'Look at the whole screen. Needs full control. Apps the user has not approved are painted over in gray. ',
+        async (input, _ctx, call) => {
+          const result = await service.viewScreen(call, input)
+          return { output: screenLines(result, input.view === 'displays').join('\n'), images: result.images }
+        }),
+      needsImages: true
+    },
+
+    {
+      ...define('computer_screen_act', screenActSchema, SCREEN_ACT, async (input, _ctx, call) => {
+        const actions: ScreenAction[] = []
+        for (const [i, raw] of input.actions.entries()) {
+          const parsed = toScreenAction(raw)
+          if (typeof parsed === 'string') return { error: `computer_screen_act: action ${i + 1} (${raw.type}): ${parsed}. Nothing was executed.` }
+          actions.push(parsed)
+        }
+        const result = await service.actOnScreen(call, { actions, summary: input.summary })
+        const failed = result.lines.find(line => line.outcome === 'error')
+        const hint = failed?.code && hintFor(failed.code)
+        return {
+          output: [...result.lines.map(actionLine), ...(hint ? [hint] : []), ...screenLines(result, false)].join('\n'),
+          images: result.images,
+          metadata: { computer: { lines: result.lines.map(({ type, outcome }) => ({ type, outcome })) } }
+        }
+      }),
+      needsImages: true
+    },
+
     define('computer_release', releaseSchema,
-      'Let other sessions use the windows this session holds. Happens by itself at the end of the turn. Approvals stay.',
+      'Give the screen back to the user, and let other sessions use the windows this session holds. Happens by itself at the end of the turn. Approvals stay.',
       async (input, _ctx, call) => {
         service.release(call.owner, input.app)
         return { output: 'Released.' }
@@ -166,6 +248,9 @@ export function createComputerTools(service: ComputerToolService): ToolDefinitio
 }
 
 const LEVEL = { view: 'view only', click: 'view, click and scroll', full: 'full access' } as const
+
+const CONTROL_NOTE =
+  '- full control: granted until the end of the turn. The pointer and the keyboard are yours now. Start with computer_screen_view.'
 
 const BLANK_NOTE = 'The picture has a single color; it may be blank or out of date.'
 
@@ -207,6 +292,10 @@ const HINTS: Partial<Record<ComputerErrorCode | DriverErrorCode, string>> = {
   blocked: 'Do not look for a way around it.',
   tier: 'Do not look for a way around it, also not with bash; ask the user to do this step.',
   locked: 'Work on something else, or ask the user which session should continue.',
+  'no-control': 'Ask for it with computer_request_access and fullControl: true.',
+  busy: 'Ask the user to end full control in the other Meow.',
+  stopped: 'The user has taken the computer back. Stop, and wait for them.',
+  changed: 'Look at the new screenshot before you go on.',
   'user-has-app': 'Wait, or ask the user to switch to another window. Do not retry in a loop.',
   'no-window': 'Use view "windows" or computer_open_app.',
   stale: 'Look at the window again before the next action.',
@@ -219,6 +308,48 @@ const HINTS: Partial<Record<ComputerErrorCode | DriverErrorCode, string>> = {
 
 function hintFor(code: string): string | undefined {
   return HINTS[code as keyof typeof HINTS]
+}
+
+type RawScreenAction = z.infer<typeof screenActSchema>['actions'][number]
+
+/** Flat for the same reason as `toAction`. */
+function toScreenAction(raw: RawScreenAction): ScreenAction | string {
+  const { x, y } = raw
+  switch (raw.type) {
+    case 'screenshot':
+      return { type: 'screenshot' }
+    case 'zoom':
+      return raw.region ? { type: 'zoom', region: raw.region as Rect } : 'region is missing'
+    case 'type':
+      return raw.text ? { type: 'type', text: raw.text } : 'text is missing'
+    case 'key':
+      return raw.key ? { type: 'key', key: raw.key, repeat: raw.repeat, seconds: raw.seconds } : 'key is missing'
+    case 'wait':
+      return { type: 'wait', seconds: raw.seconds ?? 1 }
+  }
+  if (x === undefined || y === undefined) return 'needs x and y'
+  switch (raw.type) {
+    case 'move':
+      return { type: 'move', x, y }
+    case 'click':
+      return { type: 'click', x, y, button: raw.button, count: raw.count, modifiers: raw.modifiers }
+    case 'drag':
+      return raw.toX !== undefined && raw.toY !== undefined ? { type: 'drag', x, y, toX: raw.toX, toY: raw.toY } : 'needs toX and toY'
+    case 'scroll':
+      return raw.direction ? { type: 'scroll', x, y, direction: raw.direction, amount: raw.amount } : 'direction is missing'
+  }
+}
+
+function screenLines(result: ScreenResult, all: boolean): string[] {
+  const others = result.displays.filter(d => d.id !== result.display)
+  return [
+    ...(result.images.length ? [APP_CONTENT_NOTICE] : []),
+    ...(result.front ? [`In front: ${quote(result.front)}`] : result.images.length ? ['In front: no app you may use'] : []),
+    ...(result.masked ? ['Gray areas are apps the user has not approved.'] : []),
+    ...(all
+      ? result.displays.map(d => `- display ${d.id}: ${d.bounds.width}×${d.bounds.height}${d.primary ? ' (main)' : ''}`)
+      : others.length && result.display ? [`Display ${result.display}; others: ${others.map(d => d.id).join(', ')}`] : [])
+  ]
 }
 
 type RawAction = z.infer<typeof fullAct>['actions'][number]
@@ -297,7 +428,7 @@ function elementLine(e: ViewElement): string {
   return `[${e.n}] ${e.role} ${quote(e.name)}${rect}${flags.length ? ` ${flags.join(' ')}` : ''}`
 }
 
-function actionLine(line: ActionLine, i: number): string {
+function actionLine(line: Pick<ActionLine, 'outcome' | 'detail' | 'replaced'> & { type: string }, i: number): string {
   // The detail can contain names from the app.
   const detail = line.detail ? `: ${line.detail.replace(/\s+/g, ' ')}` : ''
   const replaced = line.replaced ? ` (replaced ${JSON.stringify(line.replaced)})` : ''

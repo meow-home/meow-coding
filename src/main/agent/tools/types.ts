@@ -17,6 +17,8 @@ export interface ToolDefinition {
    * which is the only safe default for MCP and user tools.
    */
   concurrencySafe?: boolean
+  /** Not offered to a model that does not accept images. */
+  needsImages?: boolean
   /** Replaces parts of the definition for a model that does not accept images. */
   withoutImages?: Partial<Pick<ToolDefinition, 'description' | 'schema'>>
   run(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolRunResult>
@@ -73,9 +75,10 @@ export interface ToolContext {
   pollMonitors?: PollMonitorStore
 }
 
-/** The definition as a model with or without image input gets it. */
-export function toolForModel(tool: ToolDefinition, acceptsImages: boolean): ToolDefinition {
-  return acceptsImages || !tool.withoutImages ? tool : { ...tool, ...tool.withoutImages }
+/** The definitions as a model with or without image input gets them. */
+export function toolsForModel(tools: Iterable<ToolDefinition>, acceptsImages: boolean): ToolDefinition[] {
+  if (acceptsImages) return [...tools]
+  return [...tools].filter(tool => !tool.needsImages).map(tool => (tool.withoutImages ? { ...tool, ...tool.withoutImages } : tool))
 }
 
 export interface SubagentToolEvent {

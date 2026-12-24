@@ -25,12 +25,17 @@ export default function ComputerAccessCard({ request, onAnswer }: Props) {
 
   return (
     <div className="chat-prompt computer-access" role="group" aria-labelledby={titleId}>
-      <strong id={titleId} className="computer-access-title">{t('Allow Meow to use these apps?')}</strong>
+      <strong id={titleId} className="computer-access-title">{t(request.fullControl ? 'Let Meow control your computer?' : 'Allow Meow to use these apps?')}</strong>
       <div className="computer-access-reason">
         <span className="computer-access-by">{t('Meow says')}</span>
         <p>{request.reason}</p>
       </div>
-      <ul className="computer-access-apps">
+      {request.fullControl && (
+        <p className="computer-access-control">
+          {t('Meow moves your mouse and types until this turn ends. It sees the apps below, the desktop, the taskbar and Start with its recent files. Press Esc at any time to stop.')}
+        </p>
+      )}
+      {request.apps.length > 0 && <ul className="computer-access-apps">
         {request.apps.map(app => (
           <li key={app.id} title={app.id}>
             {app.icon
@@ -43,10 +48,10 @@ export default function ComputerAccessCard({ request, onAnswer }: Props) {
             <span className={`computer-access-tier ${app.tier}`}>{t(TIER_LABEL[app.tier])}</span>
           </li>
         ))}
-      </ul>
+      </ul>}
       <div className="chat-prompt-actions">
         <button ref={denyRef} type="button" className="deny" onClick={() => onAnswer(false)}>{t('Deny')}</button>
-        <button type="button" className="allow" onClick={() => onAnswer(true)}>{t('Allow for this session')}</button>
+        <button type="button" className="allow" onClick={() => onAnswer(true)}>{t(request.fullControl ? 'Let Meow take over' : 'Allow for this session')}</button>
       </div>
     </div>
   )

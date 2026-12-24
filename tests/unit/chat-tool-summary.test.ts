@@ -102,6 +102,13 @@ describe('computer use', () => {
     expect(computerSteps(call('computer_app_act', { actions: [null] }))).toEqual([{ text: '', outcome: undefined }])
   })
 
+  it('lists the actions on the screen', () => {
+    const steps = computerSteps(call('computer_screen_act', {
+      summary: 'Open Paint', actions: [{ type: 'click', x: 1, y: 2, button: 'right' }, { type: 'click', x: 1, y: 2, count: 2 }, { type: 'drag', x: 1, y: 2, toX: 3, toY: 4 }]
+    }))
+    expect(steps?.map(step => step.text)).toEqual(['right click 1,2', 'double click 1,2', 'drag 1,2 → 3,4'])
+  })
+
   it('names the app in the summary and while running', () => {
     const view = call('computer_app_view', { app: 'Notepad', view: 'screenshot' })
     expect(summarizeCalls([view, act])).toBe('Used Notepad')

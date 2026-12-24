@@ -77,14 +77,22 @@ const viSettingsTabs: Record<string, string> = {
   // Computer use
   'Desktop apps, when computer use is on; you still approve each app': 'Ứng dụng trên máy, khi đã bật điều khiển máy tính; bạn vẫn duyệt từng ứng dụng',
   'Computer use': 'Điều khiển máy tính',
-  'Let Meow see and use the desktop apps you approve. It works in the background, so you keep your mouse and keyboard.':
-    'Cho Meow xem và dùng các ứng dụng bạn đã duyệt. Meow làm việc ở chế độ nền nên bạn vẫn dùng chuột và bàn phím như thường.',
+  'Let Meow see and use the desktop apps you approve, with your mouse and keyboard or in the background.':
+    'Cho Meow xem và dùng các ứng dụng bạn đã duyệt, bằng chuột và bàn phím của bạn hoặc ở chế độ nền.',
+  'Work with my mouse and keyboard': 'Làm việc bằng chuột và bàn phím của tôi',
+  'Meow moves your mouse and types, on the whole screen. It asks each time, and Esc stops it.':
+    'Meow di chuột và gõ phím trên toàn màn hình. Meow hỏi trước mỗi lần, và bạn nhấn Esc để dừng.',
+  'Meow works inside the windows of the apps, and you keep your mouse and keyboard. Some apps do not support it.':
+    'Meow làm việc bên trong cửa sổ ứng dụng, bạn vẫn dùng chuột và bàn phím như thường. Một số ứng dụng không hỗ trợ.',
+  'Minimize other apps during full control': 'Thu nhỏ ứng dụng khác khi điều khiển toàn màn hình',
+  'They come back afterwards. Meow never sees apps you have not approved.':
+    'Các ứng dụng đó được mở lại sau khi xong. Meow không bao giờ thấy ứng dụng bạn chưa duyệt.',
   'Turn on computer use': 'Bật điều khiển máy tính',
   'Meow asks before each app it wants to use, in every session.': 'Meow hỏi trước khi dùng mỗi ứng dụng, trong từng session.',
   'Checking the helper…': 'Đang kiểm tra trình trợ giúp…',
   'The helper does not work: {reason}': 'Trình trợ giúp không hoạt động: {reason}',
   'The helper works.': 'Trình trợ giúp hoạt động tốt.',
-  'Show what Meow is doing': 'Hiện việc Meow đang làm',
+  'Show what Meow is doing in the background': 'Hiện việc Meow đang làm ở chế độ nền',
   'Draws a frame and Meow\'s own pointer over the window in use. Your mouse does not move. Actions take a little longer.':
     'Vẽ viền và con trỏ riêng của Meow trên cửa sổ đang dùng. Chuột của bạn không di chuyển. Mỗi thao tác sẽ lâu hơn một chút.',
   'Denied apps': 'Ứng dụng bị chặn',

@@ -1,4 +1,4 @@
-import { BrowserWindow } from 'electron'
+import { BrowserWindow, type Rectangle } from 'electron'
 import { t } from '../i18n'
 import { TRAVEL_MS, type OverlaySurface, type OverlayView } from './overlay'
 
@@ -51,32 +51,48 @@ const PAGE = `<!doctype html><meta charset="utf-8">
   }
 </script>`
 
-/** A transparent window that takes no clicks and no focus. The helper gives it its place and size. */
-export function createOverlaySurface(): OverlaySurface {
+export interface Glass {
+  win: BrowserWindow
+  ready: Promise<void>
+  /** Runs a script in the page once it is ready. Never fails. */
+  run(script: string): Promise<void>
+  destroy(): void
+}
+
+/** A transparent window that takes no clicks and no focus. */
+export function openGlass(page: string, bounds: Partial<Rectangle>): Glass {
   const win = new BrowserWindow({
-    title: '', width: 200, height: 100, show: false, frame: false, transparent: true, hasShadow: false, thickFrame: false,
+    title: '', ...bounds, show: false, frame: false, transparent: true, hasShadow: false, thickFrame: false,
     focusable: false, skipTaskbar: true, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
   })
   win.setIgnoreMouseEvents(true)
   win.on('page-title-updated', event => event.preventDefault())
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  const ready = win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(PAGE)}`).then(() => {
-    // The page starts invisible, so nothing flashes before the window has its place.
+  const ready = win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`).then(() => {
     if (!win.isDestroyed()) win.showInactive()
   })
   ready.catch(() => {})
   return {
-    id: win.getNativeWindowHandle().readBigInt64LE().toString(),
+    win,
     ready,
-    render: view => {
-      void ready.then(() => {
-        if (!win.isDestroyed()) return win.webContents.executeJavaScript(`show(${JSON.stringify(pageView(view))})`)
-      }).catch(() => {})
-    },
+    run: script => ready.then(async () => {
+      if (!win.isDestroyed()) await win.webContents.executeJavaScript(script)
+    }).catch(() => {}),
     destroy: () => {
       if (!win.isDestroyed()) win.destroy()
     }
+  }
+}
+
+/** The page starts invisible, so nothing flashes before the helper has given the window its place and size. */
+export function createOverlaySurface(): OverlaySurface {
+  const { win, ready, run, destroy } = openGlass(PAGE, { width: 200, height: 100 })
+  return {
+    id: win.getNativeWindowHandle().readBigInt64LE().toString(),
+    ready,
+    render: view => void run(`show(${JSON.stringify(pageView(view))})`),
+    destroy
   }
 }
 
