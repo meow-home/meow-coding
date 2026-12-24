@@ -305,6 +305,16 @@ export interface ChatMessage {
   createdAt: number
 }
 
+/** An image a tool returned. The bytes stay in a file; only this reference is stored. */
+export interface ToolImage {
+  path: string
+  mimeType: string
+  width: number
+  height: number
+  /** No longer sent to the model, to keep the request small. The chat still shows it. */
+  dropped?: boolean
+}
+
 export interface ToolCallData {
   id: string
   tool: string
@@ -313,6 +323,7 @@ export interface ToolCallData {
   error?: string
   permission: 'pending' | 'allowed' | 'denied'
   metadata?: Record<string, unknown>
+  images?: ToolImage[]
 }
 
 /**

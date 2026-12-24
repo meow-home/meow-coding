@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { MeowAgentManager } from '../../src/main/meow-agent-manager'
@@ -12,6 +12,7 @@ import { AppDatabase } from '../../src/main/db/app-database'
 import { TruncationStore } from '../../src/main/agent/truncation'
 import { SubagentTranscriptStore } from '../../src/main/agent/subagent-transcript-store'
 import { TaskHistoryStore } from '../../src/main/agent/task-history-store'
+import { ToolImageStore } from '../../src/main/tool-images'
 import { CommandStore } from '../../src/main/agent/commands'
 import { SavedPermissions } from '../../src/main/agent/saved-permissions'
 import type { SavedPermission } from '../../src/main/agent/saved-permissions'
@@ -80,6 +81,7 @@ async function makeManager(opts: StubLlmOptions & {
   vault?: Vault
   subagents?: SubagentTranscriptStore
   taskHistory?: TaskHistoryStore
+  toolImages?: ToolImageStore
 } = {}) {
   const cfgDir = mkdtempSync(path.join(tmpdir(), 'meow-mgr-cfg-'))
   const defaultCfg = path.join(cfgDir, 'meow.json')
@@ -165,6 +167,7 @@ async function makeManager(opts: StubLlmOptions & {
     vault: opts.vault,
     subagents: opts.subagents,
     taskHistory: opts.taskHistory,
+    toolImages: opts.toolImages,
     env: { ANTHROPIC_API_KEY: 'sk-test' } as NodeJS.ProcessEnv
   })
   manager.setOnEvent(e => events.push(e))
@@ -680,6 +683,17 @@ describe('MeowAgentManager', () => {
     expect(manager.listMessages('a1')).toEqual([])
     expect(manager.listSessions('a1')).toHaveLength(2)
     expect(store.get(oldId)?.items.length).toBeGreaterThan(0)
+  })
+
+  it('removeAgent deletes the image folders of its sessions only', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'meow-mgr-img-'))
+    const toolImages = new ToolImageStore(root, bytes => ({ bytes, mimeType: 'image/png', width: 1, height: 1 }))
+    const { manager } = await makeManager({ toolImages })
+    await manager.send('a1', 'hello')
+    await toolImages.save(manager.listSessions('a1')[0].id, Buffer.from('x'), 'image/png')
+    await toolImages.save('other', Buffer.from('x'), 'image/png')
+    manager.removeAgent('a1')
+    expect(readdirSync(root)).toEqual(['other'])
   })
 
   it('removeAgent deletes the agent sessions', async () => {

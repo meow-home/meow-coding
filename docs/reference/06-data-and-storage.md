@@ -46,6 +46,7 @@ in `src/main/index.ts`).
 | `logs/<agentId>.log` | `log-manager.ts` | text | Raw PTY output, append-only |
 | `logs/<YYYY-MM-DD>-log.txt` | `system-logger.ts` | text | App-wide system log (main/render/agent), append-only, pruned after 7 days on startup |
 | `truncation/<agentId>-<toolId>.txt` | `agent/truncation.ts` | text | Full text of truncated tool output, JSON pretty-printed; MCP output is keyed by the call id so a repeat call cannot overwrite an earlier file; cleaned up after 7 days on startup |
+| `tool-images/<sessionId>/*.{png,jpg}` | `tool-images.ts` | image | Images returned by tools, shrunk to 1568 px / 1.15 MP. The transcript stores only the path and size. Deleted with the session, and after 30 days on startup |
 | `connections/index.json` | `connections/connection-store.ts` | `{ version: 1, accounts: ConnectionAccount[] }` | **Metadata only** — never secrets |
 | `connections/vault.json` | `vault.ts` | `{ ref: base64 }` | `safeStorage`-encrypted secrets |
 | `connections/runtime/` | `connections/codex-proxy-manager.ts` | random owner-only dir | Sidecar config containing OAuth tokens; removed on graceful shutdown, stale dirs cleaned at next launch |

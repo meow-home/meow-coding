@@ -46,6 +46,7 @@ import { suggestFiles } from './file-suggest'
 import { SnapshotStore } from './agent/snapshot'
 import type { SnapshotTurn } from './agent/snapshot'
 import { TruncationStore } from './agent/truncation'
+import { IMAGE_RETENTION_MS, type ToolImageStore } from './tool-images'
 import { CommandStore, uniqueCommands, projectCommands, resolveCommand } from './agent/commands'
 import { calcCost, EMPTY_USAGE } from './agent/usage'
 import type { ModelPrice } from './agent/usage'
@@ -117,6 +118,8 @@ export interface MeowAgentManagerDeps {
     getCodexVariantOptions(accountId: string, model: string, selectedVariant: string | undefined): Promise<VariantDescriptor | undefined>
   }>
   truncation: TruncationStore
+  /** Images returned by tools; absent = tools cannot return images. */
+  toolImages?: ToolImageStore
   commands?: CommandStore
   prices?: Record<string, { input?: number; output?: number; cacheRead?: number; cacheWrite?: number }>
   projectPath?: string
@@ -553,7 +556,9 @@ export class MeowAgentManager {
     this.deps.subagents?.deleteForAgent(agentId)
     this.deps.taskHistory?.deleteForAgent(agentId)
     // Capture session ids before deleteForAgent purges them from the store.
+    const sessionIds = this.deps.store.list(agentId).map(s => s.id)
     this.deps.store.deleteForAgent(agentId)
+    for (const id of sessionIds) this.deps.toolImages?.removeSession(id)
   }
 
   private activeSessionId(agentId: string): string {
@@ -1544,6 +1549,7 @@ ${content}` : content
 
   truncationCleanup(): void {
     this.deps.truncation.cleanup(7)
+    this.deps.toolImages?.purgeOlderThan(Date.now() - IMAGE_RETENTION_MS)
   }
 
   listCommands(projectPath: string): Command[] {

@@ -29,6 +29,8 @@ import { importDelegations } from './db/import-delegations'
 import { SnapshotStore } from './agent/snapshot'
 import { importSnapshots } from './db/import-snapshots'
 import { TruncationStore } from './agent/truncation'
+import { ToolImageStore } from './tool-images'
+import { normalizeImage } from './normalize-image'
 import { LearnedLimitsStore } from './agent/learned-limits'
 import type { LearnedLimitEntry } from './agent/learned-limits'
 import { SavedPermissions } from './agent/saved-permissions'
@@ -271,6 +273,7 @@ export class MainApp {
     taskHistory: new TaskHistoryStore(this.db),
     savedPermissions: new SavedPermissions(createJsonStore<SavedPermission>(path.join(app.getPath('userData'), 'permissions.json'))),
     truncation: new TruncationStore(path.join(app.getPath('userData'), 'truncation')),
+    toolImages: new ToolImageStore(path.join(app.getPath('userData'), 'tool-images'), normalizeImage),
     catalog: new ModelsCatalog(path.join(app.getPath('userData'), 'models.json')),
     learnedLimits: new LearnedLimitsStore(
       createJsonStore<LearnedLimitEntry>(path.join(app.getPath('userData'), 'learned-limits.json'), { debounceMs: 500 })
