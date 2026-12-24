@@ -214,8 +214,9 @@ build (matrix: windows-latest→win, macos-15-intel→mac, ubuntu-latest→linux
   setup-go (version from sidecars/meow-cliproxy/go.mod), npm run build:cliproxy  (mac: x64 + arm64)
   npm run build
   [win only] azure/login for Trusted Signing
-  npx electron-builder --<target> --publish never
-  [win only] verify every release/*.exe has a Valid Authenticode signature (fails the job otherwise)
+  [mac only] add --detach-retries 10 to dmg-builder's dmgbuild call (in node_modules)
+  npx electron-builder --<target> --publish never  (mac: retried up to 3×, from an empty release/)
+  [win only] verify every release/*.exe and both bundled helper .exe files have a Valid Authenticode signature (fails the job otherwise)
   upload-artifact: *.exe *.dmg *.zip *.AppImage *.deb *.blockmap *.yml  (if-no-files-found: error)
     │
     ▼
@@ -233,6 +234,12 @@ notify (ubuntu-latest, always — even when an earlier job failed)
 ```
 
 `fail-fast: false` on the matrix, so one platform failing still produces the others.
+
+**macOS DMG: "couldn't eject disk2 - Resource busy".** `dmgbuild` mounts a scratch volume, copies the
+app in and detaches it; when a background macOS process still holds the volume, its CLI gives up after
+5 tries (~20s) and the leg fails. electron-builder cannot pass `--detach-retries`, so the workflow edits
+the call in `node_modules/dmg-builder/out/dmgUtil.js` (10 tries, ~3 minutes) and retries packaging as a
+whole. If a dmg-builder upgrade changes that line, the step only warns: update its pattern then.
 
 **Electron's postinstall is the flakiest step of a release.** It fetches the Electron binary from
 GitHub releases, and a hosted runner occasionally loses DNS for a moment

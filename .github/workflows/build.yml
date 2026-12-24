@@ -144,7 +144,33 @@ jobs:
           tenant-id: ${{ env.AZURE_TENANT_ID }}
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
       - name: Package
+        if: matrix.target != 'mac'
         run: npx electron-builder --${{ matrix.target }} --publish never
+      # dmgbuild mounts a scratch volume and detaches it at the end. A background macOS
+      # process can still hold the volume ("couldn't eject disk2 - Resource busy"), and
+      # dmgbuild's CLI gives up after 5 tries (~20s). electron-builder has no option for its
+      # --detach-retries flag, so add it to the call (10 tries back off to ~3 minutes).
+      - name: Give dmgbuild more time to detach its volume
+        if: matrix.target == 'mac'
+        shell: bash
+        run: |
+          file=node_modules/dmg-builder/out/dmgUtil.js
+          perl -pi -e 's/\(dmgbuild, \["-s",/(dmgbuild, ["--detach-retries", "10", "-s",/' "$file"
+          if ! grep -qF '(dmgbuild, ["--detach-retries", "10", "-s",' "$file"; then
+            echo "::warning::dmg-builder changed how it calls dmgbuild; --detach-retries was not added"
+          fi
+      - name: Package (macOS)
+        if: matrix.target == 'mac'
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            rm -rf release
+            if npx electron-builder --mac --publish never; then exit 0; fi
+            echo "::warning::macOS packaging failed (attempt ${attempt}/3)"
+            sleep 20
+          done
+          echo "macOS packaging failed after 3 attempts"
+          exit 1
       - name: Verify Windows code signature
         if: matrix.target == 'win' && env.AZURE_CLIENT_ID != '' && env.AZURE_TRUSTED_SIGNING_ENDPOINT != '' && env.AZURE_TRUSTED_SIGNING_ACCOUNT_NAME != '' && env.AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE != ''
         shell: pwsh
@@ -152,6 +178,7 @@ jobs:
           $files = @(Get-ChildItem -Path release -Filter *.exe)
           if ($files.Count -eq 0) { throw "No .exe artifacts found to verify" }
           $files += Get-Item release/win-unpacked/resources/desktop-helper/meow-desktop.exe -ErrorAction Stop
+          $files += Get-Item release/win-unpacked/resources/cliproxy/meow-cliproxy.exe -ErrorAction Stop
           foreach ($file in $files) {
             $sig = Get-AuthenticodeSignature $file.FullName
             if ($sig.Status -ne "Valid") {
@@ -178,7 +205,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-          $files += Get-Item release/win-unpacked/resources/cliproxy/meow-cliproxy.exe -ErrorAction Stop
     steps:
       # The publish job runs in a fresh runner; we must check out the repo so
       # docs/changelogs/changelog-<version>.md is available to read.
