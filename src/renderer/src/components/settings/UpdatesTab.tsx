@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { DownloadCloud, CheckCircle2, RefreshCw, ArrowUpCircle, AlertCircle, Sparkles, Info } from '../icons'
+import { DownloadCloud, Loader2, CheckCircle2, RefreshCw, ArrowUpCircle, AlertCircle, Sparkles, Info } from '../icons'
 import type { UpdaterStatusEvent } from '@shared/types'
 import { useT } from '../../i18n'
 
@@ -100,7 +100,7 @@ export default function UpdatesTab() {
           {status?.type === 'download-progress' && (
             <div className="updates-status-banner info" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
               <div className="updates-info-group">
-                <DownloadCloud size={20} className="spin" style={{ color: '#3b82f6', flexShrink: 0 }} />
+                <Loader2 size={20} className="spin" style={{ color: '#3b82f6', flexShrink: 0 }} />
                 <div className="updates-status-text" style={{ flex: 1 }}>
                   <span className="updates-status-title">
                     {status.restartWhenReady
