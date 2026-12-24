@@ -488,7 +488,7 @@ Full-screen tabbed overlay editing `MeowSettings`; it opens on **Providers**. Lo
 | `PermissionsTab` | Per-tool allow / ask / deny; the gated browser tools (`browser_evaluate`, `browser_click`, `browser_type`, `browser_select`) have their own rows shown as Ask until chosen, and Allow on `browser_*` writes their explicit allows too |
 | `McpTab` | MCP server configs + connection status |
 | `ContextTab` | Basic: max steps (empty = unlimited), auto-compact, MCP output max tokens. Advanced (collapsible): buffer / keepTokens / tailTurns / toolOutputMaxChars / maxBytes / maxLines + Notifications. **Empty optional fields mean auto**, and the placeholder shows the auto value for the active agent |
-| `ComputerTab` | Windows only. Computer use on/off (a dialog states the risks before it turns on), whether the helper works, denied apps picked from the installed ones |
+| `ComputerTab` | Windows only. Computer use on/off (a dialog states the risks before it turns on), whether the helper works, the drawing over the window in use (`showPointer`), denied apps picked from the installed ones |
 | `CommandsTab` | Slash-command editor ("+ Add command" in the header) |
 | `UpdatesTab` | Update channel, check, install |
 | `ExternalTab` | External delegation enable, status, config file / CLI paths, copy token (to clipboard, via main) / regenerate token with a confirmation notice, install Claude skill |

@@ -13,7 +13,7 @@ interface Props {
 
 export default function ComputerTab({ settings, onChange }: Props) {
   const t = useT()
-  const { enabled, deniedApps } = settings
+  const { enabled, deniedApps, showPointer } = settings
   const [confirming, setConfirming] = useState(false)
   const [list, setList] = useState<ComputerAppList | null>(null)
   const [adding, setAdding] = useState(false)
@@ -61,6 +61,21 @@ export default function ComputerTab({ settings, onChange }: Props) {
             <p className={list?.error ? 'settings-error' : 'settings-hint'} role="status">
               {!list ? t('Checking the helper…') : list.error ? t('The helper does not work: {reason}', { reason: list.error }) : t('The helper works.')}
             </p>
+          )}
+          {enabled && (
+            <label className="context-check-row">
+              <div className="context-check-info">
+                <span className="context-check-title">{t('Show what Meow is doing')}</span>
+                <span className="context-check-desc">
+                  {t('Draws a frame and Meow\'s own pointer over the window in use. Your mouse does not move. Actions take a little longer.')}
+                </span>
+              </div>
+              <Switch
+                checked={showPointer}
+                ariaLabel={t('Show what Meow is doing')}
+                onChange={next => onChange({ ...settings, showPointer: next })}
+              />
+            </label>
           )}
         </div>
       </div>

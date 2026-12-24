@@ -136,7 +136,7 @@ export function createComputerTools(service: ComputerToolService): ToolDefinitio
           if (typeof parsed === 'string') return { error: `computer_app_act: action ${i + 1} (${raw.type}): ${parsed}. Nothing was executed.` }
           actions.push(parsed)
         }
-        const request: ActRequest = { app: input.app, windowId: input.windowId, actions }
+        const request: ActRequest = { app: input.app, windowId: input.windowId, actions, summary: input.summary }
         const result = await service.act(call, request)
         const lines = [`${result.app.name}, ${windowLine(result.window)}`, ...result.lines.map(actionLine)]
         const failed = result.lines.find(line => line.outcome === 'error')

@@ -147,6 +147,46 @@ describe('order of checks', () => {
   })
 })
 
+describe('overlay', () => {
+  let events: unknown[]
+
+  beforeEach(() => {
+    events = []
+    service.deps.overlay = {
+      show: (owner, target) => events.push(['show', owner, target.windowId, target.summary]),
+      point: async (owner, _target, at) => { events.push(['point', owner, at, driver.actions.length]) },
+      press: owner => events.push(['press', owner, driver.actions.length]),
+      hide: owner => events.push(['hide', owner]),
+      dispose: () => {}
+    }
+  })
+
+  it('points at the target before each action, and goes away with the window', async () => {
+    driver.elements[1].rect = { x: 100, y: 40, width: 50, height: 20 }
+    await grant('Notepad')
+    await service.view(call(), { app: 'Notepad', windowId: '1', view: 'screenshot' })
+    events = []
+    const looks = driver.actions.length
+    await service.act(call(), {
+      app: 'Notepad', windowId: '1', summary: 'Save it',
+      actions: [{ type: 'type', element: 2, text: 'x' }, { type: 'click', x: 10, y: 20 }, { type: 'menu', path: ['File'] }]
+    })
+    service.releaseOwner('s1')
+    expect(events).toEqual([
+      ['show', 's1', '1', 'Save it'],
+      ['point', 's1', { x: 125, y: 50 }, looks],
+      ['point', 's1', { x: 21, y: 41 }, looks + 1],
+      ['press', 's1', looks + 1],
+      ['hide', 's1']
+    ])
+  })
+
+  it('shows nothing for a window the session may not use', async () => {
+    await expect(act([{ type: 'click', element: 1 }])).rejects.toMatchObject({ code: 'not-granted' })
+    expect(events).toEqual([])
+  })
+})
+
 describe('tiers', () => {
   const kinds: ComputerAction[] = [
     { type: 'screenshot' }, { type: 'zoom', region: { x: 0, y: 0, width: 10, height: 10 } }, { type: 'click', element: 1 },

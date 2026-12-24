@@ -256,6 +256,10 @@ Background tools return the element list only, with a note that no image was sen
 `computer_request_full_control` and `zoom` are not registered. If the catalog does not know the model, the provider's
 model settings offer an **Accepts images** switch, off by default.
 
+**Drawing in background mode** (added after phase 2): a transparent, click-through window per session shows a frame, the label
+`Meow is using <app> · <summary>` and a pointer of Meow's own that moves to each target. The helper keeps it directly above the
+window in use. The real pointer does not move. Setting `showPointer`, on by default.
+
 ### 6.3 Full control
 
 1. **Approval** through `computer_request_full_control`, valid until the turn ends.

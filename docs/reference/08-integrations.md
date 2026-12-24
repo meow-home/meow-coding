@@ -318,6 +318,9 @@ Every session gets its own tabs inside the app window and the agent drives them 
 - **Denied apps** in the settings are refused without a card, also when a session had approval.
 - **One session per window**, until its turn ends. The chat shows a bar with **Stop** meanwhile. An action is refused while the user is
   working in the same window.
+- **Drawing:** a frame, a label and a pointer of Meow's own show where it works. They lie directly above the window, let clicks through and are
+  not part of the pictures the model gets. The user's mouse does not move. An action waits about 0.35 s for the pointer when the window can
+  be seen. **Show what Meow is doing** in the settings turns it off.
 - **Limits:** these are guardrails, not a sandbox. Actions that need the foreground, apps running as administrator and
   password fields are refused. A click on a file or list item selects it but does not open it, and Excel cells cannot be typed into.
 

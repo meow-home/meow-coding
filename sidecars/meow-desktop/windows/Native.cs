@@ -11,7 +11,7 @@ namespace MeowDesktop
         public const int DwmExtendedFrameBounds = 9;
         public const int DwmCloaked = 14;
         public const uint PwRenderFullContent = 2;
-        public const uint GwOwner = 4;
+        public const uint GwOwner = 4, GwPrevious = 3;
         public const int ShowNoActivate = 4;
         const uint SendTimeoutMs = 3000;
 
@@ -118,6 +118,7 @@ namespace MeowDesktop
         [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr window);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
         [DllImport("user32.dll")] static extern bool LockSetForegroundWindow(uint code);
         [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr window, uint relation);
         [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
@@ -203,6 +204,25 @@ namespace MeowDesktop
         {
             const int SeeThrough = 0x80000 | 0x20; // WS_EX_LAYERED, WS_EX_TRANSPARENT
             return IsWindowVisible(window) && !IsIconic(window) && !IsCloaked(window) && (GetWindowLong(window, -20) & SeeThrough) == 0;
+        }
+
+        /// <summary>Whether clicks go through the window.</summary>
+        public static bool IsClickThrough(IntPtr window)
+        {
+            return (GetWindowLong(window, -20) & 0x20) != 0;
+        }
+
+        public static bool IsTopmost(IntPtr window)
+        {
+            return (GetWindowLong(window, -20) & 0x8) != 0;
+        }
+
+        /// <summary>Moves a window without activating it. Without `after` it keeps its place in the stacking order.</summary>
+        public static void Move(IntPtr window, Rectangle area, IntPtr? after)
+        {
+            const uint NoZOrder = 0x4, NoActivate = 0x10, NoOwnerZOrder = 0x200, Async = 0x4000;
+            var flags = NoActivate | NoOwnerZOrder | Async | (after == null ? NoZOrder : 0);
+            SetWindowPos(window, after ?? IntPtr.Zero, area.X, area.Y, area.Width, area.Height, flags);
         }
 
         public static bool IsCloaked(IntPtr window)

@@ -84,6 +84,9 @@ const viSettingsTabs: Record<string, string> = {
   'Checking the helper…': 'Đang kiểm tra trình trợ giúp…',
   'The helper does not work: {reason}': 'Trình trợ giúp không hoạt động: {reason}',
   'The helper works.': 'Trình trợ giúp hoạt động tốt.',
+  'Show what Meow is doing': 'Hiện việc Meow đang làm',
+  'Draws a frame and Meow\'s own pointer over the window in use. Your mouse does not move. Actions take a little longer.':
+    'Vẽ viền và con trỏ riêng của Meow trên cửa sổ đang dùng. Chuột của bạn không di chuyển. Mỗi thao tác sẽ lâu hơn một chút.',
   'Denied apps': 'Ứng dụng bị chặn',
   'Requests for these apps are refused without asking you.': 'Yêu cầu dùng các ứng dụng này bị từ chối mà không hỏi bạn.',
   'Add app': 'Thêm ứng dụng',

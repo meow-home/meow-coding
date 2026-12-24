@@ -312,6 +312,8 @@ export interface ComputerSettings {
   enabled: boolean
   /** App ids (`ComputerAccessApp.id`) no session may use. */
   deniedApps: string[]
+  /** Draw a frame and Meow's own pointer over the window in use. */
+  showPointer: boolean
 }
 
 /** The desktop apps whose windows a session is using right now. */

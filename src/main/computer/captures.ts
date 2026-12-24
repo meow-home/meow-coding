@@ -14,6 +14,8 @@ interface WindowView {
   frame?: CaptureFrame
   /** Session that read the numbers the helper currently has for the window's elements. */
   numberedFor?: string
+  /** Where those elements are, relative to the window. */
+  rects?: ReadonlyMap<number, Rect>
 }
 
 export type Capture = DriverMethods['window.capture']['result'] & { bytes: Uint8Array }
@@ -31,7 +33,7 @@ export class Captures {
   /** A session starts to work with a window. The picture another one has of it is outdated from then on. */
   claim(windowId: string, owner: string): void {
     const view = this.views.get(windowId)
-    if (view?.owner !== owner) this.views.set(windowId, { owner, numberedFor: view?.numberedFor })
+    if (view?.owner !== owner) this.views.set(windowId, { owner, numberedFor: view?.numberedFor, rects: view?.rects })
   }
 
   frame(windowId: string, owner: string): CaptureFrame | undefined {
@@ -40,11 +42,17 @@ export class Captures {
   }
 
   setFrame(owner: string, frame: CaptureFrame): void {
-    this.views.set(frame.windowId, { owner, frame, numberedFor: this.views.get(frame.windowId)?.numberedFor })
+    const { numberedFor, rects } = this.views.get(frame.windowId) ?? {}
+    this.views.set(frame.windowId, { owner, frame, numberedFor, rects })
   }
 
-  setNumbered(windowId: string, owner: string): void {
-    this.views.set(windowId, { owner, frame: this.frame(windowId, owner), numberedFor: owner })
+  setNumbered(windowId: string, owner: string, elements: ReadonlyArray<{ n: number; rect: Rect }>): void {
+    const rects = new Map(elements.map(e => [e.n, e.rect]))
+    this.views.set(windowId, { owner, frame: this.frame(windowId, owner), numberedFor: owner, rects })
+  }
+
+  elementRect(windowId: string, n: number): Rect | undefined {
+    return this.views.get(windowId)?.rects?.get(n)
   }
 
   /** Whether element numbers of the window mean what another session was shown. */

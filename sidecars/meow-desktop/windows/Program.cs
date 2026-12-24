@@ -28,7 +28,8 @@ namespace MeowDesktop
             { "window.setText", Actions.SetText },
             { "window.key", Actions.Key },
             { "window.scroll", Actions.Scroll },
-            { "window.menu", Actions.Menu }
+            { "window.menu", Actions.Menu },
+            { "window.overlay", Overlay.Place }
         };
 
         [MTAThread]

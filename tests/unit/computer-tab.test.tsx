@@ -40,7 +40,7 @@ describe('ComputerTab', () => {
   const toggle = () => container.querySelector('input[role="switch"]') as HTMLInputElement
 
   it('explains the risks before it turns on, and does not start the helper while off', async () => {
-    const { onChange, listComputerApps } = await render({ enabled: false, deniedApps: ['x'] })
+    const { onChange, listComputerApps } = await render({ enabled: false, deniedApps: ['x'], showPointer: true })
     await click(toggle())
     expect(onChange).not.toHaveBeenCalled()
     expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('not a sandbox')
@@ -49,33 +49,42 @@ describe('ComputerTab', () => {
     expect(onChange).not.toHaveBeenCalled()
     await click(toggle())
     await click(buttonWith('Turn on'))
-    expect(onChange).toHaveBeenCalledWith({ enabled: true, deniedApps: ['x'] })
+    expect(onChange).toHaveBeenCalledWith({ enabled: true, deniedApps: ['x'], showPointer: true })
     expect(listComputerApps).not.toHaveBeenCalled()
   })
 
+  it('offers to hide the pointer only while it is on', async () => {
+    const pointer = () => container.querySelector('input[aria-label="Show what Meow is doing"]') as HTMLInputElement
+    await render({ enabled: false, deniedApps: [], showPointer: true })
+    expect(pointer()).toBeNull()
+    const { onChange } = await render({ enabled: true, deniedApps: ['x'], showPointer: true })
+    await click(pointer())
+    expect(onChange).toHaveBeenCalledWith({ enabled: true, deniedApps: ['x'], showPointer: false })
+  })
+
   it('turns off at once and keeps the denied apps', async () => {
-    const { onChange } = await render({ enabled: true, deniedApps: ['x'] })
+    const { onChange } = await render({ enabled: true, deniedApps: ['x'], showPointer: true })
     await click(toggle())
-    expect(onChange).toHaveBeenCalledWith({ enabled: false, deniedApps: ['x'] })
+    expect(onChange).toHaveBeenCalledWith({ enabled: false, deniedApps: ['x'], showPointer: true })
   })
 
   it('adds a denied app from the installed ones and removes it', async () => {
-    const { onChange } = await render({ enabled: true, deniedApps: ['c:\\a.exe', 'c:\\gone.exe'] })
+    const { onChange } = await render({ enabled: true, deniedApps: ['c:\\a.exe', 'c:\\gone.exe'], showPointer: true })
     expect([...container.querySelectorAll('.computer-denied')].map(e => e.textContent)).toEqual(['Alpha', 'c:\\gone.exe'])
     await click(buttonWith('Add app'))
     expect([...document.querySelectorAll('.model-item')].map(e => e.textContent)).toEqual(['Beta'])
     await click(document.querySelector('.model-item') as HTMLElement)
-    expect(onChange).toHaveBeenLastCalledWith({ enabled: true, deniedApps: ['c:\\a.exe', 'c:\\gone.exe', 'c:\\b.exe'] })
+    expect(onChange).toHaveBeenLastCalledWith({ enabled: true, deniedApps: ['c:\\a.exe', 'c:\\gone.exe', 'c:\\b.exe'], showPointer: true })
     await click(container.querySelector('.computer-denied button') as HTMLElement)
-    expect(onChange).toHaveBeenLastCalledWith({ enabled: true, deniedApps: ['c:\\gone.exe'] })
+    expect(onChange).toHaveBeenLastCalledWith({ enabled: true, deniedApps: ['c:\\gone.exe'], showPointer: true })
   })
 
   it('says whether the helper works', async () => {
-    await render({ enabled: true, deniedApps: [] })
+    await render({ enabled: true, deniedApps: [], showPointer: true })
     expect(container.querySelector('[role="status"]')?.textContent).toBe('The helper works.')
     act(() => root.unmount())
     root = createRoot(container)
-    await render({ enabled: true, deniedApps: [] }, async () => ({ apps: [], error: 'not installed' }))
+    await render({ enabled: true, deniedApps: [], showPointer: true }, async () => ({ apps: [], error: 'not installed' }))
     expect(container.querySelector('[role="status"]')?.textContent).toBe('The helper does not work: not installed')
   })
 })

@@ -135,6 +135,9 @@ async function smokeForm(call, id, app) {
   await call('window.capture', { ...capture, windowId: id, path: red, region: { x: rect.x + 10, y: rect.y - 80, width: 40, height: 40 } })
   check('sees the right color', isColor(red, [200, 30, 60]))
 
+  const drawing = await call('window.overlay', { windowId: id, overlayId: id })
+  check('moves only a window that lets clicks through', drawing.error === 'invalid', drawing)
+
   const save = await call('window.invoke', on('Save'))
   check('presses a button', save.outcome === 'done' && await app.saw('clicked'), save)
   const { x, y, width, height } = find('Save').rect

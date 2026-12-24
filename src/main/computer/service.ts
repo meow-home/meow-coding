@@ -4,6 +4,7 @@ import { Captures, type Capture } from './captures'
 import { toImageRect, toWindowPoint, type CaptureFrame } from './coords'
 import { DriverError, type ActionResult, type DesktopDriver, type ElementInfo, type Target, type WindowInfo, type WindowList } from './driver-protocol'
 import { GrantStore } from './grants'
+import type { ActivityOverlay, OverlayTarget } from './overlay'
 import type { Point, Rect, Size } from './types'
 
 /** A window counts as used by the user for this long after their last input. */
@@ -109,7 +110,13 @@ export interface ViewRequest {
   text?: string
 }
 
-export interface ActRequest { app: string; windowId?: string; actions: ComputerAction[] }
+export interface ActRequest {
+  app: string
+  windowId?: string
+  actions: ComputerAction[]
+  /** Shown to the user while the actions run. */
+  summary?: string
+}
 
 export interface ComputerServiceDeps {
   driver: DesktopDriver
@@ -123,6 +130,7 @@ export interface ComputerServiceDeps {
   icon?: (exe: string) => Promise<string | undefined>
   /** The apps whose windows a session holds have changed. */
   onChange?: (owner: string, apps: string[]) => void
+  overlay?: ActivityOverlay
   now?: () => number
 }
 
@@ -254,6 +262,7 @@ export class ComputerService {
       return { app: { name: app.name, tier }, windows: app.windows.map(summarize), images: [] }
     }
     const { app, tier, window } = await this.accessWindow(call, request.app, request.windowId, [])
+    this.deps.overlay?.show(call.owner, { windowId: window.id, app: app.name })
     const result: ViewResult = { app: { name: app.name, tier }, window: summarize(window), images: [] }
     return this.logged(app.name, `view ${request.view}`, async () => {
       switch (request.view) {
@@ -281,6 +290,8 @@ export class ComputerService {
     const first = await this.accessWindow(call, request.app, request.windowId, actions)
     const { app } = first
     let { window } = first
+    const target: OverlayTarget = { windowId: window.id, app: app.name, summary: request.summary }
+    this.deps.overlay?.show(call.owner, target)
     // Every coordinate in the list was chosen by looking at this picture.
     const frame = this.captures.frame(window.id, call.owner)
     const result: ActResult = {
@@ -304,6 +315,9 @@ export class ComputerService {
             Object.assign(result, rest)
             line.outcome = 'done'
           } else {
+            const spot = this.spot(window, frame, action)
+            if (spot) await this.deps.overlay?.point(call.owner, target, spot, call.signal)
+            if (action.type === 'click') this.deps.overlay?.press(call.owner)
             const { outcome, detail, replaced, foregroundChanged } = await this.perform(call, window, frame, action)
             Object.assign(line, { outcome, ...(detail ? { detail } : {}), ...(replaced !== undefined ? { replaced } : {}), ...(foregroundChanged ? { foregroundChanged } : {}) })
           }
@@ -327,6 +341,7 @@ export class ComputerService {
       if (lock.owner === owner && (!wanted || lock.appId === wanted || lock.app.toLowerCase() === wanted)) this.locks.delete(id)
     }
     this.report(owner)
+    this.deps.overlay?.hide(owner)
   }
 
   /** The session's turn has ended. */
@@ -342,6 +357,7 @@ export class ComputerService {
 
   async dispose(): Promise<void> {
     this.locks.clear()
+    this.deps.overlay?.dispose()
     await this.deps.driver.dispose()
   }
 
@@ -420,6 +436,17 @@ export class ComputerService {
     }
   }
 
+  /** Where the pointer of the overlay goes, relative to the window. A target that is not valid is reported by `target`. */
+  private spot(window: WindowInfo, frame: CaptureFrame | undefined, action: Exclude<ComputerAction, { type: 'screenshot' | 'zoom' }>): Point | undefined {
+    if (action.type === 'menu') return undefined
+    if ('element' in action) {
+      const rect = this.captures.elementRect(window.id, action.element)
+      return rect && { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+    }
+    const point = toWindowPoint(frame, action, sizeOf(window))
+    return point.ok ? { x: point.x, y: point.y } : undefined
+  }
+
   private target(call: ComputerCall, window: WindowInfo, frame: CaptureFrame | undefined, at: ActionTarget): Target {
     if ('element' in at) {
       if (this.captures.isNumberedForOther(window.id, call.owner)) {
@@ -467,7 +494,7 @@ export class ComputerService {
 
   private async readElements(call: ComputerCall, window: WindowInfo): Promise<{ window: Size; elements: ElementInfo[]; complete: boolean; covered: boolean }> {
     const list = await this.deps.driver.call('window.elements', { windowId: window.id }, call.signal)
-    this.captures.setNumbered(window.id, call.owner)
+    this.captures.setNumbered(window.id, call.owner, list.elements)
     return list
   }
 

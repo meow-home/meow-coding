@@ -32,8 +32,11 @@ import { TruncationStore } from './agent/truncation'
 import { ToolImageStore } from './tool-images'
 import { normalizeImage } from './normalize-image'
 import { HelperDriver, desktopHelperPath } from './computer/driver'
+import type { DesktopDriver } from './computer/driver-protocol'
 import { E2EDesktopDriver } from './computer/e2e-driver'
 import { appIcon } from './computer/icons'
+import { WindowOverlay } from './computer/overlay'
+import { createOverlaySurface } from './computer/overlay-window'
 import { ComputerService } from './computer/service'
 import { createSelfCheck } from './computer/tiers'
 import { LearnedLimitsStore } from './agent/learned-limits'
@@ -243,9 +246,16 @@ export class MainApp {
       await partition.clearCache()
     }
   })
+  private desktopDriver: DesktopDriver = !app.isPackaged && process.env.MEOW_E2E_FAKE_DESKTOP === '1' ? new E2EDesktopDriver() : new HelperDriver({
+    file: desktopHelperPath({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, appPath: app.getAppPath() }),
+    log: message => this.systemLogger.log('INFO', 'main', `computer: ${message}`)
+  })
   computer = new ComputerService({
-    driver: !app.isPackaged && process.env.MEOW_E2E_FAKE_DESKTOP === '1' ? new E2EDesktopDriver() : new HelperDriver({
-      file: desktopHelperPath({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, appPath: app.getAppPath() }),
+    driver: this.desktopDriver,
+    overlay: new WindowOverlay({
+      driver: this.desktopDriver,
+      enabled: () => computerSettings().showPointer,
+      createSurface: createOverlaySurface,
       log: message => this.systemLogger.log('INFO', 'main', `computer: ${message}`)
     }),
     settings: computerSettings,

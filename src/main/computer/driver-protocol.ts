@@ -66,6 +66,13 @@ export interface ActionResult {
   foregroundChanged: boolean
 }
 
+export interface OverlayPlace {
+  /** Some part of the window can be seen. */
+  visible: boolean
+  /** From the window's top-left corner to that of the overlay, which leaves out the invisible resize border. */
+  offset: Point
+}
+
 export interface DriverMethods {
   hello: { params: Record<string, never>; result: { protocol: number } }
   'apps.installed': { params: Record<string, never>; result: { apps: InstalledApp[] } }
@@ -89,6 +96,8 @@ export interface DriverMethods {
   }
   /** Without a path: the items of the menu bar. */
   'window.menu': { params: { windowId: string; path?: string[] }; result: ActionResult & { items?: string[] } }
+  /** Puts Meow's own drawing over a window and directly above it in the stacking order. */
+  'window.overlay': { params: { windowId: string; overlayId: string }; result: OverlayPlace }
 }
 
 export type DriverMethod = keyof DriverMethods

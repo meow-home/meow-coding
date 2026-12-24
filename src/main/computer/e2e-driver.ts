@@ -41,6 +41,7 @@ export class E2EDesktopDriver implements DesktopDriver {
         return { image: window, window, region: { x: 0, y: 0, ...window }, blank: false }
       }
       case 'window.elements': return { window, elements: ELEMENTS, complete: true, covered: false }
+      case 'window.overlay': return { visible: false, offset: { x: 0, y: 0 } }
       default: return { outcome: 'done', foregroundChanged: false }
     }
   }

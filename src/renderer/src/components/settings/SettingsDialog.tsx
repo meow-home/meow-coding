@@ -298,7 +298,7 @@ export default function SettingsDialog({ onClose, projectPath, initialTab = 'pro
             )}
             {draft && tab === 'computer' && (
               <ComputerTab
-                settings={draft.computer ?? { enabled: false, deniedApps: [] }}
+                settings={draft.computer ?? { enabled: false, deniedApps: [], showPointer: true }}
                 onChange={computer => patch({ computer })}
               />
             )}

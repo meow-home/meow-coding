@@ -686,13 +686,13 @@ describe('mcpOutput config', () => {
 
 describe('computer config', () => {
   it('is off by default and for invalid values', () => {
-    expect(loadMeowConfig(file).computer).toEqual({ enabled: false, deniedApps: [] })
+    expect(loadMeowConfig(file).computer).toEqual({ enabled: false, deniedApps: [], showPointer: true })
     writeFileSync(file, JSON.stringify({ computer: { enabled: 'yes', deniedApps: ['C:\\A.exe', 'c:\\a.exe', 1, ''] } }))
-    expect(loadMeowConfig(file).computer).toEqual({ enabled: false, deniedApps: ['c:\\a.exe'] })
+    expect(loadMeowConfig(file).computer).toEqual({ enabled: false, deniedApps: ['c:\\a.exe'], showPointer: true })
   })
 
   it('survives a settings save, also one that omits it', () => {
-    const computer = { enabled: true, deniedApps: ['c:\\a.exe'] }
+    const computer = { enabled: true, deniedApps: ['c:\\a.exe'], showPointer: false }
     writeFileSync(file, JSON.stringify({ computer }))
     const cfg = loadMeowConfig(file)
     expect(settingsToConfig(configToSettings(cfg), cfg).computer).toEqual(computer)

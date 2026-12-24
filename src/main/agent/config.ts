@@ -159,7 +159,8 @@ export const DEFAULT_BROWSER_CONFIG: BrowserConfig = {
 }
 export const DEFAULT_COMPUTER_CONFIG: ComputerSettings = {
   enabled: false,
-  deniedApps: []
+  deniedApps: [],
+  showPointer: true
 }
 export const DEFAULT_LANGUAGE: AppLanguage = 'en'
 
@@ -337,11 +338,12 @@ function normalizeNotifications(raw: Partial<NotificationsConfig> | undefined): 
   }
 }
 
-export function normalizeComputer(raw: { enabled?: unknown; deniedApps?: unknown } | undefined): ComputerSettings {
+export function normalizeComputer(raw: { enabled?: unknown; deniedApps?: unknown; showPointer?: unknown } | undefined): ComputerSettings {
   const denied = Array.isArray(raw?.deniedApps) ? raw.deniedApps.filter((id): id is string => typeof id === 'string' && id !== '') : []
   return {
     enabled: raw?.enabled === true,
-    deniedApps: [...new Set(denied.map(id => id.toLowerCase()))]
+    deniedApps: [...new Set(denied.map(id => id.toLowerCase()))],
+    showPointer: raw?.showPointer !== false
   }
 }
 

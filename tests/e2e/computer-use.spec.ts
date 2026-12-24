@@ -106,6 +106,7 @@ test('turn it on, deny the first request, allow the second, act and stop', async
     },
     'hang'
   ], async (window, bodies, config) => {
+    const drawings = () => window.context().pages().filter(page => page.url().startsWith('data:'))
     await turnOn(window, config)
     const card = window.locator('.computer-access')
 
@@ -123,6 +124,8 @@ test('turn it on, deny the first request, allow the second, act and stop', async
     const bar = window.locator('.computer-bar')
     await expect(bar).toContainText('Meow is using Notepad')
     await expect.poll(() => bodies.length).toBe(5)
+    expect(drawings()).toHaveLength(1)
+    await expect(drawings()[0].locator('#label')).toHaveText('Meow is using Notepad · Save the note')
     expect(bodies[4]).toContain('image_url')
 
     await window.locator('.tool-cluster-header').last().click()
@@ -133,6 +136,7 @@ test('turn it on, deny the first request, allow the second, act and stop', async
 
     await bar.getByRole('button', { name: 'Stop' }).click()
     await expect(bar).toHaveCount(0)
+    await expect.poll(() => drawings().length).toBe(0)
     await expect(window.locator('.chat-running')).toHaveCount(0)
   })
 })

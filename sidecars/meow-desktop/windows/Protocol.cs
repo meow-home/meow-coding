@@ -71,10 +71,10 @@ namespace MeowDesktop
             return value.Cast<object>().Select(Convert.ToString).ToArray();
         }
 
-        public IntPtr Window()
+        public IntPtr Window(string key = "windowId")
         {
             long handle;
-            if (!long.TryParse(Text("windowId"), out handle)) throw new Failure("invalid", "windowId is not valid");
+            if (!long.TryParse(Text(key), out handle)) throw new Failure("invalid", key + " is not valid");
             var window = new IntPtr(handle);
             if (!Native.IsWindow(window)) throw new Failure("gone", "the window is closed");
             return window;
