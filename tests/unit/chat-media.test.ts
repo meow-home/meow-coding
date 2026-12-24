@@ -116,6 +116,12 @@ describe('clusterImageThumbs', () => {
     expect(thumbs[0].url).toBe(mediaUrl('E:\\Git\\proj\\out\\a.png'))
   })
 
+  it('includes the images a tool returned, named after the tool', () => {
+    const image = { path: 'C:\\data\\tool-images\\s1\\0a1b.jpg', mimeType: 'image/jpeg', width: 1, height: 1 }
+    const shot = { ...call('mcp__web__shot', {}), images: [image] }
+    expect(clusterImageThumbs([shot, shot], WIN_CWD)).toEqual([{ url: mediaUrl(image.path), path: image.path, name: 'mcp__web__shot' }])
+  })
+
   it('caps the number of thumbnails and ignores unrelated tools', () => {
     const calls = [
       call('bash', { command: 'ls out/a.png' }),

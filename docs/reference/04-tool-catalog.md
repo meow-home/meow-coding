@@ -424,7 +424,8 @@ and `the working Chrome tab` otherwise. The execution timeout starts after the a
 providers such as DeepSeek reject other function names), while calls still use the original tool name.
 Names come from the server, so permission rules for them must be added explicitly (they otherwise fall through
 to `ask`). Output exceeding `mcpOutput.maxTokens` (default 25 000) is replaced by a head/tail
-preview plus the path of the full output on disk. See
+preview plus the path of the full output on disk. Images in a result are stored as files and returned in
+`ToolRunResult.images`, never as base64 text; the cap applies to the text only. See
 [08 — MCP](08-integrations.md#81-mcp-model-context-protocol).
 
 ## 4.5 User tools

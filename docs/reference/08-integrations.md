@@ -43,6 +43,12 @@ by `TruncationStore`. The file is keyed by the tool call id (not the tool name),
 the same tool cannot overwrite the file an earlier preview names; JSON payloads are pretty-printed on
 disk. Without this a single verbose MCP call could consume the entire context.
 
+### Images
+
+`image` parts (PNG or JPEG) are stored through `ToolContext.saveImage` and returned in
+`ToolRunResult.images`. A result with images only reads `(1 image)`; an image that cannot be decoded
+adds `[1 image could not be read.]`. Hook calls (`callTool`) get the text form without the images.
+
 ### Wiring
 
 MCP tools are merged into the agent tool map in `MeowAgentManager.syncTools()`, after user tools.

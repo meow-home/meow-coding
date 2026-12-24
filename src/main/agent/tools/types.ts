@@ -55,6 +55,9 @@ export interface ToolContext {
   onFileRead?(filePath: string): string
   // Records a file created/modified by this agent (id/ts/agentName resolved by main).
   onArtifact?(entry: Omit<ArtifactEntry, 'id' | 'ts'>): void
+  // Stores an image for `ToolRunResult.images`; null when the bytes are not a
+  // readable PNG or JPEG. Absent = tools cannot return images here.
+  saveImage?(bytes: Uint8Array, mimeType: string): Promise<ToolImage | null>
   // Long-lived background shell processes (bash run_in_background / bash_output / kill_shell).
   backgroundProcs?: BackgroundProcessStore
   // Async watches over background shells (monitor tool).
@@ -81,6 +84,7 @@ export interface SubagentToolEvent {
   /** The call's input, so the pane renders the chat's own tool cards/summaries. */
   toolInput?: Record<string, unknown>
   toolOutput?: string
+  toolImages?: ToolImage[]
   toolError?: string
   toolPermission?: ToolCallData['permission']
   reasoning?: string

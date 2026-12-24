@@ -140,6 +140,7 @@ export function foldSubagentEvent<T extends SubagentOverlayItem>(base: T, e: Sub
           ...part.call,
           permission: e.toolPermission ?? 'allowed',
           ...(e.toolOutput !== undefined ? { output: e.toolOutput } : {}),
+          ...(e.toolImages !== undefined ? { images: e.toolImages } : {}),
           ...(e.toolError !== undefined ? { error: e.toolError } : {})
         }
       }

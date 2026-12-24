@@ -574,6 +574,13 @@ export class MeowAgentManager {
     return this.activeRuns.get(agentId)?.context
   }
 
+  private imageSaver(agentId: string): ToolContext['saveImage'] {
+    const images = this.deps.toolImages
+    if (!images) return undefined
+    const sessionId = this.runSessionId(agentId)
+    return (bytes, mimeType) => images.save(sessionId, bytes, mimeType)
+  }
+
   private runSessionId(agentId: string): string {
     return this.activeRuns.get(agentId)?.context.sessionId ?? this.activeSessionId(agentId)
   }
@@ -711,6 +718,7 @@ export class MeowAgentManager {
       ask: async () => null,
       agentId,
       signal: controller.signal,
+      saveImage: this.imageSaver(agentId),
       emitSubagent: (id, e) => this.emit({ type: 'subagent-event', agentId, taskId: id, ...e })
     }
     void handle.resume(taskId, trimmed, ctx)
@@ -2072,6 +2080,7 @@ ${content}` : content
       llm: llmClient,
       acceptsImages,
       loadImage,
+      imageSaver: () => this.imageSaver(agent.id),
       tools: runnerTools,
       hooks,
       affinity: () => sessionAffinity(this.activeSessionId(agent.id)),

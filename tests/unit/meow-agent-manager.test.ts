@@ -714,6 +714,23 @@ describe('MeowAgentManager', () => {
     expect(await sentImage(undefined, true)).toBe(true)
   })
 
+  it('stores the images a tool saves under the session that is running', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'meow-mgr-img-'))
+    const toolImages = new ToolImageStore(root, bytes => ({ bytes, mimeType: 'image/png', width: 1, height: 1 }))
+    const shot: ToolDefinition = {
+      name: 'read', description: 'read', schema: { parse: () => ({}) } as never,
+      run: async (_input, ctx) => ({ output: 'x', images: [(await ctx.saveImage!(Buffer.from('p'), 'image/png'))!] })
+    }
+    const { manager, store } = await makeManager({
+      toolImages, tools: [shot],
+      partsQueue: [[{ kind: 'tool-call', toolCallId: 'c1', toolName: 'read', toolInput: {} }, { kind: 'finish' }]]
+    })
+    await manager.send('a1', 'look')
+    const session = manager.listSessions('a1')[0].id
+    const call = store.transcript(session).find(it => it.kind === 'tool')
+    expect(call?.kind === 'tool' && path.dirname(call.tool.images![0].path)).toBe(path.join(root, session))
+  })
+
   it('keeps the image overrides when a provider is edited', async () => {
     const configPath = path.join(mkdtempSync(path.join(tmpdir(), 'meow-mgr-img-')), 'meow.json')
     writeFileSync(configPath, JSON.stringify({ provider: { test: { apiKey: 'k', models: ['m'], imageModels: { m: true } } }, model: 'test' }))

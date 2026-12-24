@@ -164,11 +164,18 @@ function callMediaPaths(call: ToolCallData): string[] {
   return []
 }
 
-/** Image files touched by a cluster's tool calls, in first-seen order, for the header thumbnails. */
+/** Image files touched or returned by a cluster's tool calls, in first-seen order, for the header thumbnails. */
 export function clusterImageThumbs(calls: ToolCallData[], cwd: string, limit = 4): ClusterImageThumb[] {
   const out: ClusterImageThumb[] = []
   const seen = new Set<string>()
   for (const call of calls) {
+    for (const image of call.images ?? []) {
+      if (seen.has(image.path)) continue
+      seen.add(image.path)
+      // The stored file name is a hash, so the thumbnail is named after the tool.
+      out.push({ url: mediaUrl(image.path), path: image.path, name: call.tool })
+      if (out.length >= limit) return out
+    }
     for (const p of callMediaPaths(call)) {
       const abs = resolveLocalPath(p, cwd)
       if (!abs || seen.has(abs)) continue

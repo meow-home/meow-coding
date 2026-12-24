@@ -153,12 +153,12 @@ Files: `src/main/models-catalog.ts`, `scripts/regen-models-snapshot.mjs`, `src/m
 Files: `src/main/agent/mcp/manager.ts`, `loop.ts`, `ToolCallCard.tsx`, `styles.css`, i18n; tests `agent-mcp-manager.test.ts`, new
 `tool-call-images.test.tsx`.
 
-- [ ] Tests: an MCP result with text and an image returns the text and one `ToolImage`; image only returns
+- [x] Tests: an MCP result with text and an image returns the text and one `ToolImage`; image only returns
       `(1 image)`, not base64 JSON; an unusable image adds a note; the token limit applies to text only.
-- [ ] The loop supplies `ToolContext.saveImage`, using the running session's id, or the parent's for a sub-agent.
-- [ ] `ToolCallCard` shows thumbnails through the existing `meow-media:` helper in `src/shared/media.ts` and opens
+- [x] The loop supplies `ToolContext.saveImage`, using the running session's id, or the parent's for a sub-agent.
+- [x] `ToolCallCard` shows thumbnails through the existing `meow-media:` helper in `src/shared/media.ts` and opens
       `ImageLightbox` on click. No new IPC channel is needed. A deleted file shows a short text.
-- [ ] Docs: `03-agent-runtime.md`, `04-tool-catalog.md`, `09-ui-guide.md`.
+- [x] Docs: `03-agent-runtime.md`, `04-tool-catalog.md`, `09-ui-guide.md`.
 
 **Phase 1 check:** with one Anthropic and one OpenAI-compatible model, ask about an image returned by an MCP server and confirm
 that the answer describes it. This uses the user's API keys, so ask before running it. Phase 1 can be released here.

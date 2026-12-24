@@ -402,6 +402,7 @@ export type ChatEvent =
       /** The call's input, so the pane renders the chat's own tool cards/summaries. */
       toolInput?: Record<string, unknown>
       toolOutput?: string
+      toolImages?: ToolImage[]
       toolError?: string
       toolPermission?: ToolCallData['permission']
       reasoning?: string; background?: boolean; result?: string

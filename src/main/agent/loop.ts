@@ -97,6 +97,8 @@ export interface LoopDeps {
   acceptsImages?: () => boolean
   /** Base64 content of a stored tool image, or null when the file is gone. */
   loadImage?: (path: string) => string | null
+  /** The image saver for the session running now, taken when a tool starts so a later session switch does not move its images. */
+  imageSaver?: () => ToolContext['saveImage']
   /** Marks the images of these calls as no longer sent (copies replace the stored calls). */
   dropImages?: (toolIds: string[]) => void
   compaction?: CompactionSettings
@@ -933,6 +935,7 @@ export class SessionRunner {
             return `<system-reminder>\n${files.map(f => `Instructions from: ${f.path}\n${f.content}`).join('\n\n')}\n</system-reminder>`
           },
           onArtifact: (entry) => this.deps.onArtifact?.(entry),
+          saveImage: this.deps.imageSaver?.(),
           backgroundProcs: this.deps.backgroundProcs,
           monitors: this.deps.monitors,
           pollMonitors: this.deps.pollMonitors

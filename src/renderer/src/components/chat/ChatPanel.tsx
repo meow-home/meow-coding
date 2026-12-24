@@ -1195,7 +1195,7 @@ if (e.type === 'usage') {
             )
           }
           if (item.kind === 'tool') {
-            return <ToolCallCard key={item.id} call={item.call} />
+            return <ToolCallCard key={item.id} call={item.call} onOpenImage={setLightboxUrl} />
           }
           if (item.kind === 'cluster') {
             return <ToolCluster

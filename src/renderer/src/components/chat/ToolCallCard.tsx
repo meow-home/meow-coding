@@ -1,6 +1,7 @@
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { ChevronRight } from '../icons'
-import type { ToolCallData } from '@shared/types'
+import type { ToolCallData, ToolImage } from '@shared/types'
+import { mediaUrl } from '@shared/media'
 import DiffView from './DiffView'
 import { diffStats, isSubagentCall, stripCdPrefix, subagentCallTitle } from './toolSummary'
 import { useT } from '../../i18n'
@@ -11,6 +12,29 @@ interface Props {
   // Used by ToolCluster so a long run of tool steps stays collapsed and the
   // feed reads as a tight group — the user can still click any step to peek.
   collapseWhileRunning?: boolean
+  /** Opens an image the tool returned in the shared lightbox. */
+  onOpenImage?: (url: string) => void
+}
+
+function ToolResultImage({ image, tool, onOpenImage }: { image: ToolImage; tool: string; onOpenImage?: (url: string) => void }) {
+  const t = useT()
+  const [failed, setFailed] = useState(false)
+  if (failed) return <span className="chat-media-failed">{t('Image no longer available')}</span>
+  const url = mediaUrl(image.path)
+  return (
+    <img
+      className="tool-call-image"
+      src={url}
+      width={image.width}
+      height={image.height}
+      alt={t('Image returned by {tool}', { tool })}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      onClick={() => onOpenImage?.(url)}
+      onError={() => setFailed(true)}
+    />
+  )
 }
 
 // Short single-line description of what the tool did, shown on the collapsed
@@ -52,7 +76,7 @@ function fullInput(call: ToolCallData): string {
 
 // call objects are replaced wholesale on tool-start/tool-result, so memo keeps
 // finished cards from re-rendering (and re-stringifying) on every stream delta.
-export default memo(function ToolCallCard({ call, collapseWhileRunning }: Props) {
+export default memo(function ToolCallCard({ call, collapseWhileRunning, onOpenImage }: Props) {
   const t = useT()
   const pending = call.permission === 'pending'
   const input = call.input ?? {}
@@ -109,6 +133,13 @@ export default memo(function ToolCallCard({ call, collapseWhileRunning }: Props)
             <pre className="tool-call-input">{JSON.stringify(input, null, 2)}</pre>
           )}
           {call.output !== undefined && <pre className="tool-call-output">{call.output}</pre>}
+          {call.images && call.images.length > 0 && (
+            <div className="tool-call-images">
+              {call.images.map((image, i) => (
+                <ToolResultImage key={`${i}:${image.path}`} image={image} tool={call.tool} onOpenImage={onOpenImage} />
+              ))}
+            </div>
+          )}
           {call.error !== undefined && <pre className="tool-call-error">{call.error}</pre>}
         </div>
       )}

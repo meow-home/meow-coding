@@ -256,6 +256,7 @@ export function createTaskTool(opts: {
       llm: sub.llm,
       acceptsImages: sub.acceptsImages,
       loadImage: opts.loadImage,
+      imageSaver: () => ctx.saveImage,
       tools: safeTools,
       turn: ctx.turn,
       // Derived fresh on every call so a mode switch or a newly saved
@@ -317,6 +318,7 @@ export function createTaskTool(opts: {
             toolId: e.call.id,
             toolPermission: e.call.permission,
             ...(e.call.output !== undefined ? { toolOutput: e.call.output } : {}),
+            ...(e.call.images ? { toolImages: e.call.images } : {}),
             ...(e.call.error !== undefined ? { toolError: e.call.error } : {}),
             parentTaskId: ctx.taskId
           })

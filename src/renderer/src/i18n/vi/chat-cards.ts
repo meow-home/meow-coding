@@ -56,6 +56,8 @@ const viChatCards: Record<string, string> = {
 
   // Image lightbox
   'Image preview': 'Xem trước ảnh',
+  'Image no longer available': 'Ảnh không còn nữa',
+  'Image returned by {tool}': 'Ảnh do {tool} trả về',
   'Close (Esc)': 'Đóng (Esc)',
   'Close image': 'Đóng ảnh',
   'Image zoom': 'Thu phóng ảnh',

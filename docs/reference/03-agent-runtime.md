@@ -194,7 +194,8 @@ loop:
   decide hooks + permission for every call (up front, concurrently)
   run calls in model-order batches (concurrencySafe + allow together, ≤ 10 in flight; others alone)
   append each result in model order; a tool-loop verdict or the cut adds a [meow] note to that result
-  (images a tool returned are stored on the call as `images: ToolImage[]`; `toLlmMessages` sends them inside the
+  (images a tool saved with `ToolContext.saveImage`, today those in MCP results, are stored on the call as
+  `images: ToolImage[]`; `toLlmMessages` sends them inside the
   result on Anthropic/Google, in one user message after all results of the step on OpenAI-compatible providers,
   and as a text note when the model does not read images or the image was dropped; pruning in batches breaks
   the provider's prompt cache at most once per 15 images, and the files stay so the chat still shows them)

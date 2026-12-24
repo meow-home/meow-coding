@@ -3669,6 +3669,16 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   font-family: var(--font-mono);
 }
 .tool-call-output { color: var(--green); border-top: 0.083333rem solid var(--hairline); }
+.tool-call-images {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem;
+  border-top: 0.083333rem solid var(--hairline);
+}
+.tool-call-image {
+  display: block; width: auto; height: auto; max-width: min(100%, 20rem); max-height: 14rem; object-fit: contain;
+  border-radius: var(--radius); border: 0.083333rem solid var(--hairline);
+  background: var(--bg-panel); cursor: zoom-in;
+}
+.tool-call-image:hover { border-color: var(--accent); }
 .tool-call-error { color: var(--red); border-top: 0.083333rem solid var(--hairline); }
 .tool-call-input { color: var(--text-dim); border-top: none; }
 
