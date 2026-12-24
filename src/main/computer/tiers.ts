@@ -103,19 +103,22 @@ function strictness(policy: AppPolicy): number {
   return (policy.tier === 'view' ? 3 : policy.tier === 'click' ? 2 : 1) + (policy.warning ? 0.5 : 0)
 }
 
+export function strictestPolicy(policies: AppPolicy[]): AppPolicy {
+  return policies.reduce((a, b) => (strictness(b) > strictness(a) ? b : a), FULL)
+}
+
 /** What a session may do with an app. Every fact that matches a rule counts, and the strictest rule wins. */
 export function policyFor(app: AppFacts, denied: ReadonlySet<string>): AppPolicy {
   if (app.self) return SELF
   if (denied.has(app.id)) return { blocked: true, reason: 'The user has blocked this app in Settings.' }
-  const matches = [
+  return strictestPolicy([
     byExe.get(baseName(app.exe)),
     byExe.get(baseName(app.originalName ?? '')),
     byExe.get(app.product?.toLowerCase() ?? ''),
     app.id.includes('!') ? byPackage.get(app.id.toLowerCase().split('_')[0]) : undefined,
     /^jetbrains\b/i.test(app.publisher ?? '') ? CLICK : undefined,
     app.console ? CLICK : undefined
-  ].filter((p): p is AppPolicy => p !== undefined)
-  return matches.reduce((a, b) => (strictness(b) > strictness(a) ? b : a), FULL)
+  ].filter((p): p is AppPolicy => p !== undefined))
 }
 
 /**

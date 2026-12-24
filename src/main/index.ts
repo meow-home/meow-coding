@@ -1,7 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Notification, powerMonitor, screen, session, shell } from 'electron'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { existsSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { mkdir, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -31,6 +31,10 @@ import { importSnapshots } from './db/import-snapshots'
 import { TruncationStore } from './agent/truncation'
 import { ToolImageStore } from './tool-images'
 import { normalizeImage } from './normalize-image'
+import { HelperDriver, desktopHelperPath } from './computer/driver'
+import { appIcon } from './computer/icons'
+import { ComputerService } from './computer/service'
+import { createSelfCheck } from './computer/tiers'
 import { LearnedLimitsStore } from './agent/learned-limits'
 import type { LearnedLimitEntry } from './agent/learned-limits'
 import { SavedPermissions } from './agent/saved-permissions'
@@ -140,6 +144,15 @@ function openSystemTerminal(cwd: string): void {
   }
 }
 
+/** `name` in the package.json of a folder. */
+function packageName(dir: string): string | undefined {
+  try {
+    return JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')).name
+  } catch {
+    return undefined
+  }
+}
+
 export class MainApp {
   workspaces = new WorkspaceStore(
     createJsonStore<Workspace>(path.join(app.getPath('userData'), 'workspaces.json'))
@@ -222,6 +235,20 @@ export class MainApp {
       })
       await partition.clearCache()
     }
+  })
+  computer = new ComputerService({
+    driver: new HelperDriver({
+      file: desktopHelperPath({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, appPath: app.getAppPath() }),
+      log: message => this.systemLogger.log('INFO', 'main', `computer: ${message}`)
+    }),
+    // Stays off until the settings tab can turn it on; no tool uses the service yet either.
+    settings: () => ({ enabled: false, deniedApps: [] }),
+    isSelf: createSelfCheck({ execPath: process.execPath, pid: process.pid, projectName: packageName }),
+    ownerTitle: owner => this.findWorkspaceByAgent(owner)?.agents.find(agent => agent.id === owner)?.name,
+    windowsDir: process.env.SystemRoot ?? 'C:\\Windows',
+    captureDir: path.join(app.getPath('userData'), 'computer-captures'),
+    log: message => this.systemLogger.log('INFO', 'main', `computer: ${message}`),
+    icon: appIcon
   })
   browserRouter = new BrowserRouter({
     backends: {
@@ -513,6 +540,7 @@ export class MainApp {
         // the delegation scheduler can now treat the target as available.
         this.delegationService.notifyAgentAvailable(event.agentId)
         this.embeddedBrowser.releaseOwner(event.agentId)
+        this.computer.releaseOwner(event.agentId)
       }
       if (event.type === 'error') {
         mainApp.systemLogger.log('ERROR', 'agent', `agent ${event.agentId}: ${event.message}`)
@@ -874,6 +902,7 @@ export class MainApp {
       await this.delegationService.handleAgentRemoved(id)
       await this.terminals.removeSession(id)
       this.embeddedBrowser.removeSession(id)
+      this.computer.removeSession(id)
       this.browserRouter.forget(id)
       await this.pty.stop(id)
       this.workspaces.removeAgent(projectPath, id)
@@ -1526,6 +1555,8 @@ app.on('before-quit', (event) => {
   void mainApp.externalApi.stop()
   void mainApp.delegationService.flush().then(() => {
     return mainApp.meowAgent.dispose()
+  }).then(() => {
+    return mainApp.computer.dispose()
   }).then(() => {
     return mainApp.connections.dispose()
   }).then(() => {

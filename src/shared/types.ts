@@ -308,6 +308,23 @@ export interface ChatMessage {
 /** What a session may do with an approved desktop app. */
 export type ComputerTier = 'view' | 'click' | 'full'
 
+export interface ComputerAccessApp {
+  /** Executable path or Store app id. */
+  id: string
+  name: string
+  tier: ComputerTier
+  warning?: string
+  /** Data URL. */
+  icon?: string
+}
+
+/** Asks the user whether a session may use desktop apps. */
+export interface ComputerAccessRequest {
+  /** Written by the model; to be shown as plain text and marked as such. */
+  reason: string
+  apps: ComputerAccessApp[]
+}
+
 /** An image a tool returned. The bytes stay in a file; only this reference is stored. */
 export interface ToolImage {
   path: string

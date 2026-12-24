@@ -255,18 +255,18 @@ documented as `unsupported`; it does not block the phase.
 
 Files: new `src/main/computer/{service,captures,app-registry,icons}.ts`, test `computer-service.test.ts` with the fake driver.
 
-- [ ] Every call checks in this order, and each step has a test: feature on → owner known → app resolved → not blocked →
+- [x] Every call checks in this order, and each step has a test: feature on → owner known → app resolved → not blocked →
       granted → tier allows this action → window lock → user not active in that window (actions only) → driver.
-- [ ] An unknown app name returns up to 5 close matches. Names come from the installed list and are treated as data.
-- [ ] `requestAccess`: blocked and denied apps are refused without a prompt; already granted apps are not asked again; one
+- [x] An unknown app name returns up to 5 close matches. Names come from the installed list and are treated as data.
+- [x] `requestAccess`: blocked and denied apps are refused without a prompt; already granted apps are not asked again; one
       card covers the rest.
-- [ ] Window lock: held by one owner until `release`, the end of the turn, or session removal. The error names the other
+- [x] Window lock: held by one owner until `release`, the end of the turn, or session removal. The error names the other
       session.
-- [ ] A list of actions stops at the first `unsupported`, `stale` or error, or on abort, and marks the rest `not executed`.
-- [ ] Coordinates use the frame from before the call. Captures are saved through `ToolImageStore`.
-- [ ] `releaseOwner` beside `embeddedBrowser.releaseOwner`; `removeSession` in `MainApp.removeAgent`; `dispose` in
+- [x] A list of actions stops at the first `unsupported`, `stale` or error, or on abort, and marks the rest `not executed`.
+- [x] Coordinates use the frame from before the call. Captures are saved through `ToolImageStore`.
+- [x] `releaseOwner` beside `embeddedBrowser.releaseOwner`; `removeSession` in `MainApp.removeAgent`; `dispose` in
       `before-quit`; a stopped turn aborts the running call.
-- [ ] Log app, action type, outcome and duration only. A test checks that typed text and element names are absent.
+- [x] Log app, action type, outcome and duration only. A test checks that typed text and element names are absent.
 
 ## Task 11: Tools, permissions, prompt
 
