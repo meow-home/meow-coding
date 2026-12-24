@@ -30,6 +30,7 @@
 | `build:extension` | esbuild → `out/browser-extension` |
 | `build:cliproxy` | Go build → `out/cliproxy/<os>-<arch>/meow-cliproxy[.exe]` |
 | `build:desktop-helper` | `csc.exe` → `out/desktop-helper/win32-x64/meow-desktop.exe`; does nothing on other systems. Runs before `dev`, `build`, `dist` and `dist:dir` |
+| `smoke:desktop-helper` | Runs the helper against a WinForms window and an Electron page it opens itself; about 30 s, Windows only. Also a step of the Windows release job |
 | `regen:models` | Regenerate `src/main/models-snapshot.json` from models.dev |
 | `dist` / `dist:dir` | Package Windows (NSIS + portable) / unpacked dir |
 | `dist:linux` / `dist:linux:dir` | Package Linux (AppImage + deb) |

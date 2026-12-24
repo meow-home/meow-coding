@@ -21,14 +21,18 @@ if (!existsSync(compiler)) {
 }
 
 mkdirSync(outDir, { recursive: true })
-const references = ['WindowsBase', 'UIAutomationClient', 'UIAutomationTypes'].map(name => path.join(framework, 'WPF', `${name}.dll`))
+const interop = path.join(outDir, 'Interop.UIAutomationClient.dll')
+if (!existsSync(interop)) {
+  execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(rootDir, 'scripts', 'uia-interop.ps1'), '-OutFile', interop], { stdio: 'inherit' })
+}
 const sources = readdirSync(sourceDir).filter(name => name.endsWith('.cs')).map(name => path.join(sourceDir, name))
 
 console.log(`[build-desktop-helper] ${path.relative(rootDir, outFile)}`)
 execFileSync(compiler, [
   '/nologo', '/codepage:65001', '/target:winexe', '/platform:x64', '/optimize+', '/warnaserror+',
   `/out:${newFile}`,
-  ...['System.Web.Extensions.dll', 'Microsoft.CSharp.dll', ...references].map(file => `/reference:${file}`),
+  ...['System.Web.Extensions.dll', 'Microsoft.CSharp.dll'].map(file => `/reference:${file}`),
+  `/link:${interop}`,
   ...sources
 ], { stdio: 'inherit' })
 

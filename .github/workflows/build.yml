@@ -126,6 +126,9 @@ jobs:
             done
           done
       - run: npm run build
+      - name: Smoke test the computer use helper
+        if: matrix.target == 'win'
+        run: npm run smoke:desktop-helper
       - name: Azure login for Windows code signing
         if: matrix.target == 'win' && env.AZURE_CLIENT_ID != '' && env.AZURE_TRUSTED_SIGNING_ENDPOINT != '' && env.AZURE_TRUSTED_SIGNING_ACCOUNT_NAME != '' && env.AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE != ''
         uses: azure/login@v2

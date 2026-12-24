@@ -52,6 +52,18 @@ Throwaway C# programs acting only on windows they created themselves.
 | List visible windows with their executables | 7 ms for 11 windows, all resolved |
 | Compile with the `csc.exe` that ships in Windows | Works; 7–10 KB executables |
 
+Measured again while building the helper, with windows that may take the focus (the first test windows could not):
+
+| Question | Result |
+|---|---|
+| Does an action through `System.Windows.Automation` leave the foreground alone? | **No.** It focuses the control first; the window came to the front and received what the user was typing |
+| The same through the COM interface with `IUIAutomation2.AutoSetFocus = false` | Foreground unchanged for buttons, text, checkboxes, menus, scrolling, WinForms and Electron |
+| Classic buttons | `WM_COMMAND` to the parent, or `BM_CLICK` for WinForms, instead of the simulated click |
+| An app that brings its own window forward, for example when its dialog closes | Happened; prevented in 8 of 8 tries by holding `LockSetForegroundWindow` during the action |
+| Element tree of a page that was covered from the start | **Empty** until a part of the window has been visible once |
+| A completely covered page, read before | Actions work, but picture and elements **do not update**. With a 20-pixel strip visible, everything updates |
+| Typing into a React-controlled field (G5, first part) | Works, and React keeps the text |
+
 **Not established:** hiding Meow's own windows from capture (`WDA_EXCLUDEFROMCAPTURE`). The call returned success, but a
 system window covered the measured area both times. `SendInput`, drag, mixed-DPI monitors and macOS were not tested.
 Section 11 lists these as gates.
@@ -73,7 +85,7 @@ Section 11 lists these as gates.
 | Question | Decision | Why |
 |---|---|---|
 | Native layer | Separate helper process, `meow-desktop`, JSON lines over stdio | A hung app can block UI Automation for a long time. A helper can be killed and restarted without freezing Electron's main process. Precedent: `meow-cliproxy`. |
-| Windows helper | C# on .NET Framework 4.8, compiled by the in-box `csc.exe` | No toolchain to install, UI Automation client included, tiny. Cost: C# 5 syntax. Rejected: Go (UIA through raw COM, and macOS would need cgo), FFI in main (hangs and crashes take the app down), PowerShell (slow, often flagged by antivirus). |
+| Windows helper | C# on .NET Framework 4.8, compiled by the in-box `csc.exe` | No toolchain to install, UI Automation through COM (declarations generated from Windows' own type library), tiny. Cost: C# 5 syntax. Rejected: Go (UIA through raw COM, and macOS would need cgo), FFI in main (hangs and crashes take the app down), PowerShell (slow, often flagged by antivirus). |
 | macOS helper | Swift, same protocol | ScreenCaptureKit and the Accessibility API are native to it. |
 | Tool surface | 10 tools instead of Claude's 37 | Meow has no deferred tool loading, so 37 definitions would be paid for on every request. No ability is lost: section 5.2 maps all 37. |
 | Default | Feature off; background when turned on | Same as Claude's CLI. It is the most powerful permission in the app. |
@@ -216,6 +228,10 @@ For each action:
 **Element list:** `[n] role "name" x,y,w,h`, plus `password`, `disabled`, `checked` flags; interactive elements first; 60
 lines maximum, with `find` for the rest. Field contents are not listed. Because the first pass over a Chromium window is
 incomplete, the helper repeats until two passes agree or 1.5 s have elapsed.
+
+**Covered Chromium windows** (Electron apps, browsers): Chromium stops drawing a window when no part of it can be seen. The
+helper reports `covered`, actions return `done` with the note that they were not verified, and the model is told to ask the user
+to leave a part of the window visible.
 
 **Blank capture:** a single-color image from a Chromium window that has never painted is returned with the note
 `image may be blank or out of date`.

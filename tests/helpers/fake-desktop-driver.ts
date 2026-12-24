@@ -24,6 +24,7 @@ export class FakeDesktopDriver implements DesktopDriver {
   elements: ElementInfo[] = []
   foreground: string | undefined
   idleMs = 60_000
+  covered = false
   disposed = false
   private handlers: { [M in DriverMethod]?: Handler<M> } = {}
 
@@ -59,7 +60,7 @@ export class FakeDesktopDriver implements DesktopDriver {
       }
       case 'window.elements': {
         const { width, height } = this.windows.find(w => w.id === params.windowId)!.bounds
-        return { window: { width, height }, elements: this.elements, complete: true }
+        return { window: { width, height }, elements: this.elements, complete: true, covered: this.covered }
       }
       case 'window.menu': return params.path ? { outcome: 'done', foregroundChanged: false } : { outcome: 'done', foregroundChanged: false, items: ['File', 'Edit'] }
       default: return { outcome: 'done', foregroundChanged: false }

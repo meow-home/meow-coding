@@ -28,6 +28,13 @@ thread; exits when stdin closes.
 | `Apps.cs` | `apps.installed` from the Start menu's app list, `app.launch` without raising the window. |
 | `Windows.cs` | `windows.list`: visible windows with the app behind them. Store apps are resolved through `ApplicationFrameHost`. |
 | `Capture.cs` | `window.capture`: a window draws itself, also when covered; scaled JPEG written to the given path; `blank` when the content has one color. |
+| `Uia.cs` | UI Automation through COM with `AutoSetFocus` off. **Never use `System.Windows.Automation`**: it focuses every control before acting, which brings its window to the front while the user types elsewhere. The declarations are generated at build time by `scripts/uia-interop.ps1` and embedded. |
+| `Elements.cs` | `window.elements`: visible controls with numbers that stay valid until the next list; finds the target of an action by number or point. Reads until two passes agree, at most 1.5 s. Reports `covered` for a Chromium window that cannot be seen at all: it still accepts actions but does not update. |
+| `Actions.cs` | `window.invoke`, `setText`, `key`, `scroll`, `menu`. An action either works without focus or is `unsupported`; `LockSetForegroundWindow` is held meanwhile, so the app cannot come forward by itself. Compares picture and controls before and after to tell `done` from `ineffective`. |
+| `test/SmokeTarget.cs` | Windows for `scripts/smoke-desktop-helper.mjs`. |
+
+After a change here run `npm run build:desktop-helper && npm run smoke:desktop-helper`. The smoke test stops at the first
+action that moves the focus to a test window.
 
 ## Conventions
 

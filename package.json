@@ -29,7 +29,8 @@
     "dist:mac": "electron-vite build && electron-builder --mac",
     "dist:mac:dir": "electron-vite build && electron-builder --mac dir",
     "build:cliproxy": "node scripts/build-cliproxy.mjs",
-    "build:desktop-helper": "node scripts/build-desktop-helper.mjs"
+    "build:desktop-helper": "node scripts/build-desktop-helper.mjs",
+    "smoke:desktop-helper": "node scripts/smoke-desktop-helper.mjs"
   },
   "devDependencies": {
     "@electron/rebuild": "^3.7.2",

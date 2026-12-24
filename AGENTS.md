@@ -37,6 +37,7 @@ Alias `@shared` → `src/shared` (configured in electron.vite.config.ts, vitest.
 - `npm run typecheck` — tsc node + web + extension.
 - `npm run build:extension` — build Chrome extension (esbuild → `out/browser-extension`).
 - `npm run build:desktop-helper` — build the computer use helper → `out/desktop-helper` (Windows only; runs before dev, build and dist).
+- `npm run smoke:desktop-helper` — check the helper against two test windows it opens itself (Windows only; run after changing `sidecars/meow-desktop`).
 - `npm run e2e` — Playwright smoke (requires `npm run build` first).
 - `npm run dist` / `dist:dir` / `dist:linux` / `dist:mac` — package via electron-builder.
 - `npm run check:i18n` — verify every `t('…')` key has a Vietnamese entry (or is listed in

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -12,6 +13,7 @@ namespace MeowDesktop
         public const uint PwRenderFullContent = 2;
         public const uint GwOwner = 4;
         public const int ShowNoActivate = 4;
+        const uint SendTimeoutMs = 3000;
 
         [StructLayout(LayoutKind.Sequential)]
         public struct RECT
@@ -81,6 +83,31 @@ namespace MeowDesktop
             void Commit();
         }
 
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct MENUITEMINFO
+        {
+            public int Size;
+            public uint Mask;
+            public uint Type;
+            public uint State;
+            public uint Id;
+            public IntPtr Submenu;
+            public IntPtr Checked;
+            public IntPtr Unchecked;
+            public IntPtr Data;
+            public IntPtr Text;
+            public uint Length;
+            public IntPtr Bitmap;
+        }
+
+        public class MenuItem
+        {
+            public string Text;
+            public uint Id;
+            public bool Enabled;
+            public IntPtr Submenu;
+        }
+
         public delegate bool EnumWindowsProc(IntPtr window, IntPtr data);
 
         [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
@@ -91,9 +118,23 @@ namespace MeowDesktop
         [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr window);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool LockSetForegroundWindow(uint code);
         [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr window, uint relation);
         [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
         [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
+        [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr window);
+        [DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr window);
+        [DllImport("user32.dll")] static extern IntPtr GetNextDlgGroupItem(IntPtr dialog, IntPtr control, bool previous);
+        [DllImport("user32.dll")] public static extern IntPtr GetMenu(IntPtr window);
+        [DllImport("user32.dll")] static extern int GetMenuItemCount(IntPtr menu);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetMenuItemInfo(IntPtr menu, uint index, bool byPosition, ref MENUITEMINFO info);
+        [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
+        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr window, int index);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint MapVirtualKey(uint code, uint kind);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool PostMessage(IntPtr window, int message, IntPtr wide, IntPtr data);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr window, int message, IntPtr wide, IntPtr data, uint flags, uint timeout, out IntPtr result);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr window, int message, IntPtr wide, string data, uint flags, uint timeout, out IntPtr result);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr window, int message, IntPtr wide, StringBuilder data, uint flags, uint timeout, out IntPtr result);
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out RECT rect);
         [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr window, out RECT rect);
         [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr window, ref POINT point);
@@ -140,6 +181,28 @@ namespace MeowDesktop
             GetClientRect(window, out rect);
             ClientToScreen(window, ref origin);
             return new Rectangle(origin.X, origin.Y, rect.Right, rect.Bottom);
+        }
+
+        /// <summary>
+        /// Stops apps from bringing their windows forward by themselves, for example when a dialog closes. Windows
+        /// lifts the lock as soon as the user switches windows.
+        /// </summary>
+        public static bool HoldForeground(bool hold)
+        {
+            return LockSetForegroundWindow(hold ? 1u : 2u);
+        }
+
+        /// <summary>The area of all monitors.</summary>
+        public static Rectangle Desktop()
+        {
+            return new Rectangle(GetSystemMetrics(76), GetSystemMetrics(77), GetSystemMetrics(78), GetSystemMetrics(79));
+        }
+
+        /// <summary>Whether the window hides what is behind it.</summary>
+        public static bool IsOpaque(IntPtr window)
+        {
+            const int SeeThrough = 0x80000 | 0x20; // WS_EX_LAYERED, WS_EX_TRANSPARENT
+            return IsWindowVisible(window) && !IsIconic(window) && !IsCloaked(window) && (GetWindowLong(window, -20) & SeeThrough) == 0;
         }
 
         public static bool IsCloaked(IntPtr window)
@@ -237,6 +300,96 @@ namespace MeowDesktop
                 Show = ShowNoActivate
             };
             if (!ShellExecuteEx(ref info)) throw new Failure("failed", "Windows could not start the app (error " + Marshal.GetLastWin32Error() + ")");
+        }
+
+        public static int Style(IntPtr window)
+        {
+            return GetWindowLong(window, -16);
+        }
+
+        public static uint ScanCode(int key)
+        {
+            return MapVirtualKey((uint)key, 0);
+        }
+
+        public static void Post(IntPtr window, int message, long wide, long data)
+        {
+            if (!PostMessage(window, message, new IntPtr(wide), new IntPtr(data))) throw new Failure("failed", "the app did not accept the message");
+        }
+
+        public static void Send(IntPtr window, int message, long wide, long data)
+        {
+            IntPtr result;
+            if (SendMessageTimeout(window, message, new IntPtr(wide), new IntPtr(data), 2, SendTimeoutMs, out result) == IntPtr.Zero) throw Silent();
+        }
+
+        public static void Send(IntPtr window, int message, long wide, string text)
+        {
+            IntPtr result;
+            if (SendMessageTimeout(window, message, new IntPtr(wide), text, 2, SendTimeoutMs, out result) == IntPtr.Zero) throw Silent();
+        }
+
+        public static int Ask(IntPtr window, int message)
+        {
+            IntPtr result;
+            if (SendMessageTimeout(window, message, IntPtr.Zero, IntPtr.Zero, 2, SendTimeoutMs, out result) == IntPtr.Zero) throw Silent();
+            return (int)result;
+        }
+
+        /// <summary>The radio buttons that exclude each other, including the given one.</summary>
+        public static List<IntPtr> ButtonGroup(IntPtr button)
+        {
+            var group = new List<IntPtr> { button };
+            var parent = GetParent(button);
+            for (var next = GetNextDlgGroupItem(parent, button, false);
+                next != IntPtr.Zero && !group.Contains(next) && (Style(next) & 0xF) == 9 && ClassName(next) == ClassName(button);
+                next = GetNextDlgGroupItem(parent, next, false))
+            {
+                group.Add(next);
+            }
+            return group;
+        }
+
+        public static string ControlText(IntPtr window)
+        {
+            IntPtr length;
+            if (SendMessageTimeout(window, 0x0E, IntPtr.Zero, IntPtr.Zero, 2, SendTimeoutMs, out length) == IntPtr.Zero) throw Silent();
+            var text = new StringBuilder((int)length + 1);
+            SendMessageTimeout(window, 0x0D, new IntPtr(text.Capacity), text, 2, SendTimeoutMs, out length);
+            return text.ToString();
+        }
+
+        public static List<MenuItem> MenuItems(IntPtr menu)
+        {
+            var items = new List<MenuItem>();
+            var count = GetMenuItemCount(menu);
+            for (uint i = 0; i < count; i++)
+            {
+                // State, id, submenu and text.
+                var info = new MENUITEMINFO { Size = Marshal.SizeOf(typeof(MENUITEMINFO)), Mask = 0x47 };
+                if (!GetMenuItemInfo(menu, i, true, ref info)) continue;
+                var text = "";
+                if (info.Length > 0)
+                {
+                    info.Length++;
+                    info.Text = Marshal.AllocHGlobal((int)info.Length * 2);
+                    try
+                    {
+                        if (GetMenuItemInfo(menu, i, true, ref info)) text = Marshal.PtrToStringUni(info.Text);
+                    }
+                    finally
+                    {
+                        Marshal.FreeHGlobal(info.Text);
+                    }
+                }
+                items.Add(new MenuItem { Text = text, Id = info.Id, Enabled = (info.State & 3) == 0, Submenu = info.Submenu });
+            }
+            return items;
+        }
+
+        static Failure Silent()
+        {
+            return new Failure("timeout", "app not responding");
         }
 
         static int IntegrityLevel(IntPtr process)

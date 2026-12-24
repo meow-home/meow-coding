@@ -231,23 +231,23 @@ Files: new `sidecars/meow-desktop/windows/{Program,Protocol,Native,Apps,Windows,
 Files: new `sidecars/meow-desktop/windows/{Elements,Actions}.cs`, `sidecars/meow-desktop/windows/test/SmokeTarget.cs`,
 `scripts/smoke-desktop-helper.mjs`, `package.json`, `.github/workflows/build.yml`.
 
-- [ ] `window.elements`: use a `CacheRequest`; uncached reads took 830 ms for 13 elements against 20–31 ms. Repeat until two
+- [x] `window.elements`: use a `CacheRequest`; uncached reads took 830 ms for 13 elements against 20–31 ms. Repeat until two
       passes agree or 1.5 s have passed, because a Chromium window's first pass is incomplete. Return role, name, rectangle,
       and enabled, checked, password flags. Never return field values.
-- [ ] Element numbers stay valid until the next `window.elements` for that window. Before acting, check that the element
+- [x] Element numbers stay valid until the next `window.elements` for that window. Before acting, check that the element
       still exists and its rectangle has not moved, else `stale`.
-- [ ] A point is resolved to the smallest element rectangle containing it. Do not use `ElementFromPoint`, which returns the
+- [x] A point is resolved to the smallest element rectangle containing it. Do not use `ElementFromPoint`, which returns the
       covering window.
-- [ ] `window.invoke`, `window.setText`, `window.key`, `window.scroll`, `window.menu` as in spec 6.1. Each returns `done`,
+- [x] `window.invoke`, `window.setText`, `window.key`, `window.scroll`, `window.menu` as in spec 6.1. Each returns `done`,
       `ineffective` or `unsupported`, plus `foregroundChanged`.
-- [ ] `window.setText`: refuse password fields and read-only fields; refuse a non-empty field unless `overwrite` is set or the
+- [x] `window.setText`: refuse password fields and read-only fields; refuse a non-empty field unless `overwrite` is set or the
       control inserts at the caret; read the value back; return at most 500 characters of what was replaced.
-- [ ] Elevated windows return `elevated` before anything is sent.
-- [ ] Smoke script, under one minute, on windows it creates itself (WinForms and a small Electron window), both covered:
+- [x] Elevated windows return `elevated` before anything is sent.
+- [x] Smoke script, under one minute, on windows it creates itself (WinForms and a small Electron window), both covered:
       capture color, button, checkbox, Vietnamese text, scroll, menu item, password refusal, and unchanged foreground window and
       pointer position. Run it on the `windows-latest` build job.
 
-**Gate G5:** test background typing and clicking in a page with a React-controlled input, Notepad, one Office app and one Store
+**Gate G5** (React part done by the smoke test; the rest needs the user's agreement)**:** test background typing and clicking in a page with a React-controlled input, Notepad, one Office app and one Store
 app, and record the results in spec 2.1. This opens apps on the user's desktop, so ask first. An app type that fails is
 documented as `unsupported`; it does not block the phase.
 

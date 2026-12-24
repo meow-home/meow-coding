@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
+using System.Linq;
 
 namespace MeowDesktop
 {
@@ -40,6 +42,33 @@ namespace MeowDesktop
         public static string Id(IntPtr window)
         {
             return window.ToInt64().ToString();
+        }
+
+        /// <summary>Whether no part of the window can be seen, by the rule Chromium uses to stop drawing.</summary>
+        public static bool IsCovered(IntPtr window)
+        {
+            var visible = new List<Rectangle> { Rectangle.Intersect(Native.VisibleRect(window), Native.Desktop()) };
+            Native.EnumWindows((other, data) =>
+            {
+                if (other == window) return false;
+                if (Native.IsOpaque(other)) visible = visible.SelectMany(part => Without(part, Native.VisibleRect(other))).ToList();
+                return true;
+            }, IntPtr.Zero);
+            return visible.All(part => part.Width <= 0 || part.Height <= 0);
+        }
+
+        /// <summary>What is left of an area when a rectangle is cut out of it.</summary>
+        static IEnumerable<Rectangle> Without(Rectangle area, Rectangle cut)
+        {
+            cut.Intersect(area);
+            if (cut.Width <= 0 || cut.Height <= 0) return new[] { area };
+            return new[]
+            {
+                Rectangle.FromLTRB(area.Left, area.Top, area.Right, cut.Top),
+                Rectangle.FromLTRB(area.Left, cut.Bottom, area.Right, area.Bottom),
+                Rectangle.FromLTRB(area.Left, cut.Top, cut.Left, cut.Bottom),
+                Rectangle.FromLTRB(cut.Right, cut.Top, area.Right, cut.Bottom)
+            }.Where(part => part.Width > 0 && part.Height > 0);
         }
 
         static bool IsAppWindow(IntPtr window)

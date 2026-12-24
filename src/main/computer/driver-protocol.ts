@@ -75,7 +75,11 @@ export interface DriverMethods {
     params: { windowId: string; path: string; region?: Rect; maxLongEdge: number; maxPixels: number; quality: number }
     result: { image: Size; window: Size; region: Rect; blank: boolean }
   }
-  'window.elements': { params: { windowId: string }; result: { window: Size; elements: ElementInfo[]; complete: boolean } }
+  /**
+   * `covered`: no part of a Chromium window can be seen. It still accepts actions, but its picture and its
+   * elements stay as they were, and there are none if it was never read before.
+   */
+  'window.elements': { params: { windowId: string }; result: { window: Size; elements: ElementInfo[]; complete: boolean; covered: boolean } }
   'window.invoke': { params: Target; result: ActionResult }
   'window.setText': { params: Target & { text: string; overwrite?: boolean }; result: ActionResult & { replaced?: string } }
   'window.key': { params: Target & { key: string }; result: ActionResult }

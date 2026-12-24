@@ -22,9 +22,16 @@ namespace MeowDesktop
             { "apps.installed", Apps.Installed },
             { "app.launch", Apps.Launch },
             { "windows.list", Windows.List },
-            { "window.capture", Capture.Run }
+            { "window.capture", Capture.Run },
+            { "window.elements", Elements.List },
+            { "window.invoke", Actions.Invoke },
+            { "window.setText", Actions.SetText },
+            { "window.key", Actions.Key },
+            { "window.scroll", Actions.Scroll },
+            { "window.menu", Actions.Menu }
         };
 
+        [MTAThread]
         static void Main()
         {
             // Before any window call: otherwise Windows reports scaled coordinates.
@@ -39,8 +46,8 @@ namespace MeowDesktop
             {
                 foreach (var line in requests.GetConsumingEnumerable()) output.WriteLine(Protocol.Handle(line, Methods));
             });
-            // Shell and UI Automation objects are used from this thread only.
-            worker.SetApartmentState(ApartmentState.STA);
+            // Actions run on threads of their own, which is only safe with UI Automation outside an STA.
+            worker.SetApartmentState(ApartmentState.MTA);
             worker.IsBackground = true;
             worker.Start();
 
