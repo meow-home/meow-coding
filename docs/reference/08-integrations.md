@@ -195,8 +195,9 @@ This runs automatically via `predev` / `prebuild` / `predist*`.
    extension into `userData`. It **always re-syncs** rather than comparing manifest versions — a
    version comparison silently stops propagating source changes (new icons, for example) whenever a
    commit forgets to bump the manifest.
-2. `browser_start` (or the Browser dialog) calls `showInstallGuide()`, which pushes
-   `EventBrowserOpenInstallGuide` so the renderer opens an in-app dialog (not a native message box).
+2. `browser_start` calls `showInstallGuide(true)` and Settings → Browser calls `showInstallGuide()`; both
+   push `EventBrowserOpenInstallGuide`. For an agent (`byAgent`) the renderer shows the "The agent needs
+   Chrome" card, which leads to Settings → Browser; for the user it opens the install steps right away.
 3. `openChrome()` launches the resolved Chrome executable at `chrome://extensions`, or falls back to
    `shell.openExternal`.
 4. `openExtensionFolder()` reveals `userData/browser-extension` so the user can "Load unpacked".
@@ -292,10 +293,10 @@ Every session gets its own tabs inside the app window and the agent drives them 
   `Unfreeze` (generation guard) and `browserClearData`. Push events: tabs changed, panel request and the
   shortcut channel.
 - **Choosing a backend**: `browser.backend` in `meow.json` (`builtin` default, or `chrome`) sets the
-  default for every session; the Browser dialog writes it through `getSettings`/`saveSettings` without
+  default for every session; Settings → Browser writes it through `getSettings`/`saveSettings` without
   touching other fields. A session that already called `browser_start({ target })` keeps that choice
-  for the rest of the session. The status-bar pill shows the default (`browser: built-in`, or the
-  Chrome bridge state); a pending extension approval always wins.
+  for the rest of the session. A pending extension approval raises a card (`NoticeStack`) whichever
+  backend is the default.
 - **Guardrails, not a sandbox** (spec 7.3): site approval and the sensitive-field refusal protect
   against mistakes and prompt injection, not against a determined agent. An agent with an approved
   `bash` runs as the same OS user and can read `userData`, including the partition's files.

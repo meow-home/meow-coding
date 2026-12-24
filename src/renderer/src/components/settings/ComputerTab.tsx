@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ComputerAppList, ComputerSettings } from '@shared/types'
-import { Ban, Eye, Plus, X } from '../icons'
+import { Plus, X } from '../icons'
 import BaseDropdown from '../common/BaseDropdown'
 import Switch from '../common/Switch'
 import ConfirmDialog from '../ConfirmDialog'
@@ -37,7 +37,6 @@ export default function ComputerTab({ settings, onChange }: Props) {
     <div className="personalize-tab computer-tab">
       <div className="personalize-card">
         <div className="personalize-card-head">
-          <div className="context-icon-badge"><Eye size={18} /></div>
           <div className="context-title-group">
             <h4 className="context-card-title">{t('Computer use')}</h4>
             <p className="context-card-desc">
@@ -113,7 +112,6 @@ export default function ComputerTab({ settings, onChange }: Props) {
       {enabled && (
         <div className="personalize-card">
           <div className="personalize-card-head">
-            <div className="context-icon-badge"><Ban size={18} /></div>
             <div className="context-title-group">
               <h4 className="context-card-title">{t('Denied apps')}</h4>
               <p className="context-card-desc">{t('Requests for these apps are refused without asking you.')}</p>

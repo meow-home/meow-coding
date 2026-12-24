@@ -150,7 +150,7 @@ Each e2e test launches the real app with `_electron.launch({ args: ['.'] })` and
 
 | Spec | Covers |
 |---|---|
-| `smoke.spec.ts` | App launch, sidebar/status bar (incl. version), native chat sends a message, settings connects a provider + syncs models |
+| `smoke.spec.ts` | App launch, sidebar, version in Settings → Updates, native chat sends a message, settings connects a provider + syncs models |
 | `prompt.spec.ts` | Permission prompt: click allow, keyboard `1`, prompt spans the pane width |
 | `context-footer.spec.ts` | Real token usage, persistence across reload, reset on new session, danger state past the auto-compact threshold |
 | `chat-scrollbar.spec.ts` | Scrollbar reflects the full transcript (no content-visibility collapse) |

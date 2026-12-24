@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Copy, Minus, PanelLeft, Square, X } from './icons'
+import { Copy, Minus, PanelLeft, SquareOutline, X } from './icons'
 import logoMark from '../assets/logo-mark.png'
 import { useT } from '../i18n'
 
@@ -8,7 +8,7 @@ function MinimizeIcon() {
 }
 
 function MaximizeIcon() {
-  return <Square size={10} aria-hidden="true" />
+  return <SquareOutline size={10} aria-hidden="true" />
 }
 
 function RestoreIcon() {

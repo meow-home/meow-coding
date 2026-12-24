@@ -8,7 +8,6 @@ import { DRAFT_SESSION_ID } from '@shared/types'
 import Sidebar from './components/Sidebar'
 import SessionPanes from './components/SessionPanes'
 import EmptyState from './components/EmptyState'
-import StatusBar from './components/StatusBar'
 import TitleBar from './components/TitleBar'
 import SessionTitle from './components/SessionTitle'
 import PanelToolbar from './components/PanelToolbar'
@@ -24,11 +23,10 @@ import type { PaneNewKind } from './components/pane/PaneTabStrip'
 import { pickTerminalForCommand } from './components/terminal/terminal-routing'
 import { toTerminalInput } from './components/chat/commandBlocks'
 import SettingsDialog, { type TabId } from './components/settings/SettingsDialog'
-import BrowserDialog from './components/BrowserDialog'
 import ConfirmDialog from './components/ConfirmDialog'
 import InstallGuideDialog from './components/InstallGuideDialog'
 import UpdateDialog from './components/UpdateDialog'
-import UpdateToast from './components/UpdateToast'
+import NoticeStack from './components/NoticeStack'
 import { overlapsBrowserViewport, useBrowserOcclusion } from './components/common/useBrowserOcclusion'
 import BaseModal from './components/common/BaseModal'
 import { isLastSession } from './session-guard'
@@ -102,6 +100,13 @@ function WorkspaceView({
     return realPanes
   }, [runtime, activeSessionByPath, draftPane])
 
+  // The status poll makes a new object every time; memoized chat panels need a stable one.
+  const status = runtime.git
+  const git = useMemo(
+    () => status,
+    [status?.branch, status?.upstream, status?.ahead, status?.behind, status?.dirtyCount]
+  )
+
   const activeId = useMemo(() => {
     const remembered = activeSessionByPath[runtime.workspace.projectPath]
     if (remembered === DRAFT_SESSION_ID || panes.length === 0) {
@@ -117,7 +122,7 @@ function WorkspaceView({
         activeId={activeId}
         onActiveChange={id => onActiveChange(runtime.workspace.projectPath, id)}
         backgrounds={backgrounds}
-        gitBranch={runtime.git?.branch ?? null}
+        git={git}
         onSendDraftMessage={textAndImages => onSendDraftMessage(runtime.workspace.projectPath, textAndImages.text, textAndImages.images)}
         onToggleTerminal={onToggleTerminal}
         onTogglePane={onTogglePane}
@@ -180,27 +185,17 @@ export default function App() {
   }, [])
   const [backgrounds, setBackgrounds] = useState<Record<string, boolean>>({})
   const [browser, setBrowser] = useState<BrowserStatusInfo | null>(null)
-  const [browserDialogOpen, setBrowserDialogOpen] = useState(false)
-  const [browserBackend, setBrowserBackend] = useState<'builtin' | 'chrome'>('builtin')
-  const refreshBrowserBackend = useCallback(async () => {
-    try {
-      const settings = await window.api.getSettings()
-      setBrowserBackend(settings.browser?.backend ?? 'builtin')
-      // meow.json is the source of truth; the localStorage mirror only covers
-      // first paint, so a hand-edited config lands here.
-      setLanguage(settings.language ?? 'en')
-    } catch {
-      // Keep the last known backend.
-    }
-  }, [])
+  const [chromeNeeded, setChromeNeeded] = useState(false)
+  // meow.json is the source of truth; the localStorage mirror only covers
+  // first paint, so a hand-edited config lands here.
   useEffect(() => {
-    void refreshBrowserBackend()
-  }, [refreshBrowserBackend])
+    void window.api.getSettings().then(settings => setLanguage(settings.language ?? 'en')).catch(() => {})
+  }, [])
   const [installGuide, setInstallGuide] = useState<BrowserInstallGuideEvent | null>(null)
   const [updateStatus, setUpdateStatus] = useState<UpdaterStatusEvent | null>(null)
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false)
   const [upToDateOpen, setUpToDateOpen] = useState(false)
-  // Version of the update announced by the bottom-right toast; cleared when the
+  // Version of the update announced by the notice above the composer; cleared when the
   // user dismisses it or opens the dialog.
   const [updateToast, setUpdateToast] = useState<string | null>(null)
   const manualCheckRef = useRef(false)
@@ -697,12 +692,11 @@ export default function App() {
     })
     const offBrowser = window.api.onBrowserStatus((info) => {
       setBrowser(info)
-      // browser_start may be blocked on this approval while the user is elsewhere
-      // in the app, so surface the decision instead of waiting for a click.
-      if (info.pendingExtension) setBrowserDialogOpen(true)
+      if (info.paired) setChromeNeeded(false)
     })
     const offInstallGuide = window.api.onBrowserOpenInstallGuide((e) => {
-      setInstallGuide(e)
+      if (e.byAgent) setChromeNeeded(true)
+      else setInstallGuide(e)
     })
     let sawUpdateEvent = false
     const offUpdater = window.api.onUpdaterStatus((e) => {
@@ -714,7 +708,7 @@ export default function App() {
       }
       // Only a manual check opens the dialog (the user is waiting for the
       // answer). A background download stays out of the way: the update
-      // installs on quit, and a toast plus the status bar offer a restart.
+      // installs on quit, and a notice offers a restart.
       if (e.type === 'update-available' || e.type === 'downloaded' || e.type === 'download-progress') {
         if (manualCheckRef.current) {
           manualCheckRef.current = false
@@ -1300,18 +1294,6 @@ export default function App() {
           )}
         </main>
       </div>
-      <StatusBar
-        workspaceName={activeRuntime?.workspace.name ?? null}
-        projectPath={activeRuntime?.workspace.projectPath ?? null}
-        git={activeRuntime?.git ?? null}
-        agents={activeRuntime?.agents ?? []}
-        browser={browser}
-        browserBackend={browserBackend}
-        update={updateStatus}
-        onUpdateClick={() => setUpdateDialogOpen(true)}
-        onBrowserClick={() => setBrowserDialogOpen(true)}
-        onGitClick={activePath && activeRuntime ? () => handleOpenGit(activePath) : undefined}
-      />
       {pendingDiscard && (
         <ConfirmDialog
           title={t('Discard unsaved changes')}
@@ -1328,9 +1310,6 @@ export default function App() {
           onCancel={() => setPendingDiscard(null)}
         />
       )}
-      {browserDialogOpen && (
-        <BrowserDialog status={browser} onClose={() => setBrowserDialogOpen(false)} onSaved={refreshBrowserBackend} />
-      )}
       {installGuide && (
         <InstallGuideDialog guide={installGuide} onClose={() => setInstallGuide(null)} />
       )}
@@ -1342,17 +1321,20 @@ export default function App() {
           onCancelInstall={() => void window.api.cancelUpdateInstall()}
         />
       )}
-      {updateToast && (
-        <UpdateToast
-          version={updateToast}
-          onRestart={() => void window.api.installUpdate()}
-          onOpen={() => setUpdateDialogOpen(true)}
-          onDismiss={() => {
-            dismissedUpdateRef.current = updateToast
-            setUpdateToast(null)
-          }}
-        />
-      )}
+      <NoticeStack
+        browser={browser}
+        chromeNeeded={chromeNeeded}
+        onOpenBrowserSettings={() => { setChromeNeeded(false); setSettingsTab('browser'); setShowSettings(true) }}
+        onDismissChrome={() => setChromeNeeded(false)}
+        updateVersion={updateToast}
+        onRestart={() => void window.api.installUpdate()}
+        onOpenUpdate={() => setUpdateDialogOpen(true)}
+        onDismissUpdate={() => {
+          dismissedUpdateRef.current = updateToast
+          setUpdateToast(null)
+        }}
+        layoutKey={`${paneOpen}:${paneMaximized}:${sidebarCollapsed}`}
+      />
       {upToDateOpen && (
         <UpToDateDialog version={updateStatus?.type === 'up-to-date' ? updateStatus.currentVersion : undefined} onClose={() => setUpToDateOpen(false)} />
       )}

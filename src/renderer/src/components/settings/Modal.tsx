@@ -31,6 +31,7 @@ export default function Modal({
       title={title}
       onClose={onClose}
       actions={actions}
+      className="settings-form"
     >
       {children}
     </BaseModal>

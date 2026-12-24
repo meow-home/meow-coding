@@ -373,3 +373,11 @@ release. The provider/account architecture (`ConnectionProviderId`, `ConnectionS
   dashboards.
 - `sessionTokens.input` in the `usage` `ChatEvent` likewise includes cached tokens (matching, e.g.,
   DeepSeek's `prompt_tokens = cache hit + miss`).
+
+## 7.8 Testing a connection
+
+Settings → Providers → **Test connection** calls `testProvider` → `ModelsCatalog.probe`: `GET {base}/models` with
+the key and address being typed (or the stored key when the field is blank). Unlike `fetchProviderModels`, which
+falls back to the catalog, it reports why it failed: `rejected` (401/403), `http` with the code, `unreachable`,
+or `no-key`. Anthropic and Google get their own key header and default address. Editing a provider keeps its place
+in the list, and an empty `providerType` returns it to auto-detect.

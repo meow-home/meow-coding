@@ -12,11 +12,11 @@ Renderer localization: English (source language) + Tiếng Việt. No dependenci
 | `vi/settings.ts` | Settings dialog shell, navigation groups, Personalize tab, theme descriptions. |
 | `vi/settings-tabs.ts` | Context, Permissions, Updates, External delegation, Commands, CLI tabs. |
 | `vi/mcp-providers.ts` | Providers and MCP tabs. |
-| `vi/shell.ts` | Title bar, session title, panel toolbar, sidebar, status bar, browser pill label. |
+| `vi/shell.ts` | Title bar, session title, panel toolbar, sidebar, branch chip. |
 | `vi/chat.ts` | Composer, chat feed, pickers, slash-command blocks. |
 | `vi/chat-cards.ts` | Context footer, tool/todo/background cards, sub-agent overlay, lightbox, pet. |
 | `vi/common.ts` | Confirm/update/install dialogs, empty state, context menus, right panel, pane. |
-| `vi/browser.ts` | Browser dialog and browser panel (toolbar, drawer, banner, viewport). |
+| `vi/browser.ts` | Settings → Browser, notices and browser panel (toolbar, drawer, banner, viewport). |
 | `vi/pane.ts` | Pane tab strip, workspace pane, launcher. |
 | `vi/files.ts` | Files sidebar, file tree and the file-content viewer. |
 | `vi/git.ts` | Git panel: changes, history, diff. |

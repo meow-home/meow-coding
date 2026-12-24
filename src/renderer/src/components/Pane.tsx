@@ -1,3 +1,4 @@
+import type { GitStatus } from '@shared/types'
 import { useCallback, useEffect } from 'react'
 import { DRAFT_SESSION_ID, type ImageAttachment } from '@shared/types'
 import type { PaneModel } from '../App'
@@ -10,7 +11,7 @@ interface Props {
   pane: PaneModel
   background: boolean
   active: boolean
-  gitBranch?: string | null
+  git?: GitStatus | null
   onFocus: () => void
   onSendDraftMessage?: (textAndImages: { text: string; images?: ImageAttachment[] }) => void
   onToggleTerminal?: () => void
@@ -26,7 +27,7 @@ interface Props {
   onStartFromScratch: () => void
 }
 
-export default function Pane({ pane, background, active, gitBranch, onFocus, onSendDraftMessage, onToggleTerminal, onTogglePane, onToggleBrowser, onRunCommand, onOpenSubagent, onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
+export default function Pane({ pane, background, active, git, onFocus, onSendDraftMessage, onToggleTerminal, onTogglePane, onToggleBrowser, onRunCommand, onOpenSubagent, onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
   const t = useT()
   const id = pane.agent.id
   const isDraft = id === DRAFT_SESSION_ID
@@ -118,7 +119,7 @@ export default function Pane({ pane, background, active, gitBranch, onFocus, onS
           <ChatPanel
             agentId={id}
             cwd={pane.agent.cwd}
-            gitBranch={gitBranch}
+            git={git}
             mode={pane.agent.mode ?? 'build'}
             variant={pane.agent.variant}
             onModeChange={handleModeChange}

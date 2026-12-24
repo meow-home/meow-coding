@@ -11,7 +11,7 @@ describe('IPC contract', () => {
       'openFolder', 'openSystemTerminal',
       'gitGetBranches', 'gitCreateBranch', 'gitCheckout', 'gitStash', 'gitStashPop',
       'gitGetStatusDetail', 'gitGetDiff', 'gitGetCommits', 'gitGetCommitDiff', 'gitCompareCommits', 'gitGetBlame', 'gitGetFileHistory', 'gitDiscard',
-      'addAgent', 'removeAgent', 'renameAgent', 'setAgentMode', 'setAgentVariant', 'getAgentVariants', 'setAgentModel', 'getAgentModel', 'getContextInfo', 'getProviderModels', 'fetchProviderModels',
+      'addAgent', 'removeAgent', 'renameAgent', 'setAgentMode', 'setAgentVariant', 'getAgentVariants', 'setAgentModel', 'getAgentModel', 'getContextInfo', 'getProviderModels', 'fetchProviderModels', 'testProvider',
       'listProviderCatalog', 'connectProvider', 'disconnectProvider',
       'listConnections', 'connectCodex', 'disconnectConnection', 'setActiveConnection', 'getConnectionModels',
       'pickFolder', 'getScratchFolder', 'startAgent', 'stopAgent', 'restartAgent',
@@ -78,6 +78,7 @@ describe('IPC contract', () => {
       getContextInfo: async () => ({ limit: null, compactThreshold: null, sessionCost: 0 }),
       getProviderModels: async () => [],
       fetchProviderModels: async () => [],
+      testProvider: async () => ({ status: 'ok', models: 0 }),
       listProviderCatalog: async () => [],
       connectProvider: async () => ({ providers: [], defaultProvider: '' }),
       disconnectProvider: async () => ({ providers: [], defaultProvider: '' }),
@@ -271,6 +272,7 @@ describe('IPC contract', () => {
     expect(Channels.AgentGetContext).toBe('agent:get-context')
     expect(Channels.ProviderModels).toBe('provider:models')
     expect(Channels.ProviderFetchModels).toBe('provider:fetch-models')
+    expect(Channels.ProviderTest).toBe('provider:test')
     expect(Channels.ProviderCatalog).toBe('provider:catalog')
     expect(Channels.ProviderConnect).toBe('provider:connect')
     expect(Channels.ProviderDisconnect).toBe('provider:disconnect')

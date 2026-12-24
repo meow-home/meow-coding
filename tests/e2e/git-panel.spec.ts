@@ -77,8 +77,8 @@ test('the Git tab expands a changed file and a commit in place', async () => {
   try {
     await openProject(window)
 
-    // The status bar already reads the unpushed commit before the panel opens.
-    await expect(window.locator('.sb-git .sb-sync.ahead')).toHaveText('↑1')
+    // The branch chip under the composer already reads the unpushed commit before the panel opens.
+    await expect(window.locator('.chat-footer-branch .chat-footer-sync.ahead')).toHaveText('↑1')
 
     await window.getByRole('button', { name: 'Toggle pane', exact: true }).click()
     await window.getByRole('button', { name: 'New tab', exact: true }).click()

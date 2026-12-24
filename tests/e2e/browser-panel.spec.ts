@@ -233,6 +233,11 @@ async function expectBounds(app: ElectronApp, url: string, window: Page): Promis
   }, { timeout: 15000 }).toBe(true)
 }
 
+async function openBrowserSettings(window: Page): Promise<void> {
+  await window.getByRole('button', { name: 'Settings', exact: true }).click()
+  await window.locator('.settings-nav-item', { hasText: 'Browser' }).click()
+}
+
 function viewportRect(window: Page): Promise<Rect> {
   return window.evaluate(() => {
     const el = document.querySelector('.browser-viewport') as HTMLElement | null
@@ -419,8 +424,8 @@ test('a panel opening under a modal stays hidden, and an agent shield does not c
     try {
       await window.locator('.chat-input-field').fill('open the browser')
       await window.locator('.chat-input-field').press('Enter')
-      const dialog = window.locator('.browser-dialog')
-      await window.locator('.sb-browser').click()
+      const dialog = window.locator('.settings-modal-dialog')
+      await openBrowserSettings(window)
       await expect(dialog).toBeVisible()
 
       releaseNavigate()
@@ -560,9 +565,9 @@ test('occlusion: menus and the resizer hide the native view, and it comes back',
       await expect.poll(visible, { timeout: 15000 }).toBe(true)
       await expectBounds(app, url, window)
 
-      // Modal (status bar browser pill): hides the view; closing restores the same bounds.
-      const dialog = window.locator('.browser-dialog')
-      await window.locator('.sb-browser').click()
+      // Modal (Settings → Browser): hides the view; closing restores the same bounds.
+      const dialog = window.locator('.settings-modal-dialog')
+      await openBrowserSettings(window)
       await expect(dialog).toBeVisible()
       await expect.poll(visible, { timeout: 15000 }).toBe(false)
       // A page title/loading change while the modal is open must not trigger
@@ -596,7 +601,7 @@ test('occlusion: menus and the resizer hide the native view, and it comes back',
       await expectBounds(app, url, window)
 
       // Modal + tab switch: the new tab must not appear over the modal.
-      await window.locator('.sb-browser').click()
+      await openBrowserSettings(window)
       await expect(dialog).toBeVisible()
       await expect.poll(visible, { timeout: 15000 }).toBe(false)
       const created = await window.evaluate(id => window.api.browserTabCreate(id), sessionId)
@@ -878,22 +883,20 @@ test('settings: backend pill, read-modify-write and clearing browsing data', asy
     })
     const { app, window, sessionId } = await launch(userData)
     try {
-      await expect(window.locator('.sb-browser')).toContainText('browser: built-in')
       const providerBefore = JSON.parse(readFileSync(path.join(userData, 'meow.json'), 'utf8')).provider
 
-      // Switch to Chrome through the dialog; the pill and meow.json follow.
-      await window.locator('.sb-browser').click()
-      const dialog = window.locator('.browser-dialog')
+      // Switch to Chrome in the settings; meow.json follows.
+      await openBrowserSettings(window)
+      const dialog = window.locator('.settings-modal-dialog')
       await expect(dialog).toBeVisible()
-      await dialog.locator('.select-trigger').first().click()
-      await window.getByRole('option', { name: 'Chrome' }).click()
-      await expect(window.locator('.sb-browser')).toContainText(/browser: (waiting|off|paired)/, { timeout: 10000 })
+      const savedBackend = () => JSON.parse(readFileSync(path.join(userData, 'meow.json'), 'utf8')).browser?.backend
+      await dialog.getByRole('button', { name: 'My Chrome', exact: true }).click()
+      await expect(dialog.getByRole('button', { name: 'Show install steps' })).toBeVisible()
+      await expect.poll(savedBackend, { timeout: 10000 }).toBe('chrome')
       const saved = JSON.parse(readFileSync(path.join(userData, 'meow.json'), 'utf8'))
-      expect(saved.browser.backend).toBe('chrome')
       expect(saved.provider).toEqual(providerBefore)
-      await dialog.locator('.select-trigger').first().click()
-      await window.getByRole('option', { name: 'Built-in' }).click()
-      await expect(window.locator('.sb-browser')).toContainText('browser: built-in', { timeout: 10000 })
+      await dialog.getByRole('button', { name: 'Built-in', exact: true }).click()
+      await expect.poll(savedBackend, { timeout: 10000 }).toBe('builtin')
       await window.keyboard.press('Escape')
       await expect(dialog).toHaveCount(0)
 
@@ -923,7 +926,7 @@ test('settings: backend pill, read-modify-write and clearing browsing data', asy
       }, url)
 
       // Clear data: the confirm sits above, Escape closes only it, the view stays hidden.
-      await window.locator('.sb-browser').click()
+      await openBrowserSettings(window)
       await expect(dialog).toBeVisible()
       await expect.poll(async () => (await viewBounds(app, url))?.visible, { timeout: 15000 }).toBe(false)
       await dialog.getByRole('button', { name: 'Clear browsing data' }).first().click()

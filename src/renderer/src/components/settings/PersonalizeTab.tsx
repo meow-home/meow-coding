@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Type, Sparkles, Check, Moon, Sun, Zap, Palette, Languages } from '../icons'
+import { Sparkles, Check, Moon, Sun, Zap } from '../icons'
 import type { AppLanguage } from '@shared/types'
 import { getFontSize, setFontSize } from '../../font'
 import { applyTheme, getTheme, themeOption, THEME_OPTIONS, THEME_STORAGE_KEY, type Theme } from '../../theme'
@@ -90,9 +90,6 @@ export default function PersonalizeTab({ language, onLanguageChange }: Props) {
       {/* Card 1: Appearance & Theme */}
       <div className="personalize-card">
         <div className="personalize-card-head">
-          <div className="context-icon-badge">
-            <Palette size={18} />
-          </div>
           <div className="context-title-group">
             <div className="context-title-row">
               <h4 className="context-card-title">{t('Color Theme & Appearance')}</h4>
@@ -163,9 +160,6 @@ export default function PersonalizeTab({ language, onLanguageChange }: Props) {
       {/* Card 2: Font Size & Typography */}
       <div className="personalize-card">
         <div className="personalize-card-head">
-          <div className="context-icon-badge">
-            <Type size={18} />
-          </div>
           <div className="context-title-group">
             <div className="context-title-row">
               <h4 className="context-card-title">{t('Font Size & Typography')}</h4>
@@ -216,9 +210,6 @@ export default function PersonalizeTab({ language, onLanguageChange }: Props) {
       {/* Card 3: Language */}
       <div className="personalize-card">
         <div className="personalize-card-head">
-          <div className="context-icon-badge">
-            <Languages size={18} />
-          </div>
           <div className="context-title-group">
             <div className="context-title-row">
               <h4 className="context-card-title">{t('Language')}</h4>

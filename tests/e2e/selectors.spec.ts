@@ -10,7 +10,7 @@ function cleanupDir(dir: string): void {
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
 }
 
-/** A real git repo with one commit — the Git panel and status bar need one. */
+/** A real git repo with one commit — the Git panel and branch chip need one. */
 function initRepo(project: string): void {
   execFileSync('git', ['init', '-q'], { cwd: project })
   execFileSync('git', [

@@ -14,8 +14,10 @@ test('app launches and shows the main window', async () => {
       const window = await app.firstWindow()
       await expect(window).toHaveTitle(/Meow Coding/)
       await expect(window.locator('.sidebar')).toBeVisible()
-      // Version loads asynchronously via IPC; auto-wait for it to appear.
-      const version = window.locator('.status-bar .sb-mono').last()
+      // The version lives in Settings → Updates and loads asynchronously via IPC.
+      await window.getByRole('button', { name: 'Settings', exact: true }).click()
+      await window.locator('.settings-nav-item', { hasText: 'Updates' }).click()
+      const version = window.locator('.updates-tab .context-tag')
       await expect(version).toHaveText(/^v\d+\.\d+\.\d+$/)
       expect(await version.textContent()).not.toBe('v0.1.0')
     } finally {
@@ -276,52 +278,47 @@ test('providers screen connects a provider and returns to the app', async () => 
       await expect(settings).toBeVisible()
       await settings.getByRole('button', { name: 'Providers', exact: true }).click()
 
-      // Connect is a two-step popup over the settings: pick a preset, then configure it.
-      const popup = window.locator('.dialog:not(.settings-modal-dialog)')
-      const connect = settings.getByRole('button', { name: 'Connect Provider', exact: true })
+      // Nothing is connected yet, so the add form is already open: pick a service, paste a key.
+      await settings.locator('.provider-search').fill('deepseek')
+      await expect(settings.locator('.provider-presets .provider-preset')).toHaveCount(1)
+      await settings.locator('.provider-preset', { hasText: 'DeepSeek' }).click()
+      const connect = settings.getByRole('button', { name: 'Connect', exact: true })
+      await expect(connect).toBeDisabled()
+      await settings.getByLabel('API Key').fill('sk-test')
       await connect.click()
-      await expect(popup).toBeVisible()
-      await popup.locator('.provider-modal-search').fill('deepseek')
-      await expect(popup.locator('.preset-card')).toHaveCount(1)
-      await popup.locator('.preset-card', { hasText: 'deepseek' }).click()
-      await expect(popup.getByLabel('Provider ID')).toHaveValue('deepseek')
-      const submit = popup.getByRole('button', { name: 'Connect Provider', exact: true })
-      await expect(submit).toBeDisabled()
-      await popup.getByLabel('API Key').fill('sk-test')
-      await submit.click()
-      await expect(popup).toHaveCount(0)
 
-      const deepseek = settings.locator('.provider-card', { hasText: 'deepseek' })
-      await expect(deepseek).toHaveCount(1)
+      const row = (name: string) => settings.locator('.provider-list-item', { hasText: name })
+      await expect(row('deepseek')).toHaveCount(1)
       await expect(settings.locator('.settings-status')).toContainText('2 model(s) synced')
       // deepseek is the first provider, so it auto-becomes default.
-      await expect(deepseek.locator('.badge-default')).toBeVisible()
-      await expect(deepseek.getByRole('button', { name: 'Set Default', exact: true })).toHaveCount(0)
-
-      // Escape closes the connect popup alone, not the settings under it.
-      await connect.click()
-      await expect(popup).toBeVisible()
-      await window.keyboard.press('Escape')
-      await expect(popup).toHaveCount(0)
-      await expect(settings).toBeVisible()
+      await expect(settings.locator('.provider-detail .badge-default')).toBeVisible()
+      await expect(settings.getByRole('button', { name: 'Set Default', exact: true })).toHaveCount(0)
 
       // Add a second provider by hand so 'Set Default' is exercised on it.
+      await settings.getByRole('button', { name: 'Add provider', exact: true }).click()
+      await settings.locator('.provider-custom').click()
+      await settings.getByLabel('Name', { exact: true }).fill('other')
+      await settings.getByLabel('API address').fill('http://127.0.0.1:9/v1')
+      await settings.getByLabel('API Key').fill('sk-other')
       await connect.click()
-      await popup.locator('.provider-custom-btn').click()
-      await popup.getByLabel('Provider ID').fill('other')
-      await popup.getByLabel('API Key').fill('sk-other')
-      await submit.click()
-      await expect(popup).toHaveCount(0)
-      const other = settings.locator('.provider-card', { hasText: 'other' })
-      await expect(other).toHaveCount(1)
+      await expect(row('other')).toHaveClass(/active/)
       // Connecting another provider keeps the current default; 'other' offers 'Set Default'.
-      await expect(deepseek.locator('.badge-default')).toBeVisible()
-      await expect(other.locator('.badge-default')).toHaveCount(0)
-      await other.getByRole('button', { name: 'Set Default', exact: true }).click()
-      // Clicking persists immediately and moves the badge.
-      await expect(other.locator('.badge-default')).toBeVisible()
-      await expect(deepseek.locator('.badge-default')).toHaveCount(0)
-      expect(JSON.parse(readFileSync(path.join(userData, 'meow.json'), 'utf8')).model).toBe('other')
+      await expect(row('deepseek').getByRole('img', { name: 'Default' })).toBeVisible()
+      await settings.getByRole('button', { name: 'Set Default', exact: true }).click()
+      await expect(row('other').getByRole('img', { name: 'Default' })).toBeVisible()
+      const saved = () => JSON.parse(readFileSync(path.join(userData, 'meow.json'), 'utf8'))
+      await expect.poll(() => saved().model).toBe('other')
+
+      // Editing happens in place: a changed address offers Save, and saving keeps the key.
+      await settings.getByLabel('API address').fill('http://127.0.0.1:10/v1')
+      await settings.locator('.settings-banner').getByRole('button', { name: 'Save', exact: true }).click()
+      await expect(settings.locator('.settings-banner')).toHaveCount(0)
+      expect(saved().provider.other.baseUrl).toBe('http://127.0.0.1:10/v1')
+      await expect(settings.locator('.provider-key-saved')).toBeVisible()
+      await settings.getByLabel('Model name to add').fill('my-model')
+      await settings.getByRole('button', { name: 'Add', exact: true }).click()
+      await expect(settings.locator('.provider-model-row', { hasText: 'my-model' })).toBeVisible()
+      await expect.poll(() => saved().provider.other.models).toContain('my-model')
       await settings.getByRole('button', { name: 'Close', exact: true }).click()
       await expect(settings).toHaveCount(0)
     } finally {

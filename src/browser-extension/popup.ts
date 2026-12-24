@@ -18,8 +18,8 @@ function showOffline(): void {
 function refreshStatus(): void {
   void chrome.runtime.sendMessage({ kind: 'status' }).then((res: { paired?: boolean; pending?: boolean; connected?: boolean }) => {
     if (res?.paired) showStatus('paired', 'Paired & connected', 'Meow can open and control tabs in this profile.')
-    else if (res?.pending) showStatus('waiting', 'Waiting for approval', 'Approve this extension in Meow \u2192 Browser Bridge.')
-    else if (res?.connected) showStatus('waiting', 'Connected, not paired', 'Approve this extension in Meow \u2192 Browser Bridge.')
+    else if (res?.pending) showStatus('waiting', 'Waiting for approval', 'Approve this extension in the popup Meow shows.')
+    else if (res?.connected) showStatus('waiting', 'Connected, not paired', 'Approve this extension in the popup Meow shows.')
     else showOffline()
   }).catch(showOffline)
 }

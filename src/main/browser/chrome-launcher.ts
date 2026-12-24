@@ -12,7 +12,7 @@ export interface BrowserLauncherDeps {
 export interface BrowserLauncher {
   openChrome(): Promise<void>
   openExtensionFolder(): Promise<void>
-  showInstallGuide(): Promise<void>
+  showInstallGuide(byAgent?: boolean): Promise<void>
 }
 
 export function createChromeLauncher(deps: BrowserLauncherDeps): BrowserLauncher {
@@ -36,10 +36,14 @@ export function createChromeLauncher(deps: BrowserLauncherDeps): BrowserLauncher
     async openExtensionFolder() {
       await shell.openPath(deps.extensionDir)
     },
-    async showInstallGuide() {
+    async showInstallGuide(byAgent) {
       // In-app guide popup: push an event so the renderer opens its own dialog
-      // instead of a native OS message box.
-      win()?.webContents.send(Channels.EventBrowserOpenInstallGuide, { extensionDir: deps.extensionDir })
+      // instead of a native OS message box. A guide the agent asked for only raises
+      // a notice, so it does not cover what the user is doing.
+      win()?.webContents.send(Channels.EventBrowserOpenInstallGuide, {
+        extensionDir: deps.extensionDir,
+        ...(byAgent ? { byAgent } : {})
+      })
     }
   }
 }

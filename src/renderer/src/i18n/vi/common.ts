@@ -34,9 +34,6 @@ const viCommon: Record<string, string> = {
 
   // Update toast
   'Show update details': 'Xem chi tiết cập nhật',
-  'v{version} is ready': 'v{version} đã sẵn sàng',
-  'Installs when you quit.': 'Sẽ cài khi bạn thoát ứng dụng.',
-  'Dismiss update notice': 'Bỏ qua thông báo cập nhật',
 
   // Empty state
   'A workspace is open but has no sessions yet. Use "+" in the sidebar to add one.':
@@ -49,7 +46,12 @@ const viCommon: Record<string, string> = {
   'Open in VS Code': 'Mở trong VS Code',
   'Reveal in Folder': 'Hiện trong thư mục',
 
+  'v{version} is downloaded. It installs when you quit, or restart now to use it.':
+    'v{version} đã tải xong. Sẽ cài khi bạn thoát, hoặc khởi động lại ngay để dùng.',
+
   // Browser Bridge install guide
+  'When the extension connects, Meow asks once in a popup — click {action}. Later connections from that extension are trusted automatically.':
+    'Khi extension kết nối, Meow hỏi một lần bằng popup — hãy nhấn {action}. Những lần kết nối sau sẽ được tin cậy tự động.',
   'Install Meow Browser Bridge': 'Cài Meow Browser Bridge',
   'Open chrome://extensions': 'Mở chrome://extensions',
   'Extension Folder': 'Thư mục extension',
@@ -63,8 +65,6 @@ const viCommon: Record<string, string> = {
   'Click {action} in the top toolbar and select the directory below:':
     'Nhấn {action} trên thanh công cụ phía trên và chọn thư mục bên dưới:',
   'Approve Extension': 'Phê duyệt tiện ích',
-  'Open the Browser Bridge dialog in Meow. When the extension connects it asks once — click {action}. Later connections from that extension are trusted automatically.':
-    'Mở hộp thoại Browser Bridge trong Meow. Khi tiện ích kết nối, Meow sẽ hỏi một lần — hãy nhấn {action}. Những lần kết nối sau của tiện ích đó sẽ được tin cậy tự động.',
   'The extension only connects to Meow on this machine ({host}) and must be approved in Meow before it can drive Chrome.':
     'Tiện ích chỉ kết nối tới Meow trên máy này ({host}) và phải được phê duyệt trong Meow trước khi có thể điều khiển Chrome.',
 

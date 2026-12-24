@@ -1256,6 +1256,41 @@ describe('MeowAgentManager', () => {
     }
   })
 
+  it('connectProvider keeps the provider in place on edit and can return to auto-detect', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'meow-order-'))
+    try {
+      const catalog = new ModelsCatalog(path.join(dir, 'models.json'), async () =>
+        ({ ok: true, json: async () => ({}) }) as unknown as Response)
+      const { manager } = await makeManager({ configPath: path.join(dir, 'meow.json'), catalog })
+      await manager.connectProvider('one', 'k1', 'https://one.example', ['a'], 'openai')
+      await manager.connectProvider('two', 'k2', 'https://two.example', ['b'])
+      const kept = await manager.connectProvider('one', '', 'https://one.example', ['a'])
+      expect(kept.providers.map(p => p.id)).toEqual(['one', 'two'])
+      expect(kept.providers[0].providerType).toBe('openai')
+      const reset = await manager.connectProvider('one', '', 'https://one.example', ['a'], '')
+      expect(reset.providers[0].providerType).toBeUndefined()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('testProvider uses the typed key first, then the stored one', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'meow-test-'))
+    try {
+      const catalog = new ModelsCatalog(path.join(dir, 'models.json'), (async (_url: string, init?: RequestInit) => {
+        const ok = (init?.headers as Record<string, string> | undefined)?.Authorization === 'Bearer stored'
+        return { ok, status: ok ? 200 : 401, json: async () => ({ data: [{ id: 'a' }] }) }
+      }) as unknown as typeof fetch)
+      const { manager } = await makeManager({ configPath: path.join(dir, 'meow.json'), catalog })
+      expect(await manager.testProvider('mine', '', 'https://mine.example')).toEqual({ status: 'no-key' })
+      await manager.connectProvider('mine', 'stored', 'https://mine.example', ['a'])
+      expect(await manager.testProvider('mine', '', 'https://mine.example')).toEqual({ status: 'ok', models: 1 })
+      expect(await manager.testProvider('mine', 'typed', 'https://mine.example')).toEqual({ status: 'rejected' })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it('connectProvider persists providerType on edit', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'meow-ptype-'))
     try {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  Compass,
   Cpu,
   Plug,
   Eye,
@@ -20,6 +21,7 @@ import ContextTab from './ContextTab'
 import CommandsTab from './CommandsTab'
 import ExternalTab from './ExternalTab'
 import UpdatesTab from './UpdatesTab'
+import BrowserTab from './BrowserTab'
 import ProvidersTab from './ProvidersTab'
 import PersonalizeTab from './PersonalizeTab'
 import ComputerTab from './ComputerTab'
@@ -29,6 +31,7 @@ export type TabId =
   | 'cli-agents'
   | 'permissions'
   | 'mcp'
+  | 'browser'
   | 'context'
   | 'computer'
   | 'commands'
@@ -57,7 +60,8 @@ const TAB_GROUPS: TabGroup[] = [
     items: [
       { id: 'cli-agents', label: 'Antigravity CLI', icon: SquareTerminal },
       { id: 'providers', label: 'Providers', icon: Cpu },
-      { id: 'mcp', label: 'MCP', icon: Plug }
+      { id: 'mcp', label: 'MCP', icon: Plug },
+      { id: 'browser', label: 'Browser', icon: Compass }
     ]
   },
   {
@@ -82,6 +86,10 @@ const TAB_GROUPS: TabGroup[] = [
     items: [{ id: 'updates', label: 'Updates', icon: DownloadCloud }]
   }
 ]
+
+const TAB_LABELS = Object.fromEntries(
+  TAB_GROUPS.flatMap(group => group.items.map(item => [item.id, item.label]))
+) as Record<TabId, string>
 
 interface Props {
   onClose: () => void
@@ -153,6 +161,16 @@ export default function SettingsDialog({ onClose, projectPath, initialTab = 'pro
   const onPersisted = useCallback((updated: MeowSettings) => {
     lastPersistedRef.current = JSON.stringify(updated)
     setDraft(updated)
+  }, [])
+
+  const flush = useCallback(async () => {
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = null
+    }
+    const current = draftRef.current
+    if (!current || JSON.stringify(current) === lastPersistedRef.current) return
+    lastPersistedRef.current = JSON.stringify(await window.api.saveSettings(current))
   }, [])
 
   const doSave = useCallback(async () => {
@@ -257,6 +275,8 @@ export default function SettingsDialog({ onClose, projectPath, initialTab = 'pro
             </nav>
           </aside>
           <div className="settings-content">
+            {/* Providers names the selected provider instead. */}
+            {tab !== 'providers' && <h2 className="settings-page-title">{t(TAB_LABELS[tab])}</h2>}
             {tab === 'cli-agents' && <CliAgentsTab />}
             {draft && tab === 'permissions' && (
               <PermissionsTab permission={draft.permission} onChange={permission => patch({ permission })} />
@@ -282,7 +302,13 @@ export default function SettingsDialog({ onClose, projectPath, initialTab = 'pro
                 catalog={catalog}
                 onChange={patch}
                 onPersisted={onPersisted}
-                onRefresh={() => void refresh()}
+                onFlush={flush}
+              />
+            )}
+            {draft && tab === 'browser' && (
+              <BrowserTab
+                settings={draft.browser ?? { backend: 'builtin', siteApproval: 'ask' }}
+                onChange={browser => patch({ browser })}
               />
             )}
             {draft && tab === 'context' && (

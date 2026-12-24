@@ -33,55 +33,45 @@ const viBrowser: Record<string, string> = {
   'This tab crashed.': 'Tab này đã gặp sự cố.',
   'No open tabs': 'Không có tab nào đang mở',
 
-  // BrowserDialog: status pill
-  'Paired (Port {port})': 'Đã kết nối (Port {port})',
-  Paired: 'Đã kết nối',
-  'Approval needed': 'Cần phê duyệt',
-  'Waiting for extension': 'Đang chờ extension',
-  Idle: 'Không hoạt động',
+  // Settings → Browser
+  'The browser the agent opens and works in.': 'Trình duyệt mà agent dùng để mở và thao tác trang web.',
+  'Which browser should the agent use?': 'Agent dùng trình duyệt nào?',
+  'My Chrome': 'Chrome của tôi',
+  'When off, Meow can click and type on any site without asking.':
+    'Tắt đi thì Meow bấm và gõ trên mọi trang mà không hỏi.',
+  'Cookies, sign-ins and cache.': 'Cookie, đăng nhập và bộ nhớ đệm.',
+  'Chrome extension': 'Extension Chrome',
+  'Connected and ready.': 'Đã kết nối và sẵn sàng.',
+  'Not connected. Install it once and it connects on its own next time.':
+    'Chưa kết nối. Cài một lần, lần sau tự kết nối.',
+  'Show install steps': 'Xem cách cài',
+  'Pick this folder when Chrome asks where the extension is.': 'Chọn thư mục này khi Chrome hỏi nơi tải extension.',
+  'Open folder': 'Mở thư mục',
 
-  // BrowserDialog: agent browser card
-  'Agent browser': 'Trình duyệt của agent',
-  'Which browser the agent drives by default.': 'Trình duyệt mà agent điều khiển mặc định.',
+  // NoticeStack
+  'Chrome wants to connect': 'Chrome muốn kết nối',
+  'Allow it once and this extension connects on its own next time. ID: {id}':
+    'Cho phép một lần, các lần sau extension này tự kết nối. ID: {id}',
+  'The agent needs Chrome': 'Agent cần Chrome',
+  'Chrome is the chosen browser, but its extension is not connected yet.':
+    'Bạn đang chọn Chrome nhưng extension chưa kết nối.',
+  'Open settings': 'Mở cài đặt',
+
   'Default browser backend': 'Backend trình duyệt mặc định',
   'Built-in': 'Tích hợp sẵn',
-  'Chrome: your real Chrome profile through the extension.': 'Chrome: profile Chrome thật của bạn thông qua extension.',
-  'Built-in: runs in the Browser panel with its own sign-ins.': 'Tích hợp sẵn: chạy trong panel Browser với phiên đăng nhập riêng.',
-  'Site approval': 'Phê duyệt trang',
-  'Ask first': 'Hỏi trước',
-  "Don't ask": 'Không hỏi',
   'Ask before acting on a new site': 'Hỏi trước khi thao tác trên trang mới',
   'Meow can click and type on any site without asking.': 'Meow có thể nhấp và nhập trên mọi trang mà không hỏi.',
   'Browsing data': 'Dữ liệu duyệt web',
   'Clear browsing data': 'Xóa dữ liệu duyệt web',
   'Browsing data cleared.': 'Đã xóa dữ liệu duyệt web.',
   'Saving…': 'Đang lưu…',
-
-  // BrowserDialog: extension approval / connection cards
-  'Extension wants to connect': 'Extension muốn kết nối',
-  'Approve it once — later connections from this extension id are trusted automatically.':
-    'Phê duyệt một lần — các kết nối sau từ extension id này sẽ được tin cậy tự động.',
-  'Version {version}': 'Phiên bản {version}',
   Allow: 'Cho phép',
   Deny: 'Từ chối',
-  'Active Connection': 'Kết nối đang hoạt động',
-  'Chrome Extension is connected and ready for browser automation.':
-    'Chrome Extension đã kết nối và sẵn sàng cho tự động hóa trình duyệt.',
-  'Bridge Ready': 'Bridge sẵn sàng',
-  'Connected via local loopback on port {port}.': 'Kết nối qua loopback cục bộ trên cổng {port}.',
   'Extension Folder': 'Thư mục extension',
-  'Extension Setup': 'Thiết lập extension',
-  'Install the Meow extension in Chrome. It asks for approval here the first time it connects.':
-    'Cài extension Meow trong Chrome. Extension sẽ yêu cầu phê duyệt ở đây trong lần kết nối đầu tiên.',
-  'Open Install Guide': 'Mở hướng dẫn cài đặt',
-
-  // BrowserDialog: trusted extensions
   'Trusted extensions': 'Extension tin cậy',
   'These extension ids connect without asking. Revoking disconnects one immediately.':
     'Các extension id này kết nối mà không cần hỏi. Thu hồi sẽ ngắt kết nối ngay lập tức.',
   Revoke: 'Thu hồi',
-
-  // BrowserDialog: clear-data confirmation
   'Sign out of all sites in the built-in browser and delete its cookies, storage and cache? This cannot be undone. Open pages may need to be reloaded.':
     'Đăng xuất khỏi mọi trang trong trình duyệt tích hợp sẵn và xóa cookie, storage và cache của nó? Không thể hoàn tác. Các trang đang mở có thể cần được tải lại.'
 }

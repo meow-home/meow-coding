@@ -114,7 +114,6 @@ const viChat: Record<string, string> = {
   'Choose folder…': 'Chọn thư mục…',
   '{cwd} — choose the project for this new session': '{cwd} — chọn dự án cho session mới này',
   'Choose project for this new session': 'Chọn dự án cho session mới này',
-  'On {branch} — open the Git view': 'Trên branch {branch} — mở Git',
   'What are we coding today?': 'Hôm nay mình code gì nào?',
   'Describe the task below. Meow reads the code, edits files and runs commands in the project you pick.':
     'Mô tả việc cần làm ở ô bên dưới. Meow sẽ đọc code, sửa tệp và chạy lệnh trong dự án bạn chọn.',

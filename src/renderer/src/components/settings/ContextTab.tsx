@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Gauge, Bell, Sliders, ChevronDown, ChevronRight, Zap, FileText, Cpu, BellRing } from '../icons'
+import { ChevronDown, ChevronRight } from '../icons'
 import type { CompactionSettings, NotificationsSettings, ToolOutputSettings } from '@shared/types'
 import { useT } from '../../i18n'
 import Switch from '../common/Switch'
@@ -77,9 +77,6 @@ export default function ContextTab({
       {/* Card 1: Primary Limits */}
       <div className="context-card">
         <div className="context-card-head">
-          <div className="context-icon-badge">
-            <Gauge size={16} aria-hidden="true" />
-          </div>
           <div className="context-title-group">
             <h4 className="context-card-title">{t('Session & Compaction Limits')}</h4>
             <p className="context-card-desc">{t('Configure tool execution steps and token thresholds for active sessions.')}</p>
@@ -132,9 +129,6 @@ export default function ContextTab({
       {/* Card 2: Notifications */}
       <div className="context-card">
         <div className="context-card-head">
-          <div className="context-icon-badge">
-            <Bell size={16} aria-hidden="true" />
-          </div>
           <div className="context-title-group">
             <h4 className="context-card-title">{t('Notifications')}</h4>
             <p className="context-card-desc">{t('Choose when desktop alerts appear for background agent activity.')}</p>
@@ -174,9 +168,6 @@ export default function ContextTab({
           className="context-card-head clickable"
           onClick={() => setAdvancedOpen(prev => !prev)}
         >
-          <div className="context-icon-badge">
-            <Sliders size={16} aria-hidden="true" />
-          </div>
           <div className="context-title-group">
             <div className="context-title-row">
               <h4 className="context-card-title">{t('Advanced Compaction Tuning')}</h4>

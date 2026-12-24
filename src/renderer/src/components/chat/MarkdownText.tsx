@@ -49,9 +49,9 @@ const DOMPURIFY_CONFIG = {
 // so they never travel through the markdown HTML string.
 const ICON_ATTRS =
   'xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" ' +
-  'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'
-const ICON_RUN = `<svg ${ICON_ATTRS}><polygon points="6 3 20 12 6 21 6 3"/></svg>`
-const ICON_COPY = `<svg ${ICON_ATTRS}><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`
+  'stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'
+const ICON_RUN = `<svg ${ICON_ATTRS}><path fill="currentColor" stroke="none" d="M7 6.2c0-1.8 1.9-2.9 3.4-2l9 5.8a2.4 2.4 0 0 1 0 4l-9 5.8c-1.5.9-3.4-.2-3.4-2V6.2Z"/></svg>`
+const ICON_COPY = `<svg ${ICON_ATTRS}><path fill="currentColor" stroke="none" d="M12 8.5h4.5a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4ZM7.5 3.5H12A4 4 0 0 1 15.8 6.8H12A5.7 5.7 0 0 0 6.3 12.5v3.3A4 4 0 0 1 3.5 12V7.5a4 4 0 0 1 4-4Z"/></svg>`
 const ICON_CHECK = `<svg ${ICON_ATTRS}><path d="M20 6 9 17l-5-5"/></svg>`
 
 function commandButton(doc: Document, action: 'run' | 'copy', label: string, icon: string): HTMLButtonElement {

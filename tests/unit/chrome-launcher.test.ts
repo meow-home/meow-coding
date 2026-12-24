@@ -18,6 +18,13 @@ describe('createChromeLauncher.showInstallGuide', () => {
     )
   })
 
+  it('marks the event when the agent, not the user, asked for the guide', async () => {
+    const send = vi.fn()
+    const launcher = createChromeLauncher({ getWindow: () => ({ webContents: { send } }) as never, extensionDir: '/x' })
+    await launcher.showInstallGuide(true)
+    expect(send).toHaveBeenCalledWith(Channels.EventBrowserOpenInstallGuide, { extensionDir: '/x', byAgent: true })
+  })
+
   it('does nothing when there is no window', async () => {
     const launcher = createChromeLauncher({ getWindow: () => null, extensionDir: '/x' })
     await expect(launcher.showInstallGuide()).resolves.toBeUndefined()

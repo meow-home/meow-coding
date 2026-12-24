@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import type { BackgroundProcInfo, ChatDelegationMeta, ChatErrorItem, ChatEvent, ChatMessage, ChatTranscriptItem, ContextInfo, ContextSection, FileSuggestion, ImageAttachment, McpServerStatus, MeowSettings, MessageTokens, ModelUsage, MonitorInfo, NotificationsSettings, PendingPromptInfo, PromptResponse, QueuedMessage, StatsSummary, TaskHistoryRow, TodoItem, TranscriptWindow, TranscriptWindowOpts, UsageSummary } from '../shared/types'
-import { DRAFT_SESSION_ID, type AgentConfig, type AgentMode, type ArtifactEntry, type CatalogProviderSummary, type Command, type ModelRef } from '../shared/types'
+import { DRAFT_SESSION_ID, type AgentConfig, type AgentMode, type ArtifactEntry, type CatalogProviderSummary, ProviderSettings, ProviderTestResult, type Command, type ModelRef } from '../shared/types'
 import {
   configToSettings, loadMeowConfig, resolveAgentConfig, resolveApiKey, settingsToConfig, writeMeowConfig,
   resolveOutputTokens, resolveWireOutputTokens,
@@ -1468,6 +1468,17 @@ ${content}` : content
     return providers[providerId]?.models ?? []
   }
 
+  async testProvider(providerId: string, apiKey: string, baseUrl: string): Promise<ProviderTestResult> {
+    if (!this.deps.catalog) return { status: 'unreachable' }
+    const stored = this.getSettings().providers.find(p => p.id === providerId)
+    const key = apiKey.trim() || (stored
+      ? resolveApiKey(stored, this.deps.env, this.deps.vault ? ref => this.deps.vault!.getSecret(ref) : undefined)
+      : null)
+    if (!key) return { status: 'no-key' }
+    const catalog = await this.deps.catalog.fetch()
+    return this.deps.catalog.probe(providerId, baseUrl.trim() || catalog[providerId]?.api, key)
+  }
+
   async listProviderCatalog(): Promise<CatalogProviderSummary[]> {
     if (!this.deps.catalog) return []
     return this.deps.catalog.list()
@@ -1526,14 +1537,16 @@ ${content}` : content
         ? live
         : (catalogModels.length > 0 ? catalogModels : (existing?.models ?? []))
     }
-    const nextProviders = [
-      ...settings.providers.filter(p => p.id !== providerId),
-      {
-        id: providerId, apiKey: plainKey, keyRef, baseUrl: base, models: finalModels,
-        providerType: providerType ?? existing?.providerType,
-        imageModels: existing?.imageModels
-      }
-    ]
+    const next: ProviderSettings = {
+      id: providerId, apiKey: plainKey, keyRef, baseUrl: base, models: finalModels,
+      // '' picks auto-detect again; undefined keeps the stored type.
+      providerType: providerType === undefined ? existing?.providerType : providerType || undefined,
+      imageModels: existing?.imageModels
+    }
+    // An edit keeps the provider's place in the list.
+    const nextProviders = existing
+      ? settings.providers.map(p => p.id === providerId ? next : p)
+      : [...settings.providers, next]
     const defaultProvider = settings.providers.some(p => p.id === settings.defaultProvider)
       ? settings.defaultProvider
       : providerId

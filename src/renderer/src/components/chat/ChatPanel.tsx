@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { callTarget } from './toolSummary'
-import { AlertCircle, ArrowRight, Check, ChevronDown, Folder, FolderPlus, GitBranch, MessageSquare, Pencil, RotateCw, ShieldCheck, Trash2, X } from '../icons'
-import type { AgentMode, ChatDelegationMeta, ChatEvent, ChatMessage, ChatNotice, ChatTranscriptItem, Command, ComputerAccessRequest, ContextSection, ImageAttachment, PromptKind, QuestionOption, QueuedMessage, TodoItem, ToolCallData } from '@shared/types'
+import { AlertCircle, ArrowRight, Check, ChevronDown, Folder, FolderPlus, MessageSquare, Pencil, RotateCw, ShieldCheck, Trash2, X } from '../icons'
+import type { GitStatus, AgentMode, ChatDelegationMeta, ChatEvent, ChatMessage, ChatNotice, ChatTranscriptItem, Command, ComputerAccessRequest, ContextSection, ImageAttachment, PromptKind, QuestionOption, QueuedMessage, TodoItem, ToolCallData } from '@shared/types'
 import { DRAFT_SESSION_ID } from '@shared/types'
 import { appendStreamDelta } from '@shared/text'
 import { contextTokens } from '@shared/usage'
@@ -22,6 +22,7 @@ import TodoCard from './TodoCard'
 import MarkdownText from './MarkdownText'
 import FeedMessage from './FeedMessage'
 import { openFilePreview } from '../preview/open-preview'
+import BranchChip from './BranchChip'
 import { useBrowserOcclusion } from '../common/useBrowserOcclusion'
 import ContextFooter from './ContextFooter'
 import BaseDropdown from '../common/BaseDropdown'
@@ -154,7 +155,7 @@ interface Props {
   agentId: string
   cwd: string
   /** Current git branch of the project (null when the project is not a repo). */
-  gitBranch?: string | null
+  git?: GitStatus | null
   mode?: AgentMode
   variant?: string
   onModeChange?: (mode: AgentMode) => void
@@ -193,7 +194,7 @@ function RetryCountdown({ id, attempt, maxAttempts, delayMs, unbounded }: { id: 
   )
 }
 
-function ChatPanel({ agentId, cwd, gitBranch, mode = 'build', variant, onModeChange, onVariantChange, onSendDraftMessage, onOpenSubagent, onOpenTasks, onRunCommand, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
+function ChatPanel({ agentId, cwd, git, mode = 'build', variant, onModeChange, onVariantChange, onSendDraftMessage, onOpenSubagent, onOpenTasks, onRunCommand, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
   const t = useT()
   const rich = useRichT()
   const [items, setItems] = useState<FeedItem[]>([])
@@ -1573,17 +1574,10 @@ if (e.type === 'usage') {
                 <span className="chat-footer-project-name">{projectName}</span>
               </span>
             )}
-            {gitBranch && (
+            {git?.branch && (
               <>
                 <span className="chat-footer-sep" aria-hidden="true" />
-                <button
-                  className="chat-footer-branch"
-                  title={t('On {branch} — open the Git view', { branch: gitBranch })}
-                  onClick={openGitView}
-                >
-                  <GitBranch size={13} aria-hidden="true" />
-                  <span className="chat-footer-branch-name">{gitBranch}</span>
-                </button>
+                <BranchChip git={git} onOpen={openGitView} />
               </>
             )}
           </div>

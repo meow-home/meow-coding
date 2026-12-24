@@ -1,5 +1,5 @@
 import type {
-  AgentConfig, AppTheme, AgentState, ArtifactEntry, CatalogProviderSummary, ChatEvent, ChatMessage, Command, ComputerAppList, ComputerState,
+  AgentConfig, AppTheme, AgentState, ArtifactEntry, CatalogProviderSummary, ProviderTestResult, ChatEvent, ChatMessage, Command, ComputerAppList, ComputerState,
   BackgroundProcInfo, ConnectionAccount, ContextChangedEvent, ContextInfo, DirEntry, FileContentResult, FileOpenResult, FileSuggestion, FileViewerPayload, ImageContentResult, MonitorInfo,
   GitActionResult, GitBlameLine, GitBranch, GitCommit, GitDiffResult, GitStatus, GitStatusDetail,
   ImageAttachment, LogLevel, McpServerStatus, MeowSettings, ModelRef, NewAgentInput, PendingPromptInfo, ProjectSearchHit, PromptResponse,
@@ -49,6 +49,7 @@ export const Channels = {
   AgentGetContext: 'agent:get-context',
   ProviderModels: 'provider:models',
   ProviderFetchModels: 'provider:fetch-models',
+  ProviderTest: 'provider:test',
   ProviderCatalog: 'provider:catalog',
   ProviderConnect: 'provider:connect',
   ProviderDisconnect: 'provider:disconnect',
@@ -208,6 +209,8 @@ export type BrowserStatusEvent = BrowserStatusInfo
 
 export interface BrowserInstallGuideEvent {
   extensionDir: string
+  /** A `browser_start` is waiting for Chrome; the user did not ask for the guide. */
+  byAgent?: boolean
 }
 
 export interface BrowserPanelBounds {
@@ -311,6 +314,8 @@ export interface AgentApi {
   getContextInfo(agentId: string): Promise<ContextInfo>
   getProviderModels(): Promise<ModelRef[]>
   fetchProviderModels(providerId: string): Promise<string[]>
+  /** Blank `apiKey` tests the stored key, blank `baseUrl` the provider's default address. */
+  testProvider(providerId: string, apiKey: string, baseUrl: string): Promise<ProviderTestResult>
   listProviderCatalog(): Promise<CatalogProviderSummary[]>
   connectProvider(providerId: string, apiKey: string, baseUrl?: string, models?: string[], providerType?: string): Promise<MeowSettings>
   disconnectProvider(providerId: string): Promise<MeowSettings>

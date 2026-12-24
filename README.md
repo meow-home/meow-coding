@@ -96,7 +96,7 @@ Meow Coding is built on open-source technology and openly credits its design inf
 - A sub-session created by `delegate_session` is nested under the session that delegated it, and
   removing the parent removes its sub-sessions.
 - The active session's status dot, name and `⋮` menu live in the window title bar, next to the panel
-  toggles; the status bar carries the branch, its push state and the dirty-file count.
+  toggles; the chip under the composer carries the branch, its push state and the dirty-file count.
 - Agents can run in the background; idle and exit alerts notify you, and per-agent logs are written to
   `userData/logs/<agentId>.log`.
 - Closing the window hides to tray so sessions keep running; a second launch focuses the existing

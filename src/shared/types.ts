@@ -634,6 +634,16 @@ export interface ConnectionAccount {
   error?: string
 }
 
+/** Outcome of asking a provider's `/models` endpoint with the key and URL being edited. */
+export type ProviderTestResult =
+  | { status: 'ok'; models: number }
+  | { status: 'no-key' }
+  /** 401/403: the server rejected the key. */
+  | { status: 'rejected' }
+  /** The server answered with another error, e.g. 404 where it has no model list. */
+  | { status: 'http'; code: number }
+  | { status: 'unreachable' }
+
 export interface CatalogProviderSummary {
   id: string
   name: string

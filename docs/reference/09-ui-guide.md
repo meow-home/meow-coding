@@ -24,9 +24,7 @@ The renderer calls `applyTheme()` and `watchTheme()` before first paint (see [9.
 │ spaces │ the title bar)            │ body of the active tab                 │
 │        │                           │ Files sidebar (file tabs)              │
 │ theme  │                           │                                        │
-├────────┴───────────────────────────┴────────────────────────────────────────┤
-│ StatusBar (workspace · git branch · running · app version)                  │
-└─────────────────────────────────────────────────────────────────────────────┘
+└────────┴───────────────────────────┴────────────────────────────────────────┘
 ```
 
 The pane exists only while the active session's `PaneState.open` is set; the title bar toggle shows or
@@ -34,7 +32,7 @@ hides it and its tabs are kept (see File tabs and Files sidebar, Session termina
 tabs).
 
 Overlays: `SettingsDialog` (centered modal size xl tabbed),
-`BrowserDialog`, `InstallGuideDialog`, `UpdateDialog`, `UpdateToast`, `FileContextMenu`.
+`InstallGuideDialog`, `UpdateDialog`, `NoticeStack` (non-modal cards), `FileContextMenu`.
 
 ### File tabs and Files sidebar
 
@@ -193,7 +191,7 @@ The built-in browser is a set of pane tabs (`BrowserTabBody`), one tab per page 
 - **Toolbar**: Back, forward, reload/stop, the address field; "Open in default browser" (`browserOpenExternal`, http(s) only) is in the tab menu. Back/forward/reload/address are disabled while the agent owns the tab. Bare hosts normalize to `https://`, loopback hosts to `http://` (`normalizeUrlInput`); `file:`/`javascript:`/spaces show an inline error.
 - **Control banner**: `agent` → "Meow is using this tab" + **Take over**; `user` → "You have control..." + **Hand back**, or the handoff reason + **I'm signed in**; `approval` → "Meow is waiting for your approval in chat."; `idle` → none.
 - **Viewport**: mounted only while its browser tab is active, the pane is visible and the session is selected; it attaches the panel on mount and detaches on unmount (so the page never paints over a terminal, a file, a menu or another session), and the tab calls `browserTabActivate` whenever it becomes the active page, sends the placeholder rect (rounded CSS px) and its corner radius (CSS cannot clip the native view, so main rounds it with `setBorderRadius`) on resize (rAF-coalesced, skipped when unchanged/zero). A crashed tab freezes the view away and shows "This tab crashed." with a Reload that navigates to the tab URL (re-enables the debugger). No tabs → "No open tabs" + New tab. Pages live in main, so switching tabs or maximizing the pane never reloads the page.
-- **Browser dialog**: opened from the status-bar pill. **Agent browser** picks the default backend (`Built-in` or `Chrome`) and, for Built-in, the site-approval policy (`Ask before acting on a new site` / `Don't ask`, with the consequence spelled out) plus **Clear browsing data** behind a `ConfirmDialog` (cookies, storage and cache; open pages are reloaded). Saves are read-modify-write through `getSettings`/`saveSettings`, so other settings survive. The Chrome extension status, install and trusted list stay below, and a pending approval is never hidden. A confirm over this dialog stacks as a second modal: Escape closes only the top one and the native view stays hidden until both close.
+- **Settings → Browser** (`settings/BrowserTab.tsx`): picks the default backend (`Built-in` or `My Chrome`) and, for Built-in, the site-approval switch (with the consequence of turning it off spelled out) plus **Clear browsing data** behind a `ConfirmDialog` (cookies, storage and cache; open pages are reloaded). For My Chrome it shows the extension status, the install steps, the extension folder and the trusted list. A pending approval is a `NoticeStack` card, visible above any dialog. A confirm over Settings stacks as a second modal: Escape closes only the top one and the native view stays hidden until both close.
 - **Drawer**: the toolbar's `Console and network` toggle opens a 12rem drawer under the viewport with Console and Network tabs, polling `browserTabLogs` every 1.5 s only while open (paused when the document is hidden, no overlapping requests, no re-render when nothing changed). Rows are plain text in mono, `error` in red, warnings in yellow, failed/≥400 requests in red; the Console tab carries an error count. **Send to chat** inserts the last 100 entries as a fenced block into the composer and never sends it. The viewport shrinks, so the native view follows through its ResizeObserver.
 - **Terminal links**: loopback http(s) URLs printed in the session terminal are links (`findLoopbackLinks`, `isLoopback` from `src/shared/loopback.ts`); a left click creates a page for the session and opens it as the active browser tab of the pane. Lookalike hosts and non-http schemes stay plain text.
 - **Keyboard**: with focus in the page, `` Ctrl/Cmd+` `` focuses or creates a terminal tab, `Ctrl/Cmd+Shift+B` focuses or creates a browser tab, `Ctrl/Cmd+L` focuses the URL bar, and `Ctrl/Cmd+R` reloads the tab (the app does not reload). While the agent's shield is up only the app-level shortcuts work.
@@ -241,9 +239,7 @@ itself is automatic (no click needed) and the install is silent on quit — the 
 still running schedules the restart for the moment the download finishes ("Restarting when ready…"),
 and "Keep working" cancels that (`cancelInstall`).
 
-A background download that finishes announces itself without stealing focus: the status bar version
-slot becomes an "Updating 42%" / "Restart to update" pill (`StatusBar` `update`/`onUpdateClick`, the
-way back into the dialog), and the renderer raises an `UpdateToast` in the bottom-right corner (body
+A background download that finishes announces itself without stealing focus: the renderer raises a `NoticeStack` card above the composer (body
 opens the dialog, "Restart now" installs, "Later" dismisses it for that version). The status is
 replayed on mount through `getUpdaterStatus`, so a window that loads after the check still shows it.
 
@@ -255,12 +251,11 @@ replayed on mount through `getUpdaterStatus`, so a window that loads after the c
 |---|---|
 | `TitleBar.tsx` | Custom window chrome for frameless platforms, painted with the chat surface (`--bg-chat`) so the header and the conversation read as one panel; when collapsed, hovering the title bar brand region reveals a floating full sidebar popover dropdown menu. Between the brand and the panel tools it seats the active session's title (`SessionTitle`); with the sidebar collapsed the brand strip shrinks to the logo + toggle so the title moves left, next to the expand button. On Windows it reports its rendered height through `setTitleBarHeight` — the bar minus its bottom hairline and one extra pixel of clearance, because the OS strip is painted over the page and rounded up to a device pixel, which would otherwise eat the hairline under the buttons — so the OS min/max/close strip tracks the bar at any root font size without cutting the line. While the pane is open (`paneOpen`) it also renders `.title-bar-pane`, the slot the pane portals its tab strip and the top of its resize edge into. The pane sizes the slot itself (from its left edge to the tools, written to the DOM in a layout effect and on resize, never through React state), so a drag moves both in the same frame. The slot's empty space still drags the window; its tabs, buttons and resize edge are `no-drag`. |
 | `Sidebar.tsx` | Project list; header action bar features a vertical menu with a single "New session" (`Plus` icon) full-width menu item without border radius or bottom border (adding a folder as a project moved to the new session's footer picker). Each project row is a lightweight group header — in the Bento themes a folder glyph (open while expanded) with the session rows flush with it (only sub-sessions are indented), then the project name (bright on the current project, dim otherwise) followed by a **trailing** expand/collapse chevron, with the `+` (new session) and `...` (project menu) icons revealed on hover / while the project is current. The project path lives on the row's `title`: there is no path line and no session count. An expanded project lists its **sessions**, indented: a status dot (green = running, yellow = waiting on input, none when idle; it hangs in the row indent, so names stay aligned), the name, and a trailing `...` menu that appears on hover / when active. A session created by `delegate_session` is a **sub-session**: it sits directly under the session that spawned it, one indent deeper, with a small branch glyph before the name and a `Sub-session of <parent>` tooltip; its row keeps its own status dot and menu. Deleting a session also deletes its sub-sessions. The active session is a full-width rounded pill. The per-row `...` menu holds Rename (via inline input), Stop (when running) and Delete. The project `...` menu holds Open, Open in VS Code, Git, Open Folder, Open Terminal (a real OS terminal window via `openSystemTerminal`) and Remove. The `+` button activates a draft session; deleting a project's last session transitions the workspace to a draft session pane, and adding a folder as a project (`Choose folder…` in the draft footer) registers the project only — no default `meow` session is created. Creating a backend session is deferred until the user sends their first message. Expanded state persists in `localStorage` (`meow.sidebar.expanded`). The footer carries two buttons: `Settings` opens the Settings dialog and `Theme` opens the theme picker dropdown above it (no Providers entry and no Check update — both live in Settings). Projects with sessions waiting on a permission/question prompt show a red count badge (and a dot on the collapsed-rail avatar). |
-| `StatusBar.tsx` | Workspace name, git branch (plus `↑N` unpushed / `↓N` behind and a tooltip naming the upstream), running count, app version — the version slot turns into an "Update available" / "Updating 42%" / "Restart to update" pill while an update is downloading or downloaded, and clicking it opens the update dialog |
+| `NoticeStack.tsx` | Non-modal cards above the composer, shown only while something needs the user: a Chrome extension asking to connect (Allow / Deny; shown alone and above open dialogs), an agent that needs Chrome while no extension is connected (opens Settings → Browser), a downloaded update (body opens the update dialog, "Restart now" installs, "Later" dismisses it for that version). Hides the native browser view through `useBrowserOcclusion` when it overlaps it. |
 | `SessionPanes.tsx` | Session layout of one project: **every session stays mounted** (inactive ones carry the `hidden` attribute, hidden by CSS and never unmounted) so a session that is not showing keeps streaming/answering. The active session is **controlled** by `App` (`activeId` + `onActiveChange`, remembered per project path so switching workspaces restores the session that was showing); it reports the first session when the stored id no longer exists |
 | `Pane.tsx` | One session: `ChatPanel` only — there is no header row, the session identity lives in the title bar; background badge mode |
-| `SessionTitle.tsx` | The active session's identity in the title bar, between the brand and `PanelToolbar`: the status dot (which carries the status as its accessible name — `role="img"` + the status label, with any exit code folded in), the name (ellipsized with the full name on `title`, so a long name never pushes the tools), and the `...` menu (Open Folder / Open in VS Code / Delete session, with a confirm dialog). The `...` button is the shared `.icon-btn`. No status word (the dot already shows it) and no git readout (the status bar owns branch + dirty count) |
+| `SessionTitle.tsx` | The active session's identity in the title bar, between the brand and `PanelToolbar`: the status dot (which carries the status as its accessible name — `role="img"` + the status label, with any exit code folded in), the name (ellipsized with the full name on `title`, so a long name never pushes the tools), and the `...` menu (Open Folder / Open in VS Code / Delete session, with a confirm dialog). The `...` button is the shared `.icon-btn`. No status word (the dot already shows it) and no git readout (the chip under the composer, `chat/BranchChip.tsx`, owns branch, push state and changed files) |
 | `EmptyState.tsx` | No-pane hint (differs for "no workspace" vs "workspace open") |
-| `UpdateToast.tsx` | Bottom-right notice for an update that finished downloading in the background (body opens the update dialog, "Restart now" installs, "Later" dismisses it for that version); paired with the OS notification, which main only sends when the window is not focused |
 | `PanelToolbar.tsx` | Title bar buttons for the active project: the **pane toggle** (`PanelRight`, `Ctrl/Cmd+backslash`; carries the browser agent dot while the pane is hidden) and a More menu (Open Folder, Open in VS Code). Terminals, browser pages, files, Tasks, Git and sub-agents are pane tabs, so they have no title-bar buttons. |
 | `RightPanel.tsx` | Resizable panel with a fixed header; **both tabs stay mounted** for instant switching (**parked** — nothing renders it since the Files panel took its slot) |
 | `RightPanelTree.tsx` | Lazy directory tree; auto-expands the project root; background refresh (**parked**) |
@@ -311,7 +306,7 @@ toggle (`PanelToolbar`), so the pane keeps no header row of its own. `App` handl
 
 ### Dialogs
 
-`AddProjectDialog`, `UpdateDialog` (update status, progress, restart), `BrowserDialog` (bridge status + extension approval),
+`AddProjectDialog`, `UpdateDialog` (update status, progress, restart),
 `InstallGuideDialog` (extension install steps).
 
 ### Chat (`components/chat/`)
@@ -484,9 +479,10 @@ Full-screen tabbed overlay editing `MeowSettings`; it opens on **Providers**. Lo
 
 | Tab | Edits |
 |---|---|
-| `ProvidersTab` | Add/connect providers (API key + base URL), fetch models live or from the catalog, hand-enter model ids, "Sync models", default provider, a per-model **Accepts images** switch in the expanded model list (catalog value unless the user changed it), Model Connections (Codex OAuth accounts) |
+| `ProvidersTab` | Master–detail. Left: connected providers and "Add provider". Right: the selected one, edited in place — API key, address, type, **Test connection**, a Save / Discard bar only while something changed, the model list (sync, add by name, remove, **Accepts images** switch: catalog value unless the user changed it), Set Default and Disconnect (asks inline). Adding happens in the same place in two steps: service, then key |
 | `PermissionsTab` | Per-tool allow / ask / deny; the gated browser tools (`browser_evaluate`, `browser_click`, `browser_type`, `browser_select`) have their own rows shown as Ask until chosen, and Allow on `browser_*` writes their explicit allows too |
 | `McpTab` | MCP server configs + connection status |
+| `BrowserTab` | Default browser backend, site approval, clear browsing data; Chrome extension status, install steps and trusted extensions |
 | `ContextTab` | Basic: max steps (empty = unlimited), auto-compact, MCP output max tokens. Advanced (collapsible): buffer / keepTokens / tailTurns / toolOutputMaxChars / maxBytes / maxLines + Notifications. **Empty optional fields mean auto**, and the placeholder shows the auto value for the active agent |
 | `ComputerTab` | Windows only. Computer use on/off (a dialog states the risks before it turns on), whether the helper works, whether to work with the user's mouse and keyboard (`mode`), minimizing other apps (`hideOtherApps`), the drawing over the window in use (`showPointer`), denied apps picked from the installed ones |
 | `CommandsTab` | Slash-command editor ("+ Add command" in the header) |
@@ -503,7 +499,7 @@ Adding a setting touches three places: `MeowSettings` in `src/shared/types.ts`, 
 ### Git tab (`components/git/`)
 
 `GitPanel.tsx` is the body of the **Git** pane tab (a singleton `{ kind: 'git' }` per session; the pane's `+`
-menu, the sidebar project menu's **Git** item and the status bar's Git pill open it — the last two also
+menu, the sidebar project menu's **Git** item and the branch chip under the composer open it — the last two also
 activate the project and use its remembered session's pane, or the draft pane). It is **read-only**: no
 staging, commit, branch switching, compare or blame. It has no header of its own: the Changes / History
 toggle, a read-only branch chip and Refresh are portaled into the pane toolbar. The toggle is two text
@@ -731,7 +727,7 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     hues follow One Dark's syntax palette (green `#98c379`, yellow `#e5c07b`, orange `#d19a66`, red
     `#e06c75`).
   - **`light`** — the VSCode Light+ palette.
-  - **`macos`** — *Sequoia*: macOS material. The sidebar, the title-bar brand and the status bar are a
+  - **`macos`** — *Sequoia*: macOS material. The sidebar and the title-bar brand are a
     translucent fill over a soft wallpaper (`backdrop-filter`); the title bar therefore leaves the
     brand column transparent (a hard-stop gradient paints `--bg-chat` from the brand's right edge on,
     `--title-brand-w` mirroring the sidebar width) so the brand composites over the same wallpaper as
@@ -777,8 +773,9 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     keep the classic document look with small radii and hairlines (`--border-doc`). Dialog close buttons are
     circles concentric with the dialog corner. The Windows caption overlay is transparent for both ids (`src/main/window-chrome.ts`), so the
     renderer's colour shows through. The draft session's `SessionWelcome` screen is only shown here.
-- Icons come from `components/icons.ts`, Meow's own set, in every theme: 24 grid, 2.5 line weight
-  (`.lucide` in `styles.css`), rounded corners and an 18% tint inside closed shapes. Do not import
+- Icons come from `components/icons.ts`, Meow's own set, in every theme: 24 grid, solid shapes
+  with cut-outs and no outline; the few line marks (chevrons, plus, check, search) use the 1.75 weight of
+  `.lucide` in `styles.css`. Do not import
   `lucide-react` anywhere else.
 - Skins are still one `data-theme` flip: the structural rules are scoped
   `[data-theme^="macos"] .session-row { … }` and sit next to the token block, so no component knows

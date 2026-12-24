@@ -333,7 +333,7 @@ export default function McpTab({ mcp, status, onChange, onReconnect }: Props) {
       )}
 
       {modalOpen && (
-        <BaseModal size="md" onClose={() => setModalOpen(false)}>
+        <BaseModal size="md" className="settings-form" onClose={() => setModalOpen(false)}>
           <BaseModal.Header title={editingName ? t('Edit MCP Server: {name}', { name: editingName }) : t('Add MCP Server')} />
           <BaseModal.Body>
             <div className="mcp-modal-content">

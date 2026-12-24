@@ -18,7 +18,7 @@ export interface BrowserBridgeLike {
 export interface BrowserLauncherLike {
   openChrome(): Promise<void>
   openExtensionFolder(): Promise<void>
-  showInstallGuide(): Promise<void>
+  showInstallGuide(byAgent?: boolean): Promise<void>
 }
 
 export interface BrowserCall {

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import type { CatalogProviderSummary } from '../shared/types'
+import type { CatalogProviderSummary, ProviderTestResult } from '../shared/types'
 import { computeVariants } from './model-variants'
 import type { VariantBody } from './model-variants'
 import snapshot from './models-snapshot.json'
@@ -141,6 +141,13 @@ function mapProviders(json: Record<string, unknown>): Record<string, CatalogProv
   return providers
 }
 
+/** Where a provider without a base URL sends its requests (see createLlm). */
+const PROBE_BASE_URLS: Record<string, string> = {
+  anthropic: 'https://api.anthropic.com/v1',
+  google: 'https://generativelanguage.googleapis.com/v1beta',
+  openai: 'https://api.openai.com/v1'
+}
+
 export class ModelsCatalog {
   constructor(
     private cacheFile: string,
@@ -193,6 +200,25 @@ export class ModelsCatalog {
       return info.length > 0 ? info : null
     } catch {
       return null
+    }
+  }
+
+  /** Like fetchLiveModelsInfo, but says why there is no list. */
+  async probe(providerId: string, baseUrl: string | undefined, apiKey: string): Promise<ProviderTestResult> {
+    const base = (baseUrl || PROBE_BASE_URLS[providerId] || PROBE_BASE_URLS.openai).replace(/\/+$/, '')
+    const headers: Record<string, string> = providerId === 'anthropic'
+      ? { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' }
+      : providerId === 'google'
+        ? { 'x-goog-api-key': apiKey }
+        : { Authorization: `Bearer ${apiKey}` }
+    try {
+      const res = await this.fetchFn(`${base}/models`, { headers, signal: AbortSignal.timeout(10_000) })
+      if (res.status === 401 || res.status === 403) return { status: 'rejected' }
+      if (!res.ok) return { status: 'http', code: res.status }
+      const body = await res.json() as { data?: unknown[]; models?: unknown[] }
+      return { status: 'ok', models: (body?.data ?? body?.models ?? []).length }
+    } catch {
+      return { status: 'unreachable' }
     }
   }
 

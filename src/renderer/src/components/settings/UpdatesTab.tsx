@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { DownloadCloud, Loader2, CheckCircle2, RefreshCw, ArrowUpCircle, AlertCircle, Sparkles, Info } from '../icons'
+import { Loader2, CheckCircle2, RefreshCw, ArrowUpCircle, AlertCircle, Sparkles, Info } from '../icons'
 import type { UpdaterStatusEvent } from '@shared/types'
 import { useT } from '../../i18n'
 
@@ -31,9 +31,6 @@ export default function UpdatesTab() {
     <div className="updates-tab">
       <div className="updates-card">
         <div className="updates-card-head">
-          <div className="context-icon-badge">
-            <DownloadCloud size={18} />
-          </div>
           <div className="context-title-group">
             <div className="context-title-row">
               <h4 className="context-card-title">{t('Software Updates')}</h4>

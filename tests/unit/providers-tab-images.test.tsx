@@ -19,7 +19,6 @@ describe('ProvidersTab image switch', () => {
 
   beforeEach(() => {
     onChange.mockReset()
-    ;(window as unknown as { api: unknown }).api = { fetchProviderModels: async () => ['vision', 'text'] }
     host = document.body.appendChild(document.createElement('div'))
     root = createRoot(host)
   })
@@ -32,11 +31,8 @@ describe('ProvidersTab image switch', () => {
     await act(async () => root.render(createElement(ProvidersTab, {
       settings: value,
       catalog: [{ id: 'p', name: 'P', modelCount: 2, imageModels: ['vision'] }],
-      onChange, onPersisted: () => {}, onRefresh: () => {}
+      onChange, onPersisted: () => {}, onFlush: async () => {}
     })))
-    if (!host.querySelector('.provider-model-row')) {
-      await act(async () => host.querySelector<HTMLButtonElement>('.provider-toggle-btn')!.click())
-    }
     return [...host.querySelectorAll<HTMLInputElement>('.provider-model-row input[role="switch"]')]
   }
 

@@ -376,7 +376,7 @@ test('the title bar seats the session dot and name, sharing the sidebar icon but
       // There is no pane header row: the session identity sits in the title bar,
       // as the dot and the name. The status word repeated the dot beside it, and
       // the git readout rendered "--" whenever git was unavailable while the
-      // status bar already shows branch + dirty count.
+      // branch chip already shows branch + dirty count.
       await expect(window.locator('.pane-header')).toHaveCount(0)
       await expect(window.locator('.pane-status')).toHaveCount(0)
       await expect(window.locator('.pane-git')).toHaveCount(0)

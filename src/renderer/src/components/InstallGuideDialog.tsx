@@ -129,7 +129,7 @@ export default function InstallGuideDialog({ guide, onClose }: Props) {
             <div className="browser-step-content">
               <span className="browser-step-title">{t('Approve Extension')}</span>
               <span className="browser-step-desc">
-                {rich('Open the Browser Bridge dialog in Meow. When the extension connects it asks once — click {action}. Later connections from that extension are trusted automatically.', {
+                {rich('When the extension connects, Meow asks once in a popup — click {action}. Later connections from that extension are trusted automatically.', {
                   action: <strong>Allow</strong>
                 })}
               </span>
