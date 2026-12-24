@@ -199,7 +199,7 @@ function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
 | `BrowserTabLogs` | `browser-tab:logs` | `browserTabLogs(tabId, 'console'\|'network', limit?)` — the drawer path (includes entries captured during a hold); unknown tab → `[]` |
 | `BrowserTakeOver` / `BrowserHandBack` | `browser-tab:take-over` / `browser-tab:hand-back` | `browserTakeOver(tabId)` / `browserHandBack(tabId)` — no-ops for an unknown or just-closed id |
 | `BrowserPanelAttach` / `BrowserPanelDetach` | `browser-panel:attach` / `browser-panel:detach` | `browserPanelAttach(agentId, bounds)` / `browserPanelDetach()` — one on-screen tab per app; the newest placement wins over one still in flight |
-| `BrowserPanelSetBounds` | `browser-panel:set-bounds` | `browserPanelSetBounds(bounds)` — CSS px, scaled by the window zoom factor |
+| `BrowserPanelSetBounds` | `browser-panel:set-bounds` | `browserPanelSetBounds(bounds)` — CSS px plus an optional corner `radius`, scaled by the window zoom factor |
 | `BrowserPanelFreeze` / `BrowserPanelHideFrozen` / `BrowserPanelUnfreeze` | `browser-panel:freeze` / `browser-panel:hide-frozen` / `browser-panel:unfreeze` | `browserPanelFreeze(): { generation, image: string \| null } \| null`, `browserPanelHideFrozen(generation)`, `browserPanelUnfreeze()` — the generation guard makes a stale hide a no-op |
 | `BrowserClearData` | `browser-panel:clear-data` | `browserClearData()` — clears the `persist:meow-browser` storage and cache |
 

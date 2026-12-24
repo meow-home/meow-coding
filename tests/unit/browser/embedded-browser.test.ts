@@ -38,7 +38,7 @@ class FakeHost implements TabHost {
   loaded: string[] = []
   destroyed = false
   onScreen = false
-  bounds: { x: number; y: number; width: number; height: number } = { x: 0, y: 0, width: 0, height: 0 }
+  bounds: { x: number; y: number; width: number; height: number; radius?: number } = { x: 0, y: 0, width: 0, height: 0 }
   visible = true
   captureImpl: (() => Promise<string>) | null = null
   setOnScreenCalls = 0
@@ -71,7 +71,7 @@ class FakeHost implements TabHost {
 
   setShield(): void {}
 
-  setBounds(bounds: { x: number; y: number; width: number; height: number }): void {
+  setBounds(bounds: { x: number; y: number; width: number; height: number; radius?: number }): void {
     this.setBoundsCalls++
     this.bounds = { ...bounds }
   }
@@ -80,7 +80,7 @@ class FakeHost implements TabHost {
     this.visible = visible
   }
 
-  async setOnScreen(onScreen: boolean, bounds?: { x: number; y: number; width: number; height: number }): Promise<void> {
+  async setOnScreen(onScreen: boolean, bounds?: { x: number; y: number; width: number; height: number; radius?: number }): Promise<void> {
     this.setOnScreenCalls++
     if (this.setOnScreenImpl) await this.setOnScreenImpl(onScreen)
     this.onScreen = onScreen
@@ -454,6 +454,8 @@ describe('EmbeddedBrowser panel', () => {
 
     await browser.setBounds({ x: 0, y: 0, width: 100, height: 50 })
     expect(hosts[1].bounds).toEqual({ x: 0, y: 0, width: 200, height: 100 })
+    await browser.setBounds({ x: 0, y: 0, width: 100, height: 50, radius: 12 })
+    expect(hosts[1].bounds).toEqual({ x: 0, y: 0, width: 200, height: 100, radius: 24 })
 
     await browser.detach()
     expect(hosts[1].onScreen).toBe(false)

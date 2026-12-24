@@ -106,7 +106,8 @@ export class ElectronTabHost implements TabHost {
   private shieldTarget: ShieldTarget | null = null
   private shieldLoaded = false
   private onScreen = false
-  private onScreenBounds: { x: number; y: number; width: number; height: number } | null = null
+  private cornerRadius = 0
+  private onScreenBounds: { x: number; y: number; width: number; height: number; radius?: number } | null = null
 
   constructor(deps: ElectronTabHostDeps) {
     this.deps = deps
@@ -156,12 +157,13 @@ export class ElectronTabHost implements TabHost {
     }
     try {
       win.contentView.addChildView(this.view)
-      this.view.setBounds(this.onScreen ? (this.onScreenBounds ?? DEFAULT_VIEW_BOUNDS) : DEFAULT_VIEW_BOUNDS)
+      this.placeView(this.onScreen ? (this.onScreenBounds ?? DEFAULT_VIEW_BOUNDS) : DEFAULT_VIEW_BOUNDS)
       this.view.setVisible(true)
       if (this.shield && !this.shield.webContents.isDestroyed()) {
         // Re-added after the page so it stays directly above it.
         win.contentView.addChildView(this.shield)
         this.shield.setBounds(this.view.getBounds())
+        this.shield.setBorderRadius(this.cornerRadius)
         this.shield.setVisible(this.shieldVisible)
       }
       this.attachedWindow = win
@@ -240,6 +242,7 @@ export class ElectronTabHost implements TabHost {
     const shield = this.ensureShield()
     if (!shield) return
     shield.setBounds(this.view.getBounds())
+    shield.setBorderRadius(this.cornerRadius)
     // An agent command can run while an overlay hides the panel: a visible transparent
     // shield would swallow clicks meant for the overlay.
     shield.setVisible(this.requestedVisible)
@@ -251,25 +254,26 @@ export class ElectronTabHost implements TabHost {
    * real viewport, plus the shield view if the agent's shield is up. Off screen: the
    * background placement, the 1280×800 override, and no shield view.
    */
-  async setOnScreen(onScreen: boolean, bounds?: { x: number; y: number; width: number; height: number }): Promise<void> {
+  async setOnScreen(onScreen: boolean, bounds?: { x: number; y: number; width: number; height: number; radius?: number }): Promise<void> {
     await this.ready
     if (this.readyError) throw new Error(this.readyError)
     this.onScreen = onScreen
     if (onScreen && bounds) this.onScreenBounds = bounds
     if (!this.attachedWindow) this.attach()
     if (onScreen) {
-      this.view.setBounds(bounds ?? this.onScreenBounds ?? DEFAULT_VIEW_BOUNDS)
+      this.placeView(bounds ?? this.onScreenBounds ?? DEFAULT_VIEW_BOUNDS)
       this.view.setVisible(this.requestedVisible)
       await this.clearOffscreenMetrics()
       if (this.requestedVisible && this.shieldVisible) {
         const shield = this.ensureShield()
         if (shield) {
           shield.setBounds(this.view.getBounds())
+          shield.setBorderRadius(this.cornerRadius)
           shield.setVisible(true)
         }
       }
     } else {
-      this.view.setBounds(DEFAULT_VIEW_BOUNDS)
+      this.placeView(DEFAULT_VIEW_BOUNDS)
       this.view.setVisible(true)
       this.destroyShieldView()
       await this.applyOffscreenMetrics()
@@ -277,9 +281,17 @@ export class ElectronTabHost implements TabHost {
     this.applyShieldState()
   }
 
-  setBounds(bounds: { x: number; y: number; width: number; height: number }): void {
-    this.view.setBounds(bounds)
-    this.shield?.setBounds(bounds)
+  setBounds(bounds: { x: number; y: number; width: number; height: number; radius?: number }): void {
+    this.placeView(bounds)
+    this.shield?.setBounds(this.view.getBounds())
+    this.shield?.setBorderRadius(this.cornerRadius)
+  }
+
+  private placeView(bounds: { x: number; y: number; width: number; height: number; radius?: number }): void {
+    const { radius = 0, ...rect } = bounds
+    this.cornerRadius = radius
+    this.view.setBounds(rect)
+    this.view.setBorderRadius(radius)
   }
 
   setVisible(visible: boolean): void {
@@ -295,7 +307,8 @@ export class ElectronTabHost implements TabHost {
     for (let attempt = 0; attempt < CAPTURE_ATTEMPTS; attempt++) {
       try {
         const image = await wc.capturePage()
-        if (!image.isEmpty()) return image.toDataURL()
+        // JPEG: a full page encodes and decodes several times faster than as PNG.
+        if (!image.isEmpty()) return `data:image/jpeg;base64,${image.toJPEG(90).toString('base64')}`
         lastError = new Error('empty capture')
       } catch (err) {
         // capturePage can fail transiently with UnknownVizError.
@@ -456,6 +469,7 @@ export class ElectronTabHost implements TabHost {
     })
     shield.setVisible(false)
     shield.setBounds(this.view.getBounds())
+    shield.setBorderRadius(this.cornerRadius)
     this.shield = shield
     this.shieldLoaded = false
     if (this.attachedWindow) this.attachedWindow.contentView.addChildView(shield)

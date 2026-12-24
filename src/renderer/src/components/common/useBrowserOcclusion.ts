@@ -13,6 +13,12 @@ import { useId, useLayoutEffect } from 'react'
 
 export type OcclusionKind = 'overlay' | 'cover'
 
+/**
+ * Longest a menu may stay behind the native page. A heavy page can take a second to
+ * capture; past this the page is hidden first and its image appears when it is ready.
+ */
+export const FREEZE_DEADLINE_MS = 120
+
 export interface FreezeResult {
   generation: number
   image: string | null
@@ -37,6 +43,7 @@ export class BrowserOcclusionController {
   private hiding = false
   private frozen: FreezeResult | null = null
   private showFrame = 0
+  private deadline: ReturnType<typeof setTimeout> | undefined
 
   constructor(private readonly deps: OcclusionDeps) {}
 
@@ -130,13 +137,28 @@ export class BrowserOcclusionController {
         })
       return
     }
+    clearTimeout(this.deadline)
+    this.deadline = setTimeout(() => {
+      if (seq !== this.seq || this.hidden) return
+      this.hiding = true
+      void this.deps
+        .hide()
+        .then(() => {
+          if (seq === this.seq) this.hidden = true
+        })
+        .catch(() => {})
+    }, FREEZE_DEADLINE_MS)
     void this.deps
       .freeze()
       .then(result => {
         if (seq !== this.seq) return
         this.pending = false
-        if (!result) return
+        if (!result) {
+          clearTimeout(this.deadline)
+          return
+        }
         if (result.image == null) {
+          clearTimeout(this.deadline)
           this.hiding = true
           void this.deps
             .hideFrozen(result.generation)
@@ -150,7 +172,9 @@ export class BrowserOcclusionController {
         this.deps.publish(result.image)
       })
       .catch(() => {
-        if (seq === this.seq) this.pending = false
+        if (seq !== this.seq) return
+        this.pending = false
+        clearTimeout(this.deadline)
       })
   }
 

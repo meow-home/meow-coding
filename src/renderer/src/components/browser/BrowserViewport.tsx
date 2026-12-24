@@ -19,15 +19,17 @@ interface Props {
   onError: (message: string) => void
 }
 
-interface Rect { x: number; y: number; width: number; height: number }
+interface Rect { x: number; y: number; width: number; height: number; radius: number }
 
 function roundedRect(el: HTMLElement): Rect {
   const r = el.getBoundingClientRect()
-  return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) }
+  // CSS cannot clip the native view, so its corner radius travels with the bounds.
+  const radius = Math.round(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0)
+  return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height), radius }
 }
 
 function sameRect(a: Rect | null, b: Rect): boolean {
-  return !!a && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+  return !!a && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height && a.radius === b.radius
 }
 
 export default function BrowserViewport({ agentId, tab, onNewTab, onReloadCrash, onError }: Props) {

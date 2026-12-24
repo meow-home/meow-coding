@@ -53,6 +53,7 @@ interface PanelBounds {
   y: number
   width: number
   height: number
+  radius?: number
 }
 
 export type TabsListener = (agentId: string, tabs: BrowserTabInfo[], activeTabId: number | null) => void
@@ -194,7 +195,9 @@ export class EmbeddedBrowser implements BrowserBackend {
   private scaleBounds(bounds: PanelBounds): PanelBounds {
     const zoom = this.deps.getZoomFactor?.() ?? 1
     const scale = (n: number): number => Math.round(n * zoom)
-    return { x: scale(bounds.x), y: scale(bounds.y), width: scale(bounds.width), height: scale(bounds.height) }
+    const scaled: PanelBounds = { x: scale(bounds.x), y: scale(bounds.y), width: scale(bounds.width), height: scale(bounds.height) }
+    if (bounds.radius !== undefined) scaled.radius = scale(bounds.radius)
+    return scaled
   }
 
   private onScreenEntry(): TabEntry | null {

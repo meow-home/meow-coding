@@ -25,10 +25,10 @@ export interface TabHost {
   history(action: 'back' | 'forward' | 'reload' | 'stop'): void
   navState(): { loading: boolean; canGoBack: boolean; canGoForward: boolean }
   setShield(state: { visible: boolean; target?: { x: number; y: number; w: number; h: number; label: string } }): void
-  setBounds(bounds: { x: number; y: number; width: number; height: number }): void
+  setBounds(bounds: { x: number; y: number; width: number; height: number; radius?: number }): void
   setVisible(visible: boolean): void
   /** Panel visibility: placement, viewport metrics and the physical shield view. */
-  setOnScreen(onScreen: boolean, bounds?: { x: number; y: number; width: number; height: number }): Promise<void>
+  setOnScreen(onScreen: boolean, bounds?: { x: number; y: number; width: number; height: number; radius?: number }): Promise<void>
   capture(): Promise<string>          // data URL from view.webContents.capturePage(), retried
   destroy(): void
 }
@@ -358,12 +358,12 @@ export class BrowserTab {
   }
 
   /** The panel shows this tab; the host handles the physical side. */
-  async setOnScreen(onScreen: boolean, bounds?: { x: number; y: number; width: number; height: number }): Promise<void> {
+  async setOnScreen(onScreen: boolean, bounds?: { x: number; y: number; width: number; height: number; radius?: number }): Promise<void> {
     this.onScreen = onScreen
     await this.host.setOnScreen(onScreen, bounds)
   }
 
-  setBounds(bounds: { x: number; y: number; width: number; height: number }): void {
+  setBounds(bounds: { x: number; y: number; width: number; height: number; radius?: number }): void {
     this.host.setBounds(bounds)
   }
 

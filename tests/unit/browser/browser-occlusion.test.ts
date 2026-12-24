@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   BrowserOcclusionController,
+  FREEZE_DEADLINE_MS,
   type FreezeResult,
   type OcclusionDeps
 } from '../../../src/renderer/src/components/common/useBrowserOcclusion'
@@ -225,5 +226,50 @@ describe('BrowserOcclusionController', () => {
       expect(t.controller.isHidden()).toBe(false)
       expect(t.published[t.published.length - 1]).toBeNull()
     })
+  })
+})
+
+describe('slow page captures', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('hides the view at the deadline and still shows the late image', async () => {
+    vi.useFakeTimers()
+    const t = setup()
+    t.controller.setAttached(true)
+    t.controller.add('menu', 'overlay')
+    await vi.advanceTimersByTimeAsync(FREEZE_DEADLINE_MS - 1)
+    expect(t.calls).toEqual(['freeze'])
+    await vi.advanceTimersByTimeAsync(1)
+    expect(t.calls).toEqual(['freeze', 'hide'])
+    expect(t.controller.isHidden()).toBe(true)
+    t.resolveFreeze({ generation: 1, image: 'late' })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(t.published).toEqual(['late'])
+    t.controller.remove('menu')
+    expect(t.calls).toEqual(['freeze', 'hide', 'unfreeze'])
+  })
+
+  it('leaves the view alone when the menu closes before the deadline', async () => {
+    vi.useFakeTimers()
+    const t = setup()
+    t.controller.setAttached(true)
+    t.controller.add('menu', 'overlay')
+    t.controller.remove('menu')
+    await vi.advanceTimersByTimeAsync(FREEZE_DEADLINE_MS * 2)
+    expect(t.calls).toEqual(['freeze'])
+  })
+
+  it('does not hide twice when the image was painted in time', async () => {
+    vi.useFakeTimers()
+    const t = setup()
+    t.controller.setAttached(true)
+    t.controller.add('menu', 'overlay')
+    t.resolveFreeze({ generation: 2, image: 'img' })
+    await vi.advanceTimersByTimeAsync(0)
+    t.controller.imagePainted()
+    await vi.advanceTimersByTimeAsync(FREEZE_DEADLINE_MS * 2)
+    expect(t.calls).toEqual(['freeze', 'hideFrozen:2'])
   })
 })

@@ -211,6 +211,7 @@ export interface BrowserPanelBounds {
   y: number
   width: number
   height: number
+  radius?: number
 }
 
 export interface BrowserPanelFreezeResult {
