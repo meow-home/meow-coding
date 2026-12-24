@@ -2098,6 +2098,7 @@ ${content}` : content
       appendTool: (tool) => this.deps.store.appendTool(this.runSessionId(agent.id), tool),
       setMessageContext: (messageId, context) =>
         this.deps.store.setMessageContext(this.runSessionId(agent.id), messageId, context),
+      dropImages: (toolIds) => this.deps.store.markImagesDropped(this.runSessionId(agent.id), toolIds),
       backgroundProcs: this.backgroundProcs,
       monitors: this.monitors,
       pollMonitors: this.pollMonitors,

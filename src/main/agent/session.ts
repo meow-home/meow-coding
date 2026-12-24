@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { ChatErrorItem, ChatMessage, ChatTranscriptItem, ChatTurnContext, SessionSummary, TodoItem, ToolCallData, TranscriptWindow, TranscriptWindowOpts, UsageSummary } from '../../shared/types'
 import type { SessionDbStore, SessionRow } from './session-db-store'
+import { withImagesDropped } from './image-pruning'
 
 export const DEFAULT_SESSION_TITLE = 'New session'
 
@@ -122,6 +123,17 @@ export class SessionStore {
     const item = index >= 0 ? s.items[index] : undefined
     if (!item || item.kind !== 'message') return
     this.store.updateItem(id, index, { ...item, message: { ...item.message, context } }, { updatedAt: this.nextUpdatedAt() })
+  }
+
+  /** Marks the images of these tool calls as no longer sent, replacing each call with a copy. */
+  markImagesDropped(id: string, toolIds: readonly string[]): void {
+    const s = this.store.get(id); if (!s) return
+    const ids = new Set(toolIds)
+    const updatedAt = this.nextUpdatedAt()
+    s.items.forEach((item, index) => {
+      if (item.kind !== 'tool' || !item.tool.images || !ids.has(item.tool.id)) return
+      this.store.updateItem(id, index, { ...item, tool: withImagesDropped(item.tool) }, { updatedAt })
+    })
   }
 
   removeMessage(id: string, messageId: string): void {

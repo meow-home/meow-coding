@@ -122,14 +122,14 @@ Done when: new tests pass and `prompt-cache-prefix.test.ts` and `anthropic-cache
 
 Files: new `src/main/agent/image-pruning.ts` and test; `loop.ts`, `session.ts`, `tools/task.ts`, `prompt-cache-prefix.test.ts`.
 
-- [ ] Tests for the pure `imagesToDrop(items): string[]` (tool call ids): 19 live images → none; 20 → all but the newest
+- [x] Tests for the pure `imagesToDrop(items): string[]` (tool call ids): 19 live images → none; 20 → all but the newest
       calls that together hold at least 5; dropped images are not counted; images attached by the user are neither counted
       nor dropped.
-- [ ] Prefix test: over 40 steps with one image each, each request extends the previous one except where a prune happened,
+- [x] Prefix test: over 40 steps with one image each, each request extends the previous one except where a prune happened,
       and prunes happen at most once per 15 steps.
-- [ ] `LoopDeps.dropImages?(toolIds)` runs before `buildMessages` at each step. `SessionStore.markImagesDropped(id, toolIds)`
+- [x] `LoopDeps.dropImages?(toolIds)` runs before `buildMessages` at each step. `SessionStore.markImagesDropped(id, toolIds)`
       replaces those items with copies in one update, as `setMessageContext` does. Sub-agents update their in-memory items.
-- [ ] Files stay on disk, so the chat still shows dropped images.
+- [x] Files stay on disk, so the chat still shows dropped images.
 
 ## Task 4: Know which models accept images
 

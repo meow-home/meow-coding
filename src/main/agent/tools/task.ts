@@ -6,6 +6,7 @@ import type { TranscriptItem } from '../message'
 import type { AgentMode, ChatEvent, ChatMessage, MessageTokens, PromptResponse, QueuedMessage, ToolCallData } from '../../../shared/types'
 import type { CompactionSettings } from '../compact'
 import type { TruncationStore } from '../truncation'
+import { withImagesDropped } from '../image-pruning'
 import type { SnapshotStore } from '../snapshot'
 import type { ToolContext, ToolDefinition, ToolRunResult } from './types'
 import { collectSubagentRoles } from '../subagent-roles'
@@ -274,6 +275,9 @@ export function createTaskTool(opts: {
       toolOutput: opts.toolOutput,
       truncation: opts.truncation,
       replaceItems: (next) => { items.length = 0; items.push(...next) },
+      dropImages: (toolIds) => items.forEach((item, i) => {
+        if (item.kind === 'tool' && toolIds.includes(item.tool.id)) items[i] = { ...item, tool: withImagesDropped(item.tool) }
+      }),
       snapshots: opts.snapshots,
       snapshotAgentId: opts.parentAgentId,
       // Report the subagent's own model so the parent bills it at the right

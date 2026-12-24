@@ -6,6 +6,7 @@ import type { AgentRunContext } from './run-context'
 import { t } from '../i18n'
 import { formatLlmError } from './llm'
 import { toLlmMessages } from './message'
+import { imagesToDrop } from './image-pruning'
 import type { ToLlmOptions, ToolImageOptions, TranscriptItem } from './message'
 import type { ToolContext, ToolDefinition } from './tools/types'
 import type { PermissionDecision } from './permission'
@@ -96,6 +97,8 @@ export interface LoopDeps {
   acceptsImages?: () => boolean
   /** Base64 content of a stored tool image, or null when the file is gone. */
   loadImage?: (path: string) => string | null
+  /** Marks the images of these calls as no longer sent (copies replace the stored calls). */
+  dropImages?: (toolIds: string[]) => void
   compaction?: CompactionSettings
   toolOutput?: { maxBytes: number; maxLines: number }
   truncation?: TruncationStore
@@ -369,6 +372,7 @@ export class SessionRunner {
       if (!adjust?.rerun) steps++
       const isLastStep = this.maxSteps > 0 && steps >= this.maxSteps
 
+      this.pruneImages()
       await this.compactIfOverThreshold(signal)
 
       const llmMessages = this.buildMessages(isLastStep, adjust?.note === true)
@@ -1201,6 +1205,16 @@ export class SessionRunner {
       images: this.imageOpts(),
       ...this.truncationOpts()
     }
+  }
+
+  private pruneImages(): void {
+    if (!this.deps.dropImages || this.imageOpts().form === 'none') return
+    const ids = imagesToDrop(this.deps.getItems())
+    if (ids.length === 0) return
+    this.deps.dropImages(ids)
+    // Both describe the request as it was with the dropped images.
+    this.lastTokens = undefined
+    this.lastRequest = undefined
   }
 
   private imageOpts(): ToolImageOptions {

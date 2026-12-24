@@ -1,4 +1,5 @@
 import type { TranscriptItem } from './message'
+import { withImagesDropped } from './image-pruning'
 import type { LlmClient, LlmStreamOptions } from './llm'
 import { charsForTokens, estimateTokens, estimateUsage } from './token'
 import { DEFAULT_MAX_CONTEXT_TOKENS } from './config'
@@ -84,12 +85,7 @@ export function hardTruncate(
     item.kind === 'tool' && (item.tool.output !== undefined || item.tool.images)
       ? {
           kind: 'tool',
-          tool: {
-            ...item.tool,
-            output: CLEARED_OUTPUT,
-            error: undefined,
-            ...(item.tool.images ? { images: item.tool.images.map(image => ({ ...image, dropped: true })) } : {})
-          }
+          tool: { ...withImagesDropped(item.tool), output: CLEARED_OUTPUT, error: undefined }
         }
       : item
   )

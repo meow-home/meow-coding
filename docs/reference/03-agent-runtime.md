@@ -169,6 +169,7 @@ loop:
                           reset steps = 0, continue        ← steering
   steps++ (not on a recovery re-run)
   isLastStep = maxSteps > 0 && steps >= maxSteps   (maxSteps 0 = unlimited)
+  pruneImages()         (20 live tool images → all but the newest 5 are marked `dropped`)
   await compactIfOverThreshold(signal)
   llmMessages = toLlmMessages(items, opts)  (+ recoveryNote() on a recovery re-run, + MAX_STEPS_PROMPT when isLastStep)
   emit step-start{step}
@@ -195,7 +196,8 @@ loop:
   append each result in model order; a tool-loop verdict or the cut adds a [meow] note to that result
   (images a tool returned are stored on the call as `images: ToolImage[]`; `toLlmMessages` sends them inside the
   result on Anthropic/Google, in one user message after all results of the step on OpenAI-compatible providers,
-  and as a text note when the model does not read images)
+  and as a text note when the model does not read images or the image was dropped; pruning in batches breaks
+  the provider's prompt cache at most once per 15 images, and the files stay so the chat still shows them)
   a tool-loop trip, or a repetition surviving alongside calls, climbs the same ladder (several trips in
   one response move it once): level 2 sets antiRepetition on the next step, level 3 force-compacts first,
   past level 3 → the same pauseForRecovery() pause (Continue/Stop/custom), Stop ending

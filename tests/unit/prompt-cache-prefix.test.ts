@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SessionRunner } from '../../src/main/agent/loop'
 import type { LlmClient, LlmStreamOptions, LlmStreamPart } from '../../src/main/agent/llm'
 import type { TranscriptItem } from '../../src/main/agent/message'
+import { withImagesDropped } from '../../src/main/agent/image-pruning'
 import type { ToolDefinition } from '../../src/main/agent/tools/types'
 import type { ChatMessage, ChatTurnContext, ToolCallData } from '../../src/shared/types'
 
@@ -33,6 +34,54 @@ function stubTool(name: string): ToolDefinition {
     run: async (input) => ({ output: `${String(input.file_path ?? name)} ${'r'.repeat(5000)}` })
   }
 }
+
+describe('prompt cache prefix with tool images', () => {
+  it('breaks only when old images are pruned, at most once per 15 steps', async () => {
+    const llm = new RecordingLlm()
+    const items: TranscriptItem[] = [
+      { kind: 'message', message: { id: 'u1', role: 'user', text: 'go', createdAt: 1 } }
+    ]
+    const steps = 40
+    let shots = 0
+    const shot: ToolDefinition = {
+      ...stubTool('shot'),
+      run: async () => ({ output: 'taken', images: [{ path: `${shots++}.jpg`, mimeType: 'image/jpeg', width: 1, height: 1 }] })
+    }
+    for (let n = 0; n < steps; n++) {
+      llm.enqueue([{ kind: 'tool-call', toolCallId: `c${n}`, toolName: 'shot', toolInput: { n } }, { kind: 'finish' }])
+    }
+    await new SessionRunner({
+      agentId: 'a1',
+      model: 'test-model',
+      system: 'You are a test agent.',
+      cwd: '/proj',
+      llm,
+      tools: new Map([['shot', shot]]),
+      decidePermission: () => 'allow',
+      ask: async () => null,
+      maxSteps: 0,
+      onEvent: () => {},
+      getItems: () => items,
+      appendMessage: (m: ChatMessage) => { items.push({ kind: 'message', message: m }) },
+      appendTool: (t: ToolCallData) => { items.push({ kind: 'tool', tool: t }) },
+      acceptsImages: () => true,
+      loadImage: (file) => `b64-${file}`,
+      dropImages: (ids) => items.forEach((item, i) => {
+        if (item.kind === 'tool' && ids.includes(item.tool.id)) items[i] = { ...item, tool: withImagesDropped(item.tool) }
+      })
+    }).run()
+
+    expect(llm.calls).toHaveLength(steps + 1)
+    const breaks = llm.calls.flatMap((cur, i) => {
+      const prev = llm.calls[i - 1]
+      return prev && JSON.stringify(cur.messages.slice(0, prev.messages.length)) !== JSON.stringify(prev.messages) ? [i] : []
+    })
+    expect(breaks).toEqual([20, 35])
+    const live = llm.calls.map(c => JSON.stringify(c.messages).split('b64-').length - 1)
+    expect(Math.max(...live)).toBe(19)
+    expect(live[20]).toBe(5)
+  })
+})
 
 describe('prompt cache prefix across turns', () => {
   it('sends every request as an extension of the previous one', async () => {

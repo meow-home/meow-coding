@@ -172,6 +172,21 @@ describe('SessionStore', () => {
     expect(fromDisk.kind === 'message' && fromDisk.message.context).toEqual(context)
   })
 
+  it('marks the images of the given calls as dropped and persists it', () => {
+    const store = makeStore(dir)
+    const s = store.create('agent1', '/p')
+    const image = { path: 'a.jpg', mimeType: 'image/jpeg', width: 1, height: 1 }
+    const tool = (id: string) => ({ id, tool: 'shot', input: {}, output: 'x', permission: 'allowed' as const, images: [image] })
+    store.appendTool(s.id, tool('c1'))
+    store.appendTool(s.id, tool('c2'))
+    store.markImagesDropped(s.id, ['c1', 'missing'])
+    store.markImagesDropped('missing-session', ['c1'])
+
+    for (const items of [store.transcript(s.id), makeStore(dir).transcript(s.id)]) {
+      expect(items.map(it => it.kind === 'tool' && it.tool.images)).toEqual([[{ ...image, dropped: true }], [image]])
+    }
+  })
+
   it('ignores setMessageContext when the session or message is missing', () => {
     const store = makeStore(dir)
     const s = store.create('agent1', '/p')
