@@ -138,7 +138,7 @@ function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
 | `ChatListTranscript` | `chat:list-transcript` | `listChatTranscript(agentId): ChatTranscriptItem[]` |
 | `ChatGetTodos` | `chat:get-todos` | `getChatTodos(agentId): TodoItem[]` |
 | `ChatIsRunning` | `chat:is-running` | `isChatRunning(agentId): boolean` |
-| `ChatGetPendingPrompt` | `chat:get-pending-prompt` | `getPendingPrompt(agentId): PendingPromptInfo \| null` — returns the in-flight permission/question prompt so a remounted chat panel can restore it |
+| `ChatGetPendingPrompt` | `chat:get-pending-prompt` | `getPendingPrompt(agentId): PendingPromptInfo \| null` — returns the in-flight permission/question/app access prompt so a remounted chat panel can restore it |
 | `ChatRespondPrompt` | `chat:respond-prompt` | `respondPrompt(agentId, promptId, resp: PromptResponse)` |
 | `PromptStatesList` | `prompt:states-list` | `listPromptStates(): PromptStateSummary[]` — `{ projectPath, agentIds }` per project with agents currently waiting on a permission/question prompt (seeds the sidebar badges on startup) |
 | `ChatQueueRemove` / `ChatQueueEdit` | `chat:queue-remove` / `chat:queue-edit` | `removeQueued` / `editQueued` |
@@ -273,7 +273,7 @@ The full agent-behavior stream. Every variant carries `agentId`.
 | `step-discarded` | `reason: 'repetition'; recovery?: { level: 1\|2\|3; of: 3 }` | The step's streamed output was dropped by the repetition guard and the step is re-run; `recovery` is present for automatic levels 1-3 (display-only) |
 | `tool-start` | `call: ToolCallData` | A tool call was requested (`permission: 'pending'`) |
 | `tool-result` | `call: ToolCallData` | The tool finished; `output` / `error` / final `permission` are set |
-| `prompt-request` | `promptId`, `kind: 'permission' \| 'question'`, `call?`, `question?`, `options?`, `multiple?`, `custom?`, `submitLabel?`, `skipLabel?`, `customLabel?`, `taskId?`, `subagentType?` | The agent is blocked awaiting the user; answer with `respondPrompt` |
+| `prompt-request` | `promptId`, `kind: 'permission' \| 'question' \| 'computer-access'`, `call?`, `access?` (`ComputerAccessRequest`, for `computer-access`), `question?`, `options?`, `multiple?`, `custom?`, `submitLabel?`, `skipLabel?`, `customLabel?`, `taskId?`, `subagentType?` | The agent is blocked awaiting the user; answer with `respondPrompt` |
 | `usage` | `tokens: MessageTokens`, `sessionCost`, `sessionTokens { input, output }` | Per-step usage. `sessionTokens.input` includes cache read/write to match provider dashboards |
 | `todo-updated` | `todos: TodoItem[]` | The todo list changed |
 | `queue-updated` | `queue: QueuedMessage[]` | The pending-message queue changed |

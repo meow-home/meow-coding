@@ -3,7 +3,7 @@ import { ChevronRight } from '../icons'
 import type { ToolCallData, ToolImage } from '@shared/types'
 import { mediaUrl } from '@shared/media'
 import DiffView from './DiffView'
-import { diffStats, isSubagentCall, stripCdPrefix, subagentCallTitle } from './toolSummary'
+import { computerCallTitle, computerSteps, diffStats, isSubagentCall, stripCdPrefix, subagentCallTitle } from './toolSummary'
 import { useT } from '../../i18n'
 
 interface Props {
@@ -40,6 +40,7 @@ function ToolResultImage({ image, tool, onOpenImage }: { image: ToolImage; tool:
 // Short single-line description of what the tool did, shown on the collapsed
 // header (e.g. "edit src/main/index.ts", "bash npm run build").
 function describeInput(call: ToolCallData): string {
+  if (call.tool.startsWith('computer_')) return computerCallTitle(call)
   const input = call.input ?? {}
   const first = (keys: string[]) => {
     for (const k of keys) {
@@ -87,6 +88,7 @@ export default memo(function ToolCallCard({ call, collapseWhileRunning, onOpenIm
     ? input.patch
     : null
 
+  const steps = computerSteps(call)
   const stats = diffStats([call])
   const clearedTodos = call.tool === 'todowrite' && Array.isArray(input.todos) && input.todos.length === 0
 
@@ -129,6 +131,14 @@ export default memo(function ToolCallCard({ call, collapseWhileRunning, onOpenIm
             <pre className="tool-call-input tool-call-diff">{patch}</pre>
           ) : editDiff ? (
             <DiffView oldText={input.old_string as string} newText={input.new_string as string} />
+          ) : steps ? (
+            <ul className="tool-call-input tool-call-steps">
+              {steps.map((step, i) => (
+                <li key={i} className={step.outcome && step.outcome !== 'done' ? 'failed' : undefined}>
+                  {step.text}{step.outcome && <span>{t(step.outcome)}</span>}
+                </li>
+              ))}
+            </ul>
           ) : (
             <pre className="tool-call-input">{JSON.stringify(input, null, 2)}</pre>
           )}

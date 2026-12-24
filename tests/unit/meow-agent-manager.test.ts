@@ -575,6 +575,37 @@ describe('MeowAgentManager', () => {
     expect(manager.getPendingPrompt('a1')).toBeNull()
   })
 
+  it('getPendingPrompt returns the access card of a sub-agent, and Always saves nothing for it', async () => {
+    const access = { reason: 'r', apps: [{ id: 'a', name: 'A', tier: 'full' as const }] }
+    let answer: boolean | undefined
+    const tool: ToolDefinition = {
+      name: 'computer_request_access', description: 'x', schema: z.object({}),
+      run: async (_input, ctx) => {
+        answer = await ctx.askComputerAccess!(access)
+        return { output: 'x' }
+      }
+    }
+    const call = (toolName: string, toolInput: Record<string, unknown>) =>
+      [{ kind: 'tool-call' as const, toolCallId: toolName, toolName, toolInput }, { kind: 'finish' as const }]
+    const text = [{ kind: 'text' as const, text: 'ok' }, { kind: 'finish' as const }]
+    const { manager, savedPermissions } = await makeManager({
+      computer: { tools: () => [tool], state: () => ({ apps: [] }) },
+      partsQueue: [call('task', { description: 'd', prompt: 'p' }), call(tool.name, {}), text, text]
+    })
+    const save = vi.spyOn(savedPermissions, 'save')
+    manager.newSession('a1')
+    const turn = manager.send('a1', 'go')
+    const info = await vi.waitFor(() => {
+      const pending = manager.getPendingPrompt('a1')
+      expect(pending).toMatchObject({ kind: 'computer-access', access })
+      return pending!
+    })
+    manager.respondPrompt('a1', info.promptId, { allow: true, always: true })
+    await turn
+    expect(answer).toBe(true)
+    expect(save).not.toHaveBeenCalled()
+  })
+
   it('emits onPromptStateChange and listPendingPrompts while an agent waits on input', async () => {
     const states: Array<{ agentId: string; pending: boolean }> = []
     const { manager, events } = await makeManager({

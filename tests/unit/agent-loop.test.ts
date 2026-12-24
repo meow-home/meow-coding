@@ -182,6 +182,46 @@ describe('SessionRunner', () => {
     expect(runSpy).toHaveBeenCalled()
   })
 
+  describe('access to desktop apps', () => {
+    const access = { reason: 'Save the note', apps: [{ id: 'c:\\n.exe', name: 'Notepad', tier: 'full' as const }] }
+
+    async function run(overrides: Partial<LoopDeps>) {
+      const answers: unknown[] = []
+      const tool: ToolDefinition = {
+        ...stubTool('computer_request_access'),
+        run: async (_input, ctx) => {
+          answers.push(ctx.askComputerAccess ? await ctx.askComputerAccess(access) : 'nobody')
+          return { output: 'x' }
+        }
+      }
+      const h = makeHarness({ tools: new Map([[tool.name, tool]]), ...overrides })
+      h.llm.queue = [
+        [{ kind: 'tool-call', toolCallId: 'tc1', toolName: tool.name, toolInput: {} }, { kind: 'finish' }],
+        textParts('ok')
+      ]
+      await h.runner.run()
+      return { answers, prompts: h.events.filter(e => e.type === 'prompt-request') }
+    }
+
+    it('shows a card even when every permission is allowed, and gives no tool name that could be saved', async () => {
+      const ask = vi.fn(async () => ({ allow: true }))
+      const { answers, prompts } = await run({ ask, decidePermission: () => 'allow', isPreapproved: () => true })
+      expect(answers).toEqual([true])
+      expect(prompts).toMatchObject([{ kind: 'computer-access', access }])
+      const { promptId } = prompts[0] as { promptId: string }
+      expect(ask.mock.calls).toEqual([[promptId, undefined, { promptId, kind: 'computer-access', access }]])
+    })
+
+    it('counts no answer and a refusal as a denial', async () => {
+      expect((await run({ ask: async () => null })).answers).toEqual([false])
+      expect((await run({ ask: async () => ({ allow: false }) })).answers).toEqual([false])
+    })
+
+    it('shows nothing when nobody can answer', async () => {
+      expect(await run({ unattended: true })).toEqual({ answers: ['nobody'], prompts: [] })
+    })
+  })
+
   it('stops after maxSteps when the model keeps calling tools', async () => {
     const h = makeHarness({
       tools: new Map([['todowrite', stubTool('todowrite')]]),

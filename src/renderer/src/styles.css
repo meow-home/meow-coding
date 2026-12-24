@@ -3681,6 +3681,9 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 .tool-call-image:hover { border-color: var(--accent); }
 .tool-call-error { color: var(--red); border-top: 0.083333rem solid var(--hairline); }
 .tool-call-input { color: var(--text-dim); border-top: none; }
+.tool-call-steps { list-style: none; }
+.tool-call-steps span { margin-left: 0.666667rem; color: var(--green); font-family: var(--font-ui); }
+.tool-call-steps .failed span { color: var(--red); }
 
 /* Tool-call cluster — a run of consecutive tool calls collapses into one
    chrome-less summary line (Claude-style); the steps only get a framed list
@@ -3870,6 +3873,33 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
   background: var(--bg-input); color: var(--text-strong); font-family: var(--font-mono);
   font-size: calc(var(--fs-base) * var(--fs-mono-scale)); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
 }
+/* Approval card for desktop apps (ComputerAccessCard). */
+.computer-access-title { color: var(--text-strong); font-weight: var(--fw-semibold); }
+.computer-access-reason {
+  padding: 0.5rem 0.833333rem; border-radius: var(--radius-sm); background: var(--bg-input);
+  max-height: 12rem; overflow-y: auto; user-select: text;
+}
+.computer-access-reason p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.computer-access-by { color: var(--text-dim); font-size: var(--fs-sm); }
+.computer-access-apps { margin: 0; padding: 0; list-style: none; }
+.computer-access-apps li { display: flex; align-items: center; gap: 0.833333rem; padding: 0.666667rem 0; }
+.computer-access-apps li + li { border-top: 0.083333rem solid var(--hairline); }
+.computer-access-icon {
+  flex: none; width: 2.166667rem; height: 2.166667rem; display: grid; place-items: center; object-fit: contain;
+  font-weight: var(--fw-semibold);
+}
+span.computer-access-icon { border-radius: var(--radius-sm); background: var(--bg-input); }
+.computer-access-name { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--text-strong); }
+.computer-access-warning { display: block; color: var(--yellow); font-size: var(--fs-sm); }
+.computer-access-tier {
+  flex: none; padding: 0.083333rem 0.5rem; border: 0.083333rem solid var(--hairline); border-radius: var(--radius-sm);
+  font-size: var(--fs-sm); white-space: nowrap;
+}
+.computer-access-tier.view { color: var(--accent); }
+.computer-access-tier.click { color: var(--yellow); }
+.computer-access-tier.full { color: var(--green); }
+.computer-access .chat-prompt-actions { justify-content: flex-end; flex-wrap: wrap; }
+.computer-access .chat-prompt-actions button:focus-visible { outline: 0.166667rem solid var(--focus-ring); outline-offset: 0.083333rem; }
 .chat-prompt-multi-hint { color: var(--text-dim); font-size: var(--fs-base); }
 .chat-options { display: flex; flex-direction: column; gap: 0.166667rem; }
 .chat-option {

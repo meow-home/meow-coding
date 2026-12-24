@@ -397,7 +397,8 @@ export type ChatEvent =
   | { type: 'tool-start'; agentId: string; call: ToolCallData }
   | { type: 'tool-result'; agentId: string; call: ToolCallData }
   | { type: 'prompt-request'; agentId: string; promptId: string
-      kind: 'permission' | 'question'; call?: ToolCallData; question?: string
+      kind: PromptKind; call?: ToolCallData; question?: string
+      access?: ComputerAccessRequest
       options?: QuestionOption[]; multiple?: boolean; custom?: boolean
       submitLabel?: string; skipLabel?: string; customLabel?: string
       taskId?: string; subagentType?: string }
@@ -492,10 +493,14 @@ export interface PromptResponse {
 
 /** Content of a prompt the agent is currently waiting on, so a remounted
  *  chat panel can restore the popup instead of leaving the agent hanging. */
+/** `computer-access` asks for desktop apps; saved always-allows do not answer it. */
+export type PromptKind = 'permission' | 'question' | 'computer-access'
+
 export interface PendingPromptInfo {
   promptId: string
-  kind: 'permission' | 'question'
+  kind: PromptKind
   call?: ToolCallData
+  access?: ComputerAccessRequest
   question?: string
   options?: QuestionOption[]
   multiple?: boolean

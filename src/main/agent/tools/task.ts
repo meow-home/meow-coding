@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { LlmClient } from '../llm'
 import { SessionRunner } from '../loop'
 import type { TranscriptItem } from '../message'
-import type { AgentMode, ChatEvent, ChatMessage, MessageTokens, PromptResponse, QueuedMessage, ToolCallData } from '../../../shared/types'
+import type { AgentMode, ChatEvent, ChatMessage, MessageTokens, PendingPromptInfo, PromptResponse, QueuedMessage, ToolCallData } from '../../../shared/types'
 import type { CompactionSettings } from '../compact'
 import type { TruncationStore } from '../truncation'
 import { withImagesDropped } from '../image-pruning'
@@ -136,7 +136,7 @@ export function createTaskTool(opts: {
   // Custom agents shown in the schema description so the parent can pick one.
   customAgents?: Array<{ name: string; description: string }>
   // Bubbles a subagent's permission prompt up to the parent's UI.
-  ask?: (promptId: string, tool?: string) => Promise<PromptResponse | null>
+  ask?: (promptId: string, tool: string | undefined, info: PendingPromptInfo) => Promise<PromptResponse | null>
   // Saves a project-level always-allow chosen on a subagent's in-page gate.
   saveAlwaysAllow?: (tool: string) => void
   onPromptRequest?: (e: Extract<ChatEvent, { type: 'prompt-request' }>, meta: { taskId: string; subagentType: string }) => void
@@ -273,7 +273,10 @@ export function createTaskTool(opts: {
       // A background subagent has nobody watching its prompts: asking would park a
       // pending prompt on the parent forever. Deny instead (canPrompt only gates
       // permission decisions, not ctx.ask).
-      ask: background ? (async () => null) : (opts.ask ?? (async () => null)),
+      ask: async (promptId, tool, info) => background || !opts.ask
+        ? null
+        : opts.ask(promptId, tool, { ...info, taskId: id, subagentType: role.name }),
+      unattended: background || !opts.ask,
       saveAlwaysAllow: opts.saveAlwaysAllow,
       hooks: opts.hooks,
       maxSteps: opts.maxSteps ?? 0,

@@ -1945,7 +1945,7 @@ ${content}` : content
         isSavedAllow: (tool) => this.deps.savedPermissions.isAllowed(agent.cwd, tool),
         canPrompt: true
       }),
-      ask: (promptId, tool) => this.awaitPrompt(agent.id, promptId, tool, { promptId, kind: 'permission' }),
+      ask: (promptId, tool, info) => this.awaitPrompt(agent.id, promptId, tool, info),
       saveAlwaysAllow: (tool) => this.deps.savedPermissions.save(agent.cwd, tool),
       onPromptRequest: (e, meta) => this.emit({
         ...e,

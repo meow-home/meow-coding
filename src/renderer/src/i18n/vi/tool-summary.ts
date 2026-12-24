@@ -22,6 +22,9 @@ const viToolSummary: Record<string, string> = {
   'handed the browser to you': 'đã chuyển browser cho bạn',
   'used the browser': 'đã dùng browser',
   'used the browser ({n} steps)': 'đã dùng browser ({n} bước)',
+  'asked to use desktop apps': 'đã xin dùng ứng dụng trên máy',
+  'used the computer': 'đã dùng máy tính',
+  'used the computer ({n} steps)': 'đã dùng máy tính ({n} bước)',
   'ran a sub-agent': 'đã chạy một sub-agent',
   'delegated {title}': 'đã giao {title}',
   'ran {n} sub-agents': 'đã chạy {n} sub-agent',
@@ -34,6 +37,9 @@ const viToolSummary: Record<string, string> = {
   'used {n} other tools': 'đã dùng {n} công cụ khác',
 
   // ── Running step (describeRunning): present progressive ────────────────────
+  'Using {name}': 'Đang dùng {name}',
+  'Using {name}: {summary}': 'Đang dùng {name}: {summary}',
+  'Using the computer': 'Đang dùng máy tính',
   Reading: 'Đang đọc',
   'Reading {name}': 'Đang đọc {name}',
   Editing: 'Đang sửa',

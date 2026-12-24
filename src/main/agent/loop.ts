@@ -72,6 +72,8 @@ export interface LoopDeps {
   /** Saves a project-level always-allow for a tool (the permission prompt's Always). */
   saveAlwaysAllow?: (toolName: string) => void
   ask: (promptId: string, tool: string | undefined, info: PendingPromptInfo) => Promise<PromptResponse | null>
+  /** Nobody can answer a prompt of this run (background sub-agent). */
+  unattended?: boolean
   /**
    * Top-level sessions pause and ask the user once automatic recovery is
    * exhausted; subagents (unset) end the turn as 'stuck' for their parent.
@@ -926,6 +928,13 @@ export class SessionRunner {
               customLabel: question.customLabel
             })
             return resp?.text ?? null
+          },
+          askComputerAccess: this.deps.unattended ? undefined : async (access) => {
+            const prompt = { promptId: randomUUID(), kind: 'computer-access' as const, access }
+            this.deps.onEvent({ type: 'prompt-request', agentId, ...prompt })
+            // Without a tool name, so that an answer can never be saved as an always-allow.
+            const resp = await this.deps.ask(prompt.promptId, undefined, prompt)
+            return resp?.allow === true && signal?.aborted !== true
           },
           onFileRead: (filePath) => {
             const skip = new Set([...this.attachedInstructions, ...(this.deps.systemInstructionPaths ?? [])])

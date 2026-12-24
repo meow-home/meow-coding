@@ -289,6 +289,7 @@ Notable details:
 | `getTodos()` | Reads the session's current todo list back (a `LoopDeps` dep, also passed through to `ToolContext` so `todowrite` can compare against the previous list) so the loop can nudge a stale one and restate a carried-over list at turn start; absent for subagents, which is also why they never get the nudge |
 | `emitSubagent(taskId, e)` | Bubbles subagent progress up as `subagent-event` |
 | `ask(question)` | Emits `prompt-request` (`kind: 'question'`) and awaits the answer |
+| `askComputerAccess(request)` | Emits `prompt-request` (`kind: 'computer-access'`) and awaits the answer; only an explicit allow counts. No permission rule or saved always-allow answers it. Absent when nobody can answer (`LoopDeps.unattended`, a background sub-agent), so the request is denied at once. A foreground sub-agent asks through its parent session |
 | `preapproved` | `true` when the user chose the tool-level `allow`: a rule that differs from the built-in defaults, a saved always-allow or a PreToolUse hook (`isPreapproved` in `permission.ts`). A default allow or a prompt answer does not set it; tools with their own in-page gate (`browser_*`) skip that second prompt |
 | `saveAlwaysAllow(toolName)` | Saves the same project-level always-allow the permission prompt's Always button saves (`SavedPermissions`), so an in-page gate's `Always allow` answer stops the following calls from prompting |
 | `onFileRead(filePath)` | Returns a `<system-reminder>` block with nearby `AGENTS.md`/`CLAUDE.md` content, deduped across the session |

@@ -287,16 +287,16 @@ Files: new `src/main/agent/tools/computer.ts`; `registry.ts`, `config.ts`, `perm
 Files: `src/shared/types.ts`, `loop.ts`, `tools/task.ts`, `meow-agent-manager.ts`, new `components/chat/ComputerAccessCard.tsx`,
 `ChatPanel.tsx`, `styles.css`, i18n; tests `computer-access-card.test.tsx`, `agent-loop.test.ts`, `agent-task-tool.test.ts`.
 
-- [ ] The loop supplies `askComputerAccess`: it emits `prompt-request` with kind `computer-access` and waits through
+- [x] The loop supplies `askComputerAccess`: it emits `prompt-request` with kind `computer-access` and waits through
       `deps.ask`. `null` or no `allow` is a denial.
-- [ ] `task.ts` passes only `(promptId, tool)` to its `ask`, so the manager records a sub-agent's prompt as a plain permission. Pass
+- [x] `task.ts` passes only `(promptId, tool)` to its `ask`, so the manager records a sub-agent's prompt as a plain permission. Pass
       the `PendingPromptInfo` through, with a test that a remounted chat restores the access card for a sub-agent.
-- [ ] A background sub-agent has no one to ask and gets a denial at once. External delegations run in a visible session and
+- [x] A background sub-agent has no one to ask and gets a denial at once. External delegations run in a visible session and
       show the card there; the external API has no way to answer prompts.
-- [ ] Card as in mockup 1, without the phase 3 checkboxes: icon, name, tier, warning, and the reason marked **Meow says** and shown
+- [x] Card as in mockup 1, without the phase 3 checkboxes: icon, name, tier, warning, and the reason marked **Meow says** and shown
       as plain text. The initial focus is on **Deny**, and the permission prompt's 1/2/3 keys do not apply here.
-- [ ] `ChatPanel` handles the new kind in both the live event and the `getPendingPrompt` restore path.
-- [ ] Tool card: `summary` as the title, one line per action, thumbnail. `toolSummary.ts` gains a `computer` category.
+- [x] `ChatPanel` handles the new kind in both the live event and the `getPendingPrompt` restore path.
+- [x] Tool card: `summary` as the title, one line per action, thumbnail. `toolSummary.ts` gains a `computer` category.
 
 ## Task 13: Settings and control bar
 

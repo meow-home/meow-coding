@@ -3,10 +3,11 @@ import { t } from '../../i18n'
 
 type Category =
   | 'read' | 'edit' | 'write' | 'command' | 'search' | 'websearch' | 'fetch'
-  | 'browser' | 'subagent' | 'todo' | 'git' | 'other'
+  | 'browser' | 'computer' | 'subagent' | 'todo' | 'git' | 'other'
 
 function categorize(tool: string): Category {
   if (tool.startsWith('browser_')) return 'browser'
+  if (tool.startsWith('computer_')) return 'computer'
   switch (tool) {
     case 'read': return 'read'
     case 'edit': case 'apply-patch': return 'edit'
@@ -46,6 +47,39 @@ export function subagentCallTitle(call: ToolCallData): string {
 /** True for the tools that spawn a sub-agent (the cluster names them as one). */
 export function isSubagentCall(tool: string): boolean {
   return tool === 'task' || tool === 'delegate_session' || tool === 'delegate_cli'
+}
+
+/** What a computer use call is about: its summary, else the apps it names. */
+export function computerCallTitle(call: ToolCallData): string {
+  const summary = str(call.input, ['summary'])
+  if (summary) return summary
+  const apps = call.input?.apps
+  if (Array.isArray(apps)) return apps.filter(a => typeof a === 'string').map(baseName).join(', ')
+  return baseName(str(call.input, ['app']))
+}
+
+export interface ComputerStep {
+  text: string
+  outcome?: string
+}
+
+/** The actions of a `computer_app_act` call, with their outcomes once it has run. */
+export function computerSteps(call: ToolCallData): ComputerStep[] | null {
+  const actions = call.input?.actions
+  if (call.tool !== 'computer_app_act' || !Array.isArray(actions)) return null
+  const result = call.metadata?.computer as { lines?: { outcome?: string }[] } | undefined
+  return actions.map((raw, i) => {
+    const a = (raw ?? {}) as Record<string, unknown>
+    const target = a.element !== undefined ? `[${a.element}]` : a.x !== undefined ? `${a.x},${a.y}` : ''
+    const detail = a.type === 'type' && typeof a.text === 'string' ? JSON.stringify(a.text)
+      : a.type === 'key' ? a.key
+        : a.type === 'scroll' ? a.direction
+          : a.type === 'menu' && Array.isArray(a.path) ? a.path.join(' > ') : ''
+    return {
+      text: [a.type, target, detail].filter(Boolean).join(' '),
+      outcome: result?.lines?.[i]?.outcome
+    }
+  })
 }
 
 export function baseName(path: string): string {
@@ -112,6 +146,12 @@ export function summarizeCalls(calls: ToolCallData[]): string {
         if (n === 1 && list[0].tool === 'browser_handoff') return t('handed the browser to you')
         return t(n > 1 ? 'used the browser ({n} steps)' : 'used the browser', { n })
       }
+      case 'computer': {
+        if (list.every(c => c.tool === 'computer_request_access')) return t('asked to use desktop apps')
+        const apps = new Set(list.map(c => baseName(str(c.input, ['app']))).filter(Boolean))
+        if (apps.size === 1) return t('used {name}', { name: [...apps][0] })
+        return t(n > 1 ? 'used the computer ({n} steps)' : 'used the computer', { n })
+      }
       case 'subagent': {
         if (n === 1) {
           const title = subagentCallTitle(list[0])
@@ -154,6 +194,13 @@ export function describeRunning(call: ToolCallData): string {
     case 'websearch': return t('Searching the web')
     case 'fetch': return t('Fetching a page')
     case 'browser': return call.tool === 'browser_handoff' ? t('Waiting for you') : t('Using the browser')
+    case 'computer': {
+      if (call.tool === 'computer_request_access') return t('Waiting for you')
+      const app = baseName(str(call.input, ['app']))
+      if (!app) return t('Using the computer')
+      const summary = str(call.input, ['summary'])
+      return summary ? t('Using {name}: {summary}', { name: app, summary }) : t('Using {name}', { name: app })
+    }
     case 'subagent': {
       const title = subagentCallTitle(call)
       return title ? t('Running sub-agent {title}', { title: `“${title}”` }) : t('Running a sub-agent')
