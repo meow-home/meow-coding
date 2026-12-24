@@ -781,7 +781,7 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
   - **`bento-light`** / **`bento-dark`** — *Bento Light* / *Bento Dark*: large rounded cards on a canvas with
     **no borders**; regions, components and text are told apart by background and ink only. Shared through
     the `[data-theme^="bento"]` prefix, at the end of `styles.css`. Status colours are tint/ink pairs
-    (`--tint-*` / `--ink-*`), UI text is Plus Jakarta Sans, code is JetBrains Mono (both bundled), and an
+    (`--tint-*` / `--ink-*`), UI text is Inter, code is JetBrains Mono (both bundled), and an
     open pane is one `--bg-pane` card **below** the title bar: its tab strip is inside it
     (`usePaneStripInline`), the title bar keeps only the pane toggle. In a narrow pane the Git tab stacks
     the file list (at most 40% of the height, scrolling) over the diff. No field

@@ -36,7 +36,7 @@ React renderer (no direct Node/Electron access).
   with an ink hairline, a dashed stitch under every card header, pill tabs, filled edge-free
   selection, rose transcript highlights; shared through the `[data-theme^="kuromi"]` prefix) and
   Bento Light / Bento Dark (large rounded cards on a canvas, **no borders**: regions differ by
-  background only, pastel tints for status, Plus Jakarta Sans; shared through the
+  background only, pastel tints for status, Inter; shared through the
   `[data-theme^="bento"]` prefix, at the end of the file). Each is
   a full block activated via `[data-theme="..."]` on
   `<html>`: tokens plus rules scoped `[data-theme="terminal"] .session-row { … }`, so a skin can change
