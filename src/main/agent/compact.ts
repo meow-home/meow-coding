@@ -81,8 +81,16 @@ export function hardTruncate(
 ): TranscriptItem[] {
   if (measure(items) <= targetTokens) return items
   const cleared: TranscriptItem[] = items.map(item =>
-    item.kind === 'tool' && item.tool.output !== undefined
-      ? { kind: 'tool', tool: { ...item.tool, output: CLEARED_OUTPUT, error: undefined } }
+    item.kind === 'tool' && (item.tool.output !== undefined || item.tool.images)
+      ? {
+          kind: 'tool',
+          tool: {
+            ...item.tool,
+            output: CLEARED_OUTPUT,
+            error: undefined,
+            ...(item.tool.images ? { images: item.tool.images.map(image => ({ ...image, dropped: true })) } : {})
+          }
+        }
       : item
   )
   if (measure(cleared) <= targetTokens) return cleared

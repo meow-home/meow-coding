@@ -4,7 +4,7 @@ import type { BackgroundProcessStore } from '../background-process-store'
 import type { MonitorStore } from '../monitor-store'
 import type { PollMonitorStore } from '../poll-monitor-store'
 import type { AgentRunContext } from '../run-context'
-import type { ArtifactEntry, QuestionPrompt, QueuedMessage, TodoItem, ToolCallData } from '../../../shared/types'
+import type { ArtifactEntry, QuestionPrompt, QueuedMessage, TodoItem, ToolCallData, ToolImage } from '../../../shared/types'
 
 export type ToolSchema = z.ZodType | Record<string, unknown>
 
@@ -97,4 +97,6 @@ export interface ToolRunResult {
   background?: boolean
   /** Ad-hoc data attached to the persisted ToolCallData (e.g. delegationId). */
   metadata?: Record<string, unknown>
+  /** Stored images, shown to the model and in the chat. */
+  images?: ToolImage[]
 }

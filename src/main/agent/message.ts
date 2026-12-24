@@ -15,6 +15,49 @@ export interface ToLlmOptions {
    * DeepSeek thinking mode requires this for any request that carries tools.
    */
   echoAllReasoning?: boolean
+  /** How images returned by tools reach the model. Absent: as a text note. */
+  images?: ToolImageOptions
+}
+
+/**
+ * `tool-result`: inside the result. `user-message`: in one user message after
+ * the results, for APIs whose tool messages hold text only. `none`: the model
+ * cannot read images, so it gets a note.
+ */
+export type ToolImageForm = 'tool-result' | 'user-message' | 'none'
+
+export interface ToolImageOptions {
+  form: ToolImageForm
+  /** Base64 content of a stored image, or null when the file is gone. */
+  load: (path: string) => string | null
+}
+
+type ToolOutput =
+  | { type: 'text'; value: string }
+  | { type: 'error-text'; value: string }
+  | { type: 'content'; value: Array<{ type: 'text'; text: string } | { type: 'image-data'; data: string; mediaType: string }> }
+
+const IMAGE_DROPPED_NOTE = '[An older image was removed to save context. Run the tool again if you still need it.]'
+const IMAGE_MISSING_NOTE = '[An image from this result is no longer available.]'
+const IMAGE_UNSUPPORTED_NOTE = '[This result has an image, but the current model does not accept images.]'
+
+interface LoadedImage { data: string; mimeType: string }
+
+function resolveImages(call: ToolCallData, opts?: ToolImageOptions): { loaded: LoadedImage[]; notes: string[] } {
+  const loaded: LoadedImage[] = []
+  const notes = new Set<string>()
+  for (const image of call.images ?? []) {
+    if (image.dropped) {
+      notes.add(IMAGE_DROPPED_NOTE)
+    } else if (!opts || opts.form === 'none') {
+      notes.add(IMAGE_UNSUPPORTED_NOTE)
+    } else {
+      const data = opts.load(image.path)
+      if (data === null) notes.add(IMAGE_MISSING_NOTE)
+      else loaded.push({ data, mimeType: image.mimeType })
+    }
+  }
+  return { loaded, notes: [...notes] }
 }
 
 // OpenAI-compatible providers stream `function.arguments` as a raw JSON string;
@@ -70,6 +113,7 @@ export function toLlmMessages(items: TranscriptItem[], opts?: ToLlmOptions): Mod
   const result: ModelMessage[] = []
   let pendingAssistant: { text: string; calls: ToolCallData[]; reasoning?: string } | null = null
   let pendingResults: ModelMessage[] = []
+  let pendingImages: Array<{ type: 'text'; text: string } | { type: 'image'; image: string }> = []
 
   const flush = () => {
     if (pendingAssistant) {
@@ -101,7 +145,11 @@ export function toLlmMessages(items: TranscriptItem[], opts?: ToLlmOptions): Mod
       pendingAssistant = null
     }
     result.push(...pendingResults)
+    // Only after every result of the step: a user message between two results
+    // leaves the later calls unanswered and the provider rejects the request.
+    if (pendingImages.length > 0) result.push({ role: 'user', content: pendingImages })
     pendingResults = []
+    pendingImages = []
   }
 
   const truncate = opts?.truncate
@@ -154,10 +202,25 @@ export function toLlmMessages(items: TranscriptItem[], opts?: ToLlmOptions): Mod
       let value = item.tool.output ?? 'ok'
       if (truncate) value = truncate(item.tool.id, value)
       const error = item.tool.error
-      const output: { type: 'text'; value: string } | { type: 'error-text'; value: string } =
-        error
-          ? { type: 'error-text', value: item.tool.output && value ? `${value}\n\nERROR: ${error}` : error }
-          : { type: 'text', value }
+      const { loaded, notes } = error ? { loaded: [], notes: [] } : resolveImages(item.tool, opts?.images)
+      if (notes.length > 0) value = `${value}\n${notes.join('\n')}`
+      let output: ToolOutput = error
+        ? { type: 'error-text', value: item.tool.output && value ? `${value}\n\nERROR: ${error}` : error }
+        : { type: 'text', value }
+      if (loaded.length > 0 && opts?.images?.form === 'tool-result') {
+        // Exactly one text part: for models before Gemini 3 the Google SDK turns
+        // each one into its own function response with the same id.
+        output = {
+          type: 'content',
+          value: [
+            { type: 'text', text: value },
+            ...loaded.map(img => ({ type: 'image-data' as const, data: img.data, mediaType: img.mimeType }))
+          ]
+        }
+      } else if (loaded.length > 0) {
+        pendingImages.push({ type: 'text', text: `Image returned by the ${item.tool.tool} tool (call ${item.tool.id}):` })
+        for (const img of loaded) pendingImages.push({ type: 'image', image: `data:${img.mimeType};base64,${img.data}` })
+      }
       pendingResults.push({
         role: 'tool',
         content: [{

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { z } from 'zod'
 import { normalizeToolInput, toLlmMessages, toToolDefinition, type TranscriptItem } from '../../src/main/agent/message'
-import type { ChatMessage, ToolCallData } from '../../src/shared/types'
+import type { ChatMessage, ToolCallData, ToolImage } from '../../src/shared/types'
 import type { ToolDefinition } from '../../src/main/agent/tools/types'
 
 function msg(role: ChatMessage['role'], text: string): ChatMessage {
@@ -11,6 +11,74 @@ function msg(role: ChatMessage['role'], text: string): ChatMessage {
 function toolCall(tool: string, input: Record<string, unknown>, id = 'c1'): ToolCallData {
   return { id, tool, input, permission: 'allowed' }
 }
+
+describe('images in tool results', () => {
+  const image = (name: string, dropped?: boolean): ToolImage =>
+    ({ path: name, mimeType: 'image/jpeg', width: 4, height: 4, ...(dropped ? { dropped } : {}) })
+  const load = (file: string): string | null => (file === 'gone.jpg' ? null : `b64-${file}`)
+  const step = (...tools: ToolCallData[]): TranscriptItem[] => [
+    { kind: 'message', message: msg('user', 'look') },
+    { kind: 'message', message: msg('assistant', '') },
+    ...tools.map(tool => ({ kind: 'tool' as const, tool })),
+    { kind: 'message', message: msg('user', 'next') }
+  ]
+  const call = (id: string, images: ToolImage[], over: Partial<ToolCallData> = {}): ToolCallData =>
+    ({ ...toolCall('shot', {}, id), output: `out ${id}`, images, ...over })
+  const outputs = (messages: ReturnType<typeof toLlmMessages>): unknown[] =>
+    messages.flatMap(m => (m.role === 'tool' ? m.content.map(p => (p.type === 'tool-result' ? p.output : null)) : []))
+
+  it('puts them inside the result, after a single text part', () => {
+    const out = toLlmMessages(step(call('c1', [image('a.jpg'), image('b.jpg'), image('gone.jpg')])), {
+      images: { form: 'tool-result', load }
+    })
+    expect(outputs(out)).toEqual([{
+      type: 'content',
+      value: [
+        { type: 'text', text: expect.stringMatching(/^out c1\n\[.*no longer available/) },
+        { type: 'image-data', data: 'b64-a.jpg', mediaType: 'image/jpeg' },
+        { type: 'image-data', data: 'b64-b.jpg', mediaType: 'image/jpeg' }
+      ]
+    }])
+  })
+
+  it('sends one user message after all parallel results', () => {
+    const out = toLlmMessages(step(call('c1', [image('a.jpg')]), call('c2', [image('b.jpg')])), {
+      images: { form: 'user-message', load }
+    })
+    expect(out.map(m => m.role)).toEqual(['user', 'assistant', 'tool', 'tool', 'user', 'user'])
+    expect(outputs(out)).toEqual([{ type: 'text', value: 'out c1' }, { type: 'text', value: 'out c2' }])
+    expect(out[4].content).toEqual([
+      { type: 'text', text: 'Image returned by the shot tool (call c1):' },
+      { type: 'image', image: 'data:image/jpeg;base64,b64-a.jpg' },
+      { type: 'text', text: 'Image returned by the shot tool (call c2):' },
+      { type: 'image', image: 'data:image/jpeg;base64,b64-b.jpg' }
+    ])
+  })
+
+  it.each([
+    ['a model without image input', { form: 'none' as const, load }, image('a.jpg'), /does not accept images/],
+    ['no image options', undefined, image('a.jpg'), /does not accept images/],
+    ['a missing file', { form: 'user-message' as const, load }, image('gone.jpg'), /no longer available/],
+    ['a dropped image', { form: 'tool-result' as const, load }, image('a.jpg', true), /removed to save context/]
+  ])('gives a text note for %s', (_name, images, img, note) => {
+    const out = toLlmMessages(step(call('c1', [img])), { images })
+    expect(out).toHaveLength(4)
+    expect(outputs(out)).toEqual([{ type: 'text', value: expect.stringMatching(note) }])
+  })
+
+  it('sends no image with a failed call', () => {
+    const out = toLlmMessages(step(call('c1', [image('a.jpg')], { error: 'boom' })), {
+      images: { form: 'user-message', load }
+    })
+    expect(out).toHaveLength(4)
+    expect(outputs(out)).toEqual([{ type: 'error-text', value: 'out c1\n\nERROR: boom' }])
+  })
+
+  it('changes nothing for a transcript without images', () => {
+    const items = step({ ...toolCall('bash', {}, 'c1'), output: 'x' })
+    expect(toLlmMessages(items, { images: { form: 'tool-result', load } })).toEqual(toLlmMessages(items))
+  })
+})
 
 describe('normalizeToolInput', () => {
   it('passes plain objects through unchanged', () => {

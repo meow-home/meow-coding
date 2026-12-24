@@ -6,7 +6,7 @@ import type { AgentRunContext } from './run-context'
 import { t } from '../i18n'
 import { formatLlmError } from './llm'
 import { toLlmMessages } from './message'
-import type { ToLlmOptions, TranscriptItem } from './message'
+import type { ToLlmOptions, ToolImageOptions, TranscriptItem } from './message'
 import type { ToolContext, ToolDefinition } from './tools/types'
 import type { PermissionDecision } from './permission'
 import { planCompaction, serializeItems, buildCompactionPrompt, buildInlineCompactionPrompt, compactTranscript, compactWithPrefix, PROMPT_CACHE_TTL_MS, SUMMARY_MIN_OUTPUT_TOKENS, COMPACTION_MARKER, hardTruncate, usableContextTokens, fitHeadToBudget, resolveCompactionSettings } from './compact'
@@ -92,6 +92,10 @@ export interface LoopDeps {
   maxOutputTokensWire?: number
   /** Provider reject context overflow — ghi trần context học được. */
   onContextOverflow?: (promptTokens: number, message?: string) => void
+  /** Whether the model reads images; absent = no, tool images become a text note. */
+  acceptsImages?: () => boolean
+  /** Base64 content of a stored tool image, or null when the file is gone. */
+  loadImage?: (path: string) => string | null
   compaction?: CompactionSettings
   toolOutput?: { maxBytes: number; maxLines: number }
   truncation?: TruncationStore
@@ -763,7 +767,10 @@ export class SessionRunner {
   // Appends one completed call. The tool-loop check sees the tool's own result
   // (before any note), and its note rides on that result.
   private finishCall(call: ToolCallData, cut?: CutReason): Exclude<ToolLoopVerdict, { kind: 'ok' }> | undefined {
-    const verdict = this.toolLoop.observe({ tool: call.tool, input: call.input, output: call.output, error: call.error })
+    // Image paths are content hashes, so a new picture is a new result even
+    // when the text around it is the same.
+    const output = call.images ? [call.output, ...call.images.map(i => i.path)].join('\n') : call.output
+    const verdict = this.toolLoop.observe({ tool: call.tool, input: call.input, output, error: call.error })
     const tripped = verdict.kind === 'ok' ? undefined : verdict
     if (tripped) {
       attachNote(call, toolLoopNote(tripped))
@@ -931,6 +938,7 @@ export class SessionRunner {
           call.output = r.output
           call.error = r.error
           if (r.metadata) call.metadata = r.metadata
+          if (r.images?.length) call.images = r.images
           if (!r.error) {
             // The tool has already run, so PostToolUse can only reshape what the
             // model reads: replace the output, or add context beside it.
@@ -1190,8 +1198,15 @@ export class SessionRunner {
   private toLlmOpts(): ToLlmOptions {
     return {
       ...(this.deps.llm.echoAllReasoning?.(this.deps.model) ? { echoAllReasoning: true } : {}),
+      images: this.imageOpts(),
       ...this.truncationOpts()
     }
+  }
+
+  private imageOpts(): ToolImageOptions {
+    const { loadImage, acceptsImages, llm } = this.deps
+    if (!loadImage || !acceptsImages?.()) return { form: 'none', load: () => null }
+    return { form: llm.toolImageForm ?? 'user-message', load: loadImage }
   }
 
   private truncationOpts(): { truncate?: (toolId: string, text: string) => string } {

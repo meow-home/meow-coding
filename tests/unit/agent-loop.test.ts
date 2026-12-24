@@ -2483,6 +2483,36 @@ describe('SessionRunner response cuts', () => {
   })
 })
 
+describe('SessionRunner tool images', () => {
+  const image = { path: 'a.jpg', mimeType: 'image/jpeg', width: 1, height: 1 }
+  const runWith = async (overrides: Partial<LoopDeps>, form?: LlmClient['toolImageForm']) => {
+    const h = makeHarness({ tools: new Map([['shot', stubTool('shot', async () => ({ output: 'taken', images: [image] }))]]), ...overrides })
+    if (form) (h.llm as LlmClient).toolImageForm = form
+    h.llm.queue = [
+      [{ kind: 'tool-call', toolCallId: 'c1', toolName: 'shot', toolInput: {} }, { kind: 'finish' }],
+      textParts('ok')
+    ]
+    await h.runner.run()
+    return { h, sent: JSON.stringify(h.llm.calls[1].messages) }
+  }
+  const loadImage = (): string => 'QUJD'
+
+  it('stores the reference and sends the image in the form the provider takes', async () => {
+    const { h, sent } = await runWith({ acceptsImages: () => true, loadImage })
+    expect(toolItems(h.items)[0].images).toEqual([image])
+    expect(sent).toContain('data:image/jpeg;base64,QUJD')
+    expect((await runWith({ acceptsImages: () => true, loadImage }, 'tool-result')).sent).toContain('"type":"image-data"')
+  })
+
+  it('sends a note instead when the model does not read images', async () => {
+    for (const overrides of [{ loadImage }, { loadImage, acceptsImages: () => false }]) {
+      const { sent } = await runWith(overrides)
+      expect(sent).not.toContain('QUJD')
+      expect(sent).toContain('does not accept images')
+    }
+  })
+})
+
 describe('SessionRunner tool loops', () => {
   const sameRead = (i: number): LlmStreamPart[] => [
     { kind: 'tool-call', toolCallId: `tc-${i}`, toolName: 'read', toolInput: { file_path: 'a.ts' } },
@@ -2499,6 +2529,20 @@ describe('SessionRunner tool loops', () => {
     expect(tools[2].output).toContain('returned the same result 3 times')
     expect(userTexts(h.items)).toEqual([])
     expect(doneEvent(h.events).reason).toBe('complete')
+  })
+
+  it('does not take a new image under the same text for a repeat', async () => {
+    let n = 0
+    const shot = (changing: boolean) => stubTool('read', async () => ({
+      output: 'screenshot',
+      images: [{ path: changing ? `${n++}.jpg` : 'same.jpg', mimeType: 'image/jpeg', width: 1, height: 1 }]
+    }))
+    for (const [changing, noted] of [[true, false], [false, true]] as const) {
+      const h = makeHarness({ tools: new Map([['read', shot(changing)]]), maxSteps: 10 })
+      h.llm.queue = [sameRead(1), sameRead(2), sameRead(3), textParts('ok')]
+      await h.runner.run()
+      expect(toolItems(h.items)[2].output?.includes('returned the same result 3 times')).toBe(noted)
+    }
   })
 
   it('climbs the ladder on a persisting tool loop and ends stuck/tool when it cannot pause', async () => {

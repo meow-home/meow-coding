@@ -318,6 +318,14 @@ describe('createOpenAICompatibleLlm', () => {
   })
 })
 
+describe('toolImageForm', () => {
+  it('uses the tool result only where the provider converter keeps images', () => {
+    expect(createLlm('anthropic', 'k').toolImageForm).toBe('tool-result')
+    expect(createLlm('google', 'k').toolImageForm).toBe('tool-result')
+    expect(createLlm('openai', 'k').toolImageForm).toBe('user-message')
+  })
+})
+
 describe('echoAllReasoning', () => {
   it('is on for a DeepSeek endpoint under a generic OpenAI-compatible provider id', () => {
     expect(createLlm('openai', 'k', 'https://api.deepseek.com').echoAllReasoning!('deepseek-flash')).toBe(true)

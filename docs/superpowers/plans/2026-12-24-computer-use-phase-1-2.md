@@ -59,7 +59,7 @@ askComputerAccess?(req: ComputerAccessRequest): Promise<boolean>             // 
 |---|---|---|
 | `MAX_LIVE_IMAGES` / `KEEP_IMAGES` | 20 / 5 | `image-pruning.ts` |
 | `IMAGE_RETENTION_MS` | 30 days | `tool-images.ts` |
-| `MAX_LONG_EDGE` / `MAX_PIXELS` / JPEG quality | 1568 / 1_150_000 / 80 | `computer/coords.ts` |
+| `MAX_LONG_EDGE` / `MAX_PIXELS` / JPEG quality | 1568 / 1_150_000 / 80 | `image-fit.ts`, `normalize-image.ts` |
 | `GRANT_IDLE_MS` / `GRANT_MAX_MS` | 2 h / 24 h | `computer/grants.ts` |
 | `USER_ACTIVE_MS` | 2_000 | `computer/service.ts` |
 | `MAX_ACTIONS` / `MAX_ELEMENTS` | 20 / 60 | `tools/computer.ts` |
@@ -73,16 +73,16 @@ askComputerAccess?(req: ComputerAccessRequest): Promise<boolean>             // 
 
 Files: new `src/main/tool-images.ts`, `tests/unit/tool-images.test.ts`; `src/main/index.ts`, `src/main/meow-agent-manager.ts`.
 
-- [ ] Tests (temp directory): save returns a path under `<root>/<sessionId>/`; a session id with `..` or a slash cannot
+- [x] Tests (temp directory): save returns a path under `<root>/<sessionId>/`; a session id with `..` or a slash cannot
       escape the root; `load` returns base64 and serves a second read from cache; `load` of a missing file returns `null`;
       `removeSession` deletes only that folder; `purgeOlderThan` keeps newer files.
-- [ ] `ToolImageStore(root, normalize)` with `save(sessionId, bytes, mimeType)`, `load(path)`, `removeSession`, `purgeOlderThan`.
+- [x] `ToolImageStore(root, normalize)` with `save(sessionId, bytes, mimeType)`, `load(path)`, `removeSession`, `purgeOlderThan`.
       The cache holds 24 entries; files are never rewritten, so entries never go stale.
-- [ ] `normalize(bytes, mimeType)` is injected. In `index.ts` it uses Electron `nativeImage`: shrink to the
+- [x] `normalize(bytes, mimeType)` is injected. In `index.ts` it uses Electron `nativeImage`: shrink to the
       `MAX_LONG_EDGE`/`MAX_PIXELS` limits, encode PNG or JPEG, return `null` when `isEmpty()`.
-- [ ] Root is `userData/tool-images`. Purge at startup. In `removeAgent` of the manager, collect the session ids before
+- [x] Root is `userData/tool-images`. Purge at startup. In `removeAgent` of the manager, collect the session ids before
       `store.deleteForAgent` and remove their folders.
-- [ ] Docs: `06-data-and-storage.md`, `src/main/AGENTS.md`.
+- [x] Docs: `06-data-and-storage.md`, `src/main/AGENTS.md`.
 
 Done when: the new tests pass and deleting a session leaves no folder.
 
@@ -91,16 +91,16 @@ Done when: the new tests pass and deleting a session leaves no folder.
 Files: `src/shared/types.ts`, `src/main/agent/{message,token,llm,loop}.ts`, `src/main/agent/tools/types.ts`; tests
 `agent-message.test.ts`, `agent-token.test.ts`, `agent-loop.test.ts`.
 
-- [ ] Tests for `toLlmMessages`:
+- [x] Tests for `toLlmMessages`:
   - `tool-result` form: output is `content` with the text first, then `image-data` parts.
   - `user-message` form: two parallel calls with images give assistant, result, result, **then one** user message with a
     label and an image per call. No user message appears between the results.
   - `none`, a missing file, and `dropped` each give a text note and no image.
   - A call with an error keeps its `error-text` result; its images are not sent.
   - Without images, the output equals today's output exactly.
-- [ ] Test for `estimateUsage`: a 1 MB `image-data` part costs under 5,000 tokens. It fails today, because only `data:` URLs are
+- [x] Test for `estimateUsage`: a 1 MB `image-data` part costs under 5,000 tokens. It fails today, because only `data:` URLs are
       recognized.
-- [ ] `ToLlmOptions.images?: { form: 'tool-result' | 'user-message' | 'none'; load(path): string | null }`.
+- [x] `ToLlmOptions.images?: { form: 'tool-result' | 'user-message' | 'none'; load(path): string | null }`.
       `flush()` collects images while results are pending and appends the user message after them:
 
 ```ts
@@ -110,10 +110,10 @@ pendingResults = []
 pendingImages = []
 ```
 
-- [ ] `token.ts`: the JSON replacer also swaps `data` for the placeholder in an object with `type: 'image-data'`.
-- [ ] `LlmClient.imageForm`: `tool-result` for `anthropic` and `google`, otherwise `user-message`. The SDK's OpenAI-compatible
+- [x] `token.ts`: the JSON replacer also swaps `data` for the placeholder in an object with `type: 'image-data'`.
+- [x] `LlmClient.toolImageForm`: `tool-result` for `anthropic` and `google`, otherwise `user-message`. The SDK's OpenAI-compatible
       converter runs `JSON.stringify` on `content` results, so `tool-result` there would send base64 as text.
-- [ ] `LoopDeps.acceptsImages?: () => boolean` and `loadImage?`. `toLlmOpts()` builds `images` from them, so the size estimate
+- [x] `LoopDeps.acceptsImages?: () => boolean` and `loadImage?`. `toLlmOpts()` builds `images` from them, so the size estimate
       and the request use the same options. `runCall` copies `r.images` to `call.images`.
 
 Done when: new tests pass and `prompt-cache-prefix.test.ts` and `anthropic-cache-wire.test.ts` pass unchanged.

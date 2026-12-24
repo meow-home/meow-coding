@@ -193,6 +193,9 @@ loop:
   decide hooks + permission for every call (up front, concurrently)
   run calls in model-order batches (concurrencySafe + allow together, ≤ 10 in flight; others alone)
   append each result in model order; a tool-loop verdict or the cut adds a [meow] note to that result
+  (images a tool returned are stored on the call as `images: ToolImage[]`; `toLlmMessages` sends them inside the
+  result on Anthropic/Google, in one user message after all results of the step on OpenAI-compatible providers,
+  and as a text note when the model does not read images)
   a tool-loop trip, or a repetition surviving alongside calls, climbs the same ladder (several trips in
   one response move it once): level 2 sets antiRepetition on the next step, level 3 force-compacts first,
   past level 3 → the same pauseForRecovery() pause (Continue/Stop/custom), Stop ending

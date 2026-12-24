@@ -63,6 +63,12 @@ export interface LlmClient {
   stream(opts: LlmStreamOptions): AsyncGenerator<LlmStreamPart>
   /** True when the model needs every past reasoning_content echoed back (DeepSeek thinking mode). */
   echoAllReasoning?(modelId: string): boolean
+  /**
+   * Where this provider accepts images returned by tools. The OpenAI-compatible
+   * converter stringifies a tool result's parts, which would send the image as
+   * base64 text, so those providers get a user message. Absent: user message.
+   */
+  toolImageForm?: 'tool-result' | 'user-message'
 }
 
 type StreamProviderOptions = NonNullable<Parameters<typeof streamText>[0]['providerOptions']>
@@ -322,6 +328,7 @@ export function createLlm(provider: string, apiKey: string, baseUrl?: string, re
   }
 
   return {
+    toolImageForm: provider === 'anthropic' || provider === 'google' ? 'tool-result' : 'user-message',
     stream(opts: LlmStreamOptions): AsyncGenerator<LlmStreamPart> {
       return withRetry(
         (budget) => rawStream(budget === undefined ? opts : { ...opts, maxOutputTokens: budget }),
