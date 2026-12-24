@@ -25,23 +25,18 @@ React renderer (no direct Node/Electron access).
   `line-send-gutter`),
   `processes/` (the Tasks tab body: `TasksPanel`),
   `file-content/FileContentView`, `chat/`, `settings/`, `terminal/` (terminal panel with `TerminalView` and `TerminalTabBody`).
-- `src/styles.css` — thirteen themes: One Dark Pro Darker (default; chrome `#1e2227`, work area `#23272e`,
-  raised cards/menus `#2c313a`, accent `#4d78cc`/`#61afef`), Light+, and eleven **structural skins** —
-  Terminal 84 (mono, square, 1px frames, no shadows), Paper Ledger (serif, hairline rules, underlined
-  tabs), Aurora Glass (translucent floating panels, blur, pill tabs), Sticker Press (2px ink
-  borders, hard shadows, chunky labels), Cobalt 84 (mono/square on a cobalt surface ramp with no
-  borders, amber transcript highlights), Sequoia / Sequoia Dark (macOS material: translucent
+- `src/styles.css` — six themes: One Dark Pro Darker (default; chrome `#1e2227`, work area `#23272e`,
+  raised cards/menus `#2c313a`, accent `#4d78cc`/`#61afef`), Light+, and four **structural skins** —
+  Sequoia / Sequoia Dark (macOS material: translucent
   sidebar over a wallpaper, flat 12px cards, rounded tabs, system blue; one rule set shared through
-  the `[data-theme^="macos"]` prefix) and Kuromi Pastel / Kuromi Midnight (goth-cute: rounded panels
-  with an ink hairline, a dashed stitch under every card header, pill tabs, filled edge-free
-  selection, rose transcript highlights; shared through the `[data-theme^="kuromi"]` prefix) and
+  the `[data-theme^="macos"]` prefix) and
   Bento Light / Bento Dark (large rounded cards on a canvas, **no borders**: regions differ by
   background only, cool near-neutral grays with one deep blue accent, Inter; shared through the
   `[data-theme^="bento"]` prefix, at the end of the file). Each is
   a full block activated via `[data-theme="..."]` on
-  `<html>`: tokens plus rules scoped `[data-theme="terminal"] .session-row { … }`, so a skin can change
+  `<html>`: tokens plus rules scoped `[data-theme^="macos"] .session-row { … }`, so a skin can change
   radii, borders, typography, shadows and control geometry without component changes. Ink painted on
-  an `--accent` fill comes from `--on-accent` (lime/pink accents cannot carry white); a skin that
+  an `--accent` fill comes from `--on-accent` (a bright accent cannot carry white); a skin that
   restyles the send button must restate its `:disabled`/`:hover` states (base rules come later).
   Spacing on a 4px scale, controls use Tailwind default sizes. Font: UI sans (Segoe UI
   Variable/system-ui) for all text, mono (JetBrains Mono) for terminal/data/code labels. Mono sharing a

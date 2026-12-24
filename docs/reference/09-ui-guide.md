@@ -698,8 +698,8 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
 
 ### The `border-radius` trap
 
-Radii come from the theme tokens (`--radius*`, `--menu-radius`), and the square skins (Terminal 84,
-Cobalt 84) set every one of them to 0. Never hard-code a radius on a control: use
+Radii come from the theme tokens (`--radius*`, `--menu-radius`), and each skin sets
+its own values. Never hard-code a radius on a control: use
 `var(--radius-sm)` / `var(--radius)` and let the skin decide, and reserve `border-radius: 0` for a
 surface that must stay flush (a full-bleed row, the pane's tab strip). A blanket
 `.git-panel * { border-radius: 0 }` used to square the Git pane; it hid the skin's rounding and had to
@@ -718,8 +718,8 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
 
 ## 9.6 Theming
 
-- Thirteen themes live in `styles.css` as full blocks on `<html>`; `:root` is the default and the other
-  twelve are attribute blocks. `theme.ts` owns the list (`THEME_OPTIONS`: id, label, description, kind,
+- Six themes live in `styles.css` as full blocks on `<html>`; `:root` is the default and the other
+  five are attribute blocks. `theme.ts` owns the list (`THEME_OPTIONS`: id, label, description, kind,
   preview swatches), so the settings cards and the sidebar menu cannot drift.
   - **`dark`** (default) mirrors VS Code's **One Dark Pro Darker** (Atom One Dark): `#1e2227`
     chrome (`--bg`, `--bg-panel`, `--bg-sidebar`, `--bg-tab-inactive`) around a `#23272e` work area
@@ -731,30 +731,6 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     hues follow One Dark's syntax palette (green `#98c379`, yellow `#e5c07b`, orange `#d19a66`, red
     `#e06c75`).
   - **`light`** — the VSCode Light+ palette.
-  - **`terminal`** — *Terminal 84*: monospace for all UI text (`--font-ui`), square corners, 1px
-    frames, no shadows, square tabs, inverted (accent-on-ink) active rows, square composer card.
-    Mono reads ~10% larger than the sans UI at equal px, so the skin carries its own tighter type
-    ramp (`--fs-*` overridden in the block: 10.8px body / 9.75px meta / 9.2px labels at the
-    default 13px root).
-  - **`paper`** — *Paper Ledger*: editorial print. Serif display (`--font-display`) and message text,
-    hairline rules, no fills/shadows/radii, underlined tabs, `You`/`Meow` speaker labels, text-only
-    send action.
-  - **`glass`** — *Aurora Glass*: floating translucent panels with `backdrop-filter`, 18–20px radii,
-    pill tabs, gradient user bubble, glowing composer, floating status bar over a colour mesh.
-  - **`sticker`** — *Sticker Press*: neo-brutalist. 2px ink borders, hard offset shadows, uppercase
-    labels, bright blocks, bordered chips/pills, pressed-looking controls.
-  - **`cobalt`** — *Cobalt 84*: Terminal 84's shape language (mono UI, square corners, square and
-    slimmer scrollbar thumbs, dense type ramp, uppercase micro-labels) on a cobalt ground. Surfaces are separated by a six-step ramp
-    (`#080f19` → `#0d1726` → `#142234` → `#17273d` → `#1e3452` → `#27507d`) instead of borders: the
-    title bar merges with the feed, the composer shares the feed surface (one continuous column from
-    the transcript to the footer) and cards step up in tone. The single drawn edge is the chat/pane
-    split — both sides paint the chat surface, so a 1px `--hairline-strong` line, continued by the tab
-    strip in the title bar, carries the separation. Cobalt `#2b7fff` is the only interactive hue
-    (active session/pane tab, send button, focus); amber `#ff9d21` / `#ffb454` is the only transcript
-    highlight (inline code, `strong`, links, list markers, tool badges). The
-    `--amber*` tokens exist only in this block and every rule reading them is scoped
-    `[data-theme="cobalt"]`. Focus lifts the composer surface plus a soft glow instead of drawing a
-    ring.
   - **`macos`** — *Sequoia*: macOS material. The sidebar, the title-bar brand and the status bar are a
     translucent fill over a soft wallpaper (`backdrop-filter`); the title bar therefore leaves the
     brand column transparent (a hard-stop gradient paints `--bg-chat` from the brand's right edge on,
@@ -776,21 +752,6 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
   - **`macos-dark`** — *Sequoia Dark*: the same rules over dark tokens (window `#141416`, canvas
     `#1e1e20`, cards `#2c2c2e`, accent `#0077e6`, links `#0a84ff`). Both ids share one set of
     structural rules through the `[data-theme^="macos"]` prefix selector.
-  - **`kuromi-pastel`** / **`kuromi-midnight`** — *Kuromi Pastel* / *Kuromi Midnight*: goth-cute, one
-    shape language on two grounds, shared through the `[data-theme^="kuromi"]` prefix. Panels round to
-    `0.75rem` and carry a solid `--hairline` rim, every card header is separated by a **dashed stitch**
-    line (`--hairline-strong`) instead of a fill edge, pane tabs are pills and the active one is the
-    accent fill, the selected session/project is a filled block (never a left edge), the send button is
-    circular and the status bar is the one loud accent block (`--status-bg` + its own `--status-ink`,
-    which every `.sb-*` label inside it inherits). The ramp stays desaturated so the skins read pastel
-    rather than vivid: pastel is lilac paper (`--bg` `#f4eef7`, `--bg-chat` `#faf7fc`, `--bg-panel`
-    `#ffffff`, `--bg-sidebar` `#ece3f1`) with a dusty mauve accent (`--accent` `#7d5c90`, white ink) and
-    a rose transcript highlight (`--pink` `#a8507a`); midnight is deep plum (`#17121b` / `#1b1520` /
-    `#241d2a` / `#120e16`) with a soft lilac accent (`#b596c6`, near-black ink) and a pastel-rose
-    highlight (`#e8a7c4`). Rose is the only hue inside the feed — inline code on a `--pink-dim` well in
-    `--code-text`, links underlined clear of the descenders, `ul` markers a rose star, tool badges rose —
-    and the mauve accent never appears in feed text. The composer mascot is **not** themed: it stays the
-    calico cat in every skin (`MeowPet.tsx` keeps its own `--meow-*` colourway tokens).
   - **`bento-light`** / **`bento-dark`** — *Bento Light* / *Bento Dark*: large rounded cards on a canvas with
     **no borders**; regions, components and text are told apart by background and ink only. Shared through
     the `[data-theme^="bento"]` prefix, at the end of `styles.css`. Status colours are tint/ink pairs
@@ -820,28 +781,29 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
   (`.lucide` in `styles.css`), rounded corners and an 18% tint inside closed shapes. Do not import
   `lucide-react` anywhere else.
 - Skins are still one `data-theme` flip: the structural rules are scoped
-  `[data-theme="terminal"] .session-row { … }` and sit next to the token block, so no component knows
+  `[data-theme^="macos"] .session-row { … }` and sit next to the token block, so no component knows
   about them. Radius tokens (`--radius*`, `--menu-radius`), `--font-ui`/`--font-display` and
   `--shadow-*` do most of the work; the per-skin rules restyle tabs, the composer, cards and the
   title bar.
 - `--on-accent` is the ink painted on an `--accent` fill (primary buttons, the user bubble, the
-  send-line gutter). It is white for One Dark / Light+ / Paper / Sequoia / Kuromi Pastel and near-black
-  for Terminal / Glass / Sticker / Cobalt / Kuromi Midnight, because a lime, pink or cobalt accent
-  cannot carry white text. Never hardcode
+  send-line gutter). It is white in every current theme, but a bright accent could not
+  carry white text. Never hardcode
   `#fff` on an accent fill, and restate `:disabled`/`:hover` for the send button when a skin changes
   it (the base rules come later in the file).
 - The choice persists in `localStorage` under `meow.theme`. Two pickers read `THEME_OPTIONS`: the
   Settings → Personalize cards and the Sidebar footer's `Theme` dropdown (selector rows with check
   marks). The footer's other button opens Settings directly; Providers and Check update are reachable
   there (Settings opens on the Providers tab, and the Updates tab checks for updates).
+- An unknown stored id (including the removed `terminal`, `paper`, `glass`, `sticker`, `cobalt` and
+  `kuromi-*` skins) falls back to `dark`.
 - `applyTheme(theme?)` sets `data-theme` **and** calls `window.api.setTitleBarTheme(resolved)` so the
   Windows `titleBarOverlay` min/max/close buttons follow the app theme (without this they stay dark
   in light mode). The bar itself paints `var(--bg-chat)` — the same surface as that overlay strip (see [11.5](11-conventions-and-pitfalls.md) for the subpixel seam behind this).
 - `watchTheme()` listens for `storage` events, which fire across same-origin windows, so a theme
   change made elsewhere is applied without a reload.
 - `window-chrome.ts`'s `TITLE_BAR_COLORS` has one entry per theme (it must equal that theme's
-  `--bg-chat`); `window-chrome.test.ts` iterates them. Shiki uses `light-plus` for `light` / `paper`
-  and `dark-plus` for the dark themes (`highlight.ts`). `theme-tokens.test.ts` asserts every theme
+  `--bg-chat`); `window-chrome.test.ts` iterates them. Shiki uses `light-plus` for `light` / `macos` /
+  `bento-light` and `dark-plus` for the dark themes (`highlight.ts`). `theme-tokens.test.ts` asserts every theme
   defines every token and that text/ink contrast stays readable.
 - App-wide font size persists in `localStorage` under `meow.fontSize` (default 13, range 8–40px,
   integer). `applyFontSize()` in `font.ts` sets `font-size` on `<html>`/`<body>`; `watchFontSize()`

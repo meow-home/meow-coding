@@ -449,7 +449,7 @@ Everything else: $ARGUMENTS
 
 | Key | Value |
 |---|---|
-| `meow.theme` | one of `'dark'` (default), `'light'`, `'terminal'`, `'paper'`, `'glass'`, `'sticker'`, `'cobalt'`, `'macos'`, `'macos-dark'`, `'kuromi-pastel'`, `'kuromi-midnight'`, `'bento-light'`, `'bento-dark'` |
+| `meow.theme` | one of `'dark'` (default), `'light'`, `'macos'`, `'macos-dark'`, `'bento-light'`, `'bento-dark'` |
 | `meow.language` | `'en'` (default) / `'vi'` — mirror of `meow.json`'s `language` so the first paint is already translated |
 | `meow.rightpanel.open` | `'1'` / `'0'` |
 | `meow.rightpanel.tab` | `'tree'` / `'artifacts'` |

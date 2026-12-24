@@ -43,41 +43,6 @@ export const THEME_OPTIONS: ThemeOption[] = [
     swatches: ['#ffffff', '#0066b8', '#098658']
   },
   {
-    id: 'terminal',
-    label: 'Terminal 84',
-    description: 'Monospace everything, square frames, square tabs, prompt composer.',
-    kind: 'dark',
-    swatches: ['#070a09', '#3ddc84', '#0a0e0c']
-  },
-  {
-    id: 'paper',
-    label: 'Paper Ledger',
-    description: 'Editorial print: serif type, hairline rules, underlined tabs.',
-    kind: 'light',
-    swatches: ['#f4eee2', '#a63a2b', '#fbf7ee']
-  },
-  {
-    id: 'glass',
-    label: 'Aurora Glass',
-    description: 'Floating translucent panels, blur, pill tabs, glowing composer.',
-    kind: 'dark',
-    swatches: ['#0b0a14', '#b388ff', '#7ce7ff']
-  },
-  {
-    id: 'sticker',
-    label: 'Sticker Press',
-    description: 'Neo-brutalist: 2px ink borders, hard shadows, chunky labels.',
-    kind: 'dark',
-    swatches: ['#fff1cf', '#ff4d6d', '#14110f']
-  },
-  {
-    id: 'cobalt',
-    label: 'Cobalt 84',
-    description: 'Blue terminal: mono, square, tonal surfaces, amber transcript highlights.',
-    kind: 'dark',
-    swatches: ['#0d1726', '#2b7fff', '#ff9d21']
-  },
-  {
     id: 'macos',
     label: 'Sequoia',
     description: 'macOS material: translucent sidebar, soft cards, system blue.',
@@ -90,20 +55,6 @@ export const THEME_OPTIONS: ThemeOption[] = [
     description: 'The same macOS material over a dark wallpaper.',
     kind: 'dark',
     swatches: ['#1e1e20', '#0a84ff', '#2c2c2e']
-  },
-  {
-    id: 'kuromi-pastel',
-    label: 'Kuromi Pastel',
-    description: 'Soft lilac paper, stitched card headers, dusty rose highlights.',
-    kind: 'light',
-    swatches: ['#faf7fc', '#7d5c90', '#a8507a']
-  },
-  {
-    id: 'kuromi-midnight',
-    label: 'Kuromi Midnight',
-    description: 'Deep plum surfaces, stitched headers, a soft lilac accent.',
-    kind: 'dark',
-    swatches: ['#1b1520', '#b596c6', '#e8a7c4']
   }
 ]
 
