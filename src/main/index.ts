@@ -36,6 +36,7 @@ import type { DesktopDriver } from './computer/driver-protocol'
 import { E2EDesktopDriver } from './computer/e2e-driver'
 import { appIcon } from './computer/icons'
 import { WindowOverlay } from './computer/overlay'
+import { ScreenOverlay } from './computer/control-overlay'
 import { createOverlaySurface } from './computer/overlay-window'
 import { ComputerService } from './computer/service'
 import { createSelfCheck } from './computer/tiers'
@@ -159,6 +160,13 @@ function packageName(dir: string): string | undefined {
 }
 
 /** Re-read on every call, so a settings save applies without a restart. */
+/** Brings Meow to the front, for example when it needs an answer. */
+function showMeow(): void {
+  if (!win || win.isDestroyed()) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+}
+
 function computerSettings(): ComputerSettings {
   return activeComputerSettings(loadMeowConfig(path.join(app.getPath('userData'), 'meow.json')))
 }
@@ -265,7 +273,11 @@ export class MainApp {
     captureDir: path.join(app.getPath('userData'), 'computer-captures'),
     log: message => this.systemLogger.log('INFO', 'main', `computer: ${message}`),
     icon: appIcon,
-    onChange: (agentId, apps) => { win?.webContents.send(Channels.EventComputerState, { agentId, apps }) }
+    onChange: (agentId, state) => { win?.webContents.send(Channels.EventComputerState, { agentId, ...state }) },
+    // The e2e tests must not draw over the real screen.
+    controlOverlay: this.desktopDriver instanceof E2EDesktopDriver ? undefined : new ScreenOverlay(),
+    meowWindow: { hide: () => { if (win?.isVisible()) win.minimize() }, show: showMeow },
+    onEscape: agentId => void this.stopComputer(agentId)
   })
   browserRouter = new BrowserRouter({
     backends: {
@@ -310,7 +322,10 @@ export class MainApp {
     },
     computer: {
       tools: () => (computerSettings().enabled ? createComputerTools(this.computer) : []),
-      state: ownerId => ({ apps: this.computer.status(ownerId).apps })
+      state: ownerId => {
+        const { apps, fullControl } = this.computer.status(ownerId)
+        return { apps, fullControl, mode: computerSettings().mode }
+      }
     },
     userSkillsDir: path.join(app.getPath('userData'), 'skills'),
     userAgentsDir: path.join(app.getPath('userData'), 'agents'),
@@ -566,6 +581,8 @@ export class MainApp {
         // A background sub-agent can take a window after the turn that started it.
         this.computer.releaseOwner(event.agentId)
       }
+      // Meow is minimized during full control, but the question is shown in it.
+      if (event.type === 'prompt-request' && this.computer.controls(event.agentId)) showMeow()
       if (event.type === 'error') {
         mainApp.systemLogger.log('ERROR', 'agent', `agent ${event.agentId}: ${event.message}`)
       }
@@ -1223,7 +1240,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.AgentSetBackground, (_e, agentId: string, background: boolean) =>
     mainApp.setAgentBackground(agentId, background))
   ipcMain.handle(Channels.BackgroundProcsList, (_e, agentId: string) => mainApp.backgroundProcsList(agentId))
-  ipcMain.handle(Channels.ComputerStatus, (_e, agentId: string) => ({ apps: mainApp.computer.appsInUse(agentId) }))
+  ipcMain.handle(Channels.ComputerStatus, (_e, agentId: string) => mainApp.computer.inUse(agentId))
   ipcMain.handle(Channels.ComputerAppsList, () => mainApp.computer.listApps())
   ipcMain.handle(Channels.ComputerStop, (_e, agentId: string) => mainApp.stopComputer(agentId))
   ipcMain.handle(Channels.MonitorsList, (_e, agentId: string) => mainApp.monitorsList(agentId))
@@ -1315,8 +1332,10 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.ChatGetTodos, (_e, agentId: string) => mainApp.meowAgent.getTodos(agentId))
   ipcMain.handle(Channels.ChatIsRunning, (_e, agentId: string) => mainApp.meowAgent.isRunning(agentId))
   ipcMain.handle(Channels.ChatGetPendingPrompt, (_e, agentId: string) => mainApp.meowAgent.getPendingPrompt(agentId))
-  ipcMain.handle(Channels.ChatRespondPrompt, (_e, agentId: string, promptId: string, resp: PromptResponse) =>
-    mainApp.meowAgent.respondPrompt(agentId, promptId, resp))
+  ipcMain.handle(Channels.ChatRespondPrompt, (_e, agentId: string, promptId: string, resp: PromptResponse) => {
+    if (mainApp.computer.controls(agentId)) win?.minimize()
+    return mainApp.meowAgent.respondPrompt(agentId, promptId, resp)
+  })
   ipcMain.handle(Channels.PromptStatesList, () => {
     const byProject = new Map<string, string[]>()
     for (const { agentId } of mainApp.meowAgent.listPendingPrompts()) {
@@ -1500,6 +1519,8 @@ app.whenReady().then(async () => {
   mainApp.embeddedBrowser.onPanelRequest((agentId) => {
     win?.webContents.send(Channels.EventBrowserPanelRequest, { agentId })
   })
+  // Nobody sees the border then, and Windows takes no input.
+  powerMonitor.on('lock-screen', () => mainApp.computer.endFullControl())
   mainApp.systemLogger.prune(7)
   mainApp.meowAgent.truncationCleanup()
   mainApp.meowAgent.purgeStaleSubagents()

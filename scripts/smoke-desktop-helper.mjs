@@ -135,6 +135,13 @@ async function smokeForm(call, id, app) {
   await call('window.capture', { ...capture, windowId: id, path: red, region: { x: rect.x + 10, y: rect.y - 80, width: 40, height: 40 } })
   check('sees the right color', isColor(red, [200, 30, 60]))
 
+  const { bounds } = (await call('screen.state', {})).windows.find(w => w.id === id)
+  const masked = path.join(dir, 'masked.jpg')
+  const screenshot = await call('screen.capture', { ...capture, path: masked, region: bounds, allow: [], known: [] })
+  check('paints over windows that are not allowed', screenshot.masked === true && isColor(masked, [58, 62, 68]), screenshot)
+  const refused = await call('input.text', { text: 'x', expect: id })
+  check('refuses input without full control', refused.error === 'stopped', refused)
+
   const drawing = await call('window.overlay', { windowId: id, overlayId: id })
   check('moves only a window that lets clicks through', drawing.error === 'invalid', drawing)
 

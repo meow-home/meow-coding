@@ -13,7 +13,7 @@ interface Props {
 
 export default function ComputerTab({ settings, onChange }: Props) {
   const t = useT()
-  const { enabled, deniedApps, showPointer } = settings
+  const { enabled, deniedApps, showPointer, mode, hideOtherApps } = settings
   const [confirming, setConfirming] = useState(false)
   const [list, setList] = useState<ComputerAppList | null>(null)
   const [adding, setAdding] = useState(false)
@@ -41,7 +41,7 @@ export default function ComputerTab({ settings, onChange }: Props) {
           <div className="context-title-group">
             <h4 className="context-card-title">{t('Computer use')}</h4>
             <p className="context-card-desc">
-              {t('Let Meow see and use the desktop apps you approve. It works in the background, so you keep your mouse and keyboard.')}
+              {t('Let Meow see and use the desktop apps you approve, with your mouse and keyboard or in the background.')}
             </p>
           </div>
         </div>
@@ -65,14 +65,44 @@ export default function ComputerTab({ settings, onChange }: Props) {
           {enabled && (
             <label className="context-check-row">
               <div className="context-check-info">
-                <span className="context-check-title">{t('Show what Meow is doing')}</span>
+                <span className="context-check-title">{t('Work with my mouse and keyboard')}</span>
+                <span className="context-check-desc">
+                  {mode === 'full'
+                    ? t('Meow moves your mouse and types, on the whole screen. It asks each time, and Esc stops it.')
+                    : t('Meow works inside the windows of the apps, and you keep your mouse and keyboard. Some apps do not support it.')}
+                </span>
+              </div>
+              <Switch
+                checked={mode === 'full'}
+                ariaLabel={t('Work with my mouse and keyboard')}
+                onChange={next => onChange({ ...settings, mode: next ? 'full' : 'background' })}
+              />
+            </label>
+          )}
+          {enabled && (
+            <label className="context-check-row">
+              <div className="context-check-info">
+                <span className="context-check-title">{t('Minimize other apps during full control')}</span>
+                <span className="context-check-desc">{t('They come back afterwards. Meow never sees apps you have not approved.')}</span>
+              </div>
+              <Switch
+                checked={hideOtherApps}
+                ariaLabel={t('Minimize other apps during full control')}
+                onChange={next => onChange({ ...settings, hideOtherApps: next })}
+              />
+            </label>
+          )}
+          {enabled && (
+            <label className="context-check-row">
+              <div className="context-check-info">
+                <span className="context-check-title">{t('Show what Meow is doing in the background')}</span>
                 <span className="context-check-desc">
                   {t('Draws a frame and Meow\'s own pointer over the window in use. Your mouse does not move. Actions take a little longer.')}
                 </span>
               </div>
               <Switch
                 checked={showPointer}
-                ariaLabel={t('Show what Meow is doing')}
+                ariaLabel={t('Show what Meow is doing in the background')}
                 onChange={next => onChange({ ...settings, showPointer: next })}
               />
             </label>

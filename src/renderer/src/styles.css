@@ -2276,6 +2276,7 @@ h3 + .browser-section { padding-top: 0; border-top: none; }
 }
 .computer-access-reason p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .computer-access-by { color: var(--text-dim); font-size: var(--fs-sm); }
+.computer-access-control { margin: 0; color: var(--text); }
 .computer-access-apps { margin: 0; padding: 0; list-style: none; }
 .computer-access-apps li { display: flex; align-items: center; gap: 0.833333rem; padding: 0.666667rem 0; }
 .computer-access-apps li + li { border-top: 0.083333rem solid var(--hairline); }

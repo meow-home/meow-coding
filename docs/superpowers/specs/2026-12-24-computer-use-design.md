@@ -279,6 +279,11 @@ window in use. The real pointer does not move. Setting `showPointer`, on by defa
 Typing uses Unicode input. When clipboard write is granted, multi-line text is pasted, and the previous text clipboard is
 restored. There is a 100 ms pause after each click, and `wait` accepts up to 100 s.
 
+**As built** (2026-12-24): full control is asked for with `computer_request_access({ fullControl: true })`, so one card covers
+the apps and the screen. `down`/`up`, `computer_clipboard` and `systemKeys` are left out; `keys.ts` lists the system shortcuts that
+are allowed. `mode` defaults to `full`. Restoring has no setting, and the minimized windows are not saved to disk. The desktop
+and the taskbar can be clicked, and Start searched, without an approval of their own.
+
 ### 6.4 Screenshots and coordinates
 
 - **Size:** `scale = min(1, 1568 / longEdge, sqrt(1_150_000 / (w × h)))`, JPEG quality 80. 1920×1080 becomes 1429×804.

@@ -22,6 +22,8 @@ export class E2EDesktopDriver implements DesktopDriver {
     return this.answer(method, params) as DriverMethods[M]['result']
   }
 
+  onEvent(): void {}
+
   async dispose(): Promise<void> {}
 
   private answer(method: DriverMethod, params: unknown): unknown {
@@ -41,6 +43,16 @@ export class E2EDesktopDriver implements DesktopDriver {
         return { image: window, window, region: { x: 0, y: 0, ...window }, blank: false }
       }
       case 'window.elements': return { window, elements: ELEMENTS, complete: true, covered: false }
+      case 'screen.state': return {
+        windows: [NOTEPAD], foreground: NOTEPAD.id, displays: [{ id: '1', bounds: { x: 0, y: 0, ...window }, primary: true }], at: [NOTEPAD.id, NOTEPAD.id]
+      }
+      case 'screen.capture': {
+        const pixels = Buffer.alloc(WIDTH * HEIGHT * 4, 0xc0)
+        writeFileSync((params as { path: string }).path, nativeImage.createFromBitmap(pixels, window).toJPEG(80))
+        return { image: window, region: { x: 0, y: 0, ...window }, masked: false, changed: false }
+      }
+      case 'windows.hide': return { hidden: [] }
+      case 'window.activate': return { front: true }
       case 'window.overlay': return { visible: false, offset: { x: 0, y: 0 } }
       default: return { outcome: 'done', foregroundChanged: false }
     }

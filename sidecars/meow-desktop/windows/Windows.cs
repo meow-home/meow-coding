@@ -58,7 +58,7 @@ namespace MeowDesktop
         }
 
         /// <summary>What is left of an area when a rectangle is cut out of it.</summary>
-        static IEnumerable<Rectangle> Without(Rectangle area, Rectangle cut)
+        public static IEnumerable<Rectangle> Without(Rectangle area, Rectangle cut)
         {
             cut.Intersect(area);
             if (cut.Width <= 0 || cut.Height <= 0) return new[] { area };
@@ -82,7 +82,7 @@ namespace MeowDesktop
             return type == "#32768" || Native.Title(window) != "" || Native.GetWindow(window, Native.GwOwner) != IntPtr.Zero;
         }
 
-        static object Describe(IntPtr window)
+        public static Dictionary<string, object> Describe(IntPtr window)
         {
             var process = Native.ProcessId(window);
             var type = Native.ClassName(window);

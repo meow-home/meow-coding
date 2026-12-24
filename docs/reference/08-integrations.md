@@ -308,9 +308,24 @@ Every session gets its own tabs inside the app window and the agent drives them 
 
 ## 8.3c Computer use (desktop apps, Windows)
 
-`src/main/computer` lets a session see and operate desktop apps in the background, through the helper `meow-desktop.exe`
+`src/main/computer` lets a session see and operate desktop apps, in the background or with the real pointer and keyboard (full control), through the helper `meow-desktop.exe`
 (`sidecars/meow-desktop/windows`). Off by default; Settings → Computer use turns it on after stating the risks. The tools are listed in
 [4.3b](04-tool-catalog.md#43b-computer-tools-computer_).
+
+**Full control** needs a card of its own in every turn and ends with the turn, on Esc, when Windows is locked, or when the
+helper dies. One session at a time has it, across all running Meow processes (a named mutex). Meanwhile:
+
+- Every monitor shows a glowing border, a label with the current step, and a large pointer around the real one. Pictures for the
+  model do not contain them.
+- Meow minimizes itself and, with `hideOtherApps`, the apps that are not approved. It restores them afterwards, and comes back
+  earlier when it has a question.
+- Unapproved windows are painted over before a picture is written.
+- Each action is checked against the app under the pointer or in front. The desktop and the taskbar can be clicked without an
+  approval, and Start can be searched for names, but not for text that could be a command.
+- Shortcuts that lock the computer, record it or run commands are refused (`keys.ts`).
+
+Known limits: Esc and all input are out of reach while a window that runs as administrator is in front, and the user's own mouse
+and keyboard keep working, so moving the mouse can disturb an action.
 
 - **Approval:** each app needs the user's yes on a card, per session, kept in memory (2 h without use, 24 h in total). Some apps are always
   blocked (Meow itself, password managers, Windows security dialogs). Browsers and trading apps are view only; terminals and

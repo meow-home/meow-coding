@@ -27,6 +27,8 @@ lines.on('line', line => {
   if (method === 'noise') { process.stdout.write('secret words\\n'); return reply(id, 'ok') }
   if (method === 'fail') return process.stdout.write(JSON.stringify({ id, ok: false, error: { code: 'stale', message: 'moved' } }) + '\\n')
   if (method === 'slow') return setTimeout(() => reply(id, 'slow'), 150)
+  if (method === 'escape') { process.stdout.write('{"event":"escape"}\\n'); return reply(id, 'ok') }
+  if (method.startsWith('control.')) return reply(id, {})
   if (method === 'exit') process.exit(3)
 })
 lines.on('close', () => process.exit(0))
@@ -173,5 +175,28 @@ describe('desktopHelperPath', () => {
     expect(desktopHelperPath({ packaged: true, resourcesPath: 'R', appPath: 'A' })).toBe(path.join('R', 'desktop-helper', 'meow-desktop.exe'))
     expect(desktopHelperPath({ packaged: false, resourcesPath: 'R', appPath: 'A' }))
       .toBe(path.join('A', 'out', 'desktop-helper', 'win32-x64', 'meow-desktop.exe'))
+  })
+})
+
+describe('events', () => {
+  it('passes on Esc and the end of the helper', async () => {
+    create()
+    const events: string[] = []
+    driver.onEvent(event => events.push(event))
+    expect(await call('escape')).toBe('ok')
+    expect(events).toEqual(['escape'])
+    await call('exit').catch(() => {})
+    expect(events).toEqual(['escape', 'exited'])
+  })
+
+  it('keeps an idle helper during full control', async () => {
+    create({ idleMs: 40 })
+    const events: string[] = []
+    driver.onEvent(event => events.push(event))
+    await call('control.start')
+    await new Promise(resolve => setTimeout(resolve, 150))
+    expect(events).toEqual([])
+    await call('control.stop')
+    await vi.waitFor(() => expect(events).toEqual(['exited']))
   })
 })

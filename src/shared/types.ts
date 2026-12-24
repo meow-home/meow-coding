@@ -307,11 +307,18 @@ export interface ComputerSettings {
   deniedApps: string[]
   /** Draw a frame and Meow's own pointer over the window in use. */
   showPointer: boolean
+  /** How the model should work unless the user says otherwise. Full control still asks every time. */
+  mode: 'background' | 'full'
+  /** Minimize the apps that are not approved while Meow has full control. */
+  hideOtherApps: boolean
 }
 
-/** The desktop apps whose windows a session is using right now. */
+/** What a session is using right now. */
 export interface ComputerState {
+  /** Desktop apps whose windows it uses in the background. */
   apps: string[]
+  /** It has the pointer and the keyboard. */
+  fullControl: boolean
 }
 
 /** Apps the user can deny. `error` tells why the helper does not work. */
@@ -334,7 +341,10 @@ export interface ComputerAccessApp {
 export interface ComputerAccessRequest {
   /** Written by the model; to be shown as plain text and marked as such. */
   reason: string
+  /** Can be empty when only full control is asked for. */
   apps: ComputerAccessApp[]
+  /** Also asks for the pointer and the keyboard, until the end of the turn. */
+  fullControl?: boolean
 }
 
 /** An image a tool returned. The bytes stay in a file; only this reference is stored. */

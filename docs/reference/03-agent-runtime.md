@@ -349,7 +349,7 @@ decide(ctx, toolName, input):
   what makes background subagents safe.
 - **Plan mode** (`PLAN_RULES`) allows `read`, `glob`, `grep`, `webfetch`, `websearch`, `skill`,
   `question`, `task`; asks for `bash`, `browser_*` and `computer_*`; denies `write`, `edit`, `apply-patch`,
-  `revert`, `git`, `todowrite`, `computer_app_act`.
+  `revert`, `git`, `todowrite`, `computer_app_act`, `computer_screen_act`.
 - **Bash is the leak.** A model denied `write` will happily run `sed -i`, `echo > file`, or
   `node -e "fs.writeFileSync(...)"`. `isWriteBashCommand` detects write redirects, write-ish command
   tokens (`sed -i`, `perl -i`, `tee`, `dd`, `mv`, `rm`, `cp`, `mkdir`, `touch`, `chmod`, `chown`,

@@ -141,6 +141,29 @@ test('turn it on, deny the first request, allow the second, act and stop', async
   })
 })
 
+test('full control: one card, work on the screen, stop', async () => {
+  await withApp([
+    { tool: 'computer_request_access', args: { apps: ['Notepad'], reason: 'Save your note', fullControl: true } },
+    { tool: 'computer_screen_view', args: { view: 'screenshot' } },
+    { tool: 'computer_screen_act', args: { summary: 'Press Save', actions: [{ type: 'click', x: 340, y: 265 }] } },
+    'hang'
+  ], async (window, bodies, config) => {
+    await turnOn(window, config)
+    await send(window, 'save my note')
+    const card = window.locator('.computer-access')
+    await expect(card).toContainText('Let Meow control your computer?')
+    await card.locator('button.allow').click()
+    await expect.poll(() => bodies.length).toBe(4)
+    expect(bodies[1]).toContain('full control: granted')
+    expect(bodies[3]).toContain('1. click: done')
+    const bar = window.locator('.computer-bar')
+    await expect(bar).toContainText('controlling your computer')
+    await window.evaluate(() => window.api.stopComputer('a1'))
+    await expect(bar).toHaveCount(0)
+    await expect(window.locator('.chat-running')).toHaveCount(0)
+  })
+})
+
 test('the model gets no computer tools while it is off', async () => {
   await withApp([{ text: 'hello' }], async (window, bodies) => {
     await send(window, 'hi')

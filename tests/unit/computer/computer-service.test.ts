@@ -32,7 +32,7 @@ const call = (owner = 's1', extra: Partial<ComputerCall> = {}): ComputerCall => 
 })
 
 async function grant(app: string, owner = 's1'): Promise<void> {
-  const [result] = await service.requestAccess(call(owner), { apps: [app], reason: 'test' })
+  const { apps: [result] } = await service.requestAccess(call(owner), { apps: [app], reason: 'test' })
   expect(result.status).toBe('granted')
   driver.calls = []
 }
@@ -223,7 +223,7 @@ describe('requestAccess', () => {
     await grant('Notepad')
     asked = []
     denied = ['c:\\code\\code.exe']
-    const results = await service.requestAccess(call(), {
+    const { apps: results } = await service.requestAccess(call(), {
       apps: ['Notepad', 'Google Chrome', 'KeePass', 'Visual Studio Code', 'Event Viewer', 'notepd'],
       reason: 'compare\nthings'
     })
@@ -244,8 +244,8 @@ describe('requestAccess', () => {
 
   it('grants nothing on a denial or when nobody can answer', async () => {
     answer = false
-    expect((await service.requestAccess(call(), { apps: ['Notepad'], reason: '' }))[0].status).toBe('denied')
-    expect((await service.requestAccess(call('s1', { ask: undefined }), { apps: ['Notepad'], reason: '' }))[0].status).toBe('denied')
+    expect((await service.requestAccess(call(), { apps: ['Notepad'], reason: '' })).apps[0].status).toBe('denied')
+    expect((await service.requestAccess(call('s1', { ask: undefined }), { apps: ['Notepad'], reason: '' })).apps[0].status).toBe('denied')
     expect(service.status('s1').apps).toEqual([])
   })
 
@@ -257,7 +257,7 @@ describe('requestAccess', () => {
 
   it('never offers Meow', async () => {
     driver.installed.push({ appId: 'meow', name: 'Kitty', target: 'C:\\Apps\\Meow.exe' })
-    expect((await service.requestAccess(call(), { apps: ['Kitty'], reason: '' }))[0].status).toBe('blocked')
+    expect((await service.requestAccess(call(), { apps: ['Kitty'], reason: '' })).apps[0].status).toBe('blocked')
     expect(asked).toEqual([])
   })
 })
@@ -285,12 +285,12 @@ describe('finding apps', () => {
   })
 
   it('suggests at most five names, also through the package name, and never a web link', async () => {
-    const [calc] = await service.requestAccess(call(), { apps: ['Calculator'], reason: '' })
+    const { apps: [calc] } = await service.requestAccess(call(), { apps: ['Calculator'], reason: '' })
     expect(calc).toMatchObject({ status: 'unknown', matches: expect.arrayContaining(['Máy tính']) })
     for (let i = 0; i < 9; i++) driver.installed.push({ appId: `n${i}`, name: `Notepad ${i}`, target: `C:\\n\\${i}.exe` })
     await service.dispose()
     service = new ComputerService({ ...service.deps })
-    const [note] = await service.requestAccess(call(), { apps: ['Notepadd'], reason: '' })
+    const { apps: [note] } = await service.requestAccess(call(), { apps: ['Notepadd'], reason: '' })
     expect(note.matches).toHaveLength(5)
     expect(note.matches).not.toContain('Notepad Help')
   })
@@ -490,15 +490,15 @@ describe('what the user interface shows', () => {
     expect(onChange).not.toHaveBeenCalled()
     await service.view(call(), { app: 'Notepad', windowId: '1', view: 'screenshot' })
     await service.view(call(), { app: 'Notepad', windowId: '5', view: 'screenshot' })
-    expect(onChange.mock.calls).toEqual([['s1', ['Notepad']]])
+    expect(onChange.mock.calls).toEqual([['s1', { apps: ['Notepad'], fullControl: false }]])
     await service.view(call(), { app: 'Google Chrome', view: 'screenshot' })
-    expect(service.appsInUse('s1')).toEqual(['Notepad', 'Google Chrome'])
-    expect(service.appsInUse('s2')).toEqual([])
+    expect(service.inUse('s1').apps).toEqual(['Notepad', 'Google Chrome'])
+    expect(service.inUse('s2').apps).toEqual([])
     driver.windows = driver.windows.filter(w => w.id !== '2')
     await service.view(call(), { app: 'Notepad', view: 'windows' })
     service.releaseOwner('s1')
     service.releaseOwner('s1')
-    expect(onChange.mock.calls.slice(1)).toEqual([['s1', ['Notepad', 'Google Chrome']], ['s1', ['Notepad']], ['s1', []]])
+    expect(onChange.mock.calls.slice(1)).toEqual([['Notepad', 'Google Chrome'], ['Notepad'], []].map(apps => ['s1', { apps, fullControl: false }]))
   })
 
   it('lists installed apps that can be denied, once each', async () => {

@@ -70,6 +70,14 @@ describe('approval card for desktop apps', () => {
     ])
   })
 
+  it('says what full control means, also without new apps', async () => {
+    const { container } = await mount({ promptId: 'p3', kind: 'computer-access', access: { reason: 'r', apps: [], fullControl: true } })
+    expect(card(container).textContent).toContain('Press Esc at any time to stop')
+    expect(card(container).querySelector('ul')).toBeNull()
+    expect(document.activeElement).toBe(button(container, 'deny'))
+    expect(button(container, 'allow').textContent).toBe('Let Meow take over')
+  })
+
   it('starts on Deny and ignores the keys of the permission prompt', async () => {
     const { container, events, respondPrompt } = await mount(null)
     await act(async () => events.current?.({ type: 'prompt-request', agentId: 'a1', promptId: 'p1', kind: 'computer-access', access }))

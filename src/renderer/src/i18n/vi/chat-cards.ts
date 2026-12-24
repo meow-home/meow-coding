@@ -22,6 +22,11 @@ const viChatCards: Record<string, string> = {
 
   // Computer use: approval card and action outcomes
   'Allow Meow to use these apps?': 'Cho phép Meow dùng các ứng dụng này?',
+  'Let Meow control your computer?': 'Cho Meow điều khiển máy của bạn?',
+  'Meow moves your mouse and types until this turn ends. It sees the apps below, the desktop, the taskbar and Start with its recent files. Press Esc at any time to stop.':
+    'Meow sẽ di chuột và gõ phím cho tới khi xong lượt này. Meow thấy các ứng dụng bên dưới, màn hình nền, thanh tác vụ và menu Start cùng các tệp gần đây. Nhấn Esc bất cứ lúc nào để dừng.',
+  'Let Meow take over': 'Cho Meow điều khiển',
+  'Meow is controlling your computer. Press Esc to stop.': 'Meow đang điều khiển máy. Nhấn Esc để dừng.',
   'Meow says': 'Meow nói',
   'Allow for this session': 'Cho phép trong session này',
   'View only': 'Chỉ xem',

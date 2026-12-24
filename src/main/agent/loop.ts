@@ -8,7 +8,7 @@ import { formatLlmError } from './llm'
 import { toLlmMessages } from './message'
 import { imagesToDrop } from './image-pruning'
 import type { ToLlmOptions, ToolImageOptions, TranscriptItem } from './message'
-import { toolForModel, type ToolContext, type ToolDefinition } from './tools/types'
+import { toolsForModel, type ToolContext, type ToolDefinition } from './tools/types'
 import type { PermissionDecision } from './permission'
 import { planCompaction, serializeItems, buildCompactionPrompt, buildInlineCompactionPrompt, compactTranscript, compactWithPrefix, PROMPT_CACHE_TTL_MS, SUMMARY_MIN_OUTPUT_TOKENS, COMPACTION_MARKER, hardTruncate, usableContextTokens, fitHeadToBudget, resolveCompactionSettings } from './compact'
 import { instructionFilesForFile } from './instructions'
@@ -1009,9 +1009,8 @@ export class SessionRunner {
   }
 
   private visibleToolDefs(): ToolDefinition[] {
-    return [...this.deps.tools.values()]
+    return toolsForModel(this.deps.tools.values(), this.deps.acceptsImages?.() ?? false)
       .filter(t => this.deps.decidePermission(t.name) !== 'deny')
-      .map(t => toolForModel(t, this.deps.acceptsImages?.() ?? false))
   }
 
   // Khi usable <= 0 (context nhỏ hơn buffer + reserve — thường là model có

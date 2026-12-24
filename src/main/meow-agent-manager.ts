@@ -67,7 +67,7 @@ import type { SessionDelegation, TurnEndReason } from '../shared/types'
 import type { DelegationAgent } from './session-delegation-service'
 import type { DelegatedTurnInput, DelegationResultInput, AgentTurnResult } from './agent/run-context'
 import type { AccountEndpointResolver } from './agent/config'
-import { toolForModel, type ToolContext, type ToolDefinition } from './agent/tools/types'
+import { toolsForModel, type ToolContext, type ToolDefinition } from './agent/tools/types'
 import type { NotificationService } from './notification-service'
 import type { Vault } from './vault'
 import { HooksExecutor, loadProjectHooks, mergeHooksConfig } from './agent/hooks'
@@ -1344,7 +1344,7 @@ ${content}` : content
     const memoryIndex = memoryEnabled ? await loadMemoryIndex(agent.cwd) : undefined
     const toolMap = this.runnerTools.get(agent.id) ?? this.tools
     const acceptsImages = this.modelAcceptsImages(cfg, resolved.provider, resolved.model)
-    const tools: ToolLike[] = [...toolMap.values()].map(t => toolForModel(t, acceptsImages)).map(t => ({
+    const tools: ToolLike[] = toolsForModel(toolMap.values(), acceptsImages).map(t => ({
       name: t.name,
       description: t.description,
       schema: t.schema
