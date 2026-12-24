@@ -489,6 +489,8 @@ export interface ProviderSettings {
   models: string[]
   /** Provider type for API compatibility (e.g. 'deepseek', 'openai'). Used to handle provider-specific requirements like reasoning_content echo. */
   providerType?: string
+  /** The user's own answer to "does this model read images?", over the catalog's. */
+  imageModels?: Record<string, boolean>
 }
 
 export type PermissionRule = 'allow' | 'ask' | 'deny'
@@ -587,6 +589,8 @@ export interface CatalogProviderSummary {
   name: string
   api?: string
   modelCount: number
+  /** Models that read images according to the catalog. */
+  imageModels: string[]
 }
 
 export interface McpServerStatus {

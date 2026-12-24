@@ -116,7 +116,8 @@ writes it through `settingsToConfig`.
       "apiKeyEnv": "ANTHROPIC_API_KEY",   // env fallback when neither is set
       "baseUrl": "https://api.anthropic.com",
       "models": ["claude-sonnet-4-5"],
-      "providerType": "deepseek"          // optional: forces provider-specific API handling
+      "providerType": "deepseek",         // optional: forces provider-specific API handling
+      "imageModels": { "my-model": true } // optional: whether a model reads images, over the catalog
     }
   },
   "model": "anthropic",                   // the DEFAULT PROVIDER id (historical key name)

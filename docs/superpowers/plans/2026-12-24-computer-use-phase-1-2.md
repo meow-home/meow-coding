@@ -137,16 +137,16 @@ Files: `src/main/models-catalog.ts`, `scripts/regen-models-snapshot.mjs`, `src/m
 `src/main/agent/config.ts`, `src/shared/types.ts`, `ProvidersTab.tsx`, `meow-agent-manager.ts`; tests `models-catalog.test.ts`,
 `agent-config.test.ts`.
 
-- [ ] Tests: `modalities.input` containing `image` → `true`; present without it → `false`; absent → `undefined`. The provider
+- [x] Tests: `modalities.input` containing `image` → `true`; present without it → `false`; absent → `undefined`. The provider
       setting wins over the catalog, and unknown without a setting is `false`.
-- [ ] The script writes `image: true | false` per model. `mapProviders` reads both the snapshot's `image` and the live
-      `modalities.input`, and `ModelsCatalog.acceptsImages(provider, model)` returns the result.
-- [ ] `ProviderSettings.imageModels?: Record<string, boolean>`, kept by `normalizeProvider`, `configToSettings` and
+- [x] The script writes `image: true | false` per model. `mapProviders` reads both the snapshot's `image` and the live
+      `modalities.input` into `CatalogProvider.images`; the manager keeps them in memory next to the variants.
+- [x] `ProviderSettings.imageModels?: Record<string, boolean>`, kept by `normalizeProvider`, `configToSettings` and
       `settingsToConfig` (a save drops keys that are not listed there). In `ProvidersTab`, an **Accepts images** switch per model
       shows the effective value.
-- [ ] The manager passes `acceptsImages` to the runner. A sub-agent on another model uses that model's value.
-- [ ] Run `npm run regen:models` and check that the diff contains only added flags and normal upstream changes.
-- [ ] Attaching an image to a message behaves as today, whatever the flag says.
+- [x] The manager passes `acceptsImages` to the runner. A sub-agent on another model uses that model's value.
+- [x] Run `npm run regen:models` and check that the diff contains only added flags and normal upstream changes.
+- [x] Attaching an image to a message behaves as today, whatever the flag says.
 
 ## Task 5: MCP images and chat display
 

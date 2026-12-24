@@ -223,6 +223,7 @@ export class MeowAgentManager {
   private learnedLimits: LearnedLimitsStore
   private limitsService: LimitsService
   private modelVariants = new Map<string, Record<string, VariantBody>>()
+  private modelImages = new Map<string, boolean>()
   private redoStacks = new Map<string, Array<{ items: ChatTranscriptItem[]; turn: SnapshotTurn }>>()
   private backgrounds = new Map<string, boolean>()
   private backgroundProcs = new BackgroundProcessStore({
@@ -1513,7 +1514,11 @@ ${content}` : content
     }
     const nextProviders = [
       ...settings.providers.filter(p => p.id !== providerId),
-      { id: providerId, apiKey: plainKey, keyRef, baseUrl: base, models: finalModels, providerType: providerType ?? existing?.providerType }
+      {
+        id: providerId, apiKey: plainKey, keyRef, baseUrl: base, models: finalModels,
+        providerType: providerType ?? existing?.providerType,
+        imageModels: existing?.imageModels
+      }
     ]
     const defaultProvider = settings.providers.some(p => p.id === settings.defaultProvider)
       ? settings.defaultProvider
@@ -1759,7 +1764,9 @@ ${content}` : content
     try {
       const providers = await this.deps.catalog.fetch()
       this.modelVariants.clear()
+      this.modelImages.clear()
       for (const [providerId, p] of Object.entries(providers)) {
+        for (const [model, accepts] of Object.entries(p.images ?? {})) this.modelImages.set(`${providerId}/${model}`, accepts)
         for (const model of p.models) {
           const variants = p.variants?.[model]
           if (variants && Object.keys(variants).length > 0) {
@@ -1830,6 +1837,8 @@ ${content}` : content
       resolved.providerType,
       cfg.sampling
     )
+    const acceptsImages = (): boolean => this.modelAcceptsImages(cfg, resolved.provider, resolved.model)
+    const loadImage = this.deps.toolImages && ((file: string) => this.deps.toolImages!.load(file))
     const resolveSubagentModel = async (query: string): Promise<ResolvedSubagentModel> => {
       const ref = await this.resolveRequestedModel(query)
       if (
@@ -1837,14 +1846,19 @@ ${content}` : content
         ref.model === resolved.model &&
         (ref.accountId ?? undefined) === (agent.accountId ?? undefined)
       ) {
-        return { provider: ref.provider, model: resolved.model, llm: llmClient }
+        return { provider: ref.provider, model: resolved.model, llm: llmClient, acceptsImages }
       }
       const subResolved = this.resolveAgentConfig(cfg, agent.name, `${ref.provider}/${ref.model}`, ref.accountId)
       if (!subResolved.apiKey) {
         throw new Error(`[meow] Model "${modelLabel(ref)}" has no API key configured.`)
       }
       const subLlm = (this.deps.createLlm ?? createLlm)(subResolved.provider, subResolved.apiKey, subResolved.baseUrl, undefined, subResolved.providerType, cfg.sampling)
-      return { provider: subResolved.provider, model: subResolved.model, llm: subLlm }
+      return {
+        provider: subResolved.provider,
+        model: subResolved.model,
+        llm: subLlm,
+        acceptsImages: () => this.modelAcceptsImages(cfg, subResolved.provider, subResolved.model)
+      }
     }
     // Subagents spend real tokens, so their usage is billed to the session too,
     // but it must not overwrite lastUsageByAgent: that drives the parent's
@@ -1897,6 +1911,8 @@ ${content}` : content
       model: resolved.model,
       tools: this.tools,
       resolveModel: resolveSubagentModel,
+      acceptsImages,
+      loadImage,
       hooks,
       affinity: () => sessionAffinity(this.activeSessionId(agent.id)),
       maxContextTokens: contextTokens,
@@ -2054,6 +2070,8 @@ ${content}` : content
       runContext: () => this.activeRunCtx(agent.id),
       memoryDir: agentMemoryDir,
       llm: llmClient,
+      acceptsImages,
+      loadImage,
       tools: runnerTools,
       hooks,
       affinity: () => sessionAffinity(this.activeSessionId(agent.id)),
@@ -2132,6 +2150,13 @@ ${content}` : content
       this.deps.vault ? (ref: string) => this.deps.vault!.getSecret(ref) : undefined,
       { accountId, resolveEndpoint: (id) => this.deps.connections?.getChatEndpoint(id) ?? null }
     )
+  }
+
+  /** The user's setting wins over the catalog; a model nobody knows about counts as text only. */
+  private modelAcceptsImages(cfg: MeowConfig, provider: string, model: string): boolean {
+    // Codex accounts serve OpenAI models, which the catalog lists under `openai`.
+    const catalogId = provider === 'codex' ? 'openai' : provider
+    return cfg.provider[provider]?.imageModels?.[model] ?? this.modelImages.get(`${catalogId}/${model}`) ?? false
   }
 
   private priceFor(provider: string, model: string): ModelPrice | undefined {

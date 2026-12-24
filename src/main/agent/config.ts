@@ -18,6 +18,8 @@ export interface MeowProviderConfig {
   models: string[]
   /** Provider type for API compatibility (e.g. 'deepseek', 'openai'). */
   providerType?: string
+  /** Per-model override of the catalog's image support. */
+  imageModels?: Record<string, boolean>
 }
 
 export interface MeowAgentConfig {
@@ -211,6 +213,12 @@ type RawProvider = Partial<MeowProviderConfig> & Record<string, unknown>
  */
 export const OLLAMA_CLOUD_BASE_URL = 'https://ollama.com/v1'
 
+function normalizeImageModels(raw: unknown): Record<string, boolean> | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined
+  const entries = Object.entries(raw).filter((e): e is [string, boolean] => typeof e[1] === 'boolean')
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined
+}
+
 function normalizeProvider(raw: RawProvider): MeowProviderConfig {
   const models = Array.isArray(raw.models)
     ? (raw.models as string[]).filter(m => typeof m === 'string' && m.trim() !== '')
@@ -226,7 +234,8 @@ function normalizeProvider(raw: RawProvider): MeowProviderConfig {
     // Must be preserved: the runtime uses it to pick provider-specific LLM
     // handling (e.g. DeepSeek reasoning_content echo) and the settings UI
     // shows it in the provider edit modal.
-    providerType: typeof raw.providerType === 'string' ? raw.providerType : undefined
+    providerType: typeof raw.providerType === 'string' ? raw.providerType : undefined,
+    imageModels: normalizeImageModels(raw.imageModels)
   }
 }
 
@@ -513,7 +522,8 @@ export function configToSettings(cfg: MeowConfig): MeowSettings {
       keyRef: p.keyRef,
       baseUrl: p.baseUrl,
       models: p.models,
-      providerType: p.providerType
+      providerType: p.providerType,
+      imageModels: p.imageModels
     })),
     defaultProvider: cfg.model,
     agents: Object.entries(cfg.agents).map(([name, a]) => ({
@@ -551,6 +561,7 @@ export function settingsToConfig(settings: MeowSettings, base: MeowConfig = DEFA
       baseUrl: p.baseUrl || undefined,
       models,
       providerType: p.providerType || undefined,
+      imageModels: normalizeImageModels(p.imageModels),
       apiKeyEnv: p.apiKey || p.keyRef ? undefined : `${p.id.trim().toUpperCase()}_API_KEY`
     }
   }

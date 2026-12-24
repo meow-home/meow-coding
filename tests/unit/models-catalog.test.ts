@@ -49,6 +49,24 @@ describe('ModelsCatalog', () => {
     expect(await catalog.getModelLimit('deepseek', 'plain')).toBeUndefined()
   })
 
+  it('knows which models read images, from the live catalog and from the snapshot', async () => {
+    const catalog = new ModelsCatalog(path.join(dir, 'models.json'), async () => jsonResponse({
+      p: {
+        models: {
+          vision: { modalities: { input: ['text', 'image'] } },
+          text: { modalities: { input: ['text'] } },
+          flag: { image: true },
+          unknown: {}
+        }
+      }
+    }))
+    expect((await catalog.fetch()).p.images).toEqual({ vision: true, text: false, flag: true })
+    expect((await catalog.list()).find(p => p.id === 'p')?.imageModels).toEqual(['vision', 'flag'])
+
+    const offline = new ModelsCatalog(path.join(dir, 'offline.json'), async () => { throw new Error('offline') })
+    expect(Object.values((await offline.fetch()).anthropic.images ?? {})).toContain(true)
+  })
+
   it('returns [] for an unknown provider and falls back to the snapshot offline', async () => {
     const catalog = new ModelsCatalog(path.join(dir, 'models.json'), async () => jsonResponse({}))
     const providers = await catalog.fetch()

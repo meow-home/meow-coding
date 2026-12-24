@@ -24,6 +24,8 @@ export interface CatalogProvider {
   models: string[]
   limits?: Record<string, ModelLimit>
   variants?: Record<string, Record<string, VariantBody>>
+  /** Whether each model reads images; a model with no information is left out. */
+  images?: Record<string, boolean>
 }
 
 function modelLimits(json: Record<string, unknown> | undefined): Record<string, ModelLimit> | undefined {
@@ -48,6 +50,14 @@ interface RawModel {
   release_date?: string
   limit?: { context?: number; output?: number }
   reasoning_options?: unknown[]
+  image?: boolean
+}
+
+/** The bundled snapshot stores `image`; the live catalog lists `modalities.input`. */
+function acceptsImages(model: Record<string, unknown>): boolean | undefined {
+  const input = (model.modalities as { input?: unknown } | undefined)?.input
+  if (Array.isArray(input)) return input.includes('image')
+  return typeof model.image === 'boolean' ? model.image : undefined
 }
 
 interface RawProvider {
@@ -64,7 +74,8 @@ function toRawModel(m: unknown): RawModel | undefined {
     reasoning: typeof model.reasoning === 'boolean' ? model.reasoning : undefined,
     release_date: typeof model.release_date === 'string' ? model.release_date : '',
     limit: (model.limit as { context?: number; output?: number } | undefined),
-    reasoning_options: Array.isArray(model.reasoning_options) ? model.reasoning_options : undefined
+    reasoning_options: Array.isArray(model.reasoning_options) ? model.reasoning_options : undefined,
+    image: acceptsImages(model)
   }
 }
 
@@ -102,6 +113,7 @@ function mapProviders(json: Record<string, unknown>): Record<string, CatalogProv
     const p = toRawProvider(rawP)
     if (!p) continue
     const variants: Record<string, Record<string, VariantBody>> = {}
+    const images: Record<string, boolean> = {}
     for (const [modelId, m] of Object.entries(p.models ?? {})) {
       const info = {
         id: modelId,
@@ -114,6 +126,7 @@ function mapProviders(json: Record<string, unknown>): Record<string, CatalogProv
       }
       const desc = computeVariants(info)
       if (desc && Object.keys(desc).length > 0) variants[modelId] = desc
+      if (m.image !== undefined) images[modelId] = m.image
     }
     providers[id] = {
       name: p.name ?? id,
@@ -121,7 +134,8 @@ function mapProviders(json: Record<string, unknown>): Record<string, CatalogProv
       npm: p.npm,
       models: Object.keys(p.models ?? {}),
       limits: modelLimits(p.models as Record<string, unknown>),
-      ...(Object.keys(variants).length > 0 ? { variants } : {})
+      ...(Object.keys(variants).length > 0 ? { variants } : {}),
+      ...(Object.keys(images).length > 0 ? { images } : {})
     }
   }
   return providers
@@ -157,7 +171,8 @@ export class ModelsCatalog {
       id,
       name: p.name,
       api: p.api,
-      modelCount: p.models.length
+      modelCount: p.models.length,
+      imageModels: Object.entries(p.images ?? {}).flatMap(([model, accepts]) => (accepts ? [model] : []))
     }))
   }
 

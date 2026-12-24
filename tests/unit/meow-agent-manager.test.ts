@@ -685,6 +685,43 @@ describe('MeowAgentManager', () => {
     expect(store.get(oldId)?.items.length).toBeGreaterThan(0)
   })
 
+  it('decides image support from the setting, then the catalog, then no', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'meow-mgr-vision-'))
+    const toolImages = new ToolImageStore(path.join(dir, 'img'), bytes => ({ bytes, mimeType: 'image/png', width: 1, height: 1 }))
+    const saved = await toolImages.save('s', Buffer.from('pixels'), 'image/png')
+    const shot = { name: 'read', description: 'read', schema: { parse: () => ({}) } as never, run: async () => ({ output: 'x', images: [saved!] }) }
+    const sentImage = async (catalogFlag?: boolean, setting?: boolean): Promise<boolean> => {
+      const configPath = path.join(dir, `${catalogFlag}-${setting}.json`)
+      writeFileSync(configPath, JSON.stringify({
+        provider: { test: { apiKey: 'k', models: ['m'], ...(setting === undefined ? {} : { imageModels: { m: setting } }) } }, model: 'test'
+      }))
+      const input = catalogFlag ? ['text', 'image'] : ['text']
+      const catalog = new ModelsCatalog(`${configPath}.catalog`, (async () => ({
+        ok: true,
+        json: async () => ({ test: { models: { m: catalogFlag === undefined ? {} : { modalities: { input } } } } })
+      })) as unknown as typeof fetch)
+      const { manager, llmMessages } = await makeManager({
+        configPath, catalog, toolImages, tools: [shot],
+        partsQueue: [[{ kind: 'tool-call', toolCallId: 'c1', toolName: 'read', toolInput: {} }, { kind: 'finish' }]]
+      })
+      await manager.send('a1', 'look')
+      return JSON.stringify(llmMessages[1]).includes(Buffer.from('pixels').toString('base64'))
+    }
+    expect(await sentImage()).toBe(false)
+    expect(await sentImage(true)).toBe(true)
+    expect(await sentImage(false)).toBe(false)
+    expect(await sentImage(true, false)).toBe(false)
+    expect(await sentImage(undefined, true)).toBe(true)
+  })
+
+  it('keeps the image overrides when a provider is edited', async () => {
+    const configPath = path.join(mkdtempSync(path.join(tmpdir(), 'meow-mgr-img-')), 'meow.json')
+    writeFileSync(configPath, JSON.stringify({ provider: { test: { apiKey: 'k', models: ['m'], imageModels: { m: true } } }, model: 'test' }))
+    const { manager } = await makeManager({ configPath })
+    const settings = await manager.connectProvider('test', '', 'http://localhost:1', ['m'])
+    expect(settings.providers.find(p => p.id === 'test')?.imageModels).toEqual({ m: true })
+  })
+
   it('removeAgent deletes the image folders of its sessions only', async () => {
     const root = mkdtempSync(path.join(tmpdir(), 'meow-mgr-img-'))
     const toolImages = new ToolImageStore(root, bytes => ({ bytes, mimeType: 'image/png', width: 1, height: 1 }))

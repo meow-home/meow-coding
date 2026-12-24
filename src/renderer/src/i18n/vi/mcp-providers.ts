@@ -25,6 +25,9 @@ const viMcpProviders: Record<string, string> = {
   'Hide Synced Models': 'Ẩn model đã đồng bộ',
   'View Synced Models': 'Xem model đã đồng bộ',
   'Loading models...': 'Đang tải model...',
+  'Accepts images': 'Nhận ảnh',
+  '{model} accepts images': '{model} nhận ảnh',
+  'Turn on for models that can read images returned by tools.': 'Bật cho model đọc được ảnh do công cụ trả về.',
   'No models available. Click "Sync" or add them in Edit.':
     'Chưa có model nào. Nhấn "Đồng bộ" hoặc thêm trong mục Sửa.',
   'Saved {id}. API key updated.': 'Đã lưu {id}. Đã cập nhật API key.',

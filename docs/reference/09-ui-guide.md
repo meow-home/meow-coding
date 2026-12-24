@@ -480,7 +480,7 @@ Full-screen tabbed overlay editing `MeowSettings`; it opens on **Providers**. Lo
 
 | Tab | Edits |
 |---|---|
-| `ProvidersTab` | Add/connect providers (API key + base URL), fetch models live or from the catalog, hand-enter model ids, "Sync models", default provider, Model Connections (Codex OAuth accounts) |
+| `ProvidersTab` | Add/connect providers (API key + base URL), fetch models live or from the catalog, hand-enter model ids, "Sync models", default provider, a per-model **Accepts images** switch in the expanded model list (catalog value unless the user changed it), Model Connections (Codex OAuth accounts) |
 | `PermissionsTab` | Per-tool allow / ask / deny; the gated browser tools (`browser_evaluate`, `browser_click`, `browser_type`, `browser_select`) have their own rows shown as Ask until chosen, and Allow on `browser_*` writes their explicit allows too |
 | `McpTab` | MCP server configs + connection status |
 | `ContextTab` | Basic: max steps (empty = unlimited), auto-compact, MCP output max tokens. Advanced (collapsible): buffer / keepTokens / tailTurns / toolOutputMaxChars / maxBytes / maxLines + Notifications. **Empty optional fields mean auto**, and the placeholder shows the auto value for the active agent |

@@ -176,6 +176,31 @@ describe('task subagent roles', () => {
     expect(subagentRunners[0].hasHooks).toBe(true)
   })
 
+  it('sends tool images by what the sub-agent model accepts, not the parent model', async () => {
+    const image = { path: 'a.jpg', mimeType: 'image/jpeg', width: 1, height: 1 }
+    const shot: ToolDefinition = {
+      name: 'read', description: 'read', schema: { parse: () => ({}) } as never, run: async () => ({ output: 'x', images: [image] })
+    }
+    const sentImage = async (parent: boolean, sub?: boolean): Promise<boolean> => {
+      const requests: string[] = []
+      const llm = stubLlm(
+        [[{ kind: 'tool-call', toolCallId: 'c1', toolName: 'read', toolInput: {} }, { kind: 'finish' }]],
+        req => requests.push(JSON.stringify(req.messages))
+      )
+      const tool = createTaskTool({
+        llm, model: 'm', tools: new Map([['read', shot]]), permission: allowAll(),
+        acceptsImages: () => parent, loadImage: () => 'QUJD',
+        resolveModel: async () => ({ provider: 'p', model: 'other', llm, acceptsImages: () => sub === true })
+      })
+      await tool.run({ description: 'look', prompt: 'look', ...(sub === undefined ? {} : { model: 'other' }) }, ctx)
+      return requests[1].includes('QUJD')
+    }
+    expect(await sentImage(true)).toBe(true)
+    expect(await sentImage(false)).toBe(false)
+    expect(await sentImage(true, false)).toBe(false)
+    expect(await sentImage(false, true)).toBe(true)
+  })
+
   it('leaves the subagent without hooks when the parent has none', async () => {
     const tool = createTaskTool({
       llm: stubLlm([[{ kind: 'text', text: 'ok' }, { kind: 'finish' }]]),

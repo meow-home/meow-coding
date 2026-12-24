@@ -104,6 +104,19 @@ describe('loadMeowConfig', () => {
     expect(cfg2.provider.deepseek.keyRef).toBe('provider:deepseek')
   })
 
+  it('keeps the image overrides of a provider through a save cycle and ignores junk values', () => {
+    writeFileSync(file, JSON.stringify({
+      provider: { p: { models: ['a', 'b'], imageModels: { a: true, b: false, c: 'yes' } }, q: { models: ['a'], imageModels: 'x' } },
+      model: 'p'
+    }))
+    const cfg = loadMeowConfig(file)
+    const back = settingsToConfig(configToSettings(cfg), cfg)
+    for (const c of [cfg, back]) {
+      expect(c.provider.p.imageModels).toEqual({ a: true, b: false })
+      expect(c.provider.q.imageModels).toBeUndefined()
+    }
+  })
+
   it('preserves providerType through loadMeowConfig so runtime + UI keep it', () => {
     writeFileSync(file, JSON.stringify({
       provider: {

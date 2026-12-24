@@ -39,11 +39,13 @@ export interface ResolvedSubagentModel {
   provider: string
   model: string
   llm: LlmClient
+  acceptsImages?: () => boolean
 }
 
 interface SubagentModel {
   llm: LlmClient
   model: string
+  acceptsImages?: () => boolean
   // Set only when the subagent runs on a resolved model instead of the parent's.
   used?: { provider: string; model: string }
 }
@@ -105,6 +107,9 @@ export function createTaskTool(opts: {
   // Resolves a model the user asked for (or a custom agent's `model`) against
   // the configured models. Throws a `[meow]` message when nothing matches.
   resolveModel?: (query: string) => Promise<ResolvedSubagentModel>
+  // Whether the parent's model reads images; a resolved model brings its own answer.
+  acceptsImages?: () => boolean
+  loadImage?: (path: string) => string | null
   // Called when a background subagent finishes so the manager can append the
   // result into the main transcript.
   onBackgroundResult?: (id: string, text: string, error?: string) => void
@@ -180,13 +185,14 @@ export function createTaskTool(opts: {
     requested: string | undefined
   ): Promise<SubagentModel | { error: string }> => {
     const query = requested?.trim() || (role.model ? `${role.model.provider}/${role.model.model}` : '')
-    if (!query) return { llm: opts.llm, model: opts.model }
+    if (!query) return { llm: opts.llm, model: opts.model, acceptsImages: opts.acceptsImages }
     if (!opts.resolveModel) return { error: `task: no model resolver is configured for "${query}"` }
     try {
       const resolved = await opts.resolveModel(query)
       return {
         llm: resolved.llm,
         model: resolved.model,
+        acceptsImages: resolved.acceptsImages,
         used: { provider: resolved.provider, model: resolved.model }
       }
     } catch (err) {
@@ -248,6 +254,8 @@ export function createTaskTool(opts: {
       affinity: () => affinity,
       cwd: ctx.cwd,
       llm: sub.llm,
+      acceptsImages: sub.acceptsImages,
+      loadImage: opts.loadImage,
       tools: safeTools,
       turn: ctx.turn,
       // Derived fresh on every call so a mode switch or a newly saved
