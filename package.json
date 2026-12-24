@@ -5,10 +5,10 @@
   "main": "./out/main/index.js",
   "scripts": {
     "build:extension": "node scripts/build-extension.mjs",
-    "predev": "npm run build:extension",
-    "prebuild": "npm run build:extension",
-    "predist": "npm run build:extension && npm run build:cliproxy",
-    "predist:dir": "npm run build:extension && npm run build:cliproxy",
+    "predev": "npm run build:extension && npm run build:desktop-helper",
+    "prebuild": "npm run build:extension && npm run build:desktop-helper",
+    "predist": "npm run build:extension && npm run build:desktop-helper && npm run build:cliproxy",
+    "predist:dir": "npm run build:extension && npm run build:desktop-helper && npm run build:cliproxy",
     "predist:linux": "npm run build:extension && npm run build:cliproxy",
     "predist:linux:dir": "npm run build:extension && npm run build:cliproxy",
     "predist:mac": "npm run build:extension && npm run build:cliproxy",
@@ -28,7 +28,8 @@
     "dist:linux:dir": "electron-vite build && electron-builder --linux dir",
     "dist:mac": "electron-vite build && electron-builder --mac",
     "dist:mac:dir": "electron-vite build && electron-builder --mac dir",
-    "build:cliproxy": "node scripts/build-cliproxy.mjs"
+    "build:cliproxy": "node scripts/build-cliproxy.mjs",
+    "build:desktop-helper": "node scripts/build-desktop-helper.mjs"
   },
   "devDependencies": {
     "@electron/rebuild": "^3.7.2",

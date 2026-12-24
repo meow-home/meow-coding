@@ -208,22 +208,22 @@ process.
 Files: new `sidecars/meow-desktop/windows/{Program,Protocol,Native,Apps,Windows,Capture}.cs`, `scripts/build-desktop-helper.mjs`,
 `package.json`, `electron-builder.ts`.
 
-- [ ] Language level is **C# 5**: no `$""`, `?.`, `nameof` or expression-bodied members. JSON through
+- [x] Language level is **C# 5**: no `$""`, `?.`, `nameof` or expression-bodied members. JSON through
       `System.Web.Script.Serialization` with a raised length limit; stdin and stdout as UTF-8 without BOM.
-- [ ] Set per-monitor DPI awareness v2 before any window call.
-- [ ] A reader thread takes lines and a worker thread runs them. The process exits when stdin closes.
-- [ ] `apps.installed`: the `shell:AppsFolder` items with name, app id, and target from `System.Link.TargetParsingPath`.
-- [ ] `apps.running` and `windows.list`: visible, non-cloaked windows with id, title, bounds, minimized state, owner and
+- [x] Set per-monitor DPI awareness v2 before any window call.
+- [x] A reader thread takes lines and a worker thread runs them. The process exits when stdin closes.
+- [x] `apps.installed`: the `shell:AppsFolder` items with name, app id, and target from `System.Link.TargetParsingPath`.
+- [x] `windows.list` (also covers `apps.running`; the service derives running apps from it): visible, non-cloaked windows with id, title, bounds, minimized state, owner and
       modal dialog, executable, original file name, publisher, elevation. Store apps are identified through the app id of the
       window behind `ApplicationFrameHost.exe`.
-- [ ] `window.capture`: `PrintWindow` with `PW_RENDERFULLCONTENT`, optional region, scaled by the parameters main sends, JPEG
+- [x] `window.capture`: `PrintWindow` with `PW_RENDERFULLCONTENT`, optional region, scaled by the parameters main sends, JPEG
       written to the given path. Returns size, scale, window size, and `blank: true` for a single-color image. A minimized window
       returns `minimized`.
-- [ ] `app.launch` through the app id. The result states whether the foreground window changed, since an app may bring itself
+- [x] `app.launch` through the app id. The result states whether the foreground window changed, since an app may bring itself
       forward.
-- [ ] The build script compiles with `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe` into `out/desktop-helper/win32-x64/`, and
+- [x] The build script compiles with `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe` into `out/desktop-helper/win32-x64/`, and
       exits 0 without output on other systems. Add it to `predev`, `prebuild`, `predist` and `predist:dir`.
-- [ ] `electron-builder.ts`: `extraResources` for Windows only. Confirm that the packaged helper is signed when signing
+- [x] `electron-builder.ts`: `extraResources` for Windows only. Confirm that the packaged helper is signed when signing
       is configured, and extend the workflow's signature check to it.
 
 ## Task 9: Windows helper — elements and actions

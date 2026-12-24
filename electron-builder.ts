@@ -67,6 +67,9 @@ const config: Configuration = {
       { target: 'nsis', arch: ['x64'] },
       { target: 'portable', arch: ['x64'] }
     ],
+    extraResources: [
+      { from: 'out/desktop-helper/win32-x64', to: 'desktop-helper', filter: ['meow-desktop.exe'] }
+    ],
     signtoolOptions: {
       sign: signWindows,
       signingHashAlgorithms: ['sha256']

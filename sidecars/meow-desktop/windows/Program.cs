@@ -1,0 +1,56 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using System.Threading;
+
+[assembly: AssemblyTitle("Meow Coding desktop helper")]
+[assembly: AssemblyProduct("Meow Coding")]
+[assembly: AssemblyVersion("1.0.0.0")]
+
+namespace MeowDesktop
+{
+    static class Program
+    {
+        const int ProtocolVersion = 1;
+
+        static readonly Dictionary<string, Func<Params, object>> Methods = new Dictionary<string, Func<Params, object>>
+        {
+            { "hello", p => new Dictionary<string, object> { { "protocol", ProtocolVersion } } },
+            { "apps.installed", Apps.Installed },
+            { "app.launch", Apps.Launch },
+            { "windows.list", Windows.List },
+            { "window.capture", Capture.Run }
+        };
+
+        static void Main()
+        {
+            // Before any window call: otherwise Windows reports scaled coordinates.
+            Native.SetProcessDpiAwarenessContext(new IntPtr(-4));
+
+            var utf8 = new UTF8Encoding(false);
+            var input = new StreamReader(Console.OpenStandardInput(), utf8);
+            var output = new StreamWriter(Console.OpenStandardOutput(), utf8) { AutoFlush = true, NewLine = "\n" };
+            var requests = new BlockingCollection<string>();
+
+            var worker = new Thread(() =>
+            {
+                foreach (var line in requests.GetConsumingEnumerable()) output.WriteLine(Protocol.Handle(line, Methods));
+            });
+            // Shell and UI Automation objects are used from this thread only.
+            worker.SetApartmentState(ApartmentState.STA);
+            worker.IsBackground = true;
+            worker.Start();
+
+            string next;
+            while ((next = input.ReadLine()) != null)
+            {
+                if (next.Length > 0) requests.Add(next);
+            }
+            // Meow closed the pipe or died. Do not wait for a call that may hang.
+            Environment.Exit(0);
+        }
+    }
+}

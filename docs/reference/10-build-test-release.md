@@ -13,6 +13,7 @@
 | E2E | Playwright 1.62 (`_electron.launch`) |
 | Packager | electron-builder 26 |
 | Sidecar | Go (`sidecars/meow-cliproxy`) |
+| Computer use helper | C# 5 with the `csc.exe` of .NET Framework 4.8, which ships in Windows (`sidecars/meow-desktop/windows`) |
 
 ## 10.2 npm scripts
 
@@ -28,6 +29,7 @@
 | `e2e` | `playwright test` — **requires `npm run build` first** |
 | `build:extension` | esbuild → `out/browser-extension` |
 | `build:cliproxy` | Go build → `out/cliproxy/<os>-<arch>/meow-cliproxy[.exe]` |
+| `build:desktop-helper` | `csc.exe` → `out/desktop-helper/win32-x64/meow-desktop.exe`; does nothing on other systems. Runs before `dev`, `build`, `dist` and `dist:dir` |
 | `regen:models` | Regenerate `src/main/models-snapshot.json` from models.dev |
 | `dist` / `dist:dir` | Package Windows (NSIS + portable) / unpacked dir |
 | `dist:linux` / `dist:linux:dir` | Package Linux (AppImage + deb) |
@@ -82,6 +84,7 @@ Output goes to `out/{main,preload,renderer}`; `package.json` `main` points at `.
 | `out/browser-extension` | `browser-extension` |
 | `resources/tray-icon.png` | `tray-icon.png` |
 | `out/cliproxy/<CLIPROXY_PLATFORM>-<CLIPROXY_ARCH>/meow-cliproxy*` | `cliproxy` |
+| `out/desktop-helper/win32-x64/meow-desktop.exe` (Windows only) | `desktop-helper` |
 | `resources/third-party/CLIProxyAPI-LICENSE` | `third-party/CLIProxyAPI-LICENSE` |
 | `resources/third-party/ripgrep-LICENSE` | `third-party/ripgrep-LICENSE` |
 

@@ -63,6 +63,7 @@ src/renderer/             React 19 UI
 src/shared/               Types + IPC contract (no Node/Electron imports allowed)
 src/browser-extension/    Chrome MV3 extension (built separately with esbuild)
 sidecars/meow-cliproxy/   Go sidecar wrapping CLIProxyAPI for account-scoped Codex proxying
+sidecars/meow-desktop/    C# helper for computer use on Windows
 resources/skills/         Bundled skills shipped with the app
 tests/                    unit / integration (Vitest) + e2e (Playwright)
 docs/                     GitHub Pages landing page, changelogs, specs, plans, this reference

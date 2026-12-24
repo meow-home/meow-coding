@@ -15,6 +15,20 @@ Status: PARTIAL — the parts below exist, no agent tool uses them yet.
 | `driver-protocol.ts` | Methods, results and error codes exchanged with the helper `meow-desktop`, and `PROTOCOL_VERSION`. `DesktopDriver` is the interface the rest of the code uses; tests use `tests/helpers/fake-desktop-driver.ts`. |
 | `driver.ts` | `HelperDriver`: starts the helper on the first call, sends one request at a time as JSON lines over stdio, checks the version, kills it after 10 s without an answer, stops it after 5 idle minutes and on `dispose`. An abort releases the caller at once. Only the helper is killed, never its tree: apps it launched belong to the user. `desktopHelperPath` finds the executable. |
 
+## Helper — `sidecars/meow-desktop/windows`
+
+C# on .NET Framework 4.8, language level **C# 5** (no `$""`, `?.`, `nameof`, expression bodies). One reader thread, one worker
+thread; exits when stdin closes.
+
+| File | Responsibility |
+|---|---|
+| `Program.cs` | Method table, threads, DPI awareness. `ProtocolVersion` must equal `PROTOCOL_VERSION`. |
+| `Protocol.cs` | JSON lines, typed access to parameters, `Failure` with an error code. |
+| `Native.cs` | Win32 imports and small wrappers (process path, Store app id, integrity level). |
+| `Apps.cs` | `apps.installed` from the Start menu's app list, `app.launch` without raising the window. |
+| `Windows.cs` | `windows.list`: visible windows with the app behind them. Store apps are resolved through `ApplicationFrameHost`. |
+| `Capture.cs` | `window.capture`: a window draws itself, also when covered; scaled JPEG written to the given path; `blank` when the content has one color. |
+
 ## Conventions
 
 - Window titles never identify an app and are never used for a decision.
