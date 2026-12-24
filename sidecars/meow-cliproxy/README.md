@@ -71,4 +71,4 @@ npm run build:cliproxy
 ```
 
 Output goes to `out/cliproxy/<os>-<arch>/meow-cliproxy[.exe]`.
-Cross-compile with `GOOS`/`GOARCH` env vars.
+On macOS both x64 and arm64 are built. Cross-compile with `GOOS`/`GOARCH` env vars.

@@ -478,7 +478,8 @@ see [9.7](09-ui-guide.md#97-localization-i18n)).
 | `PORTABLE_EXECUTABLE_FILE` | `updater.ts` | Marks a Windows portable build → auto-update disabled |
 | `APPIMAGE` | `updater.ts` | Marks a Linux AppImage → auto-update disabled |
 | `OFFICECLI_SKIP_UPDATE` | `agent/tools/office.ts` | Always set to `1` when spawning OfficeCLI |
-| `CLIPROXY_PLATFORM` / `CLIPROXY_ARCH` | `electron-builder.ts` | Selects which prebuilt sidecar binary to package |
+| `CLIPROXY_PLATFORM` | `electron-builder.ts`, `scripts/build-cliproxy.mjs` | Platform of the sidecar to build and package |
+| `CLIPROXY_ARCH` | `scripts/build-cliproxy.mjs` | Arch of the sidecar to build; packaging uses the arch being packaged |
 
 ## 6.8 Network endpoints and ports
 

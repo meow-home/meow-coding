@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import type { Configuration } from 'electron-builder'
+import type { AfterPackContext, Configuration } from 'electron-builder'
 
 const execFileAsync = promisify(execFile)
 const rootDir = path.dirname(fileURLToPath(import.meta.url))
@@ -28,7 +29,16 @@ async function signWindows(configuration: { path: string }): Promise<void> {
 }
 
 const cliproxyPlatform = process.env.CLIPROXY_PLATFORM ?? process.platform
-const cliproxyArch = process.env.CLIPROXY_ARCH ?? process.arch
+
+// electron-builder only warns when an extraResources source is missing, which would ship an app
+// whose Codex connections cannot start.
+async function requireCliproxy(context: AfterPackContext): Promise<void> {
+  const name = context.electronPlatformName === 'win32' ? 'meow-cliproxy.exe' : 'meow-cliproxy'
+  const file = path.join(context.packager.getResourcesDir(context.appOutDir), 'cliproxy', name)
+  if (!existsSync(file)) {
+    throw new Error(`Missing sidecar ${file}: run \`npm run build:cliproxy\` for this platform and arch first`)
+  }
+}
 
 const config: Configuration = {
   appId: 'com.meow.coding',
@@ -44,6 +54,8 @@ const config: Configuration = {
   },
   files: [
     'out/**/*',
+    // Shipped through extraResources; the mac leg builds two arches and must not archive both.
+    '!out/cliproxy/**',
     'package.json'
   ],
   extraResources: [
@@ -52,13 +64,15 @@ const config: Configuration = {
     { from: 'out/browser-extension', to: 'browser-extension' },
     { from: 'resources/tray-icon.png', to: 'tray-icon.png' },
     {
-      from: `out/cliproxy/${cliproxyPlatform}-${cliproxyArch}/`,
+      // `${arch}` is expanded by electron-builder for each packaged arch.
+      from: `out/cliproxy/${cliproxyPlatform}-\${arch}/`,
       to: 'cliproxy',
       filter: ['meow-cliproxy*']
     },
     { from: 'resources/third-party/CLIProxyAPI-LICENSE', to: 'third-party/CLIProxyAPI-LICENSE' },
     { from: 'resources/third-party/ripgrep-LICENSE', to: 'third-party/ripgrep-LICENSE' }
   ],
+  afterPack: requireCliproxy,
   asar: true,
   // A child process cannot be spawned from inside the archive.
   asarUnpack: ['node_modules/@vscode/ripgrep-*/bin/*'],

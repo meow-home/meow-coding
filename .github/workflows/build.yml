@@ -125,6 +125,13 @@ jobs:
               echo "added ${base} darwin-${arch} @ ${version}"
             done
           done
+      # `npm run build` skips the predist hooks, so the sidecar needs its own step. On macOS the
+      # script builds both arches.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sidecars/meow-cliproxy/go.mod
+          cache-dependency-path: sidecars/meow-cliproxy/go.sum
+      - run: npm run build:cliproxy
       - run: npm run build
       - name: Smoke test the computer use helper
         if: matrix.target == 'win'
@@ -171,6 +178,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+          $files += Get-Item release/win-unpacked/resources/cliproxy/meow-cliproxy.exe -ErrorAction Stop
     steps:
       # The publish job runs in a fresh runner; we must check out the repo so
       # docs/changelogs/changelog-<version>.md is available to read.

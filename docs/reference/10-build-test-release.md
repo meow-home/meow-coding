@@ -28,7 +28,7 @@
 | `typecheck:server` | `tsc --noEmit -p server/tsconfig.json` |
 | `e2e` | `playwright test` — **requires `npm run build` first** |
 | `build:extension` | esbuild → `out/browser-extension` |
-| `build:cliproxy` | Go build → `out/cliproxy/<os>-<arch>/meow-cliproxy[.exe]` |
+| `build:cliproxy` | Go build → `out/cliproxy/<os>-<arch>/meow-cliproxy[.exe]` (macOS: x64 and arm64) |
 | `build:desktop-helper` | `csc.exe` → `out/desktop-helper/win32-x64/meow-desktop.exe`; does nothing on other systems. Runs before `dev`, `build`, `dist` and `dist:dir` |
 | `smoke:desktop-helper` | Runs the helper against a WinForms window and an Electron page it opens itself; about 30 s, Windows only. Also a step of the Windows release job |
 | `regen:models` | Regenerate `src/main/models-snapshot.json` from models.dev |
@@ -37,7 +37,8 @@
 | `dist:mac` / `dist:mac:dir` | Package macOS (dmg + zip) — must run on macOS |
 
 The `pre*` hooks matter: `predist*` runs both `build:extension` **and** `build:cliproxy`, so
-packaging never ships a stale extension or a missing sidecar.
+packaging never ships a stale extension or a missing sidecar. CI calls `electron-builder` directly, so
+it runs `build:cliproxy` as its own step. An `afterPack` hook fails packaging when the sidecar is absent.
 
 ## 10.3 Build configuration
 
@@ -73,7 +74,8 @@ Output goes to `out/{main,preload,renderer}`; `package.json` `main` points at `.
 | `productName` | `Meow Coding` |
 | `publish` | GitHub — `stardust-bytes/meow-coding` |
 | `directories.output` | `release/` |
-| `files` | `out/**/*`, `package.json` |
+| `files` | `out/**/*` except `out/cliproxy`, `package.json` |
+| `afterPack` | Fails when `resources/cliproxy/meow-cliproxy[.exe]` is missing |
 | `asar` | `true` |
 | `asarUnpack` | `node_modules/@vscode/ripgrep-*/bin/*` (the search binary must be spawnable) |
 
@@ -84,7 +86,7 @@ Output goes to `out/{main,preload,renderer}`; `package.json` `main` points at `.
 | `resources/skills` | `skills` |
 | `out/browser-extension` | `browser-extension` |
 | `resources/tray-icon.png` | `tray-icon.png` |
-| `out/cliproxy/<CLIPROXY_PLATFORM>-<CLIPROXY_ARCH>/meow-cliproxy*` | `cliproxy` |
+| `out/cliproxy/<CLIPROXY_PLATFORM>-<packaged arch>/meow-cliproxy*` | `cliproxy` |
 | `out/desktop-helper/win32-x64/meow-desktop.exe` (Windows only) | `desktop-helper` |
 | `resources/third-party/CLIProxyAPI-LICENSE` | `third-party/CLIProxyAPI-LICENSE` |
 | `resources/third-party/ripgrep-LICENSE` | `third-party/ripgrep-LICENSE` |
@@ -209,6 +211,7 @@ build (matrix: windows-latest→win, macos-15-intel→mac, ubuntu-latest→linux
   npx @electron/rebuild -f -w @lydell/node-pty
   [mac only] add the node-pty and ripgrep darwin binaries for the arch the runner did not install
     (the leg packages x64 + arm64; both packages resolve their binary per arch at run time)
+  setup-go (version from sidecars/meow-cliproxy/go.mod), npm run build:cliproxy  (mac: x64 + arm64)
   npm run build
   [win only] azure/login for Trusted Signing
   npx electron-builder --<target> --publish never

@@ -329,7 +329,8 @@ Binary location:
 | Dev | `out/cliproxy/<platform>-<arch>/meow-cliproxy[.exe]` |
 
 Built by `npm run build:cliproxy` (`scripts/build-cliproxy.mjs`); cross-compile with `GOOS`/`GOARCH`.
-`electron-builder.ts` picks the directory using `CLIPROXY_PLATFORM` / `CLIPROXY_ARCH`.
+On macOS it builds x64 and arm64. `electron-builder.ts` picks the directory from `CLIPROXY_PLATFORM`
+(default: the host) and the arch being packaged.
 
 ### Routing a chat request through an account
 
