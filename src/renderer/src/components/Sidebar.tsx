@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Check, ChevronDown, ChevronRight, CornerDownRight, MoreVertical, Palette, PanelLeft, Plus, Settings
+  Check, ChevronDown, ChevronRight, CornerDownRight, Folder, FolderOpen, MoreVertical, Palette, PanelLeft, Plus, Settings
 } from './icons'
 import BaseDropdown from './common/BaseDropdown'
 import ConfirmDialog from './ConfirmDialog'
@@ -241,6 +241,9 @@ export default function Sidebar({
                 aria-expanded={!!expanded[ws.projectPath]}
                 onClick={() => setExpanded(p => ({ ...p, [ws.projectPath]: !p[ws.projectPath] }))}
               >
+                <span className="project-folder" aria-hidden="true">
+                  {expanded[ws.projectPath] ? <FolderOpen size={16} /> : <Folder size={16} />}
+                </span>
                 <span className="project-name">{ws.name}</span>
                 <span className="project-expand" aria-hidden="true">
                   {expanded[ws.projectPath]
