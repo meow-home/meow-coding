@@ -1,9 +1,10 @@
-import { memo, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { ChevronRight, Loader2 } from '../icons'
 import type { ToolCallData } from '@shared/types'
 import ToolCallCard from './ToolCallCard'
 import { describeRunning, diffStats, summarizeCalls } from './toolSummary'
 import { clusterImageThumbs, type ClusterImageThumb } from './chatMediaBlocks'
+import BaseDropdown from '../common/BaseDropdown'
 import { useT } from '../../i18n'
 
 export type ClusterStep =
@@ -27,7 +28,7 @@ interface Props {
   onOpenImage?: (url: string) => void
 }
 
-function ClusterThumb({ thumb, onOpenImage }: { thumb: ClusterImageThumb; onOpenImage?: (url: string) => void }) {
+function ClusterThumb({ thumb, onHover, onOpen }: { thumb: ClusterImageThumb; onHover: () => void; onOpen: () => void }) {
   const [failed, setFailed] = useState(false)
   if (failed) return null
   return (
@@ -35,17 +36,49 @@ function ClusterThumb({ thumb, onOpenImage }: { thumb: ClusterImageThumb; onOpen
       className="tool-cluster-thumb"
       src={thumb.url}
       alt={thumb.name}
-      title={thumb.name}
       loading="lazy"
       decoding="async"
       draggable={false}
+      onMouseEnter={onHover}
       onClick={e => {
         e.preventDefault()
         e.stopPropagation()
-        onOpenImage?.(thumb.url)
+        onOpen()
       }}
       onError={() => setFailed(true)}
     />
+  )
+}
+
+function ClusterThumbTile({ thumb, active, onHover, onOpen }: {
+  thumb: ClusterImageThumb
+  active: boolean
+  onHover: () => void
+  onOpen: () => void
+}) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <button
+      type="button"
+      className={`cluster-thumbs-tile${active ? ' active' : ''}`}
+      aria-label={thumb.name}
+      onMouseEnter={onHover}
+      onFocus={onHover}
+      onClick={onOpen}
+    >
+      {failed ? (
+        <span className="cluster-thumbs-failed">{thumb.name}</span>
+      ) : (
+        <img
+          src={thumb.url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onError={() => setFailed(true)}
+        />
+      )}
+    </button>
   )
 }
 
@@ -72,13 +105,58 @@ function ThoughtStep({ text }: { text: string }) {
 export default memo(function ToolCluster({ steps, live, cwd, onOpenChanges, onOpenImage }: Props) {
   const t = useT()
   const calls = steps.flatMap(s => (s.kind === 'tool' ? [s.call] : []))
-  const thumbs = clusterImageThumbs(calls, cwd ?? '')
+  // The header shows the first four thumbnails; the hover preview shows every
+  // image the steps touched, so its caption can count them all.
+  const allThumbs = clusterImageThumbs(calls, cwd ?? '', Number.POSITIVE_INFINITY)
+  const thumbs = allThumbs.slice(0, 4)
   const running = calls.filter(c => c.permission === 'pending')
   const failed = calls.filter(c => c.permission === 'denied' || c.error !== undefined).length
   const { added, removed } = diffStats(calls)
   const active = running[running.length - 1]
   const thinking = !active && live === true
   const busy = active !== undefined || thinking
+
+  const [thumbsOpen, setThumbsOpen] = useState(false)
+  const [activeThumb, setActiveThumb] = useState(0)
+  const openTimer = useRef<number | null>(null)
+  const closeTimer = useRef<number | null>(null)
+
+  useEffect(() => () => {
+    if (openTimer.current !== null) window.clearTimeout(openTimer.current)
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+  }, [])
+
+  const showThumbs = () => {
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current)
+      closeTimer.current = null
+    }
+    if (openTimer.current !== null) return
+    openTimer.current = window.setTimeout(() => {
+      openTimer.current = null
+      setThumbsOpen(true)
+    }, 120)
+  }
+  const hideThumbs = () => {
+    if (openTimer.current !== null) {
+      window.clearTimeout(openTimer.current)
+      openTimer.current = null
+    }
+    if (closeTimer.current !== null) return
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null
+      setThumbsOpen(false)
+    }, 200)
+  }
+  const holdThumbs = () => {
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current)
+      closeTimer.current = null
+    }
+  }
+
+  const activeIndex = allThumbs.length > 0 ? Math.min(activeThumb, allThumbs.length - 1) : 0
+  const activeImage = allThumbs[activeIndex]
 
   // No `open` prop: the cluster starts collapsed and the browser keeps the
   // user's toggle across re-renders.
@@ -108,10 +186,51 @@ export default memo(function ToolCluster({ steps, live, cwd, onOpenChanges, onOp
         ))}
         {failed > 0 && <span className="tool-cluster-failed">· {t('{count} failed', { count: failed })}</span>}
         <ChevronRight className="tool-cluster-chevron" aria-hidden="true" />
-        {thumbs.length > 0 && (
-          <span className="tool-cluster-thumbs">
-            {thumbs.map(thumb => <ClusterThumb key={thumb.path} thumb={thumb} onOpenImage={onOpenImage} />)}
-          </span>
+        {allThumbs.length > 0 && (
+          <BaseDropdown
+            open={thumbsOpen}
+            onOpenChange={setThumbsOpen}
+            placement="bottom-end"
+            offset={6}
+            containerClassName="tool-cluster-thumbs-anchor"
+            menuClassName="cluster-thumbs-menu"
+            trigger={() => (
+              <span
+                className="tool-cluster-thumbs"
+                onMouseEnter={showThumbs}
+                onMouseLeave={hideThumbs}
+              >
+                {thumbs.map((thumb, index) => (
+                  <ClusterThumb
+                    key={thumb.path}
+                    thumb={thumb}
+                    onHover={() => setActiveThumb(index)}
+                    onOpen={() => { setThumbsOpen(false); onOpenImage?.(thumb.url) }}
+                  />
+                ))}
+              </span>
+            )}
+          >
+            <div className="cluster-thumbs-body" onMouseEnter={holdThumbs} onMouseLeave={hideThumbs}>
+              <div className="cluster-thumbs-grid">
+                {allThumbs.map((thumb, index) => (
+                  <ClusterThumbTile
+                    key={thumb.path}
+                    thumb={thumb}
+                    active={index === activeIndex}
+                    onHover={() => setActiveThumb(index)}
+                    onOpen={() => { setThumbsOpen(false); onOpenImage?.(thumb.url) }}
+                  />
+                ))}
+              </div>
+              <div className="cluster-thumbs-caption">
+                <span className="cluster-thumbs-name" title={activeImage.name}>{activeImage.name}</span>
+                <span className="cluster-thumbs-count">
+                  {t('{index} of {total}', { index: activeIndex + 1, total: allThumbs.length })}
+                </span>
+              </div>
+            </div>
+          </BaseDropdown>
         )}
       </summary>
       <div className="tool-cluster-body">

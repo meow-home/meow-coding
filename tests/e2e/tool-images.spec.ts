@@ -140,6 +140,19 @@ test('an image from an MCP tool reaches the model shrunk and shows in the chat',
       expect([sent.readUInt32BE(16), sent.readUInt32BE(20)]).toEqual([1429, 804])
       expect(readdirSync(path.join(userData, 'tool-images'))).toHaveLength(1)
 
+      // Hovering the corner thumbnails previews the touched images in place.
+      await expect(window.locator('.tool-cluster-thumbs')).toBeVisible()
+      await window.locator('.tool-cluster-thumbs').hover()
+      const preview = window.locator('.cluster-thumbs-menu')
+      await expect(preview).toBeVisible()
+      await expect(preview.locator('.cluster-thumbs-tile')).toHaveCount(1)
+      await expect(preview.locator('.cluster-thumbs-count')).toHaveText('1 of 1')
+      await expect.poll(() => preview.locator('.cluster-thumbs-tile img').evaluate(el => (el as HTMLImageElement).naturalWidth)).toBe(1429)
+      await preview.locator('.cluster-thumbs-tile').click()
+      await expect(window.locator('.chat-lightbox-img')).toBeVisible()
+      await window.keyboard.press('Escape')
+      await expect(window.locator('.chat-lightbox')).toHaveCount(0)
+
       await window.locator('.tool-cluster-header').click()
       await window.locator('.tool-call-header').click()
       const image = window.locator('.tool-call-image')

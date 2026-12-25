@@ -56,3 +56,61 @@ describe('images in a tool card', () => {
     expect(onOpenImage).toHaveBeenCalledWith(mediaUrl(file))
   })
 })
+
+describe('cluster thumbnail hover preview', () => {
+  let host: HTMLDivElement
+  let root: Root
+
+  beforeEach(() => {
+    host = document.body.appendChild(document.createElement('div'))
+    root = createRoot(host)
+  })
+  afterEach(() => {
+    act(() => root.unmount())
+    host.remove()
+    vi.useRealTimers()
+  })
+
+  it('opens every touched image on hover and follows the hovered tile in the caption', () => {
+    vi.useFakeTimers()
+    const onOpenImage = vi.fn()
+    const files = ['out/a.png', 'out/b.png', 'out/c.png', 'out/d.png', 'out/e.png']
+    const steps = files.map((filePath, i) => ({
+      kind: 'tool' as const,
+      call: { id: `c${i}`, tool: 'read', input: { file_path: filePath }, permission: 'allowed' as const }
+    }))
+    act(() => root.render(createElement(ToolCluster, {
+      steps, firstId: 'c0', cwd: '/repo', onOpenImage
+    })))
+
+    // The header keeps its four thumbnails; the preview counts all five.
+    expect(host.querySelectorAll('.tool-cluster-thumb')).toHaveLength(4)
+    const trigger = host.querySelector('.tool-cluster-thumbs') as HTMLElement
+    act(() => { trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
+    act(() => { vi.advanceTimersByTime(150) })
+
+    const menu = document.querySelector('.cluster-thumbs-menu') as HTMLElement
+    expect(menu).not.toBeNull()
+    const body = menu.querySelector('.cluster-thumbs-body') as HTMLElement
+    expect(menu.querySelectorAll('.cluster-thumbs-tile')).toHaveLength(5)
+    expect(menu.querySelector('.cluster-thumbs-name')?.textContent).toBe('a.png')
+    expect(menu.querySelector('.cluster-thumbs-count')?.textContent).toBe('1 of 5')
+
+    // Moving the pointer from the trigger into the portaled menu keeps it open.
+    act(() => {
+      trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: body }))
+      body.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: trigger }))
+    })
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(document.querySelector('.cluster-thumbs-menu')).not.toBeNull()
+
+    const tiles = menu.querySelectorAll('.cluster-thumbs-tile')
+    act(() => { tiles[4].dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
+    expect(menu.querySelector('.cluster-thumbs-name')?.textContent).toBe('e.png')
+    expect(menu.querySelector('.cluster-thumbs-count')?.textContent).toBe('5 of 5')
+
+    act(() => { (tiles[4] as HTMLElement).click() })
+    expect(onOpenImage).toHaveBeenCalledWith(mediaUrl('/repo/out/e.png'))
+    expect(document.querySelector('.cluster-thumbs-menu')).toBeNull()
+  })
+})

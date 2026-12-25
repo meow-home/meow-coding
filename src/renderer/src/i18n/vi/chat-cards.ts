@@ -19,6 +19,7 @@ const viChatCards: Record<string, string> = {
   'Thinking…': 'Đang suy nghĩ…',
   'Open the Git changes': 'Mở thay đổi Git',
   '{count} failed': '{count} thất bại',
+  '{index} of {total}': '{index} trên {total}',
 
   // Computer use: approval card and action outcomes
   'Allow Meow to use these apps?': 'Cho phép Meow dùng các ứng dụng này?',
