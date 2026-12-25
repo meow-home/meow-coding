@@ -47,8 +47,12 @@ React renderer (no direct Node/Electron access).
   on `storage` events). `usePaneStripInline` is true while a Bento skin is active: the pane keeps its tab
   strip inside and the sub-agent pane shows its status card. `main.tsx` calls `applyTheme`/`watchTheme` before first paint.
 - `src/font.ts` — shared font-size helpers: `applyFontSize` (set `font-size` on `<html>`/`<body>`,
-  default 13, range 8-40px) and `watchFontSize` (re-apply on `storage` events). `main.tsx` calls both
-  before first paint.
+  default 13, range 8-40px), `watchFontSize` (re-apply on `storage` events), `setFontSize` (persist,
+  apply and announce `FONT_SIZE_EVENT` so an open Settings → Personalize tab stays in sync) and
+  `watchWheelZoom` (Ctrl/Cmd + wheel steps the size 1px per notch, accumulating a 50px delta for
+  trackpads in capture phase so the feed/terminal does not scroll; the image lightbox keeps its own
+  Ctrl+wheel zoom). `main.tsx` calls `applyFontSize`, `watchFontSize` and `watchWheelZoom` before
+  first paint.
 - `src/session-guard.ts` — pure `isLastSession(projectPath, sessionId, runtimes, workspaces)`: whether
   removing a session would leave its project with none (the mounted runtime is the truth for an open
   project, the sidebar summary for a project that was never opened). `App.tsx`'s `removeSessionGuarded`

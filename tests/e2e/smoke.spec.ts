@@ -371,3 +371,47 @@ test('codex account models group under the account label in the model picker', a
     rmSync(project, { recursive: true, force: true })
   }
 })
+
+test('Ctrl+wheel zooms the app by 1px per notch and updates Settings', async () => {
+  const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
+  try {
+    const app = await electron.launch({
+      args: ['.'],
+      env: { ...process.env as Record<string, string>, MEOW_USER_DATA: userData }
+    })
+    try {
+      const window = await app.firstWindow()
+      await expect(window.locator('.sidebar')).toBeVisible()
+      await window.mouse.move(400, 300)
+      const rootFont = (): Promise<number> =>
+        window.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))
+      expect(await rootFont()).toBe(13)
+
+      const zoom = async (deltaY: number) => {
+        await window.keyboard.down('Control')
+        await window.mouse.wheel(0, deltaY)
+        await window.keyboard.up('Control')
+      }
+      await zoom(-100)
+      await expect.poll(rootFont).toBe(14)
+      await zoom(-100)
+      await expect.poll(rootFont).toBe(15)
+      await zoom(100)
+      await expect.poll(rootFont).toBe(14)
+      expect(await window.evaluate(() => localStorage.getItem('meow.fontSize'))).toBe('14')
+
+      await window.getByRole('button', { name: 'Settings', exact: true }).click()
+      await window.locator('.settings-nav-item', { hasText: 'Personalize' }).click()
+      const fontCard = window.locator('.personalize-card', { hasText: 'Font Size & Typography' })
+      await expect(fontCard.locator('.context-tag')).toHaveText('14px')
+
+      await zoom(-100)
+      await expect(fontCard.locator('.context-tag')).toHaveText('15px')
+      expect(await rootFont()).toBe(15)
+    } finally {
+      await app.close()
+    }
+  } finally {
+    rmSync(userData, { recursive: true, force: true })
+  }
+})

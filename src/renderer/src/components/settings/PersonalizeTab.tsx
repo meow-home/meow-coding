@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Sparkles, Check, Moon, Sun, Zap } from '../icons'
 import type { AppLanguage } from '@shared/types'
-import { getFontSize, setFontSize } from '../../font'
+import { FONT_SIZE_EVENT, getFontSize, setFontSize } from '../../font'
 import { applyTheme, getTheme, themeOption, THEME_OPTIONS, THEME_STORAGE_KEY, type Theme } from '../../theme'
 import { LANGUAGES, languageLabel, setLanguage, useT } from '../../i18n'
 
@@ -65,6 +65,13 @@ export default function PersonalizeTab({ language, onLanguageChange }: Props) {
   const t = useT()
   const [size, setSize] = useState<number>(() => getFontSize())
   const [theme, setThemeState] = useState<Theme>(() => getTheme())
+
+  // Keeps the readout in step with Ctrl+wheel zoom while the dialog is open.
+  useEffect(() => {
+    const onFontSize = (e: Event) => setSize((e as CustomEvent<number>).detail)
+    window.addEventListener(FONT_SIZE_EVENT, onFontSize)
+    return () => window.removeEventListener(FONT_SIZE_EVENT, onFontSize)
+  }, [])
 
   const applyFont = (newSize: number) => {
     const resolved = setFontSize(newSize)

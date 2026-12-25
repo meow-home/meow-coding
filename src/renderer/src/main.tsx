@@ -9,7 +9,7 @@ import '@fontsource-variable/jetbrains-mono'
 import '@xterm/xterm/css/xterm.css'
 import './styles.css'
 import { applyTheme, watchTheme } from './theme'
-import { applyFontSize, watchFontSize } from './font'
+import { applyFontSize, watchFontSize, watchWheelZoom } from './font'
 import { applyLanguage, watchLanguage } from './i18n'
 import type { LogLevel } from '@shared/types'
 import { formatConsoleArgs } from '@shared/log-helpers'
@@ -22,6 +22,7 @@ watchTheme()
 // Applied before first paint, and re-applied when the setting changes.
 applyFontSize()
 watchFontSize()
+watchWheelZoom()
 
 // The stored mirror of the meow.json `language` setting: text renders in the
 // right language on the first frame, before the settings round-trip finishes.

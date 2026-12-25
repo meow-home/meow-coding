@@ -814,7 +814,13 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
 - App-wide font size persists in `localStorage` under `meow.fontSize` (default 13, range 8–40px,
   integer). `applyFontSize()` in `font.ts` sets `font-size` on `<html>`/`<body>`; `watchFontSize()`
   re-applies on `storage` events across same-origin windows. The control lives in the
-  Settings → Personalize tab.
+  Settings → Personalize tab. `watchWheelZoom()` (attached once in `main.tsx`) binds Ctrl/Cmd +
+  mouse wheel to the same size: each wheel notch steps the base size by 1px within the same clamps
+  (a 50px accumulated delta counts as one notch, so mouse notches step once and smooth trackpads
+  do not run away), calls `setFontSize()` (persisting it and announcing `FONT_SIZE_EVENT`, which
+  keeps an open Settings → Personalize tab in sync), and uses a capture-phase non-passive listener
+  that `preventDefault`/`stopPropagation`s so the gesture neither page-zooms nor scrolls the chat
+  feed or a terminal. The image lightbox is exempt: Ctrl+wheel stays its own pinch zoom.
 
 ## 9.7 Localization (i18n)
 
