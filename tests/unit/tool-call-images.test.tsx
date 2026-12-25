@@ -71,7 +71,7 @@ describe('cluster thumbnail hover preview', () => {
     vi.useRealTimers()
   })
 
-  it('opens every touched image on hover and follows the hovered tile in the caption', () => {
+  it('previews only the hovered image with its name and position', () => {
     vi.useFakeTimers()
     const onOpenImage = vi.fn()
     const files = ['out/a.png', 'out/b.png', 'out/c.png', 'out/d.png', 'out/e.png']
@@ -83,34 +83,43 @@ describe('cluster thumbnail hover preview', () => {
       steps, firstId: 'c0', cwd: '/repo', onOpenImage
     })))
 
-    // The header keeps its four thumbnails; the preview counts all five.
-    expect(host.querySelectorAll('.tool-cluster-thumb')).toHaveLength(4)
-    const trigger = host.querySelector('.tool-cluster-thumbs') as HTMLElement
-    act(() => { trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
+    // The header keeps its four thumbnails; the caption counts all five.
+    const thumbs = host.querySelectorAll('.tool-cluster-thumb')
+    expect(thumbs).toHaveLength(4)
+    act(() => { thumbs[0].dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
     act(() => { vi.advanceTimersByTime(150) })
 
     const menu = document.querySelector('.cluster-thumbs-menu') as HTMLElement
     expect(menu).not.toBeNull()
-    const body = menu.querySelector('.cluster-thumbs-body') as HTMLElement
-    expect(menu.querySelectorAll('.cluster-thumbs-tile')).toHaveLength(5)
+    expect(menu.querySelectorAll('.cluster-thumb-preview-shot')).toHaveLength(1)
+    expect(menu.querySelector('.cluster-thumb-preview-shot img')?.getAttribute('src')).toBe(mediaUrl('/repo/out/a.png'))
     expect(menu.querySelector('.cluster-thumbs-name')?.textContent).toBe('a.png')
     expect(menu.querySelector('.cluster-thumbs-count')?.textContent).toBe('1 of 5')
 
-    // Moving the pointer from the trigger into the portaled menu keeps it open.
+    // Moving the pointer from the thumbnail into the portaled preview keeps it open.
+    const preview = menu.querySelector('.cluster-thumb-preview') as HTMLElement
     act(() => {
-      trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: body }))
-      body.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: trigger }))
+      thumbs[0].dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: preview }))
+      preview.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: thumbs[0] }))
     })
     act(() => { vi.advanceTimersByTime(300) })
     expect(document.querySelector('.cluster-thumbs-menu')).not.toBeNull()
 
-    const tiles = menu.querySelectorAll('.cluster-thumbs-tile')
-    act(() => { tiles[4].dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
-    expect(menu.querySelector('.cluster-thumbs-name')?.textContent).toBe('e.png')
-    expect(menu.querySelector('.cluster-thumbs-count')?.textContent).toBe('5 of 5')
+    // Hovering another thumbnail swaps the preview to that image.
+    act(() => {
+      preview.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: thumbs[2] }))
+      thumbs[2].dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: preview }))
+    })
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(document.querySelector('.cluster-thumbs-menu')).not.toBeNull()
+    expect(menu.querySelectorAll('.cluster-thumb-preview-shot')).toHaveLength(1)
+    expect(menu.querySelector('.cluster-thumb-preview-shot img')?.getAttribute('src')).toBe(mediaUrl('/repo/out/c.png'))
+    expect(menu.querySelector('.cluster-thumbs-name')?.textContent).toBe('c.png')
+    expect(menu.querySelector('.cluster-thumbs-count')?.textContent).toBe('3 of 5')
 
-    act(() => { (tiles[4] as HTMLElement).click() })
-    expect(onOpenImage).toHaveBeenCalledWith(mediaUrl('/repo/out/e.png'))
+    // Clicking the preview opens the lightbox for that image and closes the popup.
+    act(() => { (menu.querySelector('.cluster-thumb-preview-shot') as HTMLElement).click() })
+    expect(onOpenImage).toHaveBeenCalledWith(mediaUrl('/repo/out/c.png'))
     expect(document.querySelector('.cluster-thumbs-menu')).toBeNull()
   })
 })

@@ -50,29 +50,22 @@ function ClusterThumb({ thumb, onHover, onOpen }: { thumb: ClusterImageThumb; on
   )
 }
 
-function ClusterThumbTile({ thumb, active, onHover, onOpen }: {
-  thumb: ClusterImageThumb
-  active: boolean
-  onHover: () => void
-  onOpen: () => void
-}) {
+function ClusterThumbPreview({ thumb, onOpen }: { thumb: ClusterImageThumb; onOpen: () => void }) {
   const [failed, setFailed] = useState(false)
+  useEffect(() => { setFailed(false) }, [thumb.path])
   return (
     <button
       type="button"
-      className={`cluster-thumbs-tile${active ? ' active' : ''}`}
+      className="cluster-thumb-preview-shot"
       aria-label={thumb.name}
-      onMouseEnter={onHover}
-      onFocus={onHover}
       onClick={onOpen}
     >
       {failed ? (
-        <span className="cluster-thumbs-failed">{thumb.name}</span>
+        <span className="cluster-thumb-preview-failed">{thumb.name}</span>
       ) : (
         <img
           src={thumb.url}
-          alt=""
-          loading="lazy"
+          alt={thumb.name}
           decoding="async"
           draggable={false}
           onError={() => setFailed(true)}
@@ -105,8 +98,8 @@ function ThoughtStep({ text }: { text: string }) {
 export default memo(function ToolCluster({ steps, live, cwd, onOpenChanges, onOpenImage }: Props) {
   const t = useT()
   const calls = steps.flatMap(s => (s.kind === 'tool' ? [s.call] : []))
-  // The header shows the first four thumbnails; the hover preview shows every
-  // image the steps touched, so its caption can count them all.
+  // The header shows the first four thumbnails; hovering one previews that
+  // image in place with its position among every image the steps touched.
   const allThumbs = clusterImageThumbs(calls, cwd ?? '', Number.POSITIVE_INFINITY)
   const thumbs = allThumbs.slice(0, 4)
   const running = calls.filter(c => c.permission === 'pending')
@@ -117,7 +110,7 @@ export default memo(function ToolCluster({ steps, live, cwd, onOpenChanges, onOp
   const busy = active !== undefined || thinking
 
   const [thumbsOpen, setThumbsOpen] = useState(false)
-  const [activeThumb, setActiveThumb] = useState(0)
+  const [previewIndex, setPreviewIndex] = useState(0)
   const openTimer = useRef<number | null>(null)
   const closeTimer = useRef<number | null>(null)
 
@@ -125,6 +118,9 @@ export default memo(function ToolCluster({ steps, live, cwd, onOpenChanges, onOp
     if (openTimer.current !== null) window.clearTimeout(openTimer.current)
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
   }, [])
+  useEffect(() => {
+    if (allThumbs.length === 0) setThumbsOpen(false)
+  }, [allThumbs.length])
 
   const showThumbs = () => {
     if (closeTimer.current !== null) {
@@ -155,8 +151,8 @@ export default memo(function ToolCluster({ steps, live, cwd, onOpenChanges, onOp
     }
   }
 
-  const activeIndex = allThumbs.length > 0 ? Math.min(activeThumb, allThumbs.length - 1) : 0
-  const activeImage = allThumbs[activeIndex]
+  const shownIndex = allThumbs.length > 0 ? Math.min(previewIndex, allThumbs.length - 1) : 0
+  const shownThumb = allThumbs[shownIndex]
 
   // No `open` prop: the cluster starts collapsed and the browser keeps the
   // user's toggle across re-renders.
@@ -204,29 +200,22 @@ export default memo(function ToolCluster({ steps, live, cwd, onOpenChanges, onOp
                   <ClusterThumb
                     key={thumb.path}
                     thumb={thumb}
-                    onHover={() => setActiveThumb(index)}
+                    onHover={() => { setPreviewIndex(index); showThumbs() }}
                     onOpen={() => { setThumbsOpen(false); onOpenImage?.(thumb.url) }}
                   />
                 ))}
               </span>
             )}
           >
-            <div className="cluster-thumbs-body" onMouseEnter={holdThumbs} onMouseLeave={hideThumbs}>
-              <div className="cluster-thumbs-grid">
-                {allThumbs.map((thumb, index) => (
-                  <ClusterThumbTile
-                    key={thumb.path}
-                    thumb={thumb}
-                    active={index === activeIndex}
-                    onHover={() => setActiveThumb(index)}
-                    onOpen={() => { setThumbsOpen(false); onOpenImage?.(thumb.url) }}
-                  />
-                ))}
-              </div>
+            <div className="cluster-thumb-preview" onMouseEnter={holdThumbs} onMouseLeave={hideThumbs}>
+              <ClusterThumbPreview
+                thumb={shownThumb}
+                onOpen={() => { setThumbsOpen(false); onOpenImage?.(shownThumb.url) }}
+              />
               <div className="cluster-thumbs-caption">
-                <span className="cluster-thumbs-name" title={activeImage.name}>{activeImage.name}</span>
+                <span className="cluster-thumbs-name" title={shownThumb.name}>{shownThumb.name}</span>
                 <span className="cluster-thumbs-count">
-                  {t('{index} of {total}', { index: activeIndex + 1, total: allThumbs.length })}
+                  {t('{index} of {total}', { index: shownIndex + 1, total: allThumbs.length })}
                 </span>
               </div>
             </div>

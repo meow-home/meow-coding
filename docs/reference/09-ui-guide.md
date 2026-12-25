@@ -412,9 +412,9 @@ Chat conventions:
   in `img-src` and `media-src`. A tool-call cluster whose steps touched image files
   (`read`/`edit`/`write`/`apply-patch`) or returned images shows up to four 2rem thumbnails at the right edge of its
   summary line (`.tool-cluster-thumbs`); clicking one opens the lightbox without toggling the cluster, and
-  hovering them opens a portaled `BaseDropdown` preview (`.cluster-thumbs-menu`) of every image the
-  steps touched in a two-column tile grid, with a caption naming the hovered image and its
-  `{index} of {total}` position (clicking a tile opens the lightbox too).
+  hovering one opens a portaled `BaseDropdown` preview (`.cluster-thumbs-menu`) showing only that
+  hovered image, with a caption naming it and its `{index} of {total}` position among every image
+  the steps touched (clicking the preview opens the lightbox too).
   An open `ToolCallCard` shows the images its call returned (`.tool-call-images`), also in the sub-agent
   pane; a deleted file reads `Image no longer available`.
   The system prompt's identity section (`CHAT_MEDIA_NOTE` in `src/main/agent/prompt.ts`) tells the
