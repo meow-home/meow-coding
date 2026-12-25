@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CheckCircle2, ChevronRight, GitBranch } from '../icons'
+import { CheckCircle2, ChevronRight, Diff, GitBranch } from '../icons'
 import type { GitFileChange, GitStatusDetail } from '@shared/types'
 import { beginOcclusion, endOcclusion } from '../common/useBrowserOcclusion'
 import { FileIcon } from '../files/file-icon'
@@ -227,6 +227,7 @@ export default function GitChangesView({ projectPath, status, listOpen }: Props)
         <div className="git-changes-diff">
           {!selected ? (
             <div className="git-diff-empty">
+              <span className="git-diff-empty-icon" aria-hidden="true"><Diff size={22} /></span>
               <div className="git-diff-empty-title">{t('Select a file')}</div>
               <p className="git-diff-empty-sub">{t('Pick a changed file to read its diff here.')}</p>
             </div>
@@ -260,24 +261,26 @@ export default function GitChangesView({ projectPath, status, listOpen }: Props)
             }}
           />
           <div className="git-side-scroll">
-            {staged.length > 0 && (
-              <>
-                <div className="git-group-label">
-                  <span>{t('Staged')}</span>
-                  <span className="git-group-count">{staged.length}</span>
-                </div>
-                {staged.map(file => renderRow(file, true))}
-              </>
-            )}
-            {unstaged.length > 0 && (
-              <>
-                <div className="git-group-label">
-                  <span>{t('Changes')}</span>
-                  <span className="git-group-count">{unstaged.length}</span>
-                </div>
-                {unstaged.map(file => renderRow(file, false))}
-              </>
-            )}
+            <div className="git-side-list">
+              {staged.length > 0 && (
+                <>
+                  <div className="git-group-label">
+                    <span>{t('Staged')}</span>
+                    <span className="git-group-count">{staged.length}</span>
+                  </div>
+                  {staged.map(file => renderRow(file, true))}
+                </>
+              )}
+              {unstaged.length > 0 && (
+                <>
+                  <div className="git-group-label">
+                    <span>{t('Changes')}</span>
+                    <span className="git-group-count">{unstaged.length}</span>
+                  </div>
+                  {unstaged.map(file => renderRow(file, false))}
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}

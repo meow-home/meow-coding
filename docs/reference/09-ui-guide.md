@@ -514,6 +514,10 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
 
 - `GitChangesView.tsx` — a master-detail working tree: a diff pane on the left and the changed
   files on the right (`Staged` above `Changes`, each group a sticky header with a count pill). The
+  list's inset sits on an inner `.git-side-list` wrapper rather than the scroll container, so the
+  sticky group headers pin flush to the card's top edge with no gap for scrolling rows to show
+  through. With no file selected the diff pane shows a centred prompt (a `Diff` glyph tile, title
+  and hint), which fills the pane in the Bento skins. The
   left pane's header names the comparison (`branch → working tree`), repeats the selected file and
   its `+N −N`. The toggle that hides the file list sits in the pane toolbar, next to Refresh
   (`GitPanel` owns `listOpen`; shown on Changes while there are changes). The file column
@@ -762,7 +766,9 @@ string edits fail. Edit them with a script (e.g. python) if the edit tool cannot
     (`--on-accent`); blue text uses `--tone-blue`. The accent fill is kept for the primary action; a selected
     row is `--accent-dim` with `--accent-strong` text, the active segment is an ink pill (`--seg`, `--on-seg`),
     the body paints a soft blue `--glow` over the canvas and the welcome hero uses the `--brand` gradient. The
-    composer's stop button is solid red with a white square (`--stop`, `--stop-hover`). Each hue has four tokens: `--tint-*` (fill of
+    composer's stop button is solid red with a white square (`--stop`, `--stop-hover`), and the
+    send/stop circle matches the 2.416667rem height of the composer row's pickers; the todo card's
+    item pills are separated by a 0.25rem gap. Each hue has four tokens: `--tint-*` (fill of
     a small control) with `--ink-*` on it, `--tone-*` (the hue as text on a neutral surface) and `--wash-*` (fill of
     a large area: prompt cards, diff rows). In dark, surfaces are neutral blacks and grays only (the pane is a
     lighter gray), colored fills are vivid with white ink (amber keeps dark ink), and washes are neutral. Menu rows are

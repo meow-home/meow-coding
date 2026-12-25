@@ -4014,6 +4014,7 @@ a.chat-file-link { text-underline-offset: 0.2rem; text-decoration-thickness: 0.0
 .git-diff-line.del .git-diff-sign, .git-diff-line.del .git-diff-text { color: var(--red); }
 .git-diff-line.meta { color: var(--text-faint); background: var(--hairline); }
 .git-diff-empty { padding: 1rem 0.833333rem; text-align: center; color: var(--text-faint); font-size: var(--fs-sm); }
+.git-diff-empty-icon { display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0.416667rem; color: var(--text-faint); }
 .git-diff-empty-title { color: var(--text-dim); font-weight: var(--fw-semibold); margin-bottom: 0.166667rem; }
 .git-diff-empty-sub { font-size: var(--fs-xs); margin: 0; }
 
@@ -4046,7 +4047,11 @@ a.chat-file-link { text-underline-offset: 0.2rem; text-decoration-thickness: 0.0
   cursor: col-resize; z-index: 5; border-radius: 0;
 }
 .git-side-resizer:hover { background: var(--accent-dim); }
-.git-side-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0.166667rem; }
+.git-side-scroll { flex: 1; min-height: 0; overflow: auto; }
+/* The inset lives on an inner wrapper, not the scroller: sticky group labels stick
+   to the scrollport's top edge, so padding on the scroller left a gap above them
+   where scrolling rows showed through. */
+.git-side-list { padding: 0 0.166667rem 0.166667rem; }
 .git-file-icon { flex: 0 0 auto; color: var(--text-faint); }
 .git-file-stats {
   flex: 0 0 auto; display: inline-flex; gap: 0.25rem;
@@ -5968,7 +5973,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] .chat-todo-count {
   padding: 0.166667rem 0.666667rem; border-radius: var(--r-pill); background: var(--tint-blue); color: var(--ink-blue); font-weight: var(--fw-semibold);
 }
-[data-theme^="bento"] .chat-todo-list { padding: 0.333333rem 0 0; }
+[data-theme^="bento"] .chat-todo-list { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.333333rem 0 0; }
 [data-theme^="bento"] .chat-todo-item { padding: 0.25rem 0.666667rem; border-radius: 0.833333rem; }
 [data-theme^="bento"] .chat-todo-item.status-in_progress { background: var(--accent-dim); }
 [data-theme^="bento"] .chat-todo-item.status-in_progress :is(.chat-todo-text, .chat-todo-mark) { color: var(--accent-strong); font-weight: var(--fw-bold); }
@@ -6032,7 +6037,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] .chat-input-bar .dropdown-trigger:has(.mode-label) .dropdown-caret { color: inherit; }
 [data-theme^="bento"] .chat-input-bar .add-dropdown { margin-right: 0; }
 [data-theme^="bento"] .chat-input-bar .add-dropdown .dropdown-trigger { width: 2.416667rem; padding: 0; }
-[data-theme^="bento"] :is(.chat-input-send, .chat-input-stop) { width: 2.833333rem; height: 2.833333rem; margin-left: 0; }
+[data-theme^="bento"] :is(.chat-input-send, .chat-input-stop) { width: 2.416667rem; height: 2.416667rem; margin-left: 0; }
 [data-theme^="bento"] .chat-input-send { background: var(--accent); color: var(--on-accent); }
 [data-theme^="bento"] .chat-input-send:hover:not(:disabled) { background: var(--accent-hover); color: var(--on-accent); }
 [data-theme^="bento"] .chat-input-send:disabled { background: var(--bg-active); color: var(--text-faint); }
@@ -6104,7 +6109,8 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] .workspace-pane .git-branch-chip { height: 2rem; padding: 0 0.833333rem; border-radius: var(--r-pill); background: var(--bg-panel); color: var(--text); font-family: var(--font-ui); font-weight: var(--fw-semibold); }
 [data-theme^="bento"] .git-changes { gap: 0.583333rem; }
 [data-theme^="bento"] .git-changes-head { padding: 0.583333rem 0.916667rem 0.5rem; border-bottom: 0; }
-[data-theme^="bento"] .git-changes-side .git-side-scroll { padding: 0.5rem; }
+[data-theme^="bento"] .git-changes-side .git-side-scroll { border-radius: 1.666667rem; }
+[data-theme^="bento"] .git-changes-side .git-side-list { padding: 0 0.5rem 0.5rem; }
 [data-theme^="bento"] .workspace-pane :is(.git-file-row, .git-commit-row, .git-commit-file) { border-radius: 1rem; }
 [data-theme^="bento"] .git-file-row { min-height: 2.416667rem; }
 [data-theme^="bento"] .git-group-label { background: var(--bg-panel); text-transform: none; letter-spacing: 0; color: var(--text); }
@@ -6373,6 +6379,17 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] .chat-todo-mark { width: 1.25rem; height: 1.25rem; margin: 0; }
 [data-theme^="bento"] .git-diff-line { line-height: 1.75; }
 [data-theme^="bento"] .git-changes-head { padding-inline: 1.083333rem 0.75rem; }
+/* Empty diff pane: a centred prompt with a tinted glyph tile, matching the other Bento empty cards. */
+[data-theme^="bento"] .git-diff-empty {
+  min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0.333333rem; padding: 2rem 1.5rem; color: var(--text-dim); font-size: var(--fs-base); text-align: center;
+}
+[data-theme^="bento"] .git-diff-empty-icon {
+  display: grid; place-items: center; width: 3.333333rem; height: 3.333333rem; margin-bottom: 0.333333rem;
+  border-radius: 1.166667rem; background: var(--tint-blue); color: var(--ink-blue);
+}
+[data-theme^="bento"] .git-diff-empty-title { margin: 0; color: var(--text); font-size: var(--fs-md); font-weight: var(--fw-bold); }
+[data-theme^="bento"] .git-diff-empty-sub { max-width: 22rem; margin: 0; font-size: var(--fs-base); line-height: 1.55; color: var(--text-dim); }
 [data-theme^="bento"] .files-filter input { min-width: 0; text-overflow: ellipsis; font-size: var(--fs-base); }
 [data-theme^="bento"] .session-row:not(.active, :hover, :focus-within):not(:has([aria-expanded="true"])) .session-menu { position: absolute; opacity: 0; pointer-events: none; }
 
@@ -6396,7 +6413,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] .sa-pane .chat-msg.user :is(.chat-slash, .chat-mention) { color: inherit; }
 [data-theme^="bento"] .sa-pane .chat-input { padding: 0.5rem; border-radius: 1.666667rem; }
 [data-theme^="bento"] .sa-pane .chat-input-field { padding: 0.416667rem 0.583333rem; }
-[data-theme^="bento"] .sa-pane .chat-input-send { width: 2.5rem; height: 2.5rem; }
+[data-theme^="bento"] .sa-pane .chat-input-send { width: 2.416667rem; height: 2.416667rem; }
 [data-theme^="bento"] .sa-input-hint { color: var(--text-dim); font-size: var(--fs-base); }
 /* Streaming: a caret closes the newest text, in place of the feed's working line. */
 [data-theme^="bento"] .sa-pane.running .chat-msg.assistant:has(+ .chat-running) .chat-md > :is(p, h1, h2, h3, h4):last-child::after {

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { parseUnifiedDiff, type DiffHunk, type DiffLine } from './parseDiff'
+import { Diff } from '../icons'
 import { useT } from '../../i18n'
 
 interface Props {
@@ -51,6 +52,7 @@ export default function GitDiffView({ raw }: Props) {
   if (hunks.length === 0) {
     return (
       <div className="git-diff-empty">
+        <span className="git-diff-empty-icon" aria-hidden="true"><Diff size={22} /></span>
         <div className="git-diff-empty-title">{t('No changes to display')}</div>
         <p className="git-diff-empty-sub">{t('The file content matches between the compared states.')}</p>
       </div>
