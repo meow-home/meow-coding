@@ -822,6 +822,10 @@ if (e.type === 'usage') {
       setPromptCollapsed(false)
       return
     }
+    if (e.type === 'prompt-resolved') {
+      setPendingPrompt(cur => cur?.promptId === e.promptId ? null : cur)
+      return
+    }
     if (e.type === 'step-start') {
       flushDeltas()
       newBubbleRef.current = true

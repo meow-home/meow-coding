@@ -1194,17 +1194,26 @@ ${content}` : content
     return [...seen].map(agentId => ({ agentId }))
   }
 
-  respondPrompt(agentId: string, promptId: string, resp: PromptResponse): void {
+  /** Returns false when the prompt is not (or no longer) waiting, e.g. another screen answered first. */
+  respondPrompt(agentId: string, promptId: string, resp: PromptResponse): boolean {
     const entry = this.pendingPrompts.get(promptId)
-    if (entry && entry.agentId === agentId) {
-      this.pendingPrompts.delete(promptId)
-      this.deps.onPromptStateChange?.(agentId, false)
-      if (resp.always && resp.allow && entry.tool) {
-        const agent = this.agents.get(agentId)
-        if (agent) this.deps.savedPermissions.save(agent.cwd, entry.tool)
-      }
-      entry.resolve(resp)
+    if (!entry || entry.agentId !== agentId) return false
+    if (resp.always && resp.allow && entry.tool) {
+      const agent = this.agents.get(agentId)
+      if (agent) this.deps.savedPermissions.save(agent.cwd, entry.tool)
     }
+    this.settlePrompt(promptId, resp)
+    return true
+  }
+
+  /** The only way a pending prompt ends, so every screen showing it hears about it. */
+  private settlePrompt(promptId: string, resp: PromptResponse | null): void {
+    const entry = this.pendingPrompts.get(promptId)
+    if (!entry) return
+    this.pendingPrompts.delete(promptId)
+    this.deps.onPromptStateChange?.(entry.agentId, false)
+    this.emit({ type: 'prompt-resolved', agentId: entry.agentId, promptId })
+    entry.resolve(resp)
   }
 
   getMode(agentId: string): AgentMode {
@@ -2212,21 +2221,14 @@ ${content}` : content
     return new Promise(resolve => {
       this.pendingPrompts.set(promptId, { agentId, tool, info, resolve })
       this.deps.onPromptStateChange?.(agentId, true)
-      if (this.controllers.get(agentId)?.signal.aborted) {
-        this.pendingPrompts.delete(promptId)
-        this.deps.onPromptStateChange?.(agentId, false)
-        resolve(null)
-      }
+      if (this.controllers.get(agentId)?.signal.aborted) this.settlePrompt(promptId, null)
       this.notifyInputNeeded(agentId)
     })
   }
 
   private resolvePendingFor(agentId: string, resp: PromptResponse | null): void {
-    for (const [id, entry] of this.pendingPrompts) {
-      if (entry.agentId !== agentId) continue
-      entry.resolve(resp)
-      this.pendingPrompts.delete(id)
-      this.deps.onPromptStateChange?.(agentId, false)
+    for (const [id, entry] of [...this.pendingPrompts]) {
+      if (entry.agentId === agentId) this.settlePrompt(id, resp)
     }
   }
 

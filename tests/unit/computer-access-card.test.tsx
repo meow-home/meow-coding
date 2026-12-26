@@ -91,6 +91,14 @@ describe('approval card for desktop apps', () => {
     expect(card(container)).toBeNull()
   })
 
+  it('closes when the prompt is resolved elsewhere, but not for another prompt', async () => {
+    const { container, events } = await mount({ promptId: 'p2', kind: 'computer-access', access })
+    await act(async () => events.current?.({ type: 'prompt-resolved', agentId: 'a1', promptId: 'other' }))
+    expect(card(container)).not.toBeNull()
+    await act(async () => events.current?.({ type: 'prompt-resolved', agentId: 'a1', promptId: 'p2' }))
+    expect(card(container)).toBeNull()
+  })
+
   it('comes back after a remount and can be allowed', async () => {
     const { container, respondPrompt } = await mount({ promptId: 'p2', kind: 'computer-access', access })
     await act(async () => button(container, 'allow').click())

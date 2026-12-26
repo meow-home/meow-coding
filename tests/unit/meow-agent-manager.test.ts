@@ -638,6 +638,57 @@ describe('MeowAgentManager', () => {
     expect(states.some(s => s.agentId === 'a1' && !s.pending)).toBe(true)
   })
 
+  describe('prompt-resolved', () => {
+    async function asking() {
+      const made = await makeManager({
+        partsQueue: [
+          [{ kind: 'tool-call', toolCallId: 'tc1', toolName: 'websearch', toolInput: { query: 'q' } }, { kind: 'finish' }],
+          [{ kind: 'text', text: 'ok' }, { kind: 'finish' }]
+        ]
+      })
+      made.manager.newSession('a1')
+      const turn = made.manager.send('a1', 'go')
+      const promptId = await vi.waitFor(() => {
+        const info = made.manager.getPendingPrompt('a1')
+        expect(info).not.toBeNull()
+        return info!.promptId
+      })
+      const resolved = () => made.events.filter(e => e.type === 'prompt-resolved')
+      return { ...made, turn, promptId, resolved }
+    }
+
+    it('is emitted once on an answer, and only the first answer counts', async () => {
+      const { manager, turn, promptId, resolved } = await asking()
+      expect(manager.respondPrompt('a1', 'nope', { allow: true })).toBe(false)
+      expect(manager.respondPrompt('a2', promptId, { allow: true })).toBe(false)
+      expect(resolved()).toEqual([])
+      expect(manager.respondPrompt('a1', promptId, { allow: true })).toBe(true)
+      expect(manager.respondPrompt('a1', promptId, { allow: false })).toBe(false)
+      await turn
+      expect(resolved()).toEqual([{ type: 'prompt-resolved', agentId: 'a1', promptId }])
+    })
+
+    it('is emitted once on Stop', async () => {
+      const { manager, turn, promptId, resolved } = await asking()
+      manager.stop('a1')
+      await turn
+      expect(resolved()).toEqual([{ type: 'prompt-resolved', agentId: 'a1', promptId }])
+    })
+
+    it('is emitted when the turn was already aborted while asking', async () => {
+      const { manager, turn, promptId, resolved } = await asking()
+      const inner = manager as unknown as {
+        controllers: Map<string, AbortController>
+        awaitPrompt(agentId: string, promptId: string, tool: undefined, info: object): Promise<PromptResponse | null>
+      }
+      inner.controllers.get('a1')!.abort()
+      expect(await inner.awaitPrompt('a1', 'late', undefined, { promptId: 'late', kind: 'question' })).toBeNull()
+      expect(resolved()).toEqual([{ type: 'prompt-resolved', agentId: 'a1', promptId: 'late' }])
+      manager.respondPrompt('a1', promptId, { allow: false })
+      await turn
+    })
+  })
+
   it('question tool fires an OS "Input needed" notification while waiting', async () => {
     const calls: Array<{ title: string; body: string; agentId?: string }> = []
     const { manager, events } = await makeManager({

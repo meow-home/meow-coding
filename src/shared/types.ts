@@ -418,6 +418,8 @@ export type ChatEvent =
       options?: QuestionOption[]; multiple?: boolean; custom?: boolean
       submitLabel?: string; skipLabel?: string; customLabel?: string
       taskId?: string; subagentType?: string }
+  /** The prompt was answered (here or remotely) or dropped with its turn; every open card for it closes. */
+  | { type: 'prompt-resolved'; agentId: string; promptId: string }
   | { type: 'turn-started'; agentId: string }
   | { type: 'done'; agentId: string; reason: string; tokens?: TokenUsage; cost?: number; stuckCategory?: 'stream' | 'tool' | 'monitor'; stuckTool?: string; recoveryCount?: number }
   | { type: 'error'; agentId: string; message: string; errorId?: string; retryable?: boolean }

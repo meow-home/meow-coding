@@ -279,6 +279,7 @@ The full agent-behavior stream. Every variant carries `agentId`.
 | `tool-start` | `call: ToolCallData` | A tool call was requested (`permission: 'pending'`) |
 | `tool-result` | `call: ToolCallData` | The tool finished; `output` / `error` / final `permission` are set |
 | `prompt-request` | `promptId`, `kind: 'permission' \| 'question' \| 'computer-access'`, `call?`, `access?` (`ComputerAccessRequest`, for `computer-access`), `question?`, `options?`, `multiple?`, `custom?`, `submitLabel?`, `skipLabel?`, `customLabel?`, `taskId?`, `subagentType?` | The agent is blocked awaiting the user; answer with `respondPrompt` |
+| `prompt-resolved` | `promptId` | The prompt was answered, or dropped by a stop or abort. Every screen showing it closes its card |
 | `usage` | `tokens: MessageTokens`, `sessionCost`, `sessionTokens { input, output }` | Per-step usage. `sessionTokens.input` includes cache read/write to match provider dashboards |
 | `todo-updated` | `todos: TodoItem[]` | The todo list changed |
 | `queue-updated` | `queue: QueuedMessage[]` | The pending-message queue changed |
