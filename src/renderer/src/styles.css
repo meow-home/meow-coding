@@ -2265,10 +2265,9 @@ span.computer-access-icon { border-radius: var(--radius-sm); background: var(--b
 
 
 .chat-attachment-remove:hover { color: var(--red); }
-/* Composer mascot — the logo's cat head with two round eyes, 36px, perched on the top border of
-   the input card, left of the queue rows' action block. The head path is the logo's own path
-   (64-grid) with the ear tips softened and the ears pulled out toward the sides, scaled by the
-   SVG viewBox, so it keeps the icon's silhouette without the razor point at this size. Moods come from
+/* Composer mascot — the logo's cat head with two round eyes, 36px, perched on the top border
+   of the input card, left of the queue rows' action block. The head is the logo's silhouette
+   (64-grid) with a closed bottom, scaled by the SVG viewBox. Moods come from
    ChatPanel plus the pet's own clock: idle, look (hover), think (turn running, no token yet),
    type (streaming), sleep (45 s idle), happy (turn done / clicked), notify (prompt, or a turn
    that lands while the window is unfocused), error (failed turn), drag (pointer down).
@@ -2276,10 +2275,10 @@ span.computer-access-icon { border-radius: var(--radius-sm); background: var(--b
    and the field. */
 .meow-pet {
   --s: 36px;
-  /* Calico — the shipped colourway. Cream body, charcoal patch over the left ear, orange over the
-     right. It is the only two-tone option that separates from BOTH the dark card (#252526) and the
-     light one (#ffffff): the charcoal patch holds the silhouette on white, the orange one keeps it
-     warm on dark, and the cream base carries the blue eyes. */
+  /* Calico coat, deliberately not the logo's black: cream body, charcoal patch over the left ear,
+     orange over the right. It separates from both the dark and the light card: the charcoal patch
+     holds the silhouette on white, the orange one keeps it warm on dark, and the cream base carries
+     the blue eyes. */
   --meow-shell-1: #f8efdf;
   --meow-shell-2: #ecdec8;
   --meow-shell-3: #d8c4a6;
@@ -5894,8 +5893,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] .title-bar-brand.collapsed { width: auto; gap: 0.5rem; padding-right: 0; background: transparent; }
 [data-theme^="bento"] .title-bar-darwin .title-bar-brand { padding-left: 5.5rem; }
 [data-theme^="bento"] .title-bar-logo {
-  width: 2.083333rem; height: 2.083333rem; padding: 0.333333rem; border-radius: 0.833333rem;
-  background: #ffffff; filter: none;
+  width: 2.083333rem; height: 2.083333rem; border-radius: 0; filter: none;
 }
 [data-theme^="bento"] .title-bar-brand:not(.collapsed)::after {
   content: 'Meow Coding'; order: 1; margin-right: auto; font-size: var(--fs-md); font-weight: var(--fw-bold); letter-spacing: -0.01em; white-space: nowrap;

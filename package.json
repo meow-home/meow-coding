@@ -21,6 +21,7 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.extension.json",
     "regen:models": "node scripts/regen-models-snapshot.mjs",
+    "regen:logo": "electron scripts/render-logo.cjs",
     "e2e": "playwright test",
     "dist": "electron-vite build && electron-builder --win",
     "dist:dir": "electron-vite build && electron-builder --dir",

@@ -654,17 +654,17 @@ no upstream, with the full sentence (upstream name, counts, or "not published") 
   committed state reads above the chrome. The footer under the card carries project + branch on the
   left (white and semibold) and the context ring on the right.
 - **The composer mascot is decoration with a mood, not a control.** `MeowPet.tsx` renders the logo's
-  cat head (the logo path with softened ear tips and the ears pulled out toward the sides) at 36px in
-  the **Calico** colourway — cream body, charcoal patch over the left ear, orange patch over the
-  right, blue eyes and an orange-brown mouth — perched on the input card's top border 7.5rem in from
+  cat head at 36px in the **Calico** colourway — cream body,
+  charcoal patch over the left ear, orange patch over the right, round blue eyes and an
+  orange-brown mouth, not the logo's black coat or cursor pupils — perched on the input card's top border 7.5rem in from
   the right edge (`.meow-pet--edge`: absolute, `bottom: calc(100% - 0.166667rem)`, so the feet land on
   the hairline and the shadow falls on the card). The horizontal inset is load-bearing: the
   queued-messages card sits right above the input card, and its send-now / edit / remove block is
   ~6.2rem wide at the row's trailing edge — a pet anywhere over that block swallowed the clicks
   (`composer.spec.ts` failed on `.chat-queue-action.edit`). At 7.5rem the pet clears every control and
   only ever covers the tail of a long queued message, which is text, not a target. Every colour is a
-  custom property on `.meow-pet` (`--meow-shell-1..3`, `--meow-rim`, `--meow-eye`, `--meow-mouth`,
-  `--meow-patch-dark`, `--meow-patch-warm`, `--meow-foot`), so another colourway is a one-block change
+  custom property on `.meow-pet` (`--meow-shell-1..3`, `--meow-rim`, `--meow-eye`,
+  `--meow-mouth`, `--meow-patch-dark`, `--meow-patch-warm`, `--meow-foot`), so another colourway is a one-block change
   and the light theme can override the rim without touching the SVG. It is `aria-hidden`,
   never focusable, and has no hit area outside its own 36px box. Nine moods, driven by `ChatPanel`
   and by the pet's own idle clock: `idle` at rest; `look` on hover; `think` while a turn is running

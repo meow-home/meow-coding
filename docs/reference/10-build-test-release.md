@@ -32,6 +32,7 @@
 | `build:desktop-helper` | `csc.exe` → `out/desktop-helper/win32-x64/meow-desktop.exe`; does nothing on other systems. Runs before `dev`, `build`, `dist` and `dist:dir` |
 | `smoke:desktop-helper` | Runs the helper against a WinForms window and an Electron page it opens itself; about 30 s, Windows only. Also a step of the Windows release job |
 | `regen:models` | Regenerate `src/main/models-snapshot.json` from models.dev |
+| `regen:logo` | Rasterize `meow-coding-logo.svg` and `meow-coding-logo-small.svg` into every icon PNG |
 | `dist` / `dist:dir` | Package Windows (NSIS + portable) / unpacked dir |
 | `dist:linux` / `dist:linux:dir` | Package Linux (AppImage + deb) |
 | `dist:mac` / `dist:mac:dir` | Package macOS (dmg + zip) — must run on macOS |
@@ -99,11 +100,13 @@ Targets:
 | Linux | `AppImage` (x64), `deb` (x64) | category Development, icons from `build/icons` |
 | macOS | `dmg`, `zip` (x64 + arm64) | category `public.app-category.developer-tools` |
 
-App icons: `meow-coding-logo.svg` is the source (a light tile with a flat cat-terminal mark). Every icon
-PNG is rasterized from it at its own size, not downscaled from a large PNG: `meow-coding-logo.png`
-(1024px, the `icon` for Windows and macOS), `build/icons/<n>x<n>.png` (16–512px, Linux and the dev tray),
+App icons have two sources: `meow-coding-logo.svg` (a Bento grid holding a black cat, a typing bubble and
+an AI spark) and `meow-coding-logo-small.svg`, the same mark without the dots and spark, for sizes where
+those would blur. `npm run regen:logo` (`scripts/render-logo.cjs`) rasterizes every PNG at its own size,
+not downscaled from a large one. Full mark: `meow-coding-logo.png` (1024px, the `icon` for Windows and
+macOS) and `build/icons` 48–512px. Small mark: `build/icons` 16–32px (the 32px one is also the dev tray),
 `resources/tray-icon.png` (32px) and `src/renderer/src/assets/logo-mark.png` (64px, the title bar). Change
-the SVG, then regenerate all of them together. Rejected directions are kept in `docs/design/logo-directions/`.
+the SVG, then run the script. Rejected directions are kept in `docs/design/logo-directions/`.
 
 NSIS is not one-click: the user may change the install directory, and desktop + Start Menu shortcuts
 are created.

@@ -64,7 +64,7 @@ describe('MeowPet', () => {
     const pet = mount({ size: 30 })
     expect(pet.style.getPropertyValue('--s')).toBe('30px')
     const head = pet.querySelector('.meow-pet__head path')
-    expect(head?.getAttribute('d')).toContain('M8 28')
+    expect(head?.getAttribute('d')).toContain('M8 48 V20.5')
     expect(pet.getAttribute('aria-hidden')).toBe('true')
   })
 

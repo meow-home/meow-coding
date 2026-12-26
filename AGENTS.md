@@ -43,6 +43,7 @@ Alias `@shared` → `src/shared` (configured in electron.vite.config.ts, vitest.
 - `npm run check:i18n` — verify every `t('…')` key has a Vietnamese entry (or is listed in
   `scripts/i18n-ignore.txt`) and that the fragments have no conflicting keys.
 - `npm run regen:models` — regenerate `src/main/models-snapshot.json`.
+- `npm run regen:logo` — rasterize the logo SVGs into every icon PNG.
 
 ## Windows setup
 

@@ -276,6 +276,7 @@ npm run build            # build (also builds the Chrome extension)
 npm run start            # preview build
 npm run build:extension  # build the Chrome extension only
 npm run regen:models     # regenerate src/main/models-snapshot.json
+npm run regen:logo       # rasterize the logo SVGs into every icon PNG
 npm run dist             # package Windows installer (NSIS + portable)
 npm run dist:linux       # package Linux (AppImage + deb)
 npm run dist:mac         # package macOS (dmg + zip; must run on macOS)

@@ -23,13 +23,10 @@ interface Props {
 
 type Mood = 'idle' | 'look' | 'think' | 'type' | 'sleep' | 'happy' | 'error' | 'notify' | 'drag'
 
-// The logo path (meow-coding-logo.svg, 64-grid) with the ear tips softened and the ears pulled out
-// toward the sides (5.5 units of margin left on each side, 8 in the icon), so the mascot keeps the
-// icon's silhouette without the razor point at 36px.
+// The logo's cat (meow-coding-logo.svg) on a 64-grid: ears that grow straight out of the sides, and
+// a closed bottom where the logo runs into its cell edge.
 const HEAD =
-  'M8 28 Q8 20 13 20 C14.1 15 16.1 11.4 17.9 10.7 C19.7 11.4 21.9 15 24.5 20 H39.5 C42.1 15 44.3 11.4 46.1 10.7 C47.9 11.4 49.9 15 50.5 20 Q56 20 56 28 V48 Q56 56 48 56 H16 Q8 56 8 48 Z'
-const BLUE = '#3b8bf5'
-const ORANGE = '#f7941d'
+  'M8 48 V20.5 Q8 10.5 16 15 L25 20.5 Q32 19 39 20.5 L48 15 Q56 10.5 56 20.5 V48 Q56 56 48 56 H16 Q8 56 8 48 Z'
 
 const BLINK_MS = 130
 const HAPPY_MS = 1700
@@ -40,7 +37,7 @@ const NOTIFY_MS = 1300
 const SLEEP_AFTER_MS = 45000
 
 /**
- * Composer mascot: the logo's cat head with two round eyes, perched on the top border of
+ * Composer mascot: the logo's cat head with two round eyes, in a calico coat, perched on the top border of
  * the chat input card. Pure decoration — it never takes focus and never blocks the field.
  */
 const MeowPet = memo(function MeowPet({
@@ -226,19 +223,19 @@ const MeowPet = memo(function MeowPet({
               {/* Calico: charcoal over the left ear, orange over the right, clipped to the head. */}
               <g clipPath={`url(#${gid}-clip)`}>
                 <path
-                  d="M5 21 L18.6 8.6 L25.6 20.4 Q22 26.5 14 27 Q7.5 24 5 21 Z"
+                  d="M5 9 H25.5 V20.4 Q22 26.5 14 27 Q7.5 25 5 22 Z"
                   fill="var(--meow-patch-dark)"
                   opacity=".92"
                 />
                 <path
-                  d="M59 21 L45.4 8.6 L38.4 20.4 Q42 26.5 50 27 Q56.5 24 59 21 Z"
+                  d="M59 9 H38.5 V20.4 Q42 26.5 50 27 Q56.5 25 59 22 Z"
                   fill="var(--meow-patch-warm)"
                   opacity=".95"
                 />
               </g>
               <path d={HEAD} fill="none" stroke="var(--meow-rim)" strokeWidth="1.1" />
-              <path className="meow-pet__ear" d="M15.9 19.7 L17.7 13.6 L20.1 19.7 Z" fill={BLUE} opacity=".3" />
-              <path className="meow-pet__ear" d="M48.1 19.7 L46.3 13.6 L43.9 19.7 Z" fill={ORANGE} opacity=".3" />
+              <path className="meow-pet__ear" d="M12 23 V18.6 L19 22.8 Z" fill="var(--meow-blue)" opacity=".6" />
+              <path className="meow-pet__ear" d="M52 23 V18.6 L45 22.8 Z" fill="var(--meow-mouth)" opacity=".6" />
 
               <g className={'meow-pet__face' + (face === 'open' ? ' is-on' : '')} data-face="open">
                 <g className="meow-pet__eye">
