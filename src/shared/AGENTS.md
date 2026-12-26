@@ -14,6 +14,7 @@ Shared contract between main / preload / renderer.
 - `browser-ax-snapshot.ts` — pure accessibility-tree helpers shared by both browser backends: `axTreeToSnapshot`, `mergeFrameAxTrees`, and the `send`-parameterized `waitForPageSettle` / `collectFrameAx` / `readInteractiveTree` (no Chrome or Electron imports).
 - `browser-evaluate.ts` — `browser_evaluate` helpers shared by both browser backends: `evaluateParams` (`Runtime.evaluate` with `awaitPromise`, `returnByValue`, `replMode`), `formatEvaluateResult` (exception → `script error: …`, values capped at `MAX_EVALUATE_RESULT_CHARS`), the per-call `evaluatePrompt` (`Run once` / `Always allow` / `Deny`) and `MAX_EVALUATE_EXPRESSION_CHARS`. Also in `tsconfig.extension.json`, so it imports nothing but `browser-types.ts`.
 - `subagent.ts` — the sub-agent feed model shared by main and the renderer: `SubagentOverlayItem` / `SubagentPart` / `SubagentStep` / `SubagentMeta`, the pure `foldSubagentEvent` (start/user/delta/tool/tool-end/queue/done → one ordered transcript), `subagentParts`, `inputFromDetail` and `subagentMeta`. Main folds the same events it emits to persist the feed (`subagents` table), the renderer folds them live — one model, so the stored record and the live pane agree.
+- `question.ts` — `normalizeOptions` (coerces model-authored question options) and the `question` tool's unanswered error, shared by the tool and the feed.
 - `text.ts` — pure text helpers (lossless incremental stream delta append, ...).
 - `usage.ts` — pure helpers for computing context/token usage.
 

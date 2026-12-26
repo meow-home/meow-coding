@@ -335,7 +335,8 @@ toggle (`PanelToolbar`), so the pane keeps no header row of its own. `App` handl
 | `BaseModal.tsx` | Base modal overlay portaled to `document.body` with backdrop click, Escape key, and size modifiers |
 | `BaseDropdown.tsx` / `Dropdown.tsx` | Base popover component with auto-flip / smart positioning (portaled to `document.body`, so a pane's `overflow: hidden` cannot clip it) & model / variant / build-plan mode selection |
 | `parseCommandInput.ts` | `parseCommandInput(raw) → { isCommand, prefix }` for the `/` menu |
-| `questionAnswer.ts` | `buildQuestionAnswer` for permission/question responses |
+| `AnsweredQuestionRow.tsx` | A **finished `question` call** as plain text in the feed (no card): the question and its answer, or `Skipped`; it opens to the rest of the question and the offered choices, the picked ones marked, a typed answer last. `clusterToolRows` takes it out of the tool cluster and folds the echoed user message into it, so the answer shows once; the row carries the echo's `data-chat-message-id` because the scroll anchor looks it up. A question still waiting, or one that failed for another reason, stays a cluster step |
+| `questionAnswer.ts` | `buildQuestionAnswer` for permission/question responses; `answeredQuestion` turns a finished `question` call back into title, choices, picked labels and typed text |
 
 Chat conventions:
 

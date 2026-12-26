@@ -315,7 +315,8 @@ returns): the feed reads as a conversation instead of burying the answer inside 
 the model sees it as a user turn too. The echo is appended **after** `finishCall`, because the tool
 row is only appended once the tool has run — echoing from inside the tool would store the answer
 before the question and make a reload disagree with the live feed. An unanswered (empty/cancelled)
-question carries no metadata and is not echoed.
+question carries no metadata and is not echoed. The feed does not draw the echo as a bubble of its own:
+`clusterToolRows` folds it into the answered-question row (see [09](09-ui-guide.md)).
 
 The model genuinely receives the answer twice (the `User answered: X` tool result and the user turn
 `X`), which has a knock-on effect: `toLlmMessages`' `lastUserIndex` moves to the echo, so the

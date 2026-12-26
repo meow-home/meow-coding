@@ -868,3 +868,51 @@ describe('ChatPanel todo card', () => {
     expect(textarea.value).toBe('```\necho "hello"\n```')
   })
 })
+
+describe('ChatPanel answered questions', () => {
+  it('shows an answered question outside the cluster and folds only its own echo into it', async () => {
+    const user = (id: string, text: string) =>
+      ({ kind: 'message' as const, message: { id, role: 'user' as const, text, createdAt: 1 } })
+    const page: TranscriptPage = {
+      items: [
+        { kind: 'tool', tool: { id: 't1', tool: 'bash', input: { command: 'pwd' }, permission: 'allowed', output: 'x' } },
+        {
+          kind: 'tool',
+          tool: {
+            id: 'q1', tool: 'question', input: { question: 'Go on?', options: [{ label: 'Yes' }, { label: 'No' }] },
+            permission: 'allowed', output: 'User answered: Yes', metadata: { answer: 'Yes' }
+          }
+        },
+        user('echo', 'Yes'),
+        { kind: 'message', message: { id: 'a1', role: 'assistant', text: 'ok', createdAt: 2 } },
+        user('real', 'Yes')
+      ],
+      hasMore: false
+    }
+    const api = new Proxy({}, {
+      get: (_target, key) => {
+        if (key === 'listChatTranscript') return async () => page
+        if (String(key).startsWith('on')) return () => () => {}
+        if (key === 'getAgentVariants' || key === 'getChatTodos' || key === 'listCommands' || key === 'listModels') return async () => []
+        if (key === 'getContextInfo') return async () => ({ limit: 128000, compactThreshold: 100000, sessionCost: 0 })
+        if (key === 'isChatRunning') return async () => false
+        if (key === 'getPendingPrompt') return async () => null
+        return async () => undefined
+      }
+    }) as Window['api']
+    Object.defineProperty(window, 'api', { configurable: true, value: api })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => { root?.render(createElement(ChatPanel, { agentId: 'agent-1', cwd: 'C:\\repo' })) })
+
+    const row = container.querySelector<HTMLElement>('.chat-answered')!
+    expect(row.querySelector('.chat-answered-title')!.textContent).toContain('Go on?')
+    expect(row.querySelector('li.selected')!.textContent).toBe('Yes')
+    // The scroll anchor finds the answer by the echoed message's id.
+    expect(row.dataset.chatMessageId).toBe('echo')
+    expect(container.querySelectorAll('.tool-cluster .tool-call')).toHaveLength(1)
+    const bubbles = Array.from(container.querySelectorAll<HTMLElement>('.chat-msg.user'))
+    expect(bubbles.map(b => b.dataset.chatMessageId)).toEqual(['real'])
+  })
+})

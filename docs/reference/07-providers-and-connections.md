@@ -88,7 +88,7 @@ validation and the model has to retry; two shapes are repaired:
 A field the tool's JSON schema declares as an array but that arrived as a scalar is wrapped in a
 one-element array. An already-valid call is returned untouched (`null`), and a repair that still
 fails validation falls back to the invalid-call path below. The per-tool normalizers
-(`normalizeOptions` in `question.ts`, the `todos` guard in `todowrite.ts`) only run after
+(`normalizeOptions` in `src/shared/question.ts`, the `todos` guard in `todowrite.ts`) only run after
 validation, so they never see these shapes — the repair hook is the only place that can help.
 
 **Invalid tool calls.** A `tool-call` part the SDK marks `invalid` (unknown tool or arguments

@@ -13,7 +13,8 @@ import ImageLightbox from './ImageLightbox'
 import type { ChatInputHandle } from './ChatInput'
 import type { MeowPetEvent } from './MeowPet'
 import { useChatScroll } from './useChatScroll'
-import { buildQuestionAnswer } from './questionAnswer'
+import { answeredQuestion, buildQuestionAnswer, type AnsweredQuestion } from './questionAnswer'
+import AnsweredQuestionRow from './AnsweredQuestionRow'
 import ToolCallCard from './ToolCallCard'
 import ComputerAccessCard from './ComputerAccessCard'
 import ComputerControlBar from './ComputerControlBar'
@@ -36,6 +37,7 @@ type FeedItem =
   | { kind: 'message'; id: string; role: ChatMessage['role']; text: string; reasoning?: string; images?: ImageAttachment[]; delegation?: ChatDelegationMeta; notice?: ChatNotice }
   | { kind: 'tool'; id: string; call: ToolCallData }
   | { kind: 'cluster'; id: string; steps: ClusterStep[] }
+  | { kind: 'question'; id: string; item: AnsweredQuestion; echoId?: string }
   | { kind: 'error'; id: string; text: string; retryable?: boolean }
   | { kind: 'compaction'; id: string; running?: boolean; failed?: boolean }
   | { kind: 'retry'; id: string; attempt: number; maxAttempts: number; delayMs: number; unbounded?: boolean }
@@ -100,6 +102,8 @@ function dropEchoedOptimistic(loaded: FeedItem[], kept: FeedItem[]): FeedItem[] 
 // loop reads as one line rather than alternating rows. Thoughts that never meet
 // a tool stay ordinary messages. Clustering happens at render time, not in
 // state, so transcript paging and live upserts still work against the flat shape.
+// A finished `question` leaves the run and becomes its own `question` row, which
+// also absorbs the user message the loop echoes the answer into.
 function clusterToolRows(items: FeedItem[]): FeedItem[] {
   const isAssistantWithoutText = (it: FeedItem): it is FeedItem & { kind: 'message' } =>
     it.kind === 'message' && it.role === 'assistant'
@@ -108,6 +112,7 @@ function clusterToolRows(items: FeedItem[]): FeedItem[] {
   const out: FeedItem[] = []
   let run: ClusterStep[] | null = null
   let thoughts: (FeedItem & { kind: 'message' })[] = []
+  let awaitingEcho: (FeedItem & { kind: 'question' })[] = []
   const toSteps = (ms: typeof thoughts): ClusterStep[] =>
     ms.map(m => ({ kind: 'thought', id: m.id, text: m.reasoning ?? '' }))
   const flush = () => {
@@ -122,10 +127,29 @@ function clusterToolRows(items: FeedItem[]): FeedItem[] {
   }
   for (const item of items) {
     if (item.kind === 'tool') {
+      const answered = answeredQuestion(item.call)
+      if (answered) {
+        flush()
+        const row: FeedItem & { kind: 'question' } = { kind: 'question', id: item.id, item: answered }
+        out.push(row)
+        if (answered.answer !== null) awaitingEcho.push(row)
+        continue
+      }
       run = [...(run ?? []), ...toSteps(thoughts), { kind: 'tool', call: item.call }]
       thoughts = []
       continue
     }
+    if (item.kind === 'message' && item.role === 'user') {
+      const row = awaitingEcho.find(q => q.item.answer === item.text)
+      if (row) {
+        row.echoId = item.id
+        awaitingEcho = awaitingEcho.filter(q => q !== row)
+        continue
+      }
+    }
+    // The echo directly follows its question; past other content, the same
+    // text is a message the user really sent.
+    if (item.kind === 'message' && item.text?.trim()) awaitingEcho = []
     if (isAssistantWithoutText(item)) {
       if (item.reasoning && item.reasoning.trim() !== '') thoughts.push(item)
       continue
@@ -1202,6 +1226,9 @@ if (e.type === 'usage') {
           }
           if (item.kind === 'tool') {
             return <ToolCallCard key={item.id} call={item.call} onOpenImage={setLightboxUrl} />
+          }
+          if (item.kind === 'question') {
+            return <AnsweredQuestionRow key={item.id} item={item.item} messageId={item.echoId} />
           }
           if (item.kind === 'cluster') {
             return <ToolCluster

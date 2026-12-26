@@ -107,14 +107,20 @@ async function launch(userData: string): Promise<{ app: Awaited<ReturnType<typeo
   return { app, window }
 }
 
-/** True when the `b` row containing `text` sits after the first `a` row. */
-function isAfter(window: Page, a: string, b: string, text: string): Promise<boolean> {
-  return window.evaluate(([selA, selB, needle]) => {
-    const elA = document.querySelector(selA)
-    const elB = [...document.querySelectorAll(selB)].find(el => el.textContent?.includes(needle))
-    if (!elA || !elB) return false
-    return (elA.compareDocumentPosition(elB) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
-  }, [a, b, text])
+async function expectAnsweredRow(window: Page): Promise<void> {
+  const row = window.locator('.chat-answered')
+  await expect(row).toHaveCount(1)
+  await expect(row.locator('.chat-answered-title')).toContainText('Which database should I use?')
+  await expect(row.locator('.chat-answered-answer')).toHaveText('PostgreSQL')
+  await expect(row.locator('.chat-answered-answer')).toBeVisible()
+  // The echoed answer is folded into the row: no bubble, no cluster step.
+  await expect(window.locator('.chat-msg.user', { hasText: 'PostgreSQL' })).toHaveCount(0)
+  await expect(window.locator('.tool-call-badge-question')).toHaveCount(0)
+
+  await row.locator('summary').click()
+  await expect(row.locator('.chat-answered-options li')).toHaveText(['PostgreSQL', 'SQLite'])
+  await expect(row.locator('li.selected')).toHaveText('PostgreSQL')
+  await expect(row.locator('.chat-answered-answer')).toBeHidden()
 }
 
 const QUESTION_ARGS = {
@@ -123,7 +129,7 @@ const QUESTION_ARGS = {
   options: [{ label: 'PostgreSQL' }, { label: 'SQLite' }]
 }
 
-test('the question answer is echoed into the feed as a user message after the tool row', async () => {
+test('an answered question stays in the feed as one readable row', async () => {
   const { server, port } = await startMockLlm([
     { toolCall: { name: 'question', args: QUESTION_ARGS } },
     { content: 'thanks, going with it' }
@@ -146,25 +152,16 @@ test('the question answer is echoed into the feed as a user message after the to
       await expect(window.locator('.chat-prompt-text')).toContainText('Which database should I use?')
       await window.locator('.chat-option', { hasText: 'PostgreSQL' }).click()
 
-      // The answer becomes a user bubble, and it lands AFTER the question's
-      // tool row - the order the transcript is stored in, so a reload agrees.
-      const answer = window.locator('.chat-msg.user', { hasText: 'PostgreSQL' })
-      await expect(answer).toHaveCount(1)
-      await window.locator('.tool-cluster > summary').first().click()
-      await expect(window.locator('.tool-call-badge-question')).toBeVisible()
-      expect(await isAfter(window, '.tool-call', '.chat-msg.user', 'PostgreSQL')).toBe(true)
+      await expectAnsweredRow(window)
 
       // The turn continues with the answer in context.
       await expect(window.locator('.chat-msg.assistant').last()).toContainText('thanks, going with it')
 
       await app.close()
 
-      // Reload from disk: the echo is persisted, not a live-only render.
+      // Reload from disk: the row is rebuilt from the stored transcript.
       ;({ app, window } = await launch(userData))
-      await expect(window.locator('.chat-msg.user', { hasText: 'PostgreSQL' })).toHaveCount(1)
-      await window.locator('.tool-cluster > summary').first().click()
-      await expect(window.locator('.tool-call-badge-question')).toBeVisible()
-      expect(await isAfter(window, '.tool-call', '.chat-msg.user', 'PostgreSQL')).toBe(true)
+      await expectAnsweredRow(window)
     } finally {
       await app.close()
     }

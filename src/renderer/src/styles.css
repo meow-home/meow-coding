@@ -2091,6 +2091,29 @@ span.computer-access-icon { border-radius: var(--radius-sm); background: var(--b
 .chat-prompt-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 0.166667rem var(--focus-ring); }
 .chat-prompt-input-hint { color: var(--text-dim); font-size: var(--fs-base); }
 
+/* Answered question: plain text in the feed, no card. */
+.chat-answered { max-width: 100%; font-size: var(--fs-chat); line-height: 1.5; color: var(--text-dim); user-select: text; overflow-wrap: anywhere; }
+.chat-answered > summary { list-style: none; cursor: pointer; border-radius: var(--radius-sm); }
+.chat-answered > summary::-webkit-details-marker { display: none; }
+.chat-answered > summary:focus-visible { outline: 0.083333rem solid var(--focus-ring); outline-offset: 0.166667rem; }
+.chat-answered .chat-text {
+  max-width: none; padding: 0; background: transparent; border: none; box-shadow: none; color: inherit; font-size: inherit;
+}
+.chat-answered-title { color: var(--text-strong); font-weight: var(--fw-medium); }
+/* Inline, so the chevron follows the last word instead of dropping to its own line. */
+.chat-answered-title .chat-text, .chat-answered-title .chat-text > p:last-child { display: inline; }
+.chat-answered-chevron { margin-left: 0.333333rem; vertical-align: -0.166667rem; color: var(--text-faint); transition: transform 120ms ease; }
+.chat-answered[open] .chat-answered-chevron { transform: rotate(180deg); }
+.chat-answered-answer { white-space: pre-wrap; }
+.chat-answered[open] .chat-answered-closed-only { display: none; }
+.chat-answered-detail { margin-top: 0.333333rem; }
+.chat-answered-options { margin: 0.5rem 0 0; padding-left: 1.833333rem; list-style: disc; }
+.chat-answered-options li { padding: 0.166667rem 0; white-space: pre-wrap; }
+.chat-answered-options li.selected { color: var(--text-strong); font-weight: var(--fw-medium); }
+.chat-answered-options li.selected::marker { color: var(--accent-strong); }
+.chat-answered-desc { color: var(--text-dim); font-weight: var(--fw-regular); }
+.chat-answered-check { margin-left: 0.5rem; vertical-align: -0.166667rem; color: var(--accent-strong); }
+
 /* Composer */
 /* Full panel width, inset by the lane as padding: the composer surface still reaches the panel edges,
    while its children (input card, footer) land on the lane column. */
