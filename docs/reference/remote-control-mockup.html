@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote control mockup (desktop)</title>
+<style>
+/* Tokens copied from src/renderer/src/styles.css */
+:root{--bg:#1e2227;--chat:#23272e;--raised:#2c313a;--menu:#2c313a;--hover:rgba(255,255,255,.06);--active:rgba(255,255,255,.1);--input:#2c313a;--bubble:#2f4a6b;--text:#bec5d2;--strong:#e6e9ef;--dim:#b0b8c6;--faint:#9198a3;--accent:#4d78cc;--link:#61afef;--adim:rgba(97,175,239,.15);--green:#98c379;--yellow:#e5c07b;--ydim:rgba(229,192,123,.15);--red:#e06c75;--line:rgba(255,255,255,.1);--shadow:0 12px 40px rgba(0,0,0,.55);--page:#14171b}
+[data-theme=light]{--bg:#f8f9fa;--chat:#fff;--raised:#fff;--menu:#f1f3f5;--hover:rgba(0,0,0,.045);--active:rgba(0,0,0,.08);--input:#f1f3f5;--bubble:#cce4f7;--text:#1e1e1e;--strong:#000;--dim:#5a5a5a;--faint:#6f6f6f;--accent:#0066b8;--link:#0066b8;--adim:rgba(0,102,184,.12);--green:#098658;--yellow:#8a6500;--ydim:rgba(181,137,14,.15);--red:#d1242f;--line:rgba(0,0,0,.12);--shadow:0 12px 40px rgba(0,0,0,.15);--page:#e6e9ed}
+*{box-sizing:border-box;margin:0}
+body{font:13px/1.5 'Segoe UI Variable','Segoe UI',system-ui,sans-serif;background:var(--page);color:var(--text);padding:0 16px 48px}
+main{max-width:1120px;margin:auto}
+h1{font-size:20px;color:var(--strong);padding-top:24px}h2{font-size:15px;color:var(--strong);margin:36px 0 4px}
+.note{color:var(--dim);max-width:75ch;margin-bottom:12px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.controls{display:flex;flex-wrap:wrap;gap:8px 20px;padding:14px 0 16px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{border:1px solid var(--line);background:transparent;border-radius:6px;padding:4px 10px}
+.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.win{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--chat);box-shadow:var(--shadow)}
+.bar{display:flex;height:36px;border-bottom:1px solid var(--line);align-items:center}
+.brand{width:240px;height:100%;background:var(--bg);border-right:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 12px;font-weight:600;color:var(--strong);flex:none}
+.sess{display:flex;align-items:center;gap:6px;padding-left:12px;flex:1;min-width:0;height:100%;position:relative}
+.sess b{font-weight:600;color:var(--strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none}.dot.wait{background:var(--yellow)}.dot.off{background:var(--faint)}
+.ib{border:0;background:transparent;border-radius:6px;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--dim)}
+.ib:hover{background:var(--hover)}
+.ib.on{background:var(--adim);color:var(--link);padding:0 9px;font-weight:600}
+.ib.retry{background:var(--ydim);color:var(--yellow);padding:0 9px;font-weight:600}
+.caps{display:flex;gap:18px;padding:0 16px;color:var(--faint)}
+.cols{display:flex;height:480px}
+.side{width:240px;background:var(--bg);border-right:1px solid var(--line);padding:10px 8px;flex:none}
+.side .p{display:flex;gap:7px;align-items:center;padding:4px 8px;font-weight:600;color:var(--strong)}
+.row{display:flex;align-items:center;gap:7px;padding:4px 8px 4px 28px;border-radius:6px;color:var(--dim)}
+.row.act{background:var(--active);color:var(--text)}.row span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row svg{width:12px;height:12px;color:var(--link)}.row.sub{padding-left:42px}
+.chat{flex:1;min-width:0;display:flex;flex-direction:column;padding:18px 24px 14px}
+.feed{flex:1;max-width:680px;width:100%;margin:auto;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.me{align-self:flex-end;max-width:80%;text-align:right}
+.me p{background:var(--bubble);color:var(--strong);border-radius:10px;padding:7px 12px;text-align:left}
+.via{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--link);margin-bottom:3px}.via svg{width:11px;height:11px}
+.tool{color:var(--dim);font-family:'JetBrains Mono',Consolas,monospace;font-size:12px}
+.prompt{border:1px solid var(--line);background:var(--raised);border-radius:8px;padding:10px 12px}
+.prompt code{display:block;background:var(--bg);border-radius:6px;padding:6px 9px;margin:7px 0;font:12px 'JetBrains Mono',Consolas,monospace}
+.composer{max-width:680px;width:100%;margin:12px auto 0;background:var(--input);border-radius:10px;padding:10px 12px;color:var(--faint)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}.btns.end{justify-content:flex-end;margin-top:14px}
+.btn{border:1px solid var(--line);background:var(--raised);border-radius:6px;padding:4px 12px;color:var(--strong)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.bad{color:var(--red)}
+.pop{position:absolute;top:34px;left:12px;width:300px;background:var(--menu);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:12px;z-index:3}
+.pop[hidden]{display:none}
+.line{display:flex;align-items:center;gap:10px}.line>div{flex:1;min-width:0}
+.t{color:var(--strong);font-weight:600}.s{color:var(--dim);font-size:12px}
+.pop hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.sw{width:32px;height:18px;border-radius:9px;border:0;background:var(--faint);position:relative;flex:none;padding:0}
+.sw::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .12s}
+.sw[aria-checked=true]{background:var(--accent)}.sw[aria-checked=true]::after{left:16px}
+.stat{display:flex;gap:7px;align-items:center;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start}
+.card{background:var(--chat);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card .line+.line{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.card h3{font-size:14px;color:var(--strong);margin-bottom:8px}
+.code{font:600 24px 'JetBrains Mono',Consolas,monospace;letter-spacing:.08em;color:var(--strong);background:var(--input);border-radius:8px;text-align:center;padding:12px;margin:12px 0}
+input{width:100%;font:inherit;color:var(--strong);background:var(--input);border:1px solid var(--line);border-radius:6px;padding:7px 10px;margin-top:4px}
+@media(max-width:760px){.side,.caps{display:none}.brand{width:auto;border:0}.brand span{display:none}.chat{padding:14px}.cols{height:460px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg style="display:none">
+<symbol id="ph" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+<symbol id="dots" viewBox="0 0 24 24"><path d="M12 5v.01M12 12v.01M12 19v.01"/></symbol>
+<symbol id="fold" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol>
+</svg>
+<main>
+<h1>Remote control: desktop screens</h1>
+<div class="controls">
+  <div class="seg" id="states" aria-label="State">
+    <button data-s="unlinked">Not linked</button><button data-s="off">Session off</button><button data-s="on">Session on</button><button data-s="retry">Reconnecting</button>
+  </div>
+  <div class="seg" id="themes" aria-label="Theme"><button data-t="dark">Dark</button><button data-t="light">Light</button></div>
+</div>
+
+<div class="win">
+  <div class="bar">
+    <div class="brand">🐱 <span>Meow Coding</span></div>
+    <div class="sess">
+      <i class="dot wait"></i><b>Fix login redirect</b>
+      <button class="ib" aria-label="Session menu"><svg><use href="#dots"/></svg></button>
+      <button class="ib" id="rc" aria-expanded="true" title="Remote control"><svg><use href="#ph"/></svg><span></span></button>
+      <div class="pop" id="pop"></div>
+    </div>
+    <div class="caps" aria-hidden="true"><span>—</span><span>□</span><span>✕</span></div>
+  </div>
+  <div class="cols">
+    <div class="side">
+      <div class="p"><svg><use href="#fold"/></svg>web-shop</div>
+      <div class="row act"><span>Fix login redirect</span><svg class="mine"><use href="#ph"/></svg><i class="dot wait"></i></div>
+      <div class="row sub"><span>Write tests</span></div>
+      <div class="row"><span>Upgrade dependencies</span><i class="dot"></i></div>
+      <div class="p" style="margin-top:8px"><svg><use href="#fold"/></svg>api-server</div>
+      <div class="row"><span>Rate limit design</span><svg class="other"><use href="#ph"/></svg></div>
+      <div class="row"><span>Rotate secrets</span></div>
+    </div>
+    <div class="chat">
+      <div class="feed">
+        <div class="me"><p>After login the user lands on /home instead of the page they came from. Please fix it.</p></div>
+        <div class="tool">read src/auth/callback.ts · edit src/auth/callback.ts</div>
+        <p>The callback ignored <b>returnTo</b>. I fixed it and only accept paths on the same site.</p>
+        <div class="me remote"><span class="via"><svg><use href="#ph"/></svg>Remote</span><p>Good. Run the auth tests too.</p></div>
+        <div class="prompt"><b class="t">Meow wants to run bash:</b><code>npm test -- auth</code>
+          <div class="btns"><button class="btn pri">Allow</button><button class="btn">Always</button><button class="btn bad">Deny</button></div></div>
+      </div>
+      <div class="composer">Message Meow…</div>
+    </div>
+  </div>
+</div>
+<p class="note" style="margin-top:12px">Click the phone button to open or close the menu. The phone icon in the sidebar marks shared sessions. The sub-session “Write tests” does not inherit the switch. “Always” exists only here, not on the remote screen.</p>
+
+<h2>Settings → Remote control</h2>
+<p class="note">Linking the computer shares nothing. The list shows only sessions that are switched on.</p>
+<div class="grid">
+  <div class="card"><h3>This computer</h3>
+    <div class="line"><div><div class="t">chatui.example.com</div><div class="s">Linked to Linh · linh@example.com</div></div><span class="stat"><i class="dot"></i>Connected</span></div>
+    <div class="line"><div><div class="s">Your server can read a shared session while a remote screen has it open.</div></div></div>
+    <div class="btns end"><button class="btn bad">Unlink this computer</button></div></div>
+  <div class="card"><h3>Shared sessions</h3>
+    <div class="line"><div><div class="t">Fix login redirect</div><div class="s">web-shop · 1 screen watching</div></div><button class="sw" role="switch" aria-checked="true" aria-label="Share Fix login redirect"></button></div>
+    <div class="line"><div><div class="t">Rate limit design</div><div class="s">api-server</div></div><button class="sw" role="switch" aria-checked="true" aria-label="Share Rate limit design"></button></div>
+    <div class="btns end"><button class="btn">Stop sharing all</button></div></div>
+</div>
+
+<h2>Linking, once per computer</h2>
+<p class="note">Between steps 2 and 3 the user approves the same code in the browser.</p>
+<div class="grid">
+  <div class="card"><h3>1. Server</h3><label class="s">Meow ChatUI address<input value="https://chatui.example.com"></label><div class="btns end"><button class="btn pri">Link</button></div></div>
+  <div class="card"><h3>2. Approve in the browser</h3><p>Check that the browser shows this code.</p><div class="code">K7QM-3XRD</div><p class="s">Valid for 10 minutes. Waiting for approval…</p><div class="btns end"><button class="btn">Open the page again</button><button class="btn">Cancel</button></div></div>
+  <div class="card"><h3>3. Confirm the account</h3><p>Link this computer to <b class="t">Linh</b> (linh@example.com) on chatui.example.com?</p><p class="s" style="margin-top:8px">No session is shared until you switch it on.</p><div class="btns end"><button class="btn">Not my account</button><button class="btn pri">Link</button></div></div>
+</div>
+</main>
+<script>
+const $=q=>document.querySelector(q),$$=q=>document.querySelectorAll(q)
+const sw=on=>`<div class="line"><div><div class="t">Remote control</div><div class="s">Only this session will be visible on chatui.example.com.</div></div><button class="sw" id="toggle" role="switch" aria-checked="${on}" aria-label="Remote control for this session"></button></div>`
+const pops={
+ unlinked:`<div class="t">Link this computer first</div><p class="s" style="margin:4px 0 10px">Then you can open chosen sessions from your phone or another browser.</p><button class="btn pri" id="link">Link…</button>`,
+ off:sw(false),
+ on:sw(true)+`<hr><div class="stat"><i class="dot"></i>Connected · 1 screen watching</div><p class="s" style="margin:6px 0 10px">You can answer prompts remotely, but only allow once.</p><button class="btn">Copy link</button>`,
+ retry:sw(true)+`<hr><div class="stat"><i class="dot wait"></i>Reconnecting…</div><p class="s" style="margin-top:6px">Meow keeps working. The remote screen updates when the connection returns.</p>`}
+function state(s){
+ $('#pop').innerHTML=pops[s];$('#pop').hidden=false
+ const b=$('#rc'),on=s==='on'||s==='retry';b.className='ib'+(s==='on'?' on':s==='retry'?' retry':'');b.querySelector('span').textContent=on?'Remote':'';b.setAttribute('aria-expanded','true')
+ $('.mine').style.display=on?'':'none';$('.other').style.display=s==='unlinked'?'none':'';$('.remote').style.display=on?'':'none'
+ $$('#states button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===s))
+ const t=$('#toggle');if(t)t.onclick=()=>state(on?'off':'on');const l=$('#link');if(l)l.onclick=()=>state('off')}
+function theme(t){document.documentElement.dataset.theme=t;$$('#themes button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===t))}
+$('#states').onclick=e=>e.target.dataset.s&&state(e.target.dataset.s)
+$('#themes').onclick=e=>e.target.dataset.t&&theme(e.target.dataset.t)
+$('#rc').onclick=()=>{const p=$('#pop');p.hidden=!p.hidden;$('#rc').setAttribute('aria-expanded',!p.hidden)}
+$$('.card .sw').forEach(b=>b.onclick=()=>b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true'))
+state('on');theme('dark')
+</script>
+</body>
+</html>
