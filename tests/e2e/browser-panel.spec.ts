@@ -568,7 +568,10 @@ test('occlusion: menus and the resizer hide the native view, and it comes back',
       }
       await expect.poll(visible, { timeout: 15000 }).toBe(true)
 
-      // Resizer drag: hidden during, visible after, bounds updated.
+      // Resizer drag: hidden during, visible after, bounds updated. The pane is already at its cap
+      // beside the sidebar, so collapse the sidebar to leave room to drag into.
+      await window.locator('.sidebar-toggle[aria-label="Collapse sidebar"]').click()
+      await expectBounds(app, url, window)
       const resizer = window.locator('.workspace-pane > .pane-resizer')
       const box = await resizer.boundingBox()
       expect(box).toBeTruthy()
@@ -582,6 +585,7 @@ test('occlusion: menus and the resizer hide the native view, and it comes back',
       await expectBounds(app, url, window)
       const after = await viewportRect(window)
       expect(after.width).toBeGreaterThan(before.width)
+      await window.locator('.sidebar-toggle[aria-label="Expand sidebar"]').click()
 
       // Another tab in front of the browser detaches it; going back shows it.
       await window.keyboard.press('Control+`')

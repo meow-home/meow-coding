@@ -2221,6 +2221,10 @@ span.computer-access-icon { border-radius: var(--radius-sm); background: var(--b
 .chat-input-bar .model-trigger:hover,
 .chat-input-bar .dropdown-trigger:hover { background: var(--bg-hover); border-color: transparent; color: var(--text); }
 .chat-input-bar .dropdown-caret { width: 12px; height: 12px; }
+/* When the row runs out of room only the model name gives way; every button keeps its size. */
+.chat-input-bar > * { flex: 0 0 auto; }
+.chat-input-bar > .model-picker { flex: 0 1 auto; min-width: 0; }
+.chat-input-bar .model-trigger { min-width: 0; }
 .chat-input-bar .model-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-input-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.166667rem 0.25rem 0.25rem; }
 /* Attachment chip: a typed file badge, the name at body size, and a meta line
@@ -4264,7 +4268,7 @@ a.chat-file-link { text-underline-offset: 0.2rem; text-decoration-thickness: 0.0
 /* The right-hand pane: one tab strip, one toolbar row, one body. */
 .workspace-pane {
   flex: 0 0 auto; position: relative; display: flex; flex-direction: column; min-height: 0; box-sizing: border-box;
-  max-width: calc(100% - 20rem); background: var(--bg-chat); border-left: 0.083333rem solid var(--hairline);
+  background: var(--bg-chat); border-left: 0.083333rem solid var(--hairline);
 }
 .workspace-pane.maximized { position: absolute; z-index: 40; inset: 0; width: auto; max-width: none; border-left: none; }
 .workspace-pane, .workspace-pane * { border-radius: 0; }

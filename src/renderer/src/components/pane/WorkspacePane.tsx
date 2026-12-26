@@ -24,7 +24,8 @@ export const PANE_MIN_WIDTH = 320
 export const PANE_BROWSER_MIN_WIDTH = 640
 const PANE_MAX_WIDTH = 1600
 const DEFAULT_PANE_WIDTH = 480
-const CHAT_MIN_WIDTH_REM = 30
+// Room the composer needs to show every button on one row, plus the gap beside the pane.
+const CHAT_MIN_WIDTH_REM = 39
 const WIDTH_KEY = 'meow.pane.width'
 
 function readWidth(): number {
@@ -32,10 +33,17 @@ function readWidth(): number {
   return Number.isFinite(stored) && stored >= PANE_MIN_WIDTH && stored <= PANE_MAX_WIDTH ? stored : DEFAULT_PANE_WIDTH
 }
 
-// The chat keeps at least this much room when the pane is dragged wider.
-function chatMinWidthPx(): number {
+// The stored width is a preference: a smaller window caps the pane without overwriting it, so the
+// width comes back with the room. On a very narrow window the pane still keeps PANE_MIN_WIDTH.
+const PANE_FIT_WIDTH = `max(${PANE_MIN_WIDTH}px, calc(100% - ${CHAT_MIN_WIDTH_REM}rem))`
+
+function maxPaneWidthPx(main: HTMLElement | null): number {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 12
-  return CHAT_MIN_WIDTH_REM * rem
+  const style = main && getComputedStyle(main)
+  const room = main && style
+    ? main.getBoundingClientRect().width - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0)
+    : window.innerWidth
+  return Math.max(PANE_MIN_WIDTH, Math.min(PANE_MAX_WIDTH, room - CHAT_MIN_WIDTH_REM * rem))
 }
 
 interface Props {
@@ -296,8 +304,7 @@ export default function WorkspacePane({
     document.body.classList.add('pane-resizing')
     const startX = e.clientX
     const startWidth = rootRef.current?.getBoundingClientRect().width ?? width
-    const mainWidth = document.querySelector('.main')?.getBoundingClientRect().width ?? window.innerWidth
-    const maxWidth = Math.max(minWidth, Math.min(PANE_MAX_WIDTH, mainWidth - chatMinWidthPx()))
+    const maxWidth = maxPaneWidthPx(document.querySelector<HTMLElement>('.main'))
     const onMove = (ev: MouseEvent) => {
       setWidth(Math.min(maxWidth, Math.max(minWidth, startWidth + startX - ev.clientX)))
     }
@@ -422,7 +429,7 @@ export default function WorkspacePane({
     <section
       ref={rootRef}
       className={`workspace-pane${maximized ? ' maximized' : ''}`}
-      style={maximized ? undefined : { width, minWidth }}
+      style={maximized ? undefined : { width, minWidth: `min(${minWidth}px, ${PANE_FIT_WIDTH})`, maxWidth: PANE_FIT_WIDTH }}
       aria-label="Pane"
       onKeyDownCapture={onKeyDownCapture}
     >

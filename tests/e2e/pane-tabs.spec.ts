@@ -190,3 +190,74 @@ test('maximize covers the chat and resets when the project changes', async () =>
     cleanupDir(beta)
   }
 })
+
+test('a wide stored pane never squeezes the composer, and comes back when the window grows', async () => {
+  const userData = mkdtempSync(path.join(tmpdir(), 'meow-ud-'))
+  const alpha = mkdtempSync(path.join(tmpdir(), 'meow-alpha-'))
+  const beta = mkdtempSync(path.join(tmpdir(), 'meow-beta-'))
+  seedWorkspaces(userData, alpha, beta)
+  const { app, window } = await launch(userData)
+  // Retried: Electron can garbage-collect the evaluate promise, and resizing twice is harmless.
+  const resize = (width: number) => expect(() => app.evaluate(({ BrowserWindow }, w) => {
+    BrowserWindow.getAllWindows()[0].setSize(w, 800)
+  }, width)).toPass({ timeout: 10_000 })
+  try {
+    await window.evaluate(() => localStorage.setItem('meow.pane.width', '900'))
+    await openSession(window, 'Alpha', 0)
+    await paneToggle(window).click()
+    await expect(window.locator('.workspace-pane')).toBeVisible()
+
+    for (const [width, theme] of [[1400, 'dark'], [1150, 'dark'], [1150, 'bento-dark']] as const) {
+      await window.evaluate(name => { document.documentElement.dataset.theme = name }, theme)
+      await resize(width)
+      await expect.poll(() => window.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(width)
+      await expect.poll(async () => (await rectOf(window, '.main-panes'))!.w).toBeGreaterThan(445)
+      const pane = await rectOf(window, '.workspace-pane')
+      expect(pane!.w).toBeGreaterThanOrEqual(320)
+      expect(pane!.w).toBeLessThan(900)
+      const overflow = await window.evaluate(() => {
+        // The longest model name must shorten instead of pushing the buttons out.
+        const card = [...document.querySelectorAll('.chat-input')].find(el => el.getBoundingClientRect().width > 0)!
+        card.querySelector('.model-label')!.textContent = 'a-very-long-provider/model-name-that-keeps-going-20261226'
+        const right = card.getBoundingClientRect().right
+        const buttons = [...card.querySelectorAll('.chat-input-bar button')].map(b => b.getBoundingClientRect())
+        return { count: buttons.length, cut: buttons.filter(b => b.width === 0 || b.right > right).length }
+      })
+      expect(overflow.count).toBeGreaterThanOrEqual(4)
+      expect(overflow.cut).toBe(0)
+      // Bento draws its strip inside the pane, so only the other skins have the title-bar slot.
+      if (theme === 'dark') expect((await rectOf(window, '.title-bar-pane'))!.x).toBeCloseTo(pane!.x, 0)
+    }
+    expect(await window.evaluate(() => localStorage.getItem('meow.pane.width'))).toBe('900')
+    await window.evaluate(() => { document.documentElement.dataset.theme = 'dark' })
+
+    // With enough room the preferred width is back (skipped on displays that cannot fit it).
+    await resize(1800)
+    await window.waitForTimeout(300)
+    if (await window.evaluate(() => window.innerWidth) >= 1750) {
+      await expect.poll(async () => (await rectOf(window, '.workspace-pane'))!.w).toBeCloseTo(900, 0)
+    }
+    await resize(1150)
+    await expect.poll(async () => (await rectOf(window, '.workspace-pane'))!.w).toBeLessThan(500)
+
+    // Dragging as far as it goes stops at the same limit.
+    const grip = (await window.locator('.workspace-pane > .pane-resizer').boundingBox())!
+    const before = await rectOf(window, '.workspace-pane')
+    await window.mouse.move(grip.x + grip.width / 2, grip.y + 200)
+    await window.mouse.down()
+    await window.mouse.move(100, grip.y + 200, { steps: 5 })
+    await window.mouse.up()
+    expect((await rectOf(window, '.workspace-pane'))!.w).toBeCloseTo(before!.w, 0)
+    expect(Number(await window.evaluate(() => localStorage.getItem('meow.pane.width')))).toBeCloseTo(before!.w, 0)
+
+    // The minimum gives way too: a 640 px browser page may not squeeze the chat.
+    await window.locator('.pane-launcher-item', { hasText: 'Browser' }).click()
+    await expect(window.locator('.pane-tab[data-tab-key^="browser:"]')).toHaveCount(1, { timeout: 20_000 })
+    expect((await rectOf(window, '.main-panes'))!.w).toBeGreaterThan(445)
+  } finally {
+    await app.close()
+    cleanupDir(userData)
+    cleanupDir(alpha)
+    cleanupDir(beta)
+  }
+})
