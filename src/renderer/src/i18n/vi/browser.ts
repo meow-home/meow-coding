@@ -25,9 +25,31 @@ const viBrowser: Record<string, string> = {
   Stop: 'Dừng',
   Reload: 'Tải lại',
   Address: 'Địa chỉ',
-  'Enter a URL or file path': 'Nhập URL hoặc đường dẫn tệp',
+  'Search Google or enter a URL': 'Tìm trên Google hoặc nhập URL',
   'Enter a valid URL or path.': 'Hãy nhập URL hoặc đường dẫn hợp lệ.',
   'Loading...': 'Đang tải...',
+
+  // BrowserErrorPage
+  "This site can't be reached": 'Không thể truy cập trang này',
+  "This page isn't working": 'Trang này không hoạt động',
+  "Your connection isn't private": 'Kết nối của bạn không riêng tư',
+  'No internet': 'Không có kết nối mạng',
+  'File not found': 'Không tìm thấy tệp',
+  'Access denied': 'Không có quyền truy cập',
+  '{host} did not provide a valid security certificate.': '{host} không cung cấp chứng chỉ bảo mật hợp lệ.',
+  "{host}'s server address could not be found. Check the address for typos.":
+    'Không tìm thấy địa chỉ máy chủ của {host}. Hãy kiểm tra xem có gõ nhầm không.',
+  '{host} refused to connect.': '{host} đã từ chối kết nối.',
+  '{host} took too long to respond.': '{host} mất quá nhiều thời gian để phản hồi.',
+  '{host} closed the connection.': '{host} đã đóng kết nối.',
+  'Check your network connection, then reload the page.': 'Kiểm tra kết nối mạng rồi tải lại trang.',
+  'It may have been moved, renamed or deleted.': 'Tệp có thể đã bị di chuyển, đổi tên hoặc xóa.',
+  'This file cannot be read.': 'Không đọc được tệp này.',
+  '{host} redirected too many times.': '{host} đã chuyển hướng quá nhiều lần.',
+  '{host} did not send any data.': '{host} không gửi dữ liệu nào.',
+  '{host} returned an error with no page.': '{host} trả về lỗi mà không có nội dung trang.',
+  'The page may be temporarily down or may have moved to a new address.':
+    'Trang có thể đang tạm ngừng hoạt động hoặc đã chuyển sang địa chỉ mới.',
 
   // BrowserViewport
   'This tab crashed.': 'Tab này đã gặp sự cố.',

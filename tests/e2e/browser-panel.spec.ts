@@ -304,13 +304,39 @@ test('the panel toggles, drives a tab, switches tabs, reloads and matches the vi
       await window.locator('.browser-url-input').fill(url.replace(/^http:\/\//, ''))
       await window.locator('.browser-url-input').press('Enter')
       await expect(window.locator('.browser-url-input')).toHaveValue(url, { timeout: 10000 })
-      await window.locator('.browser-url-input').fill('not a url')
+      await window.locator('.browser-url-input').fill('ftp://example.com')
       await window.locator('.browser-url-input').press('Enter')
       await expect(window.locator('.terminal-error-bar')).toContainText('Enter a valid URL or path')
       // The error row moved the viewport down.
       await expectBounds(app, url, window)
       await window.locator('.terminal-error-bar .icon-btn').click()
       await expect(window.locator('.terminal-error-bar')).toHaveCount(0)
+      await expectBounds(app, url, window)
+
+      // A dead address shows an error page in the viewport, not the error row.
+      const dead = http.createServer((_req, res) => {
+        res.writeHead(200, { 'Content-Type': 'text/html' })
+        res.end('<title>back up</title>')
+      })
+      await new Promise<void>(resolve => dead.listen(0, '127.0.0.1', resolve))
+      const deadPort = (dead.address() as { port: number }).port
+      await new Promise(resolve => dead.close(resolve))
+      const errorPage = window.locator('.browser-error-page')
+      await window.locator('.browser-url-input').fill(`127.0.0.1:${deadPort}`)
+      await window.locator('.browser-url-input').press('Enter')
+      await expect(errorPage).toContainText('ERR_CONNECTION_REFUSED', { timeout: 10000 })
+      await expect(window.locator('.terminal-error-bar')).toHaveCount(0)
+      await expect(window.locator('.browser-url-input')).toHaveValue(`http://127.0.0.1:${deadPort}/`)
+      await window.screenshot({ path: path.join(shots, 'browser-error-page.png') })
+      // Reload retries the failed address once the server is up.
+      await new Promise<void>(resolve => dead.listen(deadPort, '127.0.0.1', resolve))
+      await errorPage.locator('button', { hasText: 'Reload' }).click()
+      await expect(errorPage).toHaveCount(0, { timeout: 10000 })
+      await expect(window.locator('.pane-tab.active')).toContainText('back up')
+      await window.locator('.icon-btn[aria-label="Back"]').click()
+      await expect(window.locator('.browser-url-input')).toHaveValue(url, { timeout: 10000 })
+      dead.closeAllConnections()
+      dead.close()
       await expectBounds(app, url, window)
 
       // A second tab and a reload.

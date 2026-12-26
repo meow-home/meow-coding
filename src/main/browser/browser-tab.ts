@@ -1,6 +1,6 @@
 import type { BrowserCall } from './browser-backend'
 import type {
-  BrowserCommandName, BrowserCommandResult, BrowserReadMode, BrowserTabControl, BrowserTabInfo
+  BrowserCommandName, BrowserCommandResult, BrowserLoadError, BrowserReadMode, BrowserTabControl, BrowserTabInfo
 } from '../../shared/browser-types'
 import type { QuestionPrompt } from '../../shared/types'
 import { EVALUATE_ALWAYS, EVALUATE_RUN_ONCE, evaluatePrompt } from '../../shared/browser-evaluate'
@@ -23,7 +23,7 @@ export interface TabHost {
   getTitle(): string
   loadUrl(url: string): Promise<void>
   history(action: 'back' | 'forward' | 'reload' | 'stop'): void
-  navState(): { loading: boolean; canGoBack: boolean; canGoForward: boolean }
+  navState(): { loading: boolean; canGoBack: boolean; canGoForward: boolean; loadError?: BrowserLoadError }
   setShield(state: { visible: boolean; target?: { x: number; y: number; w: number; h: number; label: string } }): void
   setBounds(bounds: { x: number; y: number; width: number; height: number; radius?: number }): void
   setVisible(visible: boolean): void
@@ -376,12 +376,13 @@ export class BrowserTab {
     return {
       id: this.id,
       agentId: this.deps.agentId,
-      url: this.host.getUrl(),
+      url: nav.loadError?.url ?? this.host.getUrl(),
       title: this.host.getTitle(),
       loading: nav.loading,
       canGoBack: nav.canGoBack,
       canGoForward: nav.canGoForward,
       crashed: this.crashed,
+      ...(nav.loadError ? { loadError: nav.loadError } : {}),
       control: this.control,
       ...(this.holdReason ? { holdReason: this.holdReason } : {})
     }

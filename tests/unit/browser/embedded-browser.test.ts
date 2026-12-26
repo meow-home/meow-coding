@@ -61,12 +61,16 @@ class FakeHost implements TabHost {
   async loadUrl(url: string): Promise<void> {
     this.onScreenAtLoad = this.onScreen
     this.loaded.push(url)
+    this.loadImpl?.(url)
   }
+
+  loadImpl: ((url: string) => void) | null = null
+  loadError: { url: string; code: string } | undefined
 
   history(): void {}
 
-  navState(): { loading: boolean; canGoBack: boolean; canGoForward: boolean } {
-    return { loading: false, canGoBack: false, canGoForward: false }
+  navState(): { loading: boolean; canGoBack: boolean; canGoForward: boolean; loadError?: { url: string; code: string } } {
+    return { loading: false, canGoBack: false, canGoForward: false, ...(this.loadError ? { loadError: this.loadError } : {}) }
   }
 
   setShield(): void {}
@@ -577,6 +581,26 @@ describe('EmbeddedBrowser panel', () => {
     expect(host.onScreen).toBe(true)
     expect(host.onScreenAtLoad).toBe(true)
     expect(host.setOnScreenCalls).toBe(1)
+  })
+
+  it('reports a failed user load on the tab instead of throwing', async () => {
+    const { browser, hosts } = await twoTabs()
+    const created = await browser.createUserTab('a')
+    const host = hosts[hosts.length - 1]
+    host.loadImpl = url => {
+      host.loadError = { url, code: 'ERR_NAME_NOT_RESOLVED' }
+      throw new Error(`failed to load ${url}: ERR_NAME_NOT_RESOLVED`)
+    }
+    await browser.navigateFromUser(created.id, 'https://missing.example/')
+    const info = browser.listTabs('a').find(tab => tab.id === created.id)
+    expect(info?.loadError).toEqual({ url: 'https://missing.example/', code: 'ERR_NAME_NOT_RESOLVED' })
+    expect(info?.url).toBe('https://missing.example/')
+
+    host.loadImpl = () => { throw new Error('failed to load x: ERR_ABORTED (-3)') }
+    await browser.navigateFromUser(created.id, 'https://stopped.example/')
+    // An old error page must not hide a different failure.
+    host.loadImpl = () => { throw new Error('browser debugger unavailable') }
+    await expect(browser.navigateFromUser(created.id, 'https://x.example/')).rejects.toThrow('debugger unavailable')
   })
 
   it('enforces the tab cap for user tabs with the cap message', async () => {

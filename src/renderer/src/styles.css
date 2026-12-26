@@ -5529,6 +5529,12 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
   justify-content: center; gap: 8px; color: var(--text-dim);
 }
 .browser-empty-title { font-size: 12px; }
+.browser-error-page { position: absolute; inset: 0; display: flex; padding: 2rem; overflow: auto; color: var(--text-dim); }
+.browser-error-content { width: 100%; max-width: 40rem; margin: auto; overflow-wrap: anywhere; }
+.browser-error-title { margin: 1.25rem 0 0.75rem; font-size: 1.5rem; font-weight: 600; color: var(--text-strong); }
+.browser-error-detail { margin: 0 0 0.75rem; color: var(--text); }
+.browser-error-url { margin: 0 0 0.75rem; }
+.browser-error-code { margin: 0 0 1.5rem; font-size: var(--fs-sm); color: var(--text-faint); }
 .browser-tab-dot { width: 6px; height: 6px; flex: none; border-radius: 50% !important; background: var(--text-dim); }
 .browser-tab-dot.agent { background: var(--accent-strong); }
 /* The title bar's browser button: the dot shows while the agent uses a tab. */

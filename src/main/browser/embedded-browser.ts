@@ -335,7 +335,7 @@ export class EmbeddedBrowser implements BrowserBackend {
     if (isError(created)) throw new Error(created.error)
     // createTab already starts the placement; load only once the view is on screen.
     await (created.placement ?? Promise.resolve())
-    if (safe) await created.host.loadUrl(safe)
+    if (safe) await this.loadForUser(created.host, safe)
     this.emitTabsChanged(agentId)
     return created.tab.toInfo()
   }
@@ -356,7 +356,7 @@ export class EmbeddedBrowser implements BrowserBackend {
   async navigateFromUser(tabId: number, url: string): Promise<void> {
     const safe = this.resolveAndValidateUrl(url)
     const entry = this.requireUserAction(tabId)
-    await entry.host.loadUrl(safe)
+    await this.loadForUser(entry.host, safe)
     this.emitTabsChanged(entry.ownerId)
   }
 
@@ -373,6 +373,19 @@ export class EmbeddedBrowser implements BrowserBackend {
     const entry = this.tabs.get(tabId)
     if (!entry) return []
     return kind === 'console' ? entry.tab.allConsoleLogs(limit) : entry.tab.allNetworkLogs(limit)
+  }
+
+  /** A failed load shows its error page and a stopped one shows nothing; other errors still throw. */
+  private async loadForUser(host: TabHost, url: string): Promise<void> {
+    const previous = host.navState().loadError
+    try {
+      await host.loadUrl(url)
+    } catch (err) {
+      const current = host.navState().loadError
+      if (current && current !== previous) return
+      if (err instanceof Error && err.message.includes('ERR_ABORTED')) return
+      throw err
+    }
   }
 
   private resolveAndValidateUrl(rawUrl: string): string {

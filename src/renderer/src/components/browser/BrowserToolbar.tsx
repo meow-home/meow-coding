@@ -42,6 +42,7 @@ export default function BrowserToolbar({
     setEditing(false)
     if (!normalized) {
       setDraft(url)
+      if (!draft.trim()) return
       onError(t('Enter a valid URL or path.'))
       return
     }
@@ -84,7 +85,7 @@ export default function BrowserToolbar({
           type="text"
           spellCheck={false}
           aria-label={t('Address')}
-          placeholder={t('Enter a URL or file path')}
+          placeholder={t('Search Google or enter a URL')}
           title={t('Address')}
           disabled={!tab || locked}
           value={editing ? draft : url}

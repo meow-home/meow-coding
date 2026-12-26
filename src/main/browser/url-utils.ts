@@ -8,6 +8,9 @@ export function resolveBrowserUrl(input: string): string {
   const trimmed = input.trim()
   if (!trimmed) return 'about:blank'
 
+  // `new URL` would read the drive letter as a scheme.
+  if (/^[a-z]:[\\/]/i.test(trimmed)) return pathToFileURL(trimmed).href
+
   // If already has a valid URL scheme
   try {
     const u = new URL(trimmed)

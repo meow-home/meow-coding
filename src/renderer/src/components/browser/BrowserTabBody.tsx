@@ -83,6 +83,8 @@ export default function BrowserTabBody({ agentId, tabId, tab }: Props) {
       <BrowserViewport
         agentId={agentId}
         tab={tab}
+        locked={locked}
+        onReload={() => run(() => window.api.browserTabHistory(tabId, 'reload'))}
         onNewTab={() => run(() => window.api.browserTabCreate(agentId))}
         onReloadCrash={() => {
           if (!tab) return

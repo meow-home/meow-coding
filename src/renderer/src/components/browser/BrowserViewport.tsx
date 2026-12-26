@@ -9,11 +9,14 @@ import {
   subscribeFrozenImage,
   useBrowserOcclusion
 } from '../common/useBrowserOcclusion'
+import BrowserErrorPage from './BrowserErrorPage'
 import { useT } from '../../i18n'
 
 interface Props {
   agentId: string
   tab: BrowserTabInfo | null
+  locked: boolean
+  onReload: () => void
   onNewTab: () => void
   onReloadCrash: () => void
   onError: (message: string) => void
@@ -32,17 +35,17 @@ function sameRect(a: Rect | null, b: Rect): boolean {
   return !!a && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height && a.radius === b.radius
 }
 
-export default function BrowserViewport({ agentId, tab, onNewTab, onReloadCrash, onError }: Props) {
+export default function BrowserViewport({ agentId, tab, locked, onReload, onNewTab, onReloadCrash, onError }: Props) {
   const t = useT()
   const hostRef = useRef<HTMLDivElement>(null)
   const lastRect = useRef<Rect | null>(null)
   const frame = useRef(0)
   const [frozenImage, setFrozenImage] = useState<string | null>(null)
 
-  // A crashed tab has no usable view: hide it as a cover reason so the message
+  // A crashed tab or a failed load has no usable view: hide it as a cover reason so the message
   // below is visible. Keeping it a reason means a menu closing while the tab is
-  // still crashed does not bring the view back.
-  useBrowserOcclusion(!!tab?.crashed, 'cover')
+  // still broken does not bring the view back.
+  useBrowserOcclusion(!!tab?.crashed || !!tab?.loadError, 'cover')
 
   // ResizeObserver misses position-only moves (a CSS transform, the panel's rise
   // animation, the grid re-laying out). Re-measure on animation/transition ends too.
@@ -144,6 +147,9 @@ export default function BrowserViewport({ agentId, tab, onNewTab, onReloadCrash,
             <span>{t('Reload')}</span>
           </button>
         </div>
+      )}
+      {tab?.loadError && !tab.crashed && (
+        <BrowserErrorPage error={tab.loadError} locked={locked} onReload={onReload} />
       )}
       {!tab && (
         <div className="browser-empty">

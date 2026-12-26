@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeUrlInput } from '../../../src/renderer/src/components/browser/normalizeUrlInput'
+import { googleSearchUrl, normalizeUrlInput } from '../../../src/renderer/src/components/browser/normalizeUrlInput'
 
 describe('normalizeUrlInput', () => {
   it('defaults bare hosts to https', () => {
@@ -19,8 +19,27 @@ describe('normalizeUrlInput', () => {
     expect(normalizeUrlInput('http://127.0.0.1:3000/')).toBe('http://127.0.0.1:3000/')
   })
 
-  it('rejects spaces, other schemes and malformed input', () => {
-    expect(normalizeUrlInput('two words')).toBeNull()
+  it('searches Google for text that is not an address', () => {
+    expect(normalizeUrlInput('two words')).toBe('https://www.google.com/search?q=two%20words')
+    for (const text of [
+      'cats', 'c++ & c#', 'thời tiết hà nội', 'node.js', '3.14', 'and/or', 'site:github.com',
+      'what is example.com', 'fix src/index.ts', 'data: what is it', '1.2.3.999', 'http://'
+    ]) {
+      expect(normalizeUrlInput(text)).toBe(googleSearchUrl(text))
+    }
+  })
+
+  it('keeps hosts and local paths as addresses', () => {
+    expect(normalizeUrlInput('khong-ton-tai.example')).toBe('https://khong-ton-tai.example')
+    expect(normalizeUrlInput('localhost:3000/index.html')).toBe('http://localhost:3000/index.html')
+    expect(normalizeUrlInput('example.com/a.html')).toBe('https://example.com/a.html')
+    expect(normalizeUrlInput('point.md')).toBe('https://point.md')
+    expect(normalizeUrlInput('việt.vn')).toBe('https://việt.vn')
+    expect(normalizeUrlInput('C:\\my docs\\a.html')).toBe('C:\\my docs\\a.html')
+    expect(normalizeUrlInput('docs/a.html')).toBe('docs/a.html')
+  })
+
+  it('rejects empty input and schemes the browser does not open', () => {
     expect(normalizeUrlInput('file:///C:/secret.txt')).toBe('file:///C:/secret.txt')
     expect(normalizeUrlInput('javascript:alert(1)')).toBeNull()
     expect(normalizeUrlInput('ftp://example.com')).toBeNull()

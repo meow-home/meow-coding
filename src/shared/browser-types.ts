@@ -30,6 +30,12 @@ export interface SnapshotNode {
 
 export type BrowserTabControl = 'idle' | 'agent' | 'approval' | 'user'
 
+/** The main-frame load that failed, e.g. `ERR_NAME_NOT_RESOLVED`. */
+export interface BrowserLoadError {
+  url: string
+  code: string
+}
+
 export interface BrowserTabInfo {
   id: number
   agentId: string
@@ -39,6 +45,8 @@ export interface BrowserTabInfo {
   canGoBack: boolean
   canGoForward: boolean
   crashed: boolean
+  /** Set until another page commits; the UI shows an error page instead of the view. */
+  loadError?: BrowserLoadError
   control: BrowserTabControl
   holdReason?: string
 }

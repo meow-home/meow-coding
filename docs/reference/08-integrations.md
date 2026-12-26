@@ -224,6 +224,9 @@ Every session gets its own tabs inside the app window and the agent drives them 
   renderer (Electron 41), so `ViewportMetrics` (`viewport-metrics.ts`) holds a change back until the
   navigation commits or stops. A load or placement in flight when the renderer crashes fails instead of
   hanging.
+- **Failed loads**: `did-fail-load` on the main frame (except `ERR_ABORTED`) is kept as `loadError` in `navState()` and
+  `BrowserTabInfo` until the next `did-navigate`. User navigation then resolves and the renderer shows its error page;
+  agent commands still return `failed to load …`.
 - **Hardening** (`hardenBrowserPartition`): permission requests and checks deny everything except
   `clipboard-sanitized-write`; the main frame may navigate only to `http:`, `https:` and `about:blank`,
   while subframes also allow `about:srcdoc`, `blob:` and `data:` (`navigation-policy.ts`);

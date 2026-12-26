@@ -1,5 +1,5 @@
 import { WebContentsView, session, type BrowserWindow } from 'electron'
-import type { BrowserTabControl } from '../../shared/browser-types'
+import type { BrowserLoadError, BrowserTabControl } from '../../shared/browser-types'
 import { waitForPageSettle } from '../../shared/browser-ax-snapshot'
 import type { CdpClient, TabHost } from './browser-tab'
 import type { HostCallbacks } from './embedded-browser'
@@ -73,6 +73,8 @@ export interface ElectronTabHostDeps {
 
 const DEBUGGER_DOMAINS = ['Page', 'Runtime', 'Network', 'Log', 'DOM', 'Accessibility'] as const
 const CAPTURE_ATTEMPTS = 4
+/** Stopped, replaced by another navigation, or turned into a download: not a failure. */
+const ERR_ABORTED = -3
 
 function isAbortedNavigation(err: unknown): boolean {
   const e = err as { code?: string; message?: string } | undefined
@@ -101,6 +103,7 @@ export class ElectronTabHost implements TabHost {
   private readonly ready: Promise<void>
   private readyError: string | null = null
   private processGone = false
+  private loadError: BrowserLoadError | null = null
   private readonly crashListeners = new Set<() => void>()
   private readonly metrics = new ViewportMetrics(mode => this.applyMetrics(mode))
   private shield: WebContentsView | null = null
@@ -231,12 +234,13 @@ export class ElectronTabHost implements TabHost {
     } else wc.stop()
   }
 
-  navState(): { loading: boolean; canGoBack: boolean; canGoForward: boolean } {
+  navState(): { loading: boolean; canGoBack: boolean; canGoForward: boolean; loadError?: BrowserLoadError } {
     const wc = this.view.webContents
     return {
       loading: wc.isLoading(),
       canGoBack: wc.navigationHistory.canGoBack(),
-      canGoForward: wc.navigationHistory.canGoForward()
+      canGoForward: wc.navigationHistory.canGoForward(),
+      ...(this.loadError ? { loadError: this.loadError } : {})
     }
   }
 
@@ -407,7 +411,16 @@ export class ElectronTabHost implements TabHost {
     // A stop covers the navigations that never commit: failures, downloads, 204s.
     wc.on('did-navigate', () => { void this.metrics.navigationSettled() })
     wc.on('did-stop-loading', () => { void this.metrics.navigationSettled() })
-    wc.on('did-navigate', changed)
+    // Like Chrome, the error page stays until another page commits, so a retry does not flash blank.
+    wc.on('did-navigate', () => {
+      this.loadError = null
+      changed()
+    })
+    wc.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+      if (!isMainFrame || errorCode === ERR_ABORTED) return
+      this.loadError = { url: validatedURL, code: errorDescription || `ERR_${Math.abs(errorCode)}` }
+      changed()
+    })
     wc.on('did-navigate-in-page', changed)
     wc.on('page-title-updated', changed)
     wc.on('did-start-loading', changed)
