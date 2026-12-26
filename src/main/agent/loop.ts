@@ -328,6 +328,7 @@ export class SessionRunner {
         text: s.text,
         displayText: s.displayText ?? s.text,
         images: s.images,
+        ...(s.via ? { via: s.via } : {}),
         createdAt: Date.now()
       }
       this.deps.appendMessage(msg)

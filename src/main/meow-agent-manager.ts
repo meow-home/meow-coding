@@ -186,6 +186,7 @@ interface RunTurnOptions {
   messageId?: string
   delegation?: ChatDelegationMeta
   messageAlreadyPersisted?: boolean
+  via?: 'remote'
 }
 
 export class MeowAgentManager {
@@ -826,7 +827,7 @@ export class MeowAgentManager {
     })
   }
 
-  private enqueueMessage(agentId: string, text: string, images?: ImageAttachment[], displayText?: string, delegation?: ChatDelegationMeta): void {
+  private enqueueMessage(agentId: string, text: string, images?: ImageAttachment[], displayText?: string, delegation?: ChatDelegationMeta, via?: 'remote'): void {
     const q = this.queues.get(agentId) ?? []
     if (q.length >= this.MAX_QUEUE) {
       this.emit({ type: 'error', agentId, message: t('[meow] Queue is full (max 5 messages). Wait for the current turn to finish or remove a queued message.') })
@@ -834,19 +835,19 @@ export class MeowAgentManager {
     }
     const id = randomUUID()
     if (q.some(m => m.id === id)) return
-    q.push({ id, text, images, displayText, delegation })
+    q.push({ id, text, images, displayText, delegation, ...(via ? { via } : {}) })
     this.queues.set(agentId, q)
     this.emitQueue(agentId)
   }
 
-  async send(agentId: string, text: string, images?: ImageAttachment[], displayText?: string): Promise<void> {
+  async send(agentId: string, text: string, images?: ImageAttachment[], displayText?: string, via?: 'remote'): Promise<void> {
     const agent = this.agents.get(agentId)
     if (!agent) return
     if (this.running.has(agentId)) {
-      this.enqueueMessage(agentId, text, images, displayText)
+      this.enqueueMessage(agentId, text, images, displayText, undefined, via)
       return
     }
-    await this.runTurn(agentId, text, { images, displayText })
+    await this.runTurn(agentId, text, { images, displayText, via })
     await this.drainQueue(agentId)
   }
 
@@ -858,7 +859,8 @@ export class MeowAgentManager {
       images: next.images,
       displayText: next.displayText,
       messageId: next.id,
-      delegation: next.delegation
+      delegation: next.delegation,
+      via: next.via
     })
     await this.drainQueue(agentId)
   }
@@ -904,7 +906,7 @@ export class MeowAgentManager {
       // the active turn rebuilds its prompt from that transcript anyway.
       if (this.running.has(agentId)) {
         if (options.messageAlreadyPersisted) return undefined
-        this.enqueueMessage(agentId, content, options.images, options.displayText, options.delegation)
+        this.enqueueMessage(agentId, content, options.images, options.displayText, options.delegation, options.via)
         return undefined
       }
     }
@@ -1007,6 +1009,7 @@ ${content}` : content
         displayText: finalDisplay ?? finalText,
         images: options.images,
         delegation: options.delegation,
+        ...(options.via ? { via: options.via } : {}),
         createdAt: Date.now()
       }
       this.deps.store.appendMessageIfMissing(sessionId, message)

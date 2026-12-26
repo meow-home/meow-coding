@@ -125,7 +125,8 @@ affinity when it starts, so a later session switch does not change it.
 
 ## 3.3 Sending a message
 
-`send(agentId, text, images?, displayText?)`:
+`send(agentId, text, images?, displayText?, via?)` (`via: 'remote'` marks a message sent from a linked web page, also when it
+waits in the queue or is steered in):
 
 - If a turn is running → `enqueueMessage` (cap `MAX_QUEUE = 5`; over the cap emits an English
   `[meow]` error) and return.

@@ -316,7 +316,7 @@ interface Workspace   { projectPath; name; agents: AgentConfig[] }
 interface WorkspaceRuntime { workspace: Workspace; agents: AgentState[]; git: GitStatus|null }
 
 interface ChatTurnContext { note; state: Record<string, string> }
-interface ChatMessage { id; role: 'user'|'assistant'; text; displayText?; reasoning?; tokens?; images?; context?: ChatTurnContext; createdAt }
+interface ChatMessage { id; role: 'user'|'assistant'; text; displayText?; reasoning?; tokens?; images?; context?: ChatTurnContext; via?: 'remote'; createdAt }
 interface ToolCallData { id; tool; input; output?; error?; permission: 'pending'|'allowed'|'denied' }
 type ChatTranscriptItem = { kind:'message'; message: ChatMessage } | { kind:'tool'; tool: ToolCallData }
                         | { kind:'error'; error: ChatErrorItem }

@@ -35,6 +35,8 @@ export interface AgentConfig {
   background?: boolean
   /** Parent session that spawned this one through delegation (a sub-session). */
   parentAgentId?: string
+  /** The user switched on remote control for this session. Never copied to a sub-session. */
+  remote?: boolean
 }
 
 export interface Workspace {
@@ -48,6 +50,7 @@ export interface SessionMeta {
   name: string
   /** Set on a delegated sub-session; the sidebar nests it under its parent. */
   parentAgentId?: string
+  remote?: boolean
 }
 
 export interface WorkspaceSummary {
@@ -295,6 +298,8 @@ export interface ChatMessage {
   context?: ChatTurnContext
   /** System notice the feed renders as a compact row instead of prose. */
   notice?: ChatNotice
+  /** Sent from a linked web page instead of this computer. */
+  via?: 'remote'
   createdAt: number
 }
 
@@ -467,6 +472,7 @@ export interface QueuedMessage {
   displayText?: string
   images?: ImageAttachment[]
   delegation?: ChatDelegationMeta
+  via?: 'remote'
 }
 
 export interface TokenUsage {

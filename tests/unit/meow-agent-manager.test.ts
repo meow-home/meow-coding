@@ -475,6 +475,38 @@ describe('MeowAgentManager', () => {
     expect(msgs).toContain('third')
   })
 
+  it('marks remote messages, sent directly, steered into the running turn or drained from the queue', async () => {
+    const call = (id: string) => [{ kind: 'tool-call' as const, toolCallId: id, toolName: 'websearch', toolInput: { query: 'q' } }, { kind: 'finish' as const }]
+    const text = [{ kind: 'text' as const, text: 'ok' }, { kind: 'finish' as const }]
+    const { manager, events } = await makeManager({ partsQueue: [call('t1'), text, text, text] })
+    manager.newSession('a1')
+    const turn = manager.send('a1', 'direct', undefined, undefined, 'remote')
+    const prompt = await vi.waitFor(() => {
+      const info = manager.getPendingPrompt('a1')
+      expect(info).not.toBeNull()
+      return info!
+    })
+    await manager.send('a1', 'steered', undefined, undefined, 'remote')
+    await manager.send('a1', 'local')
+    expect(manager.listQueued('a1').map(q => q.via)).toEqual(['remote', undefined])
+    manager.respondPrompt('a1', prompt.promptId, { allow: true })
+    await turn
+    const users = manager.listMessages('a1').filter(m => m.role === 'user')
+    expect(users.map(m => [m.text, m.via])).toEqual([['direct', 'remote'], ['steered', 'remote'], ['local', undefined]])
+    expect(events.flatMap(e => e.type === 'user-message' ? [e.message.via] : [])).toEqual(['remote', 'remote', undefined])
+  })
+
+  it('keeps the remote mark of a queued message that starts its own turn', async () => {
+    const { manager } = await makeManager({ hangUntilAbort: true })
+    const turn = manager.send('a1', 'first')
+    await vi.waitFor(() => expect(manager.isRunning('a1')).toBe(true))
+    await manager.send('a1', 'next', undefined, undefined, 'remote')
+    const next = manager.sendQueuedNow('a1', manager.listQueued('a1')[0].id)
+    await vi.waitFor(() => expect(manager.listMessages('a1').find(m => m.text === 'next')?.via).toBe('remote'))
+    manager.stop('a1')
+    await Promise.all([turn, next])
+  })
+
   it('removeQueued and editQueued update the queue', async () => {
     const { manager, events } = await makeManager({ hangUntilAbort: true })
     const sendPromise = manager.send('a1', 'first')

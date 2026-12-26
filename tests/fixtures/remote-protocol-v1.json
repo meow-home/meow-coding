@@ -1,0 +1,47 @@
+{
+  "valid": {
+    "desktop": [
+      { "t": "hello", "protocol": 1, "appVersion": "0.78.0", "deviceName": "PC-Home", "platform": "win32" },
+      { "t": "sessions", "items": [] },
+      { "t": "sessions", "items": [{ "id": "s1", "name": "Fix login", "project": "web-shop", "model": "anthropic/claude", "mode": "build", "status": "waiting", "updatedAt": 1766700000000 }] },
+      { "t": "res", "id": "r1", "result": { "accepted": true } },
+      { "t": "res", "id": "r2", "error": { "code": "PROMPT_GONE", "message": "Already answered" } },
+      { "t": "event", "sessionId": "s1", "seq": 1, "event": { "type": "text-delta", "delta": "Hi" } },
+      { "t": "event", "sessionId": "s1", "seq": 2, "event": { "type": "tool-start", "call": { "id": "c1", "tool": "bash", "input": { "command": "npm test" }, "permission": "pending" } } },
+      { "t": "event", "sessionId": "s1", "seq": 3, "event": { "type": "prompt-request", "promptId": "p1", "kind": "permission", "call": { "id": "c1", "tool": "bash", "input": { "command": "npm test" }, "permission": "pending" } } },
+      { "t": "event", "sessionId": "s1", "seq": 4, "event": { "type": "prompt-resolved", "promptId": "p1" } },
+      { "t": "event", "sessionId": "s1", "seq": 5, "event": { "type": "user-message", "message": { "id": "m1", "role": "user", "text": "Go on", "via": "remote", "createdAt": 1766700000000 } } },
+      { "t": "event", "sessionId": "s1", "seq": 6, "event": { "type": "done", "reason": "stop" } },
+      { "t": "resync", "sessionId": "s1" }
+    ],
+    "server": [
+      { "t": "welcome", "deviceId": "d1", "account": { "name": "Linh", "email": "linh@example.com" } },
+      { "t": "watch", "sessions": [] },
+      { "t": "watch", "sessions": [{ "id": "s1", "screens": 2 }] },
+      { "t": "req", "id": "r1", "method": "session.open", "sessionId": "s1", "params": { "limit": 200 } },
+      { "t": "req", "id": "r2", "method": "session.transcript", "sessionId": "s1", "params": { "beforeId": "m1", "limit": 100 } },
+      { "t": "req", "id": "r3", "method": "session.send", "sessionId": "s1", "params": { "clientId": "6f1c1a0e-6f0f-4a57-9d3c-0f7b0e6d9a11", "text": "Run the tests" } },
+      { "t": "req", "id": "r4", "method": "session.stop", "sessionId": "s1", "params": {} },
+      { "t": "req", "id": "r5", "method": "session.respond", "sessionId": "s1", "params": { "promptId": "p1", "allow": true } },
+      { "t": "req", "id": "r6", "method": "session.queue.remove", "sessionId": "s1", "params": { "itemId": "q1" } },
+      { "t": "req", "id": "r7", "method": "session.queue.edit", "sessionId": "s1", "params": { "itemId": "q1", "text": "New text" } },
+      { "t": "req", "id": "r8", "method": "session.queue.sendNow", "sessionId": "s1", "params": { "itemId": "q1" } }
+    ]
+  },
+  "invalid": {
+    "desktop": [
+      { "t": "unknown" },
+      { "t": "event", "seq": 1, "event": { "type": "done", "reason": "stop" } },
+      { "t": "event", "sessionId": "s1", "seq": -1, "event": { "type": "done", "reason": "stop" } },
+      { "t": "event", "sessionId": "s1", "seq": 1, "event": { "type": "made-up" } },
+      { "t": "res", "id": "r1" },
+      { "t": "sessions", "items": [{ "id": "s1" }] }
+    ],
+    "server": [
+      { "t": "unknown" },
+      { "t": "req", "id": "r1", "method": "session.stop", "params": {} },
+      { "t": "req", "id": "r1", "method": "session.delete", "sessionId": "s1", "params": {} },
+      { "t": "req", "id": "r1", "method": "session.respond", "sessionId": "s1", "params": { "promptId": "p1", "allow": true, "always": true } }
+    ]
+  }
+}

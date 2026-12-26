@@ -28,6 +28,15 @@ describe('WorkspaceStore', () => {
     expect(store.get('/proj/a')?.name).toBe('Project A')
   })
 
+  it('marks a session switched on for remote control, but not its sub-sessions', () => {
+    store.add('/proj/a', 'Project A')
+    const base = { templateId: 'meow', cwd: '/proj/a', kind: 'native' as const }
+    const parent = store.addAgent('/proj/a', { ...base, name: 'Parent' }).agents[0]
+    store.updateAgent('/proj/a', parent.id, { remote: true })
+    store.addAgent('/proj/a', { ...base, name: 'Child', parentAgentId: parent.id })
+    expect(store.list()[0].sessions.map(s => [s.name, s.remote])).toEqual([['Parent', true], ['Child', undefined]])
+  })
+
   it('lists session id+name metas per project in newest-first order', () => {
     store.add('/proj/a', 'Project A')
     store.addAgent('/proj/a', { name: 'Session 1', templateId: 'meow', cwd: '/proj/a', kind: 'native' })

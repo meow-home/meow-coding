@@ -26,7 +26,12 @@ function sessionMetas(agents: AgentConfig[]): SessionMeta[] {
   const push = (agent: AgentConfig, parentAgentId?: string): void => {
     if (seen.has(agent.id)) return
     seen.add(agent.id)
-    metas.push({ id: agent.id, name: agent.name, ...(parentAgentId ? { parentAgentId } : {}) })
+    metas.push({
+      id: agent.id,
+      name: agent.name,
+      ...(parentAgentId ? { parentAgentId } : {}),
+      ...(agent.remote ? { remote: true } : {})
+    })
     for (const child of children.get(agent.id) ?? []) push(child, agent.id)
   }
   for (const root of roots) push(root)

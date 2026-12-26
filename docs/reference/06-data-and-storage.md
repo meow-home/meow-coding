@@ -25,7 +25,7 @@ in `src/main/index.ts`).
 | `meow.json` | `agent/config.ts` `writeMeowConfig` | object | The whole agent configuration; see [6.3](#63-meowjson-reference) |
 | `meow.db` (+ `-wal`, `-shm`) | `db/app-database.ts` | SQLite | The app database; see [6.2a](#62a-the-database-meowdb) |
 | `delegations.json` | nothing (legacy) | `SessionDelegation[]` | Delegation records from before `meow.db`, imported once by `db/import-delegations.ts`; see [6.4b](#64b-session-delegation-delegations) |
-| `workspaces.json` | `workspace-store.ts` | `Workspace[]` | Project path, name, agents (id, name, templateId, cwd, kind, mode, variant, model, accountId, background, parentAgentId for delegated sub-sessions) |
+| `workspaces.json` | `workspace-store.ts` | `Workspace[]` | Project path, name, agents (id, name, templateId, cwd, kind, mode, variant, model, accountId, background, parentAgentId for delegated sub-sessions, remote when the session is switched on for remote control) |
 | `scratch/` | `ScratchFolder` handler in `index.ts` | directory | Shared working directory for "Start from scratch" sessions (chat without a project folder). Registered once in `workspaces.json` as the project named `Scratch` |
 | `projects/<encoded>/<sessionId>.jsonl` | nothing (legacy) | JSONL records | Session storage from before `meow.db`, imported once by `db/import-sessions.ts` and kept as a backup. Only deleting a session removes its file. See [6.4](#64-session-format) |
 | `sessions-index.json` | `agent/session-migrate.ts` (legacy) | `SessionIndexEntry[]` | Summaries of the JSONL files; the import takes `updatedAt` from it |

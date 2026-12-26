@@ -16,6 +16,7 @@ Shared contract between main / preload / renderer.
 - `subagent.ts` — the sub-agent feed model shared by main and the renderer: `SubagentOverlayItem` / `SubagentPart` / `SubagentStep` / `SubagentMeta`, the pure `foldSubagentEvent` (start/user/delta/tool/tool-end/queue/done → one ordered transcript), `subagentParts`, `inputFromDetail` and `subagentMeta`. Main folds the same events it emits to persist the feed (`subagents` table), the renderer folds them live — one model, so the stored record and the live pane agree.
 - `question.ts` — `normalizeOptions` (coerces model-authored question options) and the `question` tool's unanswered error, shared by the tool and the feed.
 - `text.ts` — pure text helpers (lossless incremental stream delta append, ...).
+- `remote-protocol.ts` — remote control wire contract with meow-chatui (types, limits, close codes). Byte-identical in both repos, together with `tests/fixtures/remote-protocol-v1.json`; change both sides or neither.
 - `usage.ts` — pure helpers for computing context/token usage.
 
 ## Conventions
