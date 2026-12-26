@@ -25,7 +25,9 @@
       { "t": "req", "id": "r5", "method": "session.respond", "sessionId": "s1", "params": { "promptId": "p1", "allow": true } },
       { "t": "req", "id": "r6", "method": "session.queue.remove", "sessionId": "s1", "params": { "itemId": "q1" } },
       { "t": "req", "id": "r7", "method": "session.queue.edit", "sessionId": "s1", "params": { "itemId": "q1", "text": "New text" } },
-      { "t": "req", "id": "r8", "method": "session.queue.sendNow", "sessionId": "s1", "params": { "itemId": "q1" } }
+      { "t": "req", "id": "r8", "method": "session.queue.sendNow", "sessionId": "s1", "params": { "itemId": "q1" } },
+      { "t": "req", "id": "r9", "method": "session.image", "sessionId": "s1", "params": { "itemId": "c1", "index": 0 } },
+      { "t": "req", "id": "r10", "method": "session.image", "sessionId": "s1", "params": { "src": "C:\\shots\\screen.png" } }
     ]
   },
   "invalid": {

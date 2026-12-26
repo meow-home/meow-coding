@@ -1,5 +1,5 @@
 import type { PromptKind } from '../../shared/types'
-import type { RemoteErrorCode, RemoteMethod, RemoteSessionState, RemoteTranscript } from '../../shared/remote-protocol'
+import type { RemoteErrorCode, RemoteImageData, RemoteImageRef, RemoteMethod, RemoteSessionState, RemoteTranscript } from '../../shared/remote-protocol'
 import { requestParams } from './frames'
 import { MAX_QUEUED_CHARS } from './wire'
 
@@ -10,6 +10,8 @@ export interface RemoteSessionPort {
   ensureReady(agentId: string): Promise<void>
   open(agentId: string, limit: number): RemoteSessionState
   transcript(agentId: string, beforeId: string, limit: number): RemoteTranscript
+  /** Null when the session does not show this image, or it cannot be read or sent. */
+  image(agentId: string, ref: RemoteImageRef): Promise<RemoteImageData | null>
   queueFull(agentId: string): boolean
   /** These three settle when the turn they start ends. */
   send(agentId: string, text: string): Promise<void>
@@ -66,6 +68,11 @@ export class RemoteGate {
     switch (name) {
       case 'session.open': return { result: port.open(sessionId, p.limit ?? DEFAULT_PAGE) }
       case 'session.transcript': return { result: port.transcript(sessionId, p.beforeId, p.limit ?? DEFAULT_PAGE) }
+      case 'session.image': {
+        const image = await port.image(sessionId, parsed.data as RemoteImageRef)
+        if (!port.isShared(sessionId)) return NOT_SHARED
+        return image ? { result: image } : fail('BAD_REQUEST', 'This image is not available')
+      }
       case 'session.send': {
         const key = `${sessionId}:${p.clientId}`
         if (this.accepted.has(key)) return { result: { accepted: true } }

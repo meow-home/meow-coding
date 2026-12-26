@@ -11,7 +11,8 @@ const PARAMS: Record<RemoteMethod, object> = {
   'session.respond': { promptId: 'p1', allow: true },
   'session.queue.remove': { itemId: 'q1' },
   'session.queue.edit': { itemId: 'q1', text: 'new' },
-  'session.queue.sendNow': { itemId: 'q1' }
+  'session.queue.sendNow': { itemId: 'q1' },
+  'session.image': { src: 'shot.png' }
 }
 const METHODS = Object.keys(PARAMS) as RemoteMethod[]
 
@@ -22,6 +23,7 @@ function setup(over: Partial<RemoteSessionPort> = {}) {
     ensureReady: vi.fn(async () => {}),
     open: vi.fn(() => ({ seq: 1 }) as RemoteSessionState),
     transcript: vi.fn(() => ({ items: [], hasMore: false })),
+    image: vi.fn(async () => ({ mimeType: 'image/png', data: 'AAAA' })),
     queueFull: vi.fn(() => false),
     send: vi.fn(async () => {}),
     stop: vi.fn(async () => {}),
@@ -54,7 +56,7 @@ describe('RemoteGate', () => {
     let shared = true
     const { port, call } = setup({ isShared: () => shared, ensureReady: async () => { shared = false } })
     expect(await call(method)).toEqual(code('NOT_SHARED'))
-    for (const fn of [port.open, port.transcript, port.send, port.stop, port.respond, port.removeQueued, port.editQueued, port.sendQueuedNow]) {
+    for (const fn of [port.open, port.transcript, port.image, port.send, port.stop, port.respond, port.removeQueued, port.editQueued, port.sendQueuedNow]) {
       expect(fn).not.toHaveBeenCalled()
     }
   })
@@ -63,6 +65,18 @@ describe('RemoteGate', () => {
     const { call } = setup()
     expect(await call(method)).toHaveProperty('result')
     expect(await call(method, { ...PARAMS[method], always: true })).toEqual(code('BAD_REQUEST'))
+  })
+
+  it('keeps back an image when the session was switched off while it was read', async () => {
+    let shared = true
+    const { call } = setup({ isShared: () => shared, image: async () => { shared = false; return { mimeType: 'image/png', data: 'AAAA' } } })
+    expect(await call('session.image')).toEqual(code('NOT_SHARED'))
+  })
+
+  it('says only that an image is not available, not why', async () => {
+    const { call, logs } = setup({ image: async () => null })
+    expect(await call('session.image', { src: 'C:/private/shot.png' })).toEqual({ error: { code: 'BAD_REQUEST', message: 'This image is not available' } })
+    expect(logs.join()).not.toContain('private')
   })
 
   it.each(['session.delete', 'constructor', 'toString', ''])('refuses the unknown method "%s"', async method => {

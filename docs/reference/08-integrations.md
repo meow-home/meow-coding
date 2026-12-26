@@ -559,8 +559,8 @@ browser ─WSS─▶ meow-chatui (relay, stores nothing) ◀─WSS /ws/desktop�
 | Switch | `AgentConfig.remote`, per session, survives a restart, not inherited by sub-sessions. Unlinking turns all off |
 | Remote actions | Read, send, stop, answer a prompt once, edit/remove/send a queued message |
 | Not possible | Listing other sessions, creating sessions, "Always allow", computer-use approval, files, settings, terminals |
-| Sent | Messages, reasoning, tool input and output (each string cut at 32 KB), names of images. Only while a page shows the session; the list of shared sessions is always sent |
-| Never sent | `ChatMessage.context`, `<system-reminder>` blocks, tool metadata, image data, the project's full path as a field |
+| Sent | Messages, reasoning, tool input and output (each string cut at 32 KB), images the page shows, one by one on request (`session.image`: PNG, JPEG, GIF, WebP, BMP; shrunk to 400 KB). Only while a page shows the session; the list of shared sessions is always sent |
+| Never sent | `ChatMessage.context`, `<system-reminder>` blocks, tool metadata, files that no reply shows as an image, the project's full path as a field |
 | Offline | The web shows the computer as offline. Turns continue; the page reloads after the reconnect |
 
 Close codes: 4401 unlinked, 4406 protocol too old, 4409 replaced by another copy (no retry). Others are retried with a

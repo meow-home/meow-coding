@@ -1,6 +1,6 @@
 import type { AgentConfig, ChatEvent, ChatTranscriptItem, PendingPromptInfo, PromptKind, PromptResponse, QueuedMessage, TodoItem, TranscriptWindow, TranscriptWindowOpts } from '../../shared/types'
 import type { RemoteSessionInfo, RemoteStatus } from '../../shared/remote-types'
-import { MAX_SESSIONS, type RemoteSession, type RemoteSessionState } from '../../shared/remote-protocol'
+import { MAX_PAGE, MAX_SESSIONS, type RemoteSession, type RemoteSessionState } from '../../shared/remote-protocol'
 import { t } from '../i18n'
 import type { RemoteConfigFile, RemoteLink } from './config-file'
 import { RemoteConnection, serverOrigin, type ConnectionDeps, type ConnectionState } from './connection'
@@ -8,6 +8,7 @@ import { EventTap } from './event-tap'
 import type { IncomingFrame } from './frames'
 import { RemoteGate, type RemoteSessionPort } from './gate'
 import { Pairing, revokeSelf, type PairingGrant } from './pairing'
+import { findImage, loadImage, type ShrinkImage } from './images'
 import { byteLength, fitTranscript, MAX_PAGE_BYTES, queuedText, toRemotePrompt, toRemoteQueue, toRemoteSession, toRemoteTodos } from './wire'
 
 export const TOKEN_REF = 'remote:device-token'
@@ -43,6 +44,7 @@ export interface RemoteManagerDeps {
   bashAllowed(cwd: string): boolean
   runtime: RemoteAgentRuntime
   respond(agentId: string, promptId: string, answer: PromptResponse): boolean
+  shrinkImage: ShrinkImage
   openExternal(url: string): Promise<void>
   onStatus(status: RemoteStatus): void
   log(message: string): void
@@ -398,6 +400,18 @@ export class RemoteManager {
       transcript: (id, beforeId, limit) => {
         const { items, hasMore } = read(id, { beforeId, limit })
         return fitTranscript(items, hasMore)
+      },
+      image: async (id, ref) => {
+        const cwd = this.find(id)!.cwd
+        let beforeId: string | undefined
+        for (;;) {
+          const { items, hasMore } = read(id, { limit: MAX_PAGE, ...(beforeId ? { beforeId } : {}) })
+          const source = findImage(beforeId ? items : [...items, ...this.tap.liveItems(id, items)], ref, cwd)
+          if (source) return loadImage(source, this.deps.shrinkImage)
+          const first = items[0]
+          if (!hasMore || !first) return null
+          beforeId = first.kind === 'message' ? first.message.id : first.kind === 'tool' ? first.tool.id : first.error.id
+        }
       },
       queueFull: id => runtime.queueFull(id),
       send: (id, text) => runtime.send(id, text, undefined, undefined, 'remote'),

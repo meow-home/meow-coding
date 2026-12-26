@@ -36,6 +36,7 @@ async function setup(over: Partial<RemoteManagerDeps> & { linked?: boolean; noVa
     bashAllowed: cwd => cwd.endsWith('diary'),
     runtime,
     respond: () => true,
+    shrinkImage: () => null,
     openExternal: async url => { opened.push(url) },
     onStatus: s => statuses.push(s),
     log: m => logs.push(m),
@@ -230,5 +231,29 @@ describe('connection', () => {
     expect(relay.connections).toBe(1)
     manager.reconnect()
     await online()
+  })
+})
+
+describe('images', () => {
+  it('looks through older pages of the session, and stops at its start', async () => {
+    const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(32)])
+    const message = (id: string, dataUrl?: string) => ({ kind: 'message', message: { id, role: 'user', text: '', createdAt: 1, ...(dataUrl ? { images: [{ id: 'i', name: 'a.png', mimeType: 'image/png', size: 1, dataUrl }] } : {}) } })
+    const pages: (string | undefined)[] = []
+    const { relay, manager, online } = await setup({
+      linked: true,
+      runtime: {
+        hasAgent: () => true, isRunning: () => false, getPendingPrompt: () => null, listQueued: () => [], getTodos: () => [],
+        listTranscriptWindow: (_: string, opts?: { beforeId?: string }) => {
+          pages.push(opts?.beforeId)
+          return opts?.beforeId ? { items: [message('old', `data:image/png;base64,${png.toString('base64')}`)], hasMore: false } : { items: [message('new')], hasMore: true }
+        }
+      } as unknown as RemoteAgentRuntime
+    })
+    manager.start()
+    await online()
+    manager.setSession('s1', true)
+    expect(await relay.call('session.image', 's1', { itemId: 'old', index: 0 })).toMatchObject({ result: { data: png.toString('base64') } })
+    expect(pages).toEqual([undefined, 'new'])
+    expect(await relay.call('session.image', 's1', { itemId: 'nowhere', index: 0 })).toMatchObject({ error: { code: 'BAD_REQUEST' } })
   })
 })

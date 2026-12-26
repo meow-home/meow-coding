@@ -236,12 +236,28 @@ sub-agents are.
 |---|---|
 | Message text, reasoning, tool name, tool input and output | Sent. Each tool string is cut at 32 KB with a visible marker |
 | `ChatMessage.context` and `<system-reminder>` blocks | Removed |
-| Images | Replaced by a placeholder with name and size in v1 |
+| Images | Name only. The page then asks for each image it shows with `session.image` (5.6) |
 | Tool `metadata` | Removed, except diffs, which follow the 32 KB limit |
 | Computer-use prompts | Sent as "needs you at the computer", without details. Answering returns `LOCAL_ONLY` |
 | Event types not in the protocol | Not sent |
 
 A frame is at most 1 MB. A transcript page that would exceed it returns fewer items with `hasMore: true`.
+
+### 5.6 Images
+
+Added after v1 at the owner's request; until then image data never left the computer. `session.image` answers
+`{ mimeType, data }` (base64). The protocol version stays 1: an older desktop answers `BAD_REQUEST` and the page shows
+the name.
+
+- **Which image.** `{ itemId, index }` for an attachment or an image a tool returned; `{ src }` for an image in a reply,
+  repeating its source as written. The desktop sends it only when an assistant message of that session shows exactly
+  that source as an image, outside of code. The page cannot name any other file.
+- **What is read.** PNG, JPEG, GIF, WebP and BMP, recognized by content, up to 40 MB. Not SVG. Network paths are never
+  opened, because opening one signs in to that computer.
+- **Size.** Up to 400 KB as it is; larger ones become a JPEG of at most 2048 px that fits.
+- **What this adds to the risks in 6.** Whoever controls the account can ask the agent to show an image file, and a reply
+  that names an image outside of the project shows it without a prompt, as it does on the desktop. Only images are
+  reachable this way.
 
 ## 6. Security
 
@@ -290,7 +306,7 @@ requests, and answers to permission prompts.
 |---|---|---|
 | 1 | `prompt-resolved`, linking, switch, read, send, stop, answer, queue | Pairing, hub, remote page |
 | 2 | Keep the computer awake while a session is shared (option, off by default); change model and mode | Notification and Telegram message when a shared session waits |
-| 3 | Images, slash commands | Images, diff viewer |
+| 3 | Images (done), slash commands | Images (done), diff viewer |
 
 Deploy the chatui part first: an old desktop never connects to it, while a new desktop needs it.
 

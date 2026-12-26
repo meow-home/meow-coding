@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -68,6 +68,7 @@ async function app(steps: (LlmStreamPart[] | Promise<void>)[][]) {
     bashAllowed: cwd => agent.runsBashUnasked(cwd),
     runtime: agent,
     respond: (id, promptId, answer) => agent.respondPrompt(id, promptId, answer),
+    shrinkImage: () => null,
     openExternal: async () => {},
     onStatus: () => {},
     log: () => {}
@@ -143,5 +144,20 @@ describe('remote control against a relay', () => {
     expect(later.join('')).toBe(', second half')
     const done = (await relay.call('session.open', shared)).result.transcript.items
     expect(done.filter((i: any) => i.message?.role === 'assistant').map((i: any) => i.message.text)).toEqual(['First half, second half'])
+  })
+})
+
+describe('images', () => {
+  it('sends a picture a reply shows and no other file', async () => {
+    const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(32)])
+    const { agent, relay, shared, project } = await app([[[{ kind: 'text', text: 'Here: ![screen](shot.png)' }, { kind: 'finish' }]]])
+    mkdirSync(project, { recursive: true })
+    writeFileSync(path.join(project, 'shot.png'), png)
+    writeFileSync(path.join(project, 'private.png'), png)
+    await relay.call('session.send', shared, { clientId: 'c1', text: 'show me' })
+    await until(() => expect(agent.isRunning(shared)).toBe(false))
+    await until(() => expect(JSON.stringify(agent.listTranscriptWindow(shared).items)).toContain('shot.png'))
+    expect(await relay.call('session.image', shared, { src: 'shot.png' })).toMatchObject({ result: { mimeType: 'image/png', data: png.toString('base64') } })
+    expect(await relay.call('session.image', shared, { src: 'private.png' })).toMatchObject({ error: { code: 'BAD_REQUEST' } })
   })
 })

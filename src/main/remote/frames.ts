@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MAX_PAGE, MAX_TEXT, type RemoteMethod, type ServerFrame } from '../../shared/remote-protocol'
+import { MAX_IMAGE_SRC, MAX_PAGE, MAX_TEXT, type RemoteMethod, type ServerFrame } from '../../shared/remote-protocol'
 
 const id = z.string().min(1).max(200)
 const none = z.strictObject({})
@@ -13,7 +13,11 @@ export const requestParams = {
   'session.respond': z.strictObject({ promptId: id, allow: z.boolean(), text: z.string().max(MAX_TEXT).optional() }),
   'session.queue.remove': z.strictObject({ itemId: id }),
   'session.queue.edit': z.strictObject({ itemId: id, text: z.string().max(MAX_TEXT).refine(text => text.trim() !== '') }),
-  'session.queue.sendNow': z.strictObject({ itemId: id })
+  'session.queue.sendNow': z.strictObject({ itemId: id }),
+  'session.image': z.union([
+    z.strictObject({ itemId: id, index: z.number().int().min(0).max(1000) }),
+    z.strictObject({ src: z.string().min(1).max(MAX_IMAGE_SRC) })
+  ])
 } satisfies Record<RemoteMethod, z.ZodType>
 
 /** The method stays a plain string: the gate answers an unknown one, so a newer server does not break the connection. */

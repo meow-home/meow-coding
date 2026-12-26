@@ -30,7 +30,7 @@ import { SnapshotStore } from './agent/snapshot'
 import { importSnapshots } from './db/import-snapshots'
 import { TruncationStore } from './agent/truncation'
 import { ToolImageStore } from './tool-images'
-import { normalizeImage } from './normalize-image'
+import { normalizeImage, shrinkToJpeg } from './normalize-image'
 import { HelperDriver, desktopHelperPath } from './computer/driver'
 import type { DesktopDriver } from './computer/driver-protocol'
 import { E2EDesktopDriver } from './computer/e2e-driver'
@@ -540,6 +540,7 @@ export class MainApp {
     bashAllowed: (cwd) => this.meowAgent.runsBashUnasked(cwd),
     runtime: this.meowAgent,
     respond: (agentId, promptId, answer) => this.respondPrompt(agentId, promptId, answer),
+    shrinkImage: shrinkToJpeg,
     openExternal: (url) => shell.openExternal(url),
     onStatus: (s) => win?.webContents.send(Channels.EventRemoteStatus, s),
     log: (msg) => mainApp.systemLogger.log('INFO', 'main', `remote control: ${msg}`)

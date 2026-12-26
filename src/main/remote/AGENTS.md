@@ -15,6 +15,7 @@ Design: `docs/superpowers/specs/2026-12-26-remote-control-design.md`.
 | `frames.ts` | zod schemas for server frames and the parameters of each method. |
 | `event-tap.ts` | `EventTap`: numbers and sends events of watched sessions, merges deltas for 50 ms, asks for a reload after losses, and keeps the running step so a page opened mid-answer sees the text so far (`live:` item). |
 | `wire.ts` | Builds everything that leaves the computer, field by field, with size limits. |
+| `images.ts` | `session.image`: finds an image the session shows (attachment, tool image, or an image in a reply), checks the type by content, shrinks it to 400 KB. |
 | `config-file.ts` | `userData/remote.json`: server, device id, account. The token is in the vault as `remote:device-token`. |
 
 ## Conventions
@@ -22,15 +23,16 @@ Design: `docs/superpowers/specs/2026-12-26-remote-control-design.md`.
 - `src/shared/remote-protocol.ts` and `tests/fixtures/remote-protocol-v1.json` are byte-identical in meow-chatui.
 - A new `ChatEvent` type must be decided on in `toRemoteEvent`; it does not compile otherwise.
 - Never pass `MeowAgentManager` to the gate, and never add an "always allow" to a remote answer.
+- An image request never names a file to open: it names an item, or repeats a source that `textImages` finds in a reply of that session. Network paths are refused. The page gets no reason for a refusal.
 - Never log session content, the token or the pairing secret. Error replies carry no path or stack.
 - A transcript change without a chat event (undo, redo) must call `RemoteManager.resync`.
 
 ## Tests
 
-`tests/unit/remote-{protocol,wire,gate,event-tap,connection,manager}.test.ts`, `tests/integration/remote-relay.test.ts`
+`tests/unit/remote-{protocol,wire,gate,event-tap,connection,manager,images}.test.ts`, `tests/integration/remote-relay.test.ts`
 (real agent manager against `tests/helpers/fake-relay.ts`).
 
 ## TODOs
 
 - Phase 2: keep the computer awake while a session is shared; change model and mode remotely.
-- Phase 3: images, slash commands.
+- Phase 3: slash commands, sending images from the web.

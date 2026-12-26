@@ -22,7 +22,7 @@ describe('remote protocol frames from the server', () => {
 
   it('has a fixture frame for every method', () => {
     const methods = fixture.valid.server.flatMap(f => 'method' in f ? [f.method] : [])
-    expect([...methods].sort()).toEqual(Object.keys(requestParams).sort())
+    expect([...new Set(methods)].sort()).toEqual(Object.keys(requestParams).sort())
   })
 
   it('refuses text that is not JSON, without throwing', () => {
