@@ -5,6 +5,7 @@ import type { CdpClient, TabHost } from './browser-tab'
 import type { HostCallbacks } from './embedded-browser'
 import { isAllowedNavigation } from './navigation-policy'
 import { decideBrowserShortcut, type InputLike } from './browser-shortcuts'
+import { ViewportMetrics, type ViewportMode } from './viewport-metrics'
 
 export const PARTITION = 'persist:meow-browser'
 
@@ -100,6 +101,8 @@ export class ElectronTabHost implements TabHost {
   private readonly ready: Promise<void>
   private readyError: string | null = null
   private processGone = false
+  private readonly crashListeners = new Set<() => void>()
+  private readonly metrics = new ViewportMetrics(mode => this.applyMetrics(mode))
   private shield: WebContentsView | null = null
   private shieldVisible = false
   private requestedVisible = true
@@ -186,16 +189,21 @@ export class ElectronTabHost implements TabHost {
     await this.ensureDebugger()
     const wc = this.view.webContents
     let aborted: unknown = null
+    await this.metrics.beginNavigation()
     try {
-      await wc.loadURL(url)
+      await this.orCrash(wc.loadURL(url))
     } catch (err) {
       // A redirect (or another navigation) aborts the original load with
       // ERR_ABORTED even though the page ends up loaded.
-      if (!isAbortedNavigation(err)) throw new Error(`failed to load ${url}: ${errorText(err)}`)
+      if (!isAbortedNavigation(err)) {
+        this.settleNavigation()
+        throw new Error(`failed to load ${url}: ${errorText(err)}`)
+      }
       aborted = err
     }
     if (aborted) {
       await this.waitForLoadStop()
+      this.settleNavigation()
       if (!isAllowedNavigation(wc.getURL(), true) || wc.getURL() === 'about:blank') {
         throw new Error(`failed to load ${url}: ${errorText(aborted)}`)
       }
@@ -205,7 +213,10 @@ export class ElectronTabHost implements TabHost {
       this.processGone = false
       await this.enableDebugger()
     }
-    await waitForPageSettle((method, params) => wc.debugger.sendCommand(method, params))
+    this.settleNavigation()
+    // The next command must see the final viewport.
+    await this.metrics.sync()
+    await this.orCrash(waitForPageSettle((method, params) => wc.debugger.sendCommand(method, params)))
   }
 
   history(action: 'back' | 'forward' | 'reload' | 'stop'): void {
@@ -263,7 +274,7 @@ export class ElectronTabHost implements TabHost {
     if (onScreen) {
       this.placeView(bounds ?? this.onScreenBounds ?? DEFAULT_VIEW_BOUNDS)
       this.view.setVisible(this.requestedVisible)
-      await this.clearOffscreenMetrics()
+      await this.metrics.request('panel')
       if (this.requestedVisible && this.shieldVisible) {
         const shield = this.ensureShield()
         if (shield) {
@@ -276,7 +287,7 @@ export class ElectronTabHost implements TabHost {
       this.placeView(DEFAULT_VIEW_BOUNDS)
       this.view.setVisible(true)
       this.destroyShieldView()
-      await this.applyOffscreenMetrics()
+      await this.metrics.request('offscreen')
     }
     this.applyShieldState()
   }
@@ -384,10 +395,18 @@ export class ElectronTabHost implements TabHost {
     })
     wc.on('render-process-gone', () => {
       this.processGone = true
+      this.metrics.invalidate()
+      for (const listener of [...this.crashListeners]) listener()
       this.deps.callbacks.onCrashed()
     })
     wc.on('before-input-event', (event, input) => this.handleInput(event, input))
     const changed = (): void => this.deps.callbacks.onChanged()
+    wc.on('did-start-navigation', (details) => {
+      if (details.isMainFrame && !details.isSameDocument) this.metrics.navigationStarted()
+    })
+    // A stop covers the navigations that never commit: failures, downloads, 204s.
+    wc.on('did-navigate', () => { void this.metrics.navigationSettled() })
+    wc.on('did-stop-loading', () => { void this.metrics.navigationSettled() })
     wc.on('did-navigate', changed)
     wc.on('did-navigate-in-page', changed)
     wc.on('page-title-updated', changed)
@@ -423,27 +442,37 @@ export class ElectronTabHost implements TabHost {
     }
   }
 
-  private async applyOffscreenMetrics(): Promise<void> {
+  private async applyMetrics(mode: ViewportMode): Promise<void> {
+    // Re-enabling the debugger after the reload applies the wanted mode.
+    if (this.processGone) throw new Error('the page crashed')
     const wc = this.view.webContents
-    try {
-      await wc.debugger.sendCommand('Emulation.setDeviceMetricsOverride', {
-        width: DEFAULT_VIEW_BOUNDS.width,
-        height: DEFAULT_VIEW_BOUNDS.height,
-        deviceScaleFactor: 1,
-        mobile: false
-      })
-    } catch {
-      // No debugger (not attached yet or detached): the next command reports it.
+    if (mode === 'panel') {
+      await this.orCrash(wc.debugger.sendCommand('Emulation.clearDeviceMetricsOverride'))
+      return
     }
+    await this.orCrash(wc.debugger.sendCommand('Emulation.setDeviceMetricsOverride', {
+      width: DEFAULT_VIEW_BOUNDS.width,
+      height: DEFAULT_VIEW_BOUNDS.height,
+      deviceScaleFactor: 1,
+      mobile: false
+    }))
   }
 
-  private async clearOffscreenMetrics(): Promise<void> {
-    const wc = this.view.webContents
-    try {
-      await wc.debugger.sendCommand('Emulation.clearDeviceMetricsOverride')
-    } catch {
-      // No debugger: the next command reports it.
-    }
+  /** For loads that end without an event; a navigation the page started meanwhile keeps its hold. */
+  private settleNavigation(): void {
+    if (!this.destroyed && !this.view.webContents.isLoadingMainFrame()) void this.metrics.navigationSettled()
+  }
+
+  /** Electron never settles a load or a debugger command whose renderer crashed. */
+  private orCrash<T>(work: Promise<T>): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const onCrash = (): void => {
+        this.crashListeners.delete(onCrash)
+        reject(new Error('the page crashed'))
+      }
+      this.crashListeners.add(onCrash)
+      work.then(resolve, reject).finally(() => this.crashListeners.delete(onCrash))
+    })
   }
 
   private ensureShield(): WebContentsView | null {
@@ -519,8 +548,8 @@ export class ElectronTabHost implements TabHost {
     for (const domain of DEBUGGER_DOMAINS) {
       await wc.debugger.sendCommand(`${domain}.enable`)
     }
-    if (this.onScreen) await this.clearOffscreenMetrics()
-    else await this.applyOffscreenMetrics()
+    this.metrics.invalidate()
+    await this.metrics.request(this.onScreen ? 'panel' : 'offscreen')
     this.readyError = null
   }
 
