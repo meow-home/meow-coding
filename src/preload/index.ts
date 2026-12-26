@@ -7,6 +7,7 @@ import type { AppTheme, ChatEvent, Command, ComputerState, ContextChangedEvent, 
 import type { ActivateAgentEvent, AgentApi, AgentConfigEvent, AgentStateEvent, BrowserInstallGuideEvent, BrowserPanelBounds, BrowserPanelFreezeResult, BrowserPanelRequestEvent, BrowserShortcutEvent, BrowserTabsChangedEvent, GitStatusEvent, PromptStateEvent, TerminalDataEvent, TerminalsChangedEvent, WindowMaximizedChangeEvent, WorkspaceChangedEvent } from '../shared/ipc'
 import type { BrowserStatusInfo, BrowserTabInfo } from '../shared/browser-types'
 import type { ExternalApiStatus } from '../shared/external-api-types'
+import type { RemoteStatus } from '../shared/remote-types'
 
 function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
   const listener = (_event: unknown, payload: T) => cb(payload)
@@ -233,6 +234,16 @@ const api: AgentApi = {
   installClaudeSkill: () => ipcRenderer.invoke(Channels.ExternalApiInstallClaudeSkill),
   copyExternalApiToken: () => ipcRenderer.invoke(Channels.ExternalApiCopyToken),
   onExternalApiStatus: (cb: (s: ExternalApiStatus) => void) => subscribe(Channels.EventExternalApiStatus, cb),
+  getRemoteStatus: () => ipcRenderer.invoke(Channels.RemoteGetStatus),
+  startRemoteLink: (server: string) => ipcRenderer.invoke(Channels.RemoteLinkStart, server),
+  confirmRemoteLink: (accept: boolean) => ipcRenderer.invoke(Channels.RemoteLinkConfirm, accept),
+  cancelRemoteLink: () => ipcRenderer.invoke(Channels.RemoteLinkCancel),
+  unlinkRemote: () => ipcRenderer.invoke(Channels.RemoteUnlink),
+  reconnectRemote: () => ipcRenderer.invoke(Channels.RemoteReconnect),
+  setRemoteSession: (agentId: string, on: boolean) => ipcRenderer.invoke(Channels.RemoteSetSession, agentId, on),
+  stopAllRemote: () => ipcRenderer.invoke(Channels.RemoteStopAll),
+  getRemoteSessionInfo: (agentId: string) => ipcRenderer.invoke(Channels.RemoteSessionInfo, agentId),
+  onRemoteStatus: (cb: (s: RemoteStatus) => void) => subscribe(Channels.EventRemoteStatus, cb),
   onWorkspaceChanged: (cb: (e: WorkspaceChangedEvent) => void) => subscribe(Channels.EventWorkspaceChanged, cb),
   onBrowserOpenInstallGuide: (cb: (e: BrowserInstallGuideEvent) => void) => subscribe(Channels.EventBrowserOpenInstallGuide, cb),
   suggestFiles: (agentId: string, prefix: string) =>

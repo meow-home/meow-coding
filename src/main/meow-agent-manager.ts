@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
-import type { BackgroundProcInfo, ChatDelegationMeta, ChatErrorItem, ChatEvent, ChatMessage, ChatTranscriptItem, ContextInfo, ContextSection, FileSuggestion, ImageAttachment, McpServerStatus, MeowSettings, MessageTokens, ModelUsage, MonitorInfo, NotificationsSettings, PendingPromptInfo, PromptResponse, QueuedMessage, StatsSummary, TaskHistoryRow, TodoItem, TranscriptWindow, TranscriptWindowOpts, UsageSummary } from '../shared/types'
+import type { BackgroundProcInfo, ChatDelegationMeta, ChatErrorItem, ChatEvent, ChatMessage, ChatTranscriptItem, ContextInfo, ContextSection, FileSuggestion, ImageAttachment, McpServerStatus, MeowSettings, MessageTokens, ModelUsage, MonitorInfo, NotificationsSettings, PendingPromptInfo, PromptKind, PromptResponse, QueuedMessage, StatsSummary, TaskHistoryRow, TodoItem, TranscriptWindow, TranscriptWindowOpts, UsageSummary } from '../shared/types'
 import { DRAFT_SESSION_ID, type AgentConfig, type AgentMode, type ArtifactEntry, type CatalogProviderSummary, ProviderSettings, ProviderTestResult, type Command, type ModelRef } from '../shared/types'
 import {
   configToSettings, loadMeowConfig, resolveAgentConfig, resolveApiKey, settingsToConfig, writeMeowConfig,
@@ -541,6 +541,15 @@ export class MeowAgentManager {
     await this.register(agent)
   }
 
+  /** Whether the user's rules let a session of this project run shell commands without asking. */
+  runsBashUnasked(cwd: string): boolean {
+    return decidePermission('build', this.getSettings().permission, tool => this.deps.savedPermissions.isAllowed(cwd, tool), 'bash') === 'allow'
+  }
+
+  hasAgent(agentId: string): boolean {
+    return this.agents.has(agentId)
+  }
+
   listAgents(): AgentConfig[] {
     return [...this.agents.values()]
   }
@@ -618,6 +627,10 @@ export class MeowAgentManager {
 
   listQueued(agentId: string): QueuedMessage[] {
     return this.queues.get(agentId) ?? []
+  }
+
+  queueFull(agentId: string): boolean {
+    return this.listQueued(agentId).length >= this.MAX_QUEUE
   }
 
   removeQueued(agentId: string, id: string): void {
@@ -829,7 +842,7 @@ export class MeowAgentManager {
 
   private enqueueMessage(agentId: string, text: string, images?: ImageAttachment[], displayText?: string, delegation?: ChatDelegationMeta, via?: 'remote'): void {
     const q = this.queues.get(agentId) ?? []
-    if (q.length >= this.MAX_QUEUE) {
+    if (this.queueFull(agentId)) {
       this.emit({ type: 'error', agentId, message: t('[meow] Queue is full (max 5 messages). Wait for the current turn to finish or remove a queued message.') })
       return
     }
@@ -1206,7 +1219,16 @@ ${content}` : content
       if (agent) this.deps.savedPermissions.save(agent.cwd, entry.tool)
     }
     this.settlePrompt(promptId, resp)
+    // Parallel sub-agents can ask at the same time, but a screen shows one card: bring back the next.
+    const next = this.getPendingPrompt(agentId)
+    if (next) this.emit({ type: 'prompt-request', agentId, ...next })
     return true
+  }
+
+  /** Null when this prompt is not waiting. */
+  promptKind(agentId: string, promptId: string): PromptKind | null {
+    const entry = this.pendingPrompts.get(promptId)
+    return entry?.agentId === agentId ? entry.info.kind : null
   }
 
   /** The only way a pending prompt ends, so every screen showing it hears about it. */

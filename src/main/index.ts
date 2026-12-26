@@ -49,6 +49,8 @@ import { createComputerTools } from './agent/tools/computer'
 import { isImagePath, isTextPath, openWithSystemApp, readFileContent, readImageDataUrl } from './file-viewer'
 import { MeowAgentManager } from './meow-agent-manager'
 import { SessionDelegationService } from './session-delegation-service'
+import { RemoteManager } from './remote/manager'
+import { RemoteConfigFile } from './remote/config-file'
 import { SessionDelegationStore, normalizeProjectPath } from './session-delegation-store'
 import { SubagentTranscriptStore } from './agent/subagent-transcript-store'
 import { TaskHistoryStore } from './agent/task-history-store'
@@ -522,6 +524,26 @@ export class MainApp {
     onStatus: (s) => win?.webContents.send(Channels.EventExternalApiStatus, s),
     log: (msg) => mainApp.systemLogger.log('ERROR', 'main', msg)
   })
+  remote = new RemoteManager({
+    config: new RemoteConfigFile(path.join(app.getPath('userData'), 'remote.json')),
+    vault: this.vault,
+    hello: { appVersion: app.getVersion(), deviceName: os.hostname().slice(0, 100) || 'PC', platform: process.platform },
+    agents: () => this.workspaces.load().flatMap(w => w.agents).filter(a => a.kind === 'native'),
+    saveSwitch: (agentId, on) => {
+      const ws = this.findWorkspaceByAgent(agentId)
+      if (!ws) return
+      const updated = this.workspaces.updateAgent(ws.projectPath, agentId, { remote: on || undefined })
+      const agent = updated.agents.find(a => a.id === agentId)
+      if (agent) win?.webContents.send(Channels.EventAgentConfig, { agentId, config: agent })
+    },
+    updatedAt: (agentId) => Math.max(0, ...this.meowAgent.listSessions(agentId).map(s => s.updatedAt)),
+    bashAllowed: (cwd) => this.meowAgent.runsBashUnasked(cwd),
+    runtime: this.meowAgent,
+    respond: (agentId, promptId, answer) => this.respondPrompt(agentId, promptId, answer),
+    openExternal: (url) => shell.openExternal(url),
+    onStatus: (s) => win?.webContents.send(Channels.EventRemoteStatus, s),
+    log: (msg) => mainApp.systemLogger.log('INFO', 'main', `remote control: ${msg}`)
+  })
 
   private states = new Map<string, AgentState>()
   private gitTimer: ReturnType<typeof setInterval> | null = null
@@ -587,6 +609,7 @@ export class MainApp {
         mainApp.systemLogger.log('ERROR', 'agent', `agent ${event.agentId}: ${event.message}`)
       }
       win?.webContents.send(Channels.EventChat, event)
+      this.remote.onChatEvent(event)
     })
     this.updater = new Updater(
       (e) => {
@@ -958,6 +981,25 @@ export class MainApp {
       this.alerts.clear(id)
       this.logs.remove(id)
     }
+    this.remote.sessionsChanged()
+  }
+
+  respondPrompt(agentId: string, promptId: string, resp: PromptResponse): boolean {
+    // Full control needs the screen back that the question took.
+    if (this.computer.controls(agentId)) win?.minimize()
+    return this.meowAgent.respondPrompt(agentId, promptId, resp)
+  }
+
+  async undoChat(agentId: string): Promise<boolean> {
+    const undone = await this.meowAgent.undo(agentId)
+    if (undone) this.remote.resync(agentId)
+    return undone
+  }
+
+  redoChat(agentId: string): boolean {
+    const redone = this.meowAgent.redo(agentId)
+    if (redone) this.remote.resync(agentId)
+    return redone
   }
 
   // Keep the renderer's AgentConfig (mode/variant/model) fresh after a change
@@ -965,6 +1007,7 @@ export class MainApp {
   private pushAgentConfig(ws: Workspace, agentId: string): void {
     const agent = ws.agents.find(a => a.id === agentId)
     if (agent) win?.webContents.send(Channels.EventAgentConfig, { agentId, config: agent })
+    if (agent?.remote) this.remote.sessionsChanged()
   }
 
   resetActiveProject(): void {
@@ -1107,6 +1150,7 @@ export function registerIpcHandlers(): void {
       mainApp.resetActiveProject()
     }
     mainApp.workspaces.remove(projectPath)
+    mainApp.remote.sessionsChanged()
   })
 
   ipcMain.handle(Channels.WorkspaceReorder, (_e, projectPaths: string[]) => {
@@ -1324,8 +1368,8 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.ChatStop, (_e, agentId: string) => mainApp.meowAgent.stopAndDrain(agentId))
   ipcMain.handle(Channels.ChatRunCommand, (_e, agentId: string, name: string, args: string, images?: ImageAttachment[]) =>
     mainApp.meowAgent.runCommand(agentId, name, args, images))
-  ipcMain.handle(Channels.ChatUndo, (_e, agentId: string) => mainApp.meowAgent.undo(agentId))
-  ipcMain.handle(Channels.ChatRedo, (_e, agentId: string) => mainApp.meowAgent.redo(agentId))
+  ipcMain.handle(Channels.ChatUndo, (_e, agentId: string) => mainApp.undoChat(agentId))
+  ipcMain.handle(Channels.ChatRedo, (_e, agentId: string) => mainApp.redoChat(agentId))
   ipcMain.handle(Channels.ChatRetry, (_e, agentId: string, errorId: string) =>
     mainApp.meowAgent.retryTurn(agentId, errorId))
   ipcMain.handle(Channels.ChatListMessages, (_e, agentId: string) => mainApp.meowAgent.listMessages(agentId))
@@ -1335,8 +1379,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.ChatIsRunning, (_e, agentId: string) => mainApp.meowAgent.isRunning(agentId))
   ipcMain.handle(Channels.ChatGetPendingPrompt, (_e, agentId: string) => mainApp.meowAgent.getPendingPrompt(agentId))
   ipcMain.handle(Channels.ChatRespondPrompt, (_e, agentId: string, promptId: string, resp: PromptResponse) => {
-    if (mainApp.computer.controls(agentId)) win?.minimize()
-    return mainApp.meowAgent.respondPrompt(agentId, promptId, resp)
+    mainApp.respondPrompt(agentId, promptId, resp)
   })
   ipcMain.handle(Channels.PromptStatesList, () => {
     const byProject = new Map<string, string[]>()
@@ -1429,6 +1472,16 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.ExternalApiRegenerateToken, () => mainApp.externalApi.regenerateToken())
   ipcMain.handle(Channels.ExternalApiInstallClaudeSkill, () => mainApp.externalApi.installClaudeSkill())
   ipcMain.handle(Channels.ExternalApiCopyToken, () => clipboard.writeText(mainApp.externalApi.getToken()))
+
+  ipcMain.handle(Channels.RemoteGetStatus, () => mainApp.remote.status())
+  ipcMain.handle(Channels.RemoteLinkStart, (_e, server: string) => mainApp.remote.linkStart(String(server)))
+  ipcMain.handle(Channels.RemoteLinkConfirm, (_e, accept: boolean) => mainApp.remote.linkConfirm(accept === true))
+  ipcMain.handle(Channels.RemoteLinkCancel, () => mainApp.remote.linkCancel())
+  ipcMain.handle(Channels.RemoteUnlink, () => mainApp.remote.unlink())
+  ipcMain.handle(Channels.RemoteReconnect, () => mainApp.remote.reconnect())
+  ipcMain.handle(Channels.RemoteSetSession, (_e, agentId: string, on: boolean) => mainApp.remote.setSession(agentId, on === true))
+  ipcMain.handle(Channels.RemoteStopAll, () => mainApp.remote.stopAll())
+  ipcMain.handle(Channels.RemoteSessionInfo, (_e, agentId: string) => mainApp.remote.sessionInfo(agentId))
 
   ipcMain.handle(Channels.TerminalList, (_e, agentId: string) => mainApp.terminals.list(agentId))
   ipcMain.handle(Channels.TerminalCreate, (_e, agentId: string, opts?: TerminalCreateOptions) => {
@@ -1585,6 +1638,12 @@ app.whenReady().then(async () => {
     getWindow: () => win,
     onQuit: () => app.quit()
   })
+  try {
+    mainApp.remote.start()
+  } catch (err) {
+    mainApp.systemLogger.log('ERROR', 'main', `remote control start failed: ${err instanceof Error ? err.message : String(err)}`)
+  }
+  powerMonitor.on('resume', () => mainApp.remote.resumed())
   mainApp.startUpdatePolling()
   app.on('activate', () => {
     const w = BrowserWindow.getAllWindows()[0]
@@ -1608,6 +1667,7 @@ app.on('before-quit', (event) => {
     mainApp.terminals.flush()
   } catch {}
   mainApp.stopGitPoll()
+  mainApp.remote.close()
   mainApp.delegationService.suspend()
   void mainApp.externalApi.stop()
   void mainApp.delegationService.flush().then(() => {

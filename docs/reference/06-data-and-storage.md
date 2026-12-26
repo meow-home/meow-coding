@@ -40,6 +40,7 @@ in `src/main/index.ts`).
 | `commands.json` | `agent/commands.ts` `CommandStore` | `Command[]` | User slash commands |
 | `models.json` | `models-catalog.ts` | object | Cached models.dev catalog (falls back to the bundled `models-snapshot.json`) |
 | `external-api.json` | `external-api/config-file.ts` | object | `{ enabled, port, token, cliPath }` for the external-delegation loopback API; `token` is 32 random bytes (hex), created once and kept until `regenerateToken()`; `port` is `null` when not listening; mode `0600` on POSIX. See [08 — Integrations](08-integrations.md#86-external-delegation-claude-code--meow) |
+| `remote.json` | `remote/config-file.ts` | object | `{ origin, deviceId, account }` of the linked meow-chatui server; absent when not linked. The device token is in the vault as `remote:device-token` |
 | `bin/meow-delegate.mjs` | `external-api/manager.ts` | file | The external-delegation CLI, copied from `resources/external-api/meow-delegate.mjs` on every app start |
 | `terminals/<agentId>/index.json` | `terminal-store.ts` | `TerminalInfo[]` | Session terminal metadata; see [6.4c](#64c-session-terminals-terminalsagentid) below |
 | `terminals/<agentId>/<termId>.log` | `terminal-store.ts` | text | Terminal scrollback log (max 512 KiB), pruned on save when not in index.json |

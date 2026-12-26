@@ -1,6 +1,6 @@
 # 08 — Integrations
 
-Five external-system integrations plus one companion service.
+Six external-system integrations plus one companion service.
 
 ## 8.1 MCP (Model Context Protocol)
 
@@ -538,3 +538,26 @@ Settings → External delegation → **Install Claude skill** renders
 time, wait in the background, verify Meow's work itself (diff + the plan's verification commands), and
 send corrective feedback into the same session (at most 3 rounds before asking the user). It also tells
 Claude to run `models` and pass `--model` when the user asked for a specific model.
+
+## 8.7 Remote control (meow-chatui)
+
+Lets the user work with single sessions from the meow-chatui web app. Built on `src/main/remote/` (see its `AGENTS.md`).
+**Nothing is shared until the user links the computer and switches a session on.**
+
+```
+browser ─WSS─▶ meow-chatui (relay, stores nothing) ◀─WSS /ws/desktop─ RemoteConnection ─▶ RemoteGate ─▶ MeowAgentManager
+                                                   ◀─ EventTap ◀─ wire.ts ◀─ chat events
+```
+
+| Topic | Behavior |
+|---|---|
+| Linking | Settings → Remote control. The browser approves a code, then the desktop shows which account approved and asks. The token is stored encrypted; without OS encryption linking fails |
+| Switch | `AgentConfig.remote`, per session, survives a restart, not inherited by sub-sessions. Unlinking turns all off |
+| Remote actions | Read, send, stop, answer a prompt once, edit/remove/send a queued message |
+| Not possible | Listing other sessions, creating sessions, "Always allow", computer-use approval, files, settings, terminals |
+| Sent | Messages, reasoning, tool input and output (each string cut at 32 KB), names of images. Only while a page shows the session; the list of shared sessions is always sent |
+| Never sent | `ChatMessage.context`, `<system-reminder>` blocks, tool metadata, image data, the project's full path as a field |
+| Offline | The web shows the computer as offline. Turns continue; the page reloads after the reconnect |
+
+Close codes: 4401 unlinked, 4406 protocol too old, 4409 replaced by another copy (no retry). Others are retried with a
+backoff of 1 to 60 s.

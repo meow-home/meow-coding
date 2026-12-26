@@ -10,6 +10,7 @@ import type {
 import type { SubagentMeta, SubagentOverlayItem } from './subagent'
 import type { BrowserStatusInfo, BrowserTabInfo, TrustedExtension } from './browser-types'
 import type { ExternalApiStatus } from './external-api-types'
+import type { RemoteSessionInfo, RemoteStatus } from './remote-types'
 
 export const Channels = {
   WorkspaceList: 'workspace:list',
@@ -174,6 +175,16 @@ export const Channels = {
   ExternalApiInstallClaudeSkill: 'external-api:install-claude-skill',
   ExternalApiCopyToken: 'external-api:copy-token',
   EventExternalApiStatus: 'external-api:status',
+  RemoteGetStatus: 'remote:get-status',
+  RemoteLinkStart: 'remote:link-start',
+  RemoteLinkConfirm: 'remote:link-confirm',
+  RemoteLinkCancel: 'remote:link-cancel',
+  RemoteUnlink: 'remote:unlink',
+  RemoteReconnect: 'remote:reconnect',
+  RemoteSetSession: 'remote:set-session',
+  RemoteStopAll: 'remote:stop-all',
+  RemoteSessionInfo: 'remote:session-info',
+  EventRemoteStatus: 'remote:status',
   EventWorkspaceChanged: 'workspace:changed',
   EventBrowserOpenInstallGuide: 'browser:install-guide',
   DirList: 'dir:list',
@@ -459,6 +470,17 @@ export interface AgentApi {
   installClaudeSkill(): Promise<string>
   copyExternalApiToken(): Promise<void>
   onExternalApiStatus(cb: (s: ExternalApiStatus) => void): () => void
+  getRemoteStatus(): Promise<RemoteStatus>
+  /** Opens the browser to approve this computer. A failure is in `status.error`. */
+  startRemoteLink(server: string): Promise<RemoteStatus>
+  confirmRemoteLink(accept: boolean): Promise<RemoteStatus>
+  cancelRemoteLink(): Promise<RemoteStatus>
+  unlinkRemote(): Promise<RemoteStatus>
+  reconnectRemote(): Promise<RemoteStatus>
+  setRemoteSession(agentId: string, on: boolean): Promise<RemoteStatus>
+  stopAllRemote(): Promise<RemoteStatus>
+  getRemoteSessionInfo(agentId: string): Promise<RemoteSessionInfo>
+  onRemoteStatus(cb: (s: RemoteStatus) => void): () => void
   onWorkspaceChanged(cb: (e: WorkspaceChangedEvent) => void): () => void
   onBrowserOpenInstallGuide(cb: (e: BrowserInstallGuideEvent) => void): () => void
   terminalList(agentId: string): Promise<TerminalInfo[]>

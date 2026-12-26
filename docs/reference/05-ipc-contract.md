@@ -189,6 +189,15 @@ function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
 | `ExternalApiRegenerateToken` | `external-api:regenerate-token` | `regenerateExternalApiToken(): ExternalApiStatus` |
 | `ExternalApiInstallClaudeSkill` | `external-api:install-claude-skill` | `installClaudeSkill(): string` — writes `~/.claude/skills/meow-delegate/SKILL.md`, returns the written path |
 | `ExternalApiCopyToken` | `external-api:copy-token` | `copyExternalApiToken(): void` — main writes the token to the system clipboard; the token never crosses IPC |
+| `RemoteGetStatus` | `remote:get-status` | `getRemoteStatus(): RemoteStatus` — the device token never crosses IPC |
+| `RemoteLinkStart` | `remote:link-start` | `startRemoteLink(server): RemoteStatus` — opens the browser; failures are in `error` |
+| `RemoteLinkConfirm` | `remote:link-confirm` | `confirmRemoteLink(accept): RemoteStatus` — the account that approved is (not) the user's |
+| `RemoteLinkCancel` | `remote:link-cancel` | `cancelRemoteLink(): RemoteStatus` |
+| `RemoteUnlink` | `remote:unlink` | `unlinkRemote(): RemoteStatus` — also switches every session off |
+| `RemoteReconnect` | `remote:reconnect` | `reconnectRemote(): RemoteStatus` |
+| `RemoteSetSession` | `remote:set-session` | `setRemoteSession(agentId, on): RemoteStatus` — also fires `agent:config-changed` |
+| `RemoteStopAll` | `remote:stop-all` | `stopAllRemote(): RemoteStatus` |
+| `RemoteSessionInfo` | `remote:session-info` | `getRemoteSessionInfo(agentId): { link, bashAllowed }` |
 
 ### Browser tabs & panel (built-in)
 
@@ -258,6 +267,7 @@ captured in preload).
 | `EventUpdaterStatus` | `updater:status` | `UpdaterStatusEvent` | `onUpdaterStatus` |
 | `EventWindowMaximizedChange` | `window:maximized-change` | `{ maximized }` | `onWindowMaximizedChange` |
 | `EventExternalApiStatus` | `external-api:status` | `ExternalApiStatus { enabled, listening, port, error?, cliPath, configPath }` | `onExternalApiStatus` |
+| `EventRemoteStatus` | `remote:status` | `RemoteStatus { state, host?, account?, error?, sessions, watching, pairing? }` | `onRemoteStatus` |
 | `EventWorkspaceChanged` | `workspace:changed` | `WorkspaceChangedEvent { runtime: WorkspaceRuntime }` — fires when external delegation auto-adds a project or session from main, so the renderer can refresh without a manual reload | `onWorkspaceChanged` |
 
 `EventAgentState` is emitted only when `status`, `exitCode`, or `alert` actually changed —

@@ -700,6 +700,17 @@ describe('MeowAgentManager', () => {
       expect(resolved()).toEqual([{ type: 'prompt-resolved', agentId: 'a1', promptId }])
     })
 
+    it('brings back another prompt that is still waiting', async () => {
+      const { manager, events, turn, promptId } = await asking()
+      const inner = manager as unknown as { awaitPrompt(agentId: string, promptId: string, tool: undefined, info: object): Promise<PromptResponse | null> }
+      const second = inner.awaitPrompt('a1', 'p2', undefined, { promptId: 'p2', kind: 'question', question: 'Which one?' })
+      manager.respondPrompt('a1', promptId, { allow: false })
+      expect(events.filter(e => e.type === 'prompt-request').at(-1)).toMatchObject({ promptId: 'p2', question: 'Which one?' })
+      expect([manager.promptKind('a1', 'p2'), manager.promptKind('a2', 'p2'), manager.promptKind('a1', promptId)]).toEqual(['question', null, null])
+      manager.respondPrompt('a1', 'p2', { text: 'this' })
+      await Promise.all([second, turn])
+    })
+
     it('is emitted once on Stop', async () => {
       const { manager, turn, promptId, resolved } = await asking()
       manager.stop('a1')

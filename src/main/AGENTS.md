@@ -28,6 +28,9 @@ handlers and the app lifecycle.
   quit, forwards external delegation changes to its long-poll waiters, and pushes `workspace:changed`
   when the facade adds a project or session. After the API and the delegation service have started it
   calls `externalFacade.resumeQueued()` so queued external tasks from a previous run start.
+  Owns the `RemoteManager` (`remote/`): every chat event also goes to it, whether or not a window exists; session
+  rename/model/mode changes, removals, undo and redo notify it. Started last on ready, reconnected on resume, closed
+  first on quit.
   Every best-effort step in the app-ready chain is guarded (`delegations.load()`, `ensureExtensionInstalled`,
   the v0.37 reset, `migrateUnlimitedSteps`): a locked/read-only `userData` must not reject the ready chain,
   which would skip `registerIpcHandlers`/`createWindow` and launch to a windowless app. `delegations.load()`
@@ -202,6 +205,7 @@ handlers and the app lifecycle.
 - `cli-agents/` — Antigravity CLI as a headless delegation worker (binary check, run manager, stream parser); see its AGENTS.md.
 - `browser/` — backend contract, per-session router (built-in default; `targetFor` feeds the turn reminder's browser block via `MeowAgentManagerDeps.browserState`), built-in backend (`embedded-browser.ts`) with the Electron host (`electron-tab-host.ts`: page + shield views), Chrome backend (BrowserBridge + Chrome launcher; `ownerId`/`overlayLabels` on bridge commands, per-session working tab reuse/cap in the extension, localized control overlay), Electron-free tab/command core (`browser-tab.ts` with the control state, lease, site approval and handoff, `cdp-commands.ts` with the sensitive-field refusal, `site-approval.ts`; `isLoopback` lives in `src/shared/loopback.ts`; a tool-level `allow` the user chose (not the default `browser_*: allow`), carried as `ToolContext.preapproved`, skips both in-page prompts; the `browser_evaluate` prompt's `Always allow` answer saves that always-allow through `BrowserCall.allowAlways` → `ToolContext.saveAlwaysAllow` → `SavedPermissions`), the panel/IPC surface in `embedded-browser.ts` (one on-screen tab, newest placement wins, freeze generation guard, user tab actions), trusted-extension store, snapshot format and snapshot file output.
 - `external-api/` — loopback API + CLI for delegation from Claude Code; see its AGENTS.md.
+- `remote/` — remote control of single sessions from meow-chatui (outgoing WebSocket); see its AGENTS.md.
 
 ## Conventions
 
