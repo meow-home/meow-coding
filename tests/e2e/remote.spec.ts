@@ -24,7 +24,20 @@ test('the phone button leads to the settings, and shows a shared session', async
 
     await window.getByRole('button', { name: 'Remote control', exact: true }).click()
     await window.getByRole('button', { name: 'Link…' }).click()
-    await expect(window.getByLabel('Meow ChatUI address')).toBeVisible()
+    const address = window.getByLabel('Meow ChatUI address')
+    await expect(address).toBeVisible()
+    // Without the shared input style the browser paints a white box under the theme's light text.
+    await window.evaluate(() => document.documentElement.setAttribute('data-theme', 'bento-dark'))
+    await expect(address).not.toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    if (process.env.REMOTE_SHOTS) {
+      await address.fill('https://chat.example.com')
+      for (const theme of ['dark', 'light', 'bento-light', 'bento-dark', 'macos', 'macos-dark']) {
+        await window.evaluate(t => document.documentElement.setAttribute('data-theme', t), theme)
+        await window.waitForTimeout(250)
+        await window.locator('.remote-tab').screenshot({ path: path.join(process.env.REMOTE_SHOTS, `link-${theme}.png`) })
+      }
+      await address.fill('')
+    }
     await expect(window.locator('.remote-tab').getByRole('button', { name: 'Link', exact: true })).toBeDisabled()
     await window.keyboard.press('Escape')
 

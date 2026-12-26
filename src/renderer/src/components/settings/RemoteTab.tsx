@@ -50,7 +50,7 @@ export default function RemoteTab() {
           <form className="remote-link-form" onSubmit={link}>
             <label className="settings-field">
               <span>{t('Meow ChatUI address')}</span>
-              <input value={server} onChange={e => setServer(e.target.value)} placeholder="https://chat.example.com" spellCheck={false} autoComplete="off" />
+              <input className="input" value={server} onChange={e => setServer(e.target.value)} placeholder="https://chat.example.com" spellCheck={false} autoComplete="off" />
             </label>
             <button className="btn primary" disabled={busy || !server.trim()}>{busy ? t('Connecting…') : t('Link')}</button>
           </form>
