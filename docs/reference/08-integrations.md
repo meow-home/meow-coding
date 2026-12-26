@@ -219,7 +219,11 @@ Every session gets its own tabs inside the app window and the agent drives them 
   window's `contentView` at 1280×800, outside the visible area, with
   `Emulation.setDeviceMetricsOverride` — spike S2 showed that a plain off-screen view has a 0×0
   viewport in a visible window and every click misses. The debugger is attached with `Page`,
-  `Runtime`, `Network`, `Log`, `DOM` and `Accessibility` enabled.
+  `Runtime`, `Network`, `Log`, `DOM` and `Accessibility` enabled. The override is cleared while the tab
+  is on screen; setting or clearing it before a main-frame navigation commits can crash the page's
+  renderer (Electron 41), so `ViewportMetrics` (`viewport-metrics.ts`) holds a change back until the
+  navigation commits or stops. A load or placement in flight when the renderer crashes fails instead of
+  hanging.
 - **Hardening** (`hardenBrowserPartition`): permission requests and checks deny everything except
   `clipboard-sanitized-write`; the main frame may navigate only to `http:`, `https:` and `about:blank`,
   while subframes also allow `about:srcdoc`, `blob:` and `data:` (`navigation-policy.ts`);
