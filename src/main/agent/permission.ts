@@ -28,7 +28,8 @@ export const PLAN_RULES: Record<string, PermissionRule> = {
   'browser_*': 'ask',
   'computer_*': 'ask',
   computer_app_act: 'deny',
-  computer_screen_act: 'deny'
+  computer_screen_act: 'deny',
+  computer_use: 'deny'
 }
 
 // Bash is the leak: an LLM denied write/edit will rewrite files via sed -i,

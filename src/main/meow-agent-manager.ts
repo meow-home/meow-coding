@@ -2128,7 +2128,7 @@ ${content}` : content
         ])
         const browser = runnerTools.has('browser_start') ? this.deps.browserState?.(agent.id) ?? null : null
         const computer = runnerTools.has('computer_status') ? this.deps.computer?.state(agent.id) ?? null : null
-        return turnContextSections(env, memory, browser, computer)
+        return turnContextSections(env, memory, browser, computer && { ...computer, images: acceptsImages() })
       },
       runContext: () => this.activeRunCtx(agent.id),
       memoryDir: agentMemoryDir,

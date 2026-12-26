@@ -6,7 +6,7 @@ import { DriverError, type ScreenWindow } from '../../../src/main/computer/drive
 import type { ScreenAction } from '../../../src/main/computer/screen-control'
 import { ComputerService, type ComputerCall } from '../../../src/main/computer/service'
 import type { ComputerAccessRequest } from '../../../src/shared/types'
-import { FakeDesktopDriver, fakeWindow } from '../../helpers/fake-desktop-driver'
+import { FakeDesktopDriver, fakeElement, fakeWindow } from '../../helpers/fake-desktop-driver'
 
 const NOTEPAD = 'C:\\Windows\\notepad.exe'
 const EXPLORER = 'C:\\Windows\\explorer.exe'
@@ -110,6 +110,24 @@ describe('start and end', () => {
     await expect(act([{ type: 'type', text: 'x' }])).rejects.toMatchObject({ code: 'no-control' })
   })
 
+  it('does not ask for control that could do nothing', async () => {
+    const chrome = 'C:\\Chrome\\chrome.exe'
+    driver.installed.push({ appId: 'chrome', name: 'Google Chrome', target: chrome })
+    driver.windows.unshift(at('5', 0, chrome))
+    const refused = await control(['Google Chrome'])
+    expect(refused).toMatchObject({ fullControl: false, useless: true, apps: [{ status: 'view-only', tier: 'view', browser: true }] })
+    expect(asked).toEqual([])
+    expect(events).toEqual([])
+    expect(await control(['Google Chrome', 'Notepad'])).toMatchObject({ fullControl: true })
+    driver.foreground = '5'
+    await look()
+    const { lines } = await act([{ type: 'type', text: 'youtube.com' }])
+    expect(lines[0].code).toBe('browser')
+    service.releaseOwner('s1')
+    // Notepad is still approved, so there is something to do.
+    expect(await control(['Google Chrome'])).toMatchObject({ fullControl: true })
+  })
+
   it('takes nothing without the user', async () => {
     answer = false
     expect(await control()).toMatchObject({ fullControl: false })
@@ -203,6 +221,46 @@ describe('pictures', () => {
     await look()
     await service.viewScreen(call(), { view: 'zoom', region: { x: 10, y: 20, width: 100, height: 50 } })
     expect(driver.calls.at(-1)!.params.region).toEqual({ x: 21, y: 41, width: 199, height: 99 })
+  })
+
+  it('keeps coordinates on the whole screen after a closer look', async () => {
+    await control()
+    await look()
+    const zoom = await service.viewScreen(call(), { view: 'zoom', region: { x: 10, y: 20, width: 100, height: 50 } })
+    expect(zoom.picture).toBeUndefined()
+    await act([{ type: 'click', ...NOTE }])
+    expect(inputs()[0]).toEqual({ action: 'move', x: 101, y: 101 })
+  })
+
+  it('lists what can be clicked in the app in front, where it is in the picture', async () => {
+    driver.windows[0].bounds = { x: 100, y: 40, width: 200, height: 1000 }
+    driver.elements = [
+      fakeElement(1, 'button', 'Save'), fakeElement(2, 'text', 'Label', { interactive: false }), fakeElement(3, 'button', 'Off', { enabled: false }),
+      fakeElement(4, 'edit', 'Pin', { password: true }), fakeElement(5, 'button', 'Far away', { rect: { x: 5000, y: 0, width: 10, height: 10 } })
+    ]
+    await control()
+    const { controls, picture } = await look()
+    expect(picture).toEqual({ width: 960, height: 540 })
+    expect(controls).toEqual([{ role: 'button', name: 'Save', x: 75, y: 27 }])
+    await act([{ type: 'click', x: 75, y: 27 }])
+    // In the middle of the button, which is at 110-190, 50-58 on the screen.
+    expect(inputs()[0]).toEqual({ action: 'move', x: 151, y: 55 })
+  })
+
+  it('takes the picture although the controls cannot be read', async () => {
+    driver.on('window.elements', () => { throw new DriverError('timeout', 'busy') })
+    await control()
+    const result = await look()
+    expect(result.images).toHaveLength(1)
+    expect(result.controls).toBeUndefined()
+  })
+
+  it('makes older element numbers of the window stale', async () => {
+    await control()
+    await service.view(call(), { app: 'Notepad', view: 'find' })
+    await look()
+    const { lines } = await service.act(call(), { app: 'Notepad', actions: [{ type: 'click', element: 1 }] })
+    expect(lines[0].code).toBe('stale')
   })
 
   it('follows the app to its monitor, and maps points there', async () => {
@@ -329,6 +387,7 @@ describe('actions', () => {
 
   it('does not take its own input for the user\'s', async () => {
     driver.idleMs = 0
+    await service.view(call(), { app: 'Notepad', view: 'find' })
     const { lines } = await service.act(call(), { app: 'Notepad', actions: [{ type: 'click', element: 1 }] })
     expect(lines[0].outcome).toBe('done')
   })

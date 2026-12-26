@@ -144,7 +144,7 @@ test('turn it on, deny the first request, allow the second, act and stop', async
 test('full control: one card, work on the screen, stop', async () => {
   await withApp([
     { tool: 'computer_request_access', args: { apps: ['Notepad'], reason: 'Save your note', fullControl: true } },
-    { tool: 'computer_screen_view', args: { view: 'screenshot' } },
+    { tool: 'computer_use', args: { action: 'screenshot' } },
     { tool: 'computer_screen_act', args: { summary: 'Press Save', actions: [{ type: 'click', x: 340, y: 265 }] } },
     'hang'
   ], async (window, bodies, config) => {
@@ -155,6 +155,7 @@ test('full control: one card, work on the screen, stop', async () => {
     await card.locator('button.allow').click()
     await expect.poll(() => bodies.length).toBe(4)
     expect(bodies[1]).toContain('full control: granted')
+    expect(bodies[2]).toContain('[340, 265]')
     expect(bodies[3]).toContain('1. click: done')
     const bar = window.locator('.computer-bar')
     await expect(bar).toContainText('controlling your computer')

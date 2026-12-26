@@ -1,7 +1,7 @@
 import { DriverError } from './driver-protocol'
 
 export type ComputerErrorCode =
-  | 'off' | 'no-owner' | 'unknown-app' | 'blocked' | 'not-granted' | 'tier' | 'locked' | 'user-has-app'
+  | 'off' | 'no-owner' | 'unknown-app' | 'blocked' | 'not-granted' | 'tier' | 'browser' | 'locked' | 'user-has-app'
   | 'no-window' | 'minimized' | 'stale' | 'invalid' | 'no-images' | 'no-control'
 
 export class ComputerError extends Error {

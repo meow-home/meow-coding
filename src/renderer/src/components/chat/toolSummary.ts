@@ -63,8 +63,9 @@ export interface ComputerStep {
   outcome?: string
 }
 
-/** The actions of a `computer_app_act` or `computer_screen_act` call, with their outcomes once it has run. */
+/** The actions of a `computer_app_act`, `computer_screen_act` or `computer_use` call, with their outcomes once it has run. */
 export function computerSteps(call: ToolCallData): ComputerStep[] | null {
+  if (call.tool === 'computer_use') return useStep(call)
   const actions = call.input?.actions
   if (!['computer_app_act', 'computer_screen_act'].includes(call.tool) || !Array.isArray(actions)) return null
   const result = call.metadata?.computer as { lines?: { outcome?: string }[] } | undefined
@@ -81,6 +82,15 @@ export function computerSteps(call: ToolCallData): ComputerStep[] | null {
       outcome: result?.lines?.[i]?.outcome
     }
   })
+}
+
+/** `computer_use` runs one action, named in its own words. */
+function useStep(call: ToolCallData): ComputerStep[] {
+  const { action, start_coordinate: start, coordinate, text, scroll_direction: direction } = call.input ?? {}
+  const result = call.metadata?.computer as { lines?: { outcome?: string }[] } | undefined
+  const place = [start, coordinate].filter(Array.isArray).map(point => point.join(',')).join(' → ')
+  const detail = typeof text === 'string' ? (action === 'type' ? JSON.stringify(text) : text) : direction
+  return [{ text: [String(action ?? '').replaceAll('_', ' '), place, detail].filter(Boolean).join(' '), outcome: result?.lines?.[0]?.outcome }]
 }
 
 export function baseName(path: string): string {

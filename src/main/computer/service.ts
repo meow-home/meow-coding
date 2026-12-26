@@ -51,10 +51,13 @@ export interface ActionLine {
 export interface AccessResult {
   /** As the model wrote it. */
   requested: string
-  status: 'granted' | 'denied' | 'blocked' | 'unknown'
+  /** `view-only`: full control was asked for, but nothing could be done in this app, so the user was not asked. */
+  status: 'granted' | 'denied' | 'blocked' | 'unknown' | 'view-only'
   name?: string
   tier?: ComputerTier
   warning?: string
+  /** A web browser, see `AppPolicy`. */
+  browser?: true
   reason?: string
   matches?: string[]
 }
@@ -135,7 +138,7 @@ export interface ComputerServiceDeps {
 interface Lock { owner: string; appId: string; app: string; windows: Set<string> }
 
 /** An app the session may use, with the state of the desktop at that moment. */
-interface Access { app: ResolvedApp; tier: ComputerTier; list: WindowList }
+interface Access { app: ResolvedApp; tier: ComputerTier; browser?: true; list: WindowList }
 
 interface WindowAccess extends Access { window: WindowInfo }
 
@@ -177,11 +180,12 @@ export class ComputerService {
 
   /**
    * One card for all apps that are neither approved yet nor refused, and for full control. That starts as soon as
-   * the user allows it and lasts until the end of the turn.
+   * the user allows it and lasts until the end of the turn. When every app can only be viewed it would let the model
+   * do nothing, so the user is not asked and each app is reported as `view-only`.
    */
   async requestAccess(
     call: ComputerCall, request: { apps: string[]; reason: string; fullControl?: boolean }
-  ): Promise<{ apps: AccessResult[]; fullControl: boolean }> {
+  ): Promise<{ apps: AccessResult[]; fullControl: boolean; useless?: boolean }> {
     const denied = this.enter(call)
     const wantsControl = request.fullControl === true && !this.screen.holds(call.owner)
     if (wantsControl) this.screen.assertAvailable(call.owner)
@@ -200,15 +204,20 @@ export class ComputerService {
         results.push({ requested, name: app.name, status: 'blocked', reason: policy.reason })
         continue
       }
-      const { warning } = policy
+      const { warning, browser } = policy
       const granted = this.grants.use(call.owner, app.id)
       const tier = granted ? lowerTier(granted.tier, policy.tier) : policy.tier
-      const result: AccessResult = { requested, name: app.name, status: granted ? 'granted' : 'denied', tier, warning }
+      const result: AccessResult = { requested, name: app.name, status: granted ? 'granted' : 'denied', tier, warning, ...(browser ? { browser } : {}) }
       results.push(result)
       if (granted) continue
       const entry = card.get(app.id) ?? { app: { id: app.id, name: app.name, tier, warning }, exe: app.windows[0]?.exe ?? app.exe, results: [] }
       entry.results.push(result)
       card.set(app.id, entry)
+    }
+    if (wantsControl && this.onlyViews(call.owner, results)) {
+      for (const result of results) if (result.status === 'denied') result.status = 'view-only'
+      for (const result of results) this.deps.log(`${result.name ?? 'unknown app'} access ${result.status}, full control not offered`)
+      return { apps: results, fullControl: false, useless: true }
     }
     if ((card.size > 0 || wantsControl) && call.ask) {
       const entries = [...card.values()]
@@ -229,6 +238,13 @@ export class ComputerService {
     }
     for (const result of results) this.deps.log(`${result.name ?? 'unknown app'} access ${result.status}`)
     return { apps: results, fullControl: this.screen.holds(call.owner) }
+  }
+
+  /** Whether the session could operate none of the apps, neither these nor one approved before. */
+  private onlyViews(owner: string, results: AccessResult[]): boolean {
+    const operable = (tier?: ComputerTier): boolean => tier !== undefined && TIER_RANK[tier] > TIER_RANK.view
+    return results.some(result => result.tier === 'view') &&
+      !results.some(result => operable(result.tier)) && !this.grants.list(owner).some(grant => operable(grant.tier))
   }
 
   viewScreen(call: ComputerCall, request: { view: 'screenshot' | 'zoom' | 'displays'; display?: string; region?: Rect }): Promise<ScreenResult> {
@@ -424,7 +440,7 @@ export class ComputerService {
     if (policy.blocked) throw new ComputerError('blocked', policy.reason)
     const grant = this.grants.use(call.owner, app.id)
     if (!grant) throw new ComputerError('not-granted', `the user has not approved ${app.name} for this session`)
-    return { app, tier: lowerTier(grant.tier, policy.tier), list }
+    return { app, tier: lowerTier(grant.tier, policy.tier), browser: policy.browser, list }
   }
 
   private async accessWindow(call: ComputerCall, name: string, windowId: string | undefined, actions: ComputerAction[]): Promise<WindowAccess> {
@@ -432,7 +448,7 @@ export class ComputerService {
     const { app, list, tier } = access
     const window = pickWindow(app, windowId)
     if (actions.some(action => TIER_RANK[NEEDED_TIER[action.type]] > TIER_RANK[tier])) {
-      throw new ComputerError('tier', `${app.name} can only ${TIER_ALLOWS[tier]}`)
+      throw new ComputerError(access.browser ? 'browser' : 'tier', `${app.name} can only ${TIER_ALLOWS[tier]}`)
     }
     const root = rootOf(window.id, list.windows)
     this.assertFree(root, call.owner)
@@ -505,7 +521,7 @@ export class ComputerService {
   private target(call: ComputerCall, window: WindowInfo, frame: CaptureFrame | undefined, at: ActionTarget): Target {
     if ('element' in at) {
       if (this.captures.isNumberedForOther(window.id, call.owner)) {
-        throw new ComputerError('stale', 'another session has used this window since; look at it again')
+        throw new ComputerError('stale', 'the elements of this window have been numbered again since; look at it again')
       }
       return { windowId: window.id, element: at.element }
     }
@@ -538,12 +554,12 @@ export class ComputerService {
     return this.keep(call, window, { x: left, y: top, width: right - left, height: bottom - top })
   }
 
-  /** Takes a picture and makes it the one that coordinates of the next call refer to. */
+  /** Takes a picture. One of the whole window is what coordinates of the next call refer to; a closer look at a part is not. */
   private async keep(call: ComputerCall, window: WindowInfo, region: Rect | undefined): Promise<{ images: ToolImage[]; blank?: boolean }> {
     const capture: Capture = await this.captures.take(window.id, region, call.signal)
     const image = await call.saveImage!(capture.bytes, 'image/jpeg')
     if (!image) throw new DriverError('failed', 'the picture could not be read')
-    this.captures.setFrame(call.owner, { windowId: window.id, window: capture.window, region: capture.region, image: capture.image })
+    if (!region) this.captures.setFrame(call.owner, { windowId: window.id, window: capture.window, region: capture.region, image: capture.image })
     return { images: [image], blank: capture.blank }
   }
 

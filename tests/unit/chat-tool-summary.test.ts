@@ -109,6 +109,14 @@ describe('computer use', () => {
     expect(steps?.map(step => step.text)).toEqual(['right click 1,2', 'double click 1,2', 'drag 1,2 → 3,4'])
   })
 
+  it('names the one action of computer_use', () => {
+    const step = (input: Record<string, unknown>) => computerSteps(call('computer_use', input))?.[0].text
+    expect(step({ action: 'left_click', coordinate: [1, 2] })).toBe('left click 1,2')
+    expect(step({ action: 'left_click_drag', start_coordinate: [1, 2], coordinate: [3, 4] })).toBe('left click drag 1,2 → 3,4')
+    expect(step({ action: 'type', text: 'hi' })).toBe('type "hi"')
+    expect(step({ action: 'scroll', coordinate: [1, 2], scroll_direction: 'down' })).toBe('scroll 1,2 down')
+  })
+
   it('names the app in the summary and while running', () => {
     const view = call('computer_app_view', { app: 'Notepad', view: 'screenshot' })
     expect(summarizeCalls([view, act])).toBe('Used Notepad')

@@ -205,7 +205,7 @@ describe('tiers', () => {
     for (const action of kinds) {
       const outcome = await act([action], {}, app).then(r => r.lines[0].outcome, err => err.code)
       if (outcome === 'done') works.push(action.type)
-      else expect(outcome).toBe('tier')
+      else expect(outcome).toBe(app === 'Google Chrome' ? 'browser' : 'tier')
     }
     expect(works).toEqual(allowed)
   })
@@ -385,10 +385,10 @@ describe('act', () => {
     expect(driver.calls.find(c => c.method === 'window.invoke')!.params).toEqual({
       windowId: '1', point: { x: 21, y: 41 }, size: { width: 800, height: 600 }
     })
-    // The zoom is now the last picture: its corner lies at 200, 200.
+    // A closer look does not change what coordinates mean.
     driver.calls = []
     await act([{ type: 'click', x: 0, y: 0 }])
-    expect(driver.calls.find(c => c.method === 'window.invoke')!.params.point).toEqual({ x: 201, y: 201 })
+    expect(driver.calls.find(c => c.method === 'window.invoke')!.params.point).toEqual({ x: 1, y: 1 })
   })
 
   it('needs a screenshot of the present window for coordinates', async () => {

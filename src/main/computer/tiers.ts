@@ -17,7 +17,13 @@ export interface AppFacts {
   self?: boolean
 }
 
-export type AppPolicy = { blocked: true; reason: string } | { blocked: false; tier: ComputerTier; warning?: string }
+export type AppPolicy = { blocked: true; reason: string } | {
+  blocked: false
+  tier: ComputerTier
+  warning?: string
+  /** A web browser: what it shows is operated with the `browser_*` tools instead. */
+  browser?: true
+}
 
 interface Rule {
   policy: AppPolicy
@@ -61,17 +67,22 @@ const RULES: Rule[] = [
     ]
   },
   {
-    policy: { blocked: false, tier: 'view' },
+    policy: { blocked: false, tier: 'view', browser: true },
     exe: [
-      // Browsers
       'arc', 'brave', 'browser', 'chrome', 'chrome_proxy', 'chromium', 'coccoc', 'comet', 'dia', 'duckduckgo', 'firefox',
       'floorp', 'iexplore', 'librewolf', 'msedge', 'msedge_proxy', 'opera', 'opera_gx', 'thorium', 'tor', 'vivaldi',
-      'waterfox', 'zen',
+      'waterfox', 'zen'
+    ],
+    packages: ['thebrowsercompany.arc', 'mozilla.firefox', 'duckduckgo.desktopbrowser', 'microsoft.microsoftedge']
+  },
+  {
+    policy: { blocked: false, tier: 'view' },
+    exe: [
       // Trading and crypto (terminal64 is MetaTrader, tws is Interactive Brokers)
       'atomic wallet', 'atomicwallet', 'binance', 'bitcoin-qt', 'coinbase', 'electrum', 'exodus', 'ibgateway', 'ledger live',
       'ledger wallet', 'metatrader', 'ninjatrader', 'terminal64', 'thinkorswim', 'tradingview', 'trezor suite', 'tws'
     ],
-    packages: ['thebrowsercompany.arc', 'mozilla.firefox', 'duckduckgo.desktopbrowser', 'microsoft.microsoftedge', 'tradingview.desktop']
+    packages: ['tradingview.desktop']
   },
   {
     policy: CLICK,

@@ -1,18 +1,19 @@
 import type { ComputerTier, ToolImage } from '../../shared/types'
 import type { AppRegistry } from './app-registry'
 import type { Captures } from './captures'
-import { toWindowPoint, type CaptureFrame } from './coords'
-import { DriverError, type DesktopDriver, type DisplayInfo, type DriverMethods, type ScreenState, type ScreenWindow } from './driver-protocol'
+import { toImageRect, toWindowPoint, type CaptureFrame } from './coords'
+import { DriverError, type DesktopDriver, type DisplayInfo, type DriverMethods, type ElementInfo, type ScreenState, type ScreenWindow } from './driver-protocol'
 import { ComputerError, describeError } from './errors'
 import type { GrantStore } from './grants'
 import { modifierCodes, parseChord } from './keys'
 import { TIER_ALLOWS, TIER_RANK, lowerTier } from './tiers'
-import type { Point, Rect } from './types'
+import type { Point, Rect, Size } from './types'
 
 /** Longest wait for the screen to stand still before a picture. */
 const SETTLE_MS = 900
 const SETTLE_LOOK_MS = 300
 const PICTURE_ATTEMPTS = 3
+const MAX_CONTROLS = 40
 export const MAX_WAIT_S = 30
 export const MAX_HOLD_S = 5
 /** The helper is ended after 10 s without an answer, and Stop should not wait for a long text. */
@@ -38,6 +39,13 @@ export interface ScreenLine {
   detail?: string
 }
 
+/** A control of the app in front. The point is its middle, in pixels of the last picture. */
+export interface ScreenControlInfo extends Point {
+  role: string
+  name: string
+  checked?: boolean
+}
+
 export interface ScreenResult {
   images: ToolImage[]
   /** The one the last picture shows. */
@@ -47,6 +55,10 @@ export interface ScreenResult {
   masked: boolean
   /** App in front, if the session may use it. */
   front?: string
+  /** Size of the last picture, unless it is a closer look at a part. */
+  picture?: Size
+  /** What can be clicked in the app in front, so that a model need not guess places from the picture. */
+  controls?: ScreenControlInfo[]
 }
 
 export interface ScreenCall {
@@ -317,7 +329,7 @@ export class ScreenControl {
     const tier = grant ? lowerTier(grant.tier, policy.tier) : shellTier(window)
     if (!tier) throw new ComputerError('not-granted', `the user has not approved ${name} for this session`)
     if (TIER_RANK[needed] > TIER_RANK[tier]) {
-      throw new ComputerError('tier', window.shell && !grant
+      throw new ComputerError(policy.browser ? 'browser' : 'tier', window.shell && !grant
         ? 'the desktop and the taskbar can only be clicked and scrolled, unless File Explorer is approved'
         : `${name} can only ${TIER_ALLOWS[tier]}`)
     }
@@ -349,22 +361,38 @@ export class ScreenControl {
       area = display.bounds
     }
     const allow = windows.filter(window => this.isVisibleTo(window, call.owner)).map(window => window.id)
+    const elements = front && !options.region ? await this.elementsOf(call, front, windows) : []
     const capture = await this.captures.takeScreen(area, allow, windows.map(window => window.id), call.signal)
     // Painted over, because nobody has decided about it yet.
     if (capture.changed && attempt < PICTURE_ATTEMPTS) return this.picture(call, session, { ...options, settleMs: SETTLE_MS }, attempt + 1)
     const image = await call.saveImage(capture.bytes, 'image/jpeg')
     if (!image) throw new DriverError('failed', 'the picture could not be read')
     const { bounds } = display
-    session.frame = {
-      display,
-      picture: {
-        windowId: '', window: { width: bounds.width, height: bounds.height }, image: capture.image,
-        region: { ...capture.region, x: capture.region.x - bounds.x, y: capture.region.y - bounds.y }
-      }
+    const picture: CaptureFrame = {
+      windowId: '', window: { width: bounds.width, height: bounds.height }, image: capture.image,
+      region: { ...capture.region, x: capture.region.x - bounds.x, y: capture.region.y - bounds.y }
     }
+    // A closer look does not change what coordinates mean.
+    if (!options.region) session.frame = { display, picture }
+    const controls = front ? inPicture(elements, front, bounds, picture) : []
     return {
-      images: [image], display: display.id, displays, masked: capture.masked,
+      images: [image], display: display.id, displays, masked: capture.masked, ...(controls.length ? { controls } : {}),
+      ...(options.region ? {} : { picture: capture.image }),
       ...(front && this.isVisibleTo(front, call.owner) ? { front: front.shell ?? this.registry.ofWindow(front, this.checks.denied()).name } : {})
+    }
+  }
+
+  /** Only a help for the model, so it never fails the picture. */
+  private async elementsOf(call: ScreenCall, window: ScreenWindow, windows: ScreenWindow[]): Promise<ElementInfo[]> {
+    if (window.shell) return []
+    try {
+      this.assertMay(call.owner, window, windows, 'click')
+      const { elements } = await this.deps.driver.call('window.elements', { windowId: window.id }, call.signal)
+      // The helper has numbered them anew, and nobody is shown these numbers.
+      this.captures.setNumbered(window.id, '', [])
+      return elements
+    } catch {
+      return []
     }
   }
 
@@ -382,6 +410,20 @@ export class ScreenControl {
 /** Without an approval of their own, the parts of Windows that open and switch apps can be used as far as that needs. */
 function shellTier(window: ScreenWindow): ComputerTier | undefined {
   return window.shell && (window.shell === 'start' ? 'full' : 'click')
+}
+
+function inPicture(elements: ElementInfo[], window: ScreenWindow, display: Rect, picture: CaptureFrame): ScreenControlInfo[] {
+  const controls: ScreenControlInfo[] = []
+  for (const { role, name, rect, interactive, enabled, password, checked } of elements) {
+    if (!interactive || !enabled || password || !name.trim()) continue
+    const shown = toImageRect(picture, { ...rect, x: window.bounds.x - display.x + rect.x, y: window.bounds.y - display.y + rect.y })
+    if (!shown) continue
+    controls.push({
+      role, name, x: Math.floor(shown.x + shown.width / 2), y: Math.floor(shown.y + shown.height / 2), ...(checked !== undefined ? { checked } : {})
+    })
+    if (controls.length === MAX_CONTROLS) break
+  }
+  return controls
 }
 
 function pickDisplay(displays: DisplayInfo[], wanted: string | undefined, front: ScreenWindow | undefined): DisplayInfo {

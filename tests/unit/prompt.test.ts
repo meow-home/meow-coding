@@ -124,6 +124,10 @@ describe('turnContextSections', () => {
     const other = (fullControl: boolean) => turnContextSections(env(), index, null, { apps: [], fullControl, mode: 'background' }).computer
     expect(other(false)).toContain('prefers the background')
     expect(other(true)).toContain('You have full control')
+    expect(text).toContain('browser_navigate')
+    const blind = turnContextSections(env(), index, null, { apps: [], fullControl: false, mode: 'full', images: false }).computer
+    expect(blind).toContain('computer_app_view')
+    expect(blind).not.toMatch(/fullControl|computer_use|computer_screen/)
     expect(turnContextSections(env(), index, null, { apps: [], fullControl: false, mode: 'full' }).computer).toContain('Approved for this session: none.')
   })
 

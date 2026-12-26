@@ -60,14 +60,14 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
 describe('definitions', () => {
-  it('offers eight tools, none of them parallel', () => {
+  it('offers nine tools, none of them parallel', () => {
     expect([...tools.keys()]).toEqual([
       'computer_request_access', 'computer_status', 'computer_open_app', 'computer_app_view', 'computer_app_act',
-      'computer_screen_view', 'computer_screen_act', 'computer_release'
+      'computer_use', 'computer_screen_view', 'computer_screen_act', 'computer_release'
     ])
     const names = (images: boolean) => toolsForModel(tools.values(), images).map(t => t.name)
-    expect(names(true)).toHaveLength(8)
-    expect(names(false).filter(name => name.includes('screen'))).toEqual([])
+    expect(names(true)).toHaveLength(9)
+    expect(names(false).filter(name => /screen|use/.test(name))).toEqual([])
     expect([...tools.values()].some(t => t.concurrencySafe)).toBe(false)
   })
 
@@ -161,6 +161,93 @@ describe('full control', () => {
   })
 })
 
+describe('computer_use', () => {
+  const use = (input: Record<string, unknown>) => run('computer_use', input)
+  const inputs = () => driver.calls.filter(c => c.method.startsWith('input.')).map(c => c.params)
+
+  beforeEach(async () => {
+    driver.foreground = '1'
+    driver.on('screen.capture', ({ path: file, region }) => {
+      writeFileSync(file, 'jpeg')
+      return { image: { width: region.width, height: region.height }, region, masked: false, changed: false }
+    })
+    await run('computer_request_access', { apps: ['Notepad'], reason: 'x', fullControl: true })
+    await use({ action: 'screenshot' })
+    driver.calls = []
+  })
+
+  it('shows the screen with the controls and their coordinates', async () => {
+    const { output, images } = await use({ action: 'screenshot' })
+    expect(images).toHaveLength(1)
+    expect(output).toContain('Screenshot: 1920×1080')
+    expect(output).toContain('- button "Save" [150, 64]')
+  })
+
+  it('takes the actions of Claude, one per call, and returns the new screen', async () => {
+    const { output, images, metadata } = await use({ action: 'left_click', coordinate: [150, 100], text: 'ctrl+shift' })
+    expect(output).toMatch(/^1\. click: done\nScreenshot/)
+    expect(images).toHaveLength(1)
+    expect(metadata).toEqual({ computer: { lines: [{ type: 'click', outcome: 'done' }] } })
+    expect(inputs().at(-1)).toMatchObject({ action: 'click', x: 150, y: 100, button: 'left', count: 1, modifiers: [0x11, 0x10] })
+    await use({ action: 'double_click', coordinate: [150, 100] })
+    expect(inputs().at(-1)).toMatchObject({ count: 2 })
+    await use({ action: 'left_click_drag', start_coordinate: [150, 100], coordinate: [200, 120] })
+    expect(inputs().at(-1)).toMatchObject({ action: 'drag', x: 150, y: 100, toX: 200, toY: 120 })
+    await use({ action: 'scroll', coordinate: [150, 100], scroll_direction: 'down', scroll_amount: 5 })
+    expect(inputs().at(-1)).toMatchObject({ action: 'scroll', direction: 'down', amount: 5 })
+    await use({ action: 'key', text: 'ctrl+s' })
+    expect(inputs().at(-1)).toMatchObject({ codes: [0x11, 0x53], holdMs: 0 })
+    await use({ action: 'hold_key', text: 'down', duration: 1 })
+    expect(inputs().at(-1)).toMatchObject({ codes: [0x28], holdMs: 1000 })
+    await use({ action: 'type', text: 'xin chào' })
+    expect(inputs().at(-1)).toMatchObject({ text: 'xin chào' })
+    expect((await use({ action: 'zoom', region: [100, 60, 300, 160] })).output).toContain('last full screenshot')
+    expect(driver.calls.at(-1)!.params.region).toEqual({ x: 100, y: 60, width: 200, height: 100 })
+  })
+
+  it('understands what smaller models write instead', async () => {
+    for (const input of [
+      { action: 'left_click', coordinate: '150, 100' }, { action: 'left_click', coordinate: '[150, 100]' }, { action: 'click', x: '150', y: 100 },
+      { type: 'left_click', coordinate: { x: 150, y: 100 } }, { action: 'left_click', coordinate: ['150', '100'], text: 'the Save button', region: null }
+    ]) {
+      driver.calls = []
+      expect((await use(input)).error, JSON.stringify(input)).toBeUndefined()
+      expect(inputs().at(-1)).toMatchObject({ action: 'click', x: 150, y: 100, modifiers: [] })
+    }
+    await use({ action: 'key', key: 'enter' })
+    expect(inputs().at(-1)).toMatchObject({ codes: [0x0d] })
+  })
+
+  it('says in its own words what is missing', async () => {
+    expect((await use({ action: 'left_click' })).error).toContain('needs coordinate as [x, y]')
+    expect((await use({ action: 'left_click_drag', coordinate: [1, 1] })).error).toContain('needs start_coordinate')
+    expect((await use({ action: 'key' })).error).toContain('needs the key as text')
+    expect((await use({ action: 'fly' })).error).toContain('invalid input')
+    expect(inputs()).toEqual([])
+  })
+
+  it('gives the list form the same tolerance', async () => {
+    const { output } = await run('computer_screen_act', {
+      actions: JSON.stringify([{ action: 'double_click', coordinate: [150, 100] }, { action: 'type', text: 'hi', x: null }])
+    })
+    expect(output).toMatch(/^1\. click: done\n2\. type: done/)
+  })
+})
+
+it('sends the model to the browser tools instead of asking for useless control', async () => {
+  const chrome = 'C:\\Chrome\\chrome.exe'
+  driver.installed.push({ appId: 'chrome', name: 'Google Chrome', target: chrome })
+  driver.windows.push(fakeWindow('7', chrome))
+  const { output } = await run('computer_request_access', { apps: ['Google Chrome'], reason: 'Open YouTube', fullControl: true })
+  expect(ask).not.toHaveBeenCalled()
+  expect(output).toContain('browser_navigate')
+  expect(output).toContain('Do not ask again')
+  expect(output).not.toContain('denied')
+  expect((await run('computer_request_access', { apps: ['Google Chrome'], reason: 'Look' })).output).toContain('granted, view only')
+  const { error } = await run('computer_app_act', { app: 'Google Chrome', actions: [{ type: 'click', element: 1 }], summary: 'x' })
+  expect(error).toContain('browser_click')
+})
+
 describe('computer_app_view', () => {
   beforeEach(approve)
 
@@ -218,6 +305,22 @@ describe('computer_app_act', () => {
     const { error } = await act([{ type: 'click', element: 1 }, { type: 'type', element: 2 }])
     expect(error).toContain('action 2 (type): text is missing')
     expect(driver.calls).toEqual([])
+  })
+
+  it('sends text and keys to the field clicked before', async () => {
+    const { output } = await act([{ type: 'click', element: 1 }, { type: 'type', text: 'hi' }, { type: 'key', key: 'enter' }])
+    expect(output).toContain('1. click: done\n2. type: done\n3. key: done')
+    expect(driver.calls.find(c => c.method === 'window.setText')!.params).toMatchObject({ element: 1, text: 'hi' })
+    expect((await act([{ type: 'key', key: 'enter' }])).error).toContain('needs element')
+  })
+
+  it('does not turn a click it cannot do into another one', async () => {
+    driver.calls = []
+    for (const bad of [{ type: 'double_click', element: 1 }, { type: 'right_click', element: 1 }, { type: 'click', element: 1, count: 2 }, { type: 'click', element: 1, button: 'right' }]) {
+      expect((await act([bad])).error, JSON.stringify(bad)).toContain('invalid input')
+    }
+    expect(driver.calls).toEqual([])
+    expect((await act({ action: 'left_click', element: '1' } as never)).output).toContain('1. click: done')
   })
 
   it('rejects input that does not match the schema', async () => {
