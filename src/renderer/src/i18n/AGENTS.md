@@ -22,6 +22,7 @@ Renderer localization: English (source language) + Tiếng Việt. No dependenci
 | `vi/git.ts` | Git panel: changes, history, diff. |
 | `vi/tasks-terminal.ts` | Tasks panel and the session terminal tab. |
 | `vi/tool-summary.ts` | Tool-call summaries (`toolSummary.ts`) and the context-breakdown labels. |
+| `vi/remote.ts` | Remote control: title-bar menu, settings tab, labels. |
 
 ## Conventions
 

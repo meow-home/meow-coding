@@ -3,15 +3,18 @@ import { MoreVertical } from './icons'
 import type { AgentState } from '@shared/types'
 import BaseDropdown from './common/BaseDropdown'
 import ConfirmDialog from './ConfirmDialog'
+import RemoteButton from './remote/RemoteButton'
 import { useT } from '../i18n'
 
 interface Props {
+  agentId: string
   name: string
   state: AgentState
   /** A permission or question prompt is pending in this session. */
   waiting?: boolean
   cwd?: string
   onRemove: () => void
+  onOpenRemoteSettings: () => void
 }
 
 const STATUS_LABEL: Record<AgentState['status'], string> = {
@@ -24,7 +27,7 @@ const STATUS_LABEL: Record<AgentState['status'], string> = {
  * the `⋮` menu. There is no separate pane header row — the chat pane starts right at
  * the top, and the title must ellipsize instead of pushing the tools off the bar.
  */
-export default function SessionTitle({ name, state, waiting = false, cwd, onRemove }: Props) {
+export default function SessionTitle({ agentId, name, state, waiting = false, cwd, onRemove, onOpenRemoteSettings }: Props) {
   const t = useT()
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -71,6 +74,7 @@ export default function SessionTitle({ name, state, waiting = false, cwd, onRemo
           {t('Delete session')}
         </button>
       </BaseDropdown>
+      <RemoteButton key={agentId} agentId={agentId} onOpenSettings={onOpenRemoteSettings} />
       {confirmRemove && (
         <ConfirmDialog
           title={t('Delete session')}

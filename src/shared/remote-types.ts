@@ -13,8 +13,8 @@ export interface RemoteStatus {
   /** Session id → pages showing it now. */
   watching: Record<string, number>
   pairing?:
-    | { step: 'waiting'; code: string; expiresAt: number }
-    | { step: 'confirm'; account: RemoteAccount }
+    | { step: 'waiting'; code: string; url: string; expiresAt: number }
+    | { step: 'confirm'; account: RemoteAccount; host: string }
 }
 
 export interface RemoteSessionInfo {

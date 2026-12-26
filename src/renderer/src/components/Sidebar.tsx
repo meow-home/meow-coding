@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Check, ChevronDown, ChevronRight, CornerDownRight, Folder, FolderOpen, MoreVertical, Palette, PanelLeft, Plus, Settings
+  Check, ChevronDown, ChevronRight, CornerDownRight, Folder, FolderOpen, MoreVertical, Palette, PanelLeft, Plus, Settings, Smartphone
 } from './icons'
 import BaseDropdown from './common/BaseDropdown'
 import ConfirmDialog from './ConfirmDialog'
@@ -349,6 +349,11 @@ export default function Sidebar({
                         <CornerDownRight className="session-sub-icon" size={12} aria-hidden="true" />
                       )}
                       <span className="session-name">{s.name}</span>
+                      {s.remote && (
+                        <span className="session-remote-icon" role="img" aria-label={t('Remote control is on')} title={t('Remote control is on')}>
+                          <Smartphone size={12} aria-hidden="true" />
+                        </span>
+                      )}
                       <span className={`session-dot session-status-${status}`} aria-label={t(status)} />
                       <SessionRowMenu
                         running={running}

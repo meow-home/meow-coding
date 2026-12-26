@@ -108,12 +108,12 @@ describe('RemoteConnection', () => {
   })
 
   it('comes back after a network failure, and counts attempts until a connection has lasted', async () => {
-    const { conn, sockets, attempts, until } = await setup({ stableAfterMs: 60 })
+    const { conn, sockets, attempts, until } = await setup({ stableAfterMs: 1000 })
     conn.connect()
     for (let i = 0; i < 3; i++) {
       await vi.waitFor(() => expect(sockets).toHaveLength(i + 1))
       await until('online')
-      if (i === 2) await settle(100)
+      if (i === 2) await settle(1100)
       sockets[i].terminate()
       await vi.waitFor(() => expect(attempts).toHaveLength(i + 1))
     }

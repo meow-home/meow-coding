@@ -11,6 +11,7 @@ import files from './files'
 import git from './git'
 import tasksTerminal from './tasks-terminal'
 import toolSummary from './tool-summary'
+import remote from './remote'
 
 /**
  * Vietnamese dictionary: English source text → Tiếng Việt. Split per surface so
@@ -29,7 +30,8 @@ const vi: Record<string, string> = {
   ...files,
   ...git,
   ...tasksTerminal,
-  ...toolSummary
+  ...toolSummary,
+  ...remote
 }
 
 export default vi

@@ -59,7 +59,7 @@ describe('linking', () => {
     expect(opened).toEqual([`${origin}/pair?code=ABCD-EFGH`])
     expect(JSON.parse(relay.requests[0].body)).toEqual({ deviceName: 'PC-Home', platform: 'win32' })
     relay.approve()
-    await until(() => expect(manager.status().pairing).toEqual({ step: 'confirm', account: { name: 'Linh', email: 'linh@example.com' } }))
+    await until(() => expect(manager.status().pairing).toEqual({ step: 'confirm', account: { name: 'Linh', email: 'linh@example.com' }, host: new URL(origin).host }))
     expect(secrets.size).toBe(0)
     expect(relay.connections).toBe(0)
     manager.linkConfirm(true)

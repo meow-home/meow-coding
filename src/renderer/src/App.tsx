@@ -654,10 +654,10 @@ export default function App() {
       setBackgrounds(prev => ({ ...prev, [agentId]: background }))
     })
     const offConfig = window.api.onAgentConfig(({ agentId, config }) => {
-      // Keep the sidebar session name in sync (e.g. auto-naming from the first
-      // message) without a full workspace refresh.
+      // Keep the sidebar row in sync (auto-naming from the first message, the
+      // remote control switch) without a full workspace refresh.
       setWorkspaces(prev => prev.map(ws => ws.sessions.some(s => s.id === agentId)
-        ? { ...ws, sessions: ws.sessions.map(s => s.id === agentId ? { ...s, name: config.name } : s) }
+        ? { ...ws, sessions: ws.sessions.map(s => s.id === agentId ? { ...s, name: config.name, remote: config.remote } : s) }
         : ws))
       const path = Object.keys(runtimesRef.current).find(p =>
         runtimesRef.current[p].workspace.agents.some(a => a.id === agentId))
@@ -1137,11 +1137,13 @@ export default function App() {
         onMouseLeaveBrand={handleMouseLeaveBrand}
         session={activePane ? (
           <SessionTitle
+            agentId={activePane.agent.id}
             name={activePane.agent.name}
             state={activePane.state}
             waiting={Boolean(activePath && needsInput[activePath]?.includes(activePane.agent.id))}
             cwd={activePane.agent.cwd}
             onRemove={() => { if (activePath) handleRemovePane(activePath, activePane.agent.id) }}
+            onOpenRemoteSettings={() => { setSettingsTab('remote'); setShowSettings(true) }}
           />
         ) : undefined}
         tools={(

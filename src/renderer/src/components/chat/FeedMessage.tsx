@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, ChevronUp, Copy } from '../icons'
+import { Check, ChevronDown, ChevronRight, ChevronUp, Copy, Smartphone } from '../icons'
 import type { ChatDelegationMeta, ChatMessage, Command, ImageAttachment } from '@shared/types'
 import { isExternalPeer } from '@shared/external-api-types'
 import MarkdownText from './MarkdownText'
@@ -38,7 +38,7 @@ function MentionText({ text, commands }: { text: string; commands: Command[] }) 
 // Owns the per-message subtree so streamed deltas only re-render the message
 // that changed, not the whole feed. Props are primitives or stable state
 // references (commands), so React.memo works.
-const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, commands = NO_COMMANDS, messageId, cwd, delegation, onOpenImage, onOpenFile, onRunCommand }: {
+const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, commands = NO_COMMANDS, messageId, cwd, delegation, via, onOpenImage, onOpenFile, onRunCommand }: {
   role: ChatMessage['role']
   text: string
   reasoning?: string
@@ -47,6 +47,7 @@ const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, c
   messageId: string
   cwd: string
   delegation?: ChatDelegationMeta
+  via?: 'remote'
   onOpenImage?: (url: string) => void
   onOpenFile?: (path: string) => void
   onRunCommand?: (command: string) => void
@@ -100,6 +101,9 @@ const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, c
         </>
       ) : (
         <>
+          {via === 'remote' && (
+            <div className="chat-remote-label"><Smartphone size={11} aria-hidden="true" />{t('Remote')}</div>
+          )}
           {delegation?.direction === 'incoming' && (
             <div className="chat-delegation-label">
               <span className="chat-delegation-badge">{t('delegation')}</span>

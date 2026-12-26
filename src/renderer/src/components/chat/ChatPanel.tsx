@@ -34,7 +34,7 @@ import { useT } from '../../i18n'
 import { useRichT } from '../../i18n/rich'
 
 type FeedItem =
-  | { kind: 'message'; id: string; role: ChatMessage['role']; text: string; reasoning?: string; images?: ImageAttachment[]; delegation?: ChatDelegationMeta; notice?: ChatNotice }
+  | { kind: 'message'; id: string; role: ChatMessage['role']; text: string; reasoning?: string; images?: ImageAttachment[]; delegation?: ChatDelegationMeta; notice?: ChatNotice; via?: 'remote' }
   | { kind: 'tool'; id: string; call: ToolCallData }
   | { kind: 'cluster'; id: string; steps: ClusterStep[] }
   | { kind: 'question'; id: string; item: AnsweredQuestion; echoId?: string }
@@ -58,7 +58,7 @@ function toFeedItem(it: ChatTranscriptItem): FeedItem {
       kind: 'message', id: it.message.id, role: it.message.role,
       text: it.message.displayText ?? it.message.text,
       reasoning: it.message.reasoning, images: it.message.images, delegation: it.message.delegation,
-      notice: it.message.notice
+      notice: it.message.notice, via: it.message.via
     }
   }
   if (it.kind === 'tool') return { kind: 'tool', id: it.tool.id, call: { ...it.tool } }
@@ -648,7 +648,7 @@ function ChatPanel({ agentId, cwd, git, mode = 'build', variant, onModeChange, o
     if (e.type === 'user-message') {
       clearRetry()
       scroll.replaceActiveAnchorId(e.message.id)
-      const row = { kind: 'message' as const, id: e.message.id, role: 'user' as const, text: e.message.displayText ?? e.message.text, images: e.message.images, delegation: e.message.delegation }
+      const row = { kind: 'message' as const, id: e.message.id, role: 'user' as const, text: e.message.displayText ?? e.message.text, images: e.message.images, delegation: e.message.delegation, via: e.message.via }
       setItems(prev => {
         // The echo is the truth for one send: it lands once, replacing the
         // pending optimistic row (`u-…`) wherever it sits. Text may differ (a
@@ -1220,6 +1220,7 @@ if (e.type === 'usage') {
                 reasoning={item.reasoning}
                 images={item.images}
                 delegation={item.delegation}
+                via={item.via}
                 commands={commands}
                 cwd={cwd}
                 onOpenImage={setLightboxUrl}

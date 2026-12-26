@@ -24,6 +24,7 @@ import files from '../../src/renderer/src/i18n/vi/files'
 import git from '../../src/renderer/src/i18n/vi/git'
 import tasksTerminal from '../../src/renderer/src/i18n/vi/tasks-terminal'
 import toolSummary from '../../src/renderer/src/i18n/vi/tool-summary'
+import remote from '../../src/renderer/src/i18n/vi/remote'
 import { richParts } from '../../src/renderer/src/i18n/rich'
 
 // Every `vi/*.ts` fragment must be listed here: a new surface added without
@@ -46,7 +47,8 @@ const FRAGMENTS: [string, Record<string, string>][] = [
   ['files', files],
   ['git', git],
   ['tasks-terminal', tasksTerminal],
-  ['tool-summary', toolSummary]
+  ['tool-summary', toolSummary],
+  ['remote', remote]
 ]
 
 function placeholders(text: string): string[] {

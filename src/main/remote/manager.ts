@@ -154,7 +154,7 @@ export class RemoteManager {
           return
         }
         if ('grant' in outcome) {
-          this.pairing = { attempt, grant: outcome.grant, view: { step: 'confirm', account: outcome.grant.account } }
+          this.pairing = { attempt, grant: outcome.grant, view: { step: 'confirm', account: outcome.grant.account, host: new URL(origin).host } }
           this.changed()
         } else {
           this.pairing = null
@@ -162,7 +162,7 @@ export class RemoteManager {
         }
       })
       if (!mine()) return this.status()
-      this.pairing.view = { step: 'waiting', code, expiresAt }
+      this.pairing.view = { step: 'waiting', code, url, expiresAt }
       this.changed()
       await this.deps.openExternal(url).catch(() => undefined)
     } catch (err) {

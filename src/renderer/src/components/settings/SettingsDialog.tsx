@@ -10,7 +10,7 @@ import {
   Palette,
   DownloadCloud,
   Share2,
-  SquareTerminal
+  SquareTerminal, Smartphone
 } from '../icons'
 import type { CatalogProviderSummary, McpServerStatus, MeowSettings } from '@shared/types'
 import BaseModal from '../common/BaseModal'
@@ -20,6 +20,7 @@ import McpTab from './McpTab'
 import ContextTab from './ContextTab'
 import CommandsTab from './CommandsTab'
 import ExternalTab from './ExternalTab'
+import RemoteTab from './RemoteTab'
 import UpdatesTab from './UpdatesTab'
 import BrowserTab from './BrowserTab'
 import ProvidersTab from './ProvidersTab'
@@ -36,6 +37,7 @@ export type TabId =
   | 'computer'
   | 'commands'
   | 'external'
+  | 'remote'
   | 'updates'
   | 'providers'
   | 'personalize'
@@ -71,7 +73,8 @@ const TAB_GROUPS: TabGroup[] = [
       { id: 'computer', label: 'Computer use', icon: Eye, platform: 'win32' },
       { id: 'commands', label: 'Commands', icon: Terminal },
       { id: 'context', label: 'Context', icon: Sliders },
-      { id: 'external', label: 'External delegation', icon: Share2 }
+      { id: 'external', label: 'External delegation', icon: Share2 },
+      { id: 'remote', label: 'Remote control', icon: Smartphone }
     ]
   },
   {
@@ -330,6 +333,7 @@ export default function SettingsDialog({ onClose, projectPath, initialTab = 'pro
             )}
             {tab === 'commands' && <CommandsTab projectPath={projectPath} />}
             {tab === 'external' && <ExternalTab />}
+            {tab === 'remote' && <RemoteTab />}
             {tab === 'updates' && <UpdatesTab />}
             {draft && tab === 'personalize' && (
               <PersonalizeTab

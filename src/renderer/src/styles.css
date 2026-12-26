@@ -719,6 +719,34 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
    strip. */
 .title-bar.pane-open .title-bar-session { padding-left: 0; }
 .title-bar-session .icon-btn:hover { background: var(--bg-hover); color: var(--text); }
+.title-bar-session .icon-btn.remote-btn:is(.on, .waiting) {
+  width: auto; gap: 0.333333rem; padding: 0 0.666667rem;
+  font-size: var(--fs-sm); font-weight: var(--fw-semibold); line-height: 1;
+}
+.title-bar-session .icon-btn.remote-btn.on { background: var(--accent-dim); color: var(--accent-strong); }
+.title-bar-session .icon-btn.remote-btn.on:hover { background: var(--accent-dim-hover); }
+.title-bar-session .icon-btn.remote-btn.waiting { background: color-mix(in srgb, var(--yellow) 18%, transparent); color: var(--text-strong); }
+.title-bar-session .icon-btn.remote-btn:disabled { opacity: 0.4; cursor: default; }
+.remote-menu { width: 25rem; max-width: calc(100vw - 1.333333rem); }
+.remote-menu-body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.666667rem; padding: 0.666667rem 0.75rem; font-size: var(--fs-sm); color: var(--text-dim); line-height: 1.5; }
+.remote-menu-body p { margin: 0; }
+.remote-menu-body strong { color: var(--text-strong); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.remote-menu-switch { display: flex; align-items: center; gap: 0.833333rem; width: 100%; cursor: pointer; }
+.remote-menu-switch > span:first-child { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.remote-menu-body .remote-menu-warning { padding: 0.5rem 0.666667rem; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--yellow) 14%, transparent); color: var(--text); }
+.remote-menu-state { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--text); font-size: var(--fs-sm); }
+.remote-menu-actions, .remote-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.remote-dot { flex: 0 0 auto; width: 0.583333rem; height: 0.583333rem; border-radius: 50%; background: var(--yellow); }
+.remote-dot.online { background: var(--green); }
+.remote-actions { justify-content: flex-end; }
+.remote-actions a.btn { text-decoration: none; }
+.remote-link-form { display: flex; align-items: flex-end; gap: 0.666667rem; }
+.remote-link-form .settings-field { flex: 1; min-width: 0; }
+.remote-code { padding: 0.833333rem; border-radius: var(--radius-sm); background: var(--bg-code); color: var(--text-strong); font-family: var(--font-mono); font-weight: var(--fw-semibold); line-height: 1.5; letter-spacing: 0.08em; text-align: center; user-select: text; }
+.remote-row { display: flex; align-items: center; gap: 0.833333rem; }
+.remote-row > div { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.remote-row strong { color: var(--text-strong); font-weight: var(--fw-semibold); }
+.remote-row > div > span { color: var(--text-dim); }
 .title-bar-toolbar-btn {
   -webkit-app-region: no-drag;
   background: var(--bg-input);
@@ -1378,6 +1406,7 @@ select.input { width: 100%; }
   font-family: var(--font-ui); font-size: var(--fs-xs);
   color: var(--text-dim); user-select: none;
 }
+.chat-remote-label { display: inline-flex; align-items: center; gap: 0.333333rem; font-size: var(--fs-xs); color: var(--accent-strong); user-select: none; }
 .chat-delegation-badge {
   font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: var(--fw-semibold);
   text-transform: uppercase; letter-spacing: 0.05em;
@@ -3676,6 +3705,8 @@ span.computer-access-icon { border-radius: var(--radius-sm); background: var(--b
 /* Delegated sub-session: indented under its parent, with a branch glyph that
    stays visible whether or not the status dot is showing. */
 .session-row.sub-session { padding-left: 2.5rem; }
+.session-remote-icon { display: inline-flex; flex: 0 0 auto; color: var(--accent); }
+.session-row.active .session-remote-icon { color: inherit; }
 .session-sub-icon { flex: 0 0 auto; margin-left: -0.333333rem; color: var(--text-dim); opacity: 0.7; }
 .session-row.sub-session:hover .session-sub-icon, .session-row.sub-session.active .session-sub-icon { color: var(--text); opacity: 1; }
 
@@ -6752,6 +6783,7 @@ button.notice-text { cursor: pointer; }
 .settings-modal-dialog .settings-nav .settings-nav-title { font-size: var(--set-note); text-transform: none; letter-spacing: 0; }
 .settings-modal-dialog .settings-content, .settings-form .dialog-body { font-size: var(--fs-md); line-height: 1.5; }
 .settings-modal-dialog .settings-content *, .settings-form .dialog-body * { font-size: inherit; }
+.settings-modal-dialog .settings-content .remote-code { font-size: 2rem; }
 .settings-modal-dialog .settings-content .settings-page-title { margin: 0; font-size: var(--set-page); font-weight: var(--fw-bold); line-height: 1.4; color: var(--text-strong); overflow-wrap: anywhere; }
 .settings-modal-dialog .settings-content :is(.settings-card-title, .settings-section-header, .context-card-title, .mcp-empty-text h4, .cli-runtime-name) {
   margin: 0; font-size: var(--set-group); font-weight: var(--fw-bold); line-height: 1.4; text-transform: none; letter-spacing: 0; color: var(--text-strong);

@@ -175,6 +175,7 @@ export const Plug = icon('plug', { solid: ['M8 3h2v5H8Z', 'M14 3h2v5h-2Z', 'M6 9
 export const Puzzle = icon('puzzle', { solid: ['M9.5 6a2.5 2.5 0 0 1 5 0c0 .6.4 1 1 1H17a2 2 0 0 1 2 2v1.5c0 .6-.4 1-1 1a2.5 2.5 0 0 0 0 5c.6 0 1 .4 1 1V18a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18V9a2 2 0 0 1 2-2h1.5c.6 0 1-.4 1-1Z'] })
 export const Tag = icon('tag', { solid: ['M4 7a3 3 0 0 1 3-3h4.3c.9 0 1.7.35 2.35 1l6 6a3.3 3.3 0 0 1 0 4.7l-4 4a3.3 3.3 0 0 1-4.7 0l-6-6c-.6-.6-.95-1.45-.95-2.35V7Z' + dot(8.7, 8.7, 1.5)] })
 export const MessageSquare = icon('message-square', { solid: ['M8 4h8a4.5 4.5 0 0 1 4.5 4.5v4A4.5 4.5 0 0 1 16 17h-3.5l-3.7 3.2c-.7.6-1.8.1-1.8-.8V17A4.5 4.5 0 0 1 3.5 12.5v-4A4.5 4.5 0 0 1 8 4Z'] })
+export const Smartphone = icon('smartphone', { solid: ['M9 2.5h6a2.8 2.8 0 0 1 2.8 2.8v13.4a2.8 2.8 0 0 1-2.8 2.8H9a2.8 2.8 0 0 1-2.8-2.8V5.3A2.8 2.8 0 0 1 9 2.5Z' + 'M10.4 17.6h3.2v1.4h-3.2Z'] })
 export const Eye = icon('eye', { solid: ['M12 5C7 5 3.3 8.3 2 12c1.3 3.7 5 7 10 7s8.7-3.3 10-7c-1.3-3.7-5-7-10-7Z' + dot(12, 12, 3.6) + dot(12, 12, 1.7)] })
 export const Pin = icon('pin', { solid: ['M9 3.5h6c1 0 1.5 1 .9 1.8l-.7.9v4l2.3 2.6c.9 1 .2 2.7-1.2 2.7H7.7c-1.4 0-2.1-1.7-1.2-2.7l2.3-2.6v-4l-.7-.9C7.5 4.5 8 3.5 9 3.5Z', bar([[12, 15.5], [12, 20.5]], 1.6)] })
 export const Play = icon('play', { solid: ['M7 6.2c0-1.8 1.9-2.9 3.4-2l9 5.8a2.4 2.4 0 0 1 0 4l-9 5.8c-1.5.9-3.4-.2-3.4-2V6.2Z'] })
