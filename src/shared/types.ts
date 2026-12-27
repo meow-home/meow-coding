@@ -654,7 +654,8 @@ export interface ProviderUsageLimit {
 
 /** Prepaid credit of the OpenCode workspace that owns the key. */
 export type ProviderBalance =
-  | { status: 'ok'; usd: number }
+  /** `spentUsd`: what the workspace was charged in the last 30 days; null when the key may not read usage. */
+  | { status: 'ok'; usd: number; spentUsd: number | null }
   /** The key may not read billing. */
   | { status: 'forbidden' }
   | { status: 'unavailable' }

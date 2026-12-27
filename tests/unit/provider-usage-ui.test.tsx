@@ -12,7 +12,7 @@ import type { ProviderUsageLimit, ProviderUsageResult } from '../../src/shared/t
 const limit = (kind: ProviderUsageLimit['kind'], percent: number, limited = false): ProviderUsageLimit =>
   ({ kind, percent, limited, resetsAt: null })
 const ok = (percent: number): ProviderUsageResult =>
-  ({ status: 'ok', limits: [limit('rolling', percent), limit('weekly', 20), limit('monthly', 10)], balance: { status: 'ok', usd: 42.5 } })
+  ({ status: 'ok', limits: [limit('rolling', percent), limit('weekly', 20), limit('monthly', 10)], balance: { status: 'ok', usd: 42.5, spentUsd: 0.31 } })
 
 describe('provider usage UI', () => {
   let host: HTMLDivElement
@@ -54,14 +54,20 @@ describe('provider usage UI', () => {
   })
 
   it('shows the balance for a provider without limits, and nothing when the key cannot read it', async () => {
-    getProviderUsage.mockResolvedValue({ status: 'ok', limits: [], balance: { status: 'ok', usd: 1234.5 } })
+    getProviderUsage.mockResolvedValue({ status: 'ok', limits: [], balance: { status: 'ok', usd: 1234.5, spentUsd: null } })
     await chip(true)
     expect(host.textContent).toBe('$1,234.50')
     getProviderUsage.mockResolvedValue({ status: 'ok', limits: [], balance: { status: 'forbidden' } })
     await chip(false)
     expect(host.textContent).toBe('')
     await act(async () => root.render(createElement(ProviderUsageCard, { providerId: 'opencode', revision: 0 })))
-    expect(host.textContent).toContain('can also read billing')
+    expect(host.textContent).toContain('Billing: Read')
+  })
+
+  it('adds the balance to the chip once a limit is reached', async () => {
+    getProviderUsage.mockResolvedValue({ status: 'ok', limits: [limit('rolling', 0), limit('weekly', 100, true)], balance: { status: 'ok', usd: 9.26, spentUsd: 0.31 } })
+    await chip(false)
+    expect(host.textContent).toBe('Week 100% · $9.26')
   })
 
   it('leads with the limit closest to running out', () => {
@@ -76,6 +82,7 @@ describe('provider usage UI', () => {
     await act(async () => root.render(createElement(ProviderUsageCard, { providerId: 'opencode-go', revision: 0 })))
     expect(host.querySelectorAll('[role="progressbar"]')).toHaveLength(3)
     expect(host.textContent).toContain('$42.50')
+    expect(host.textContent).toContain('$0.31')
     getProviderUsage.mockResolvedValue({ status: 'no-plan' })
     await act(async () => host.querySelector('button')!.click())
     expect(getProviderUsage).toHaveBeenLastCalledWith('opencode-go', true)

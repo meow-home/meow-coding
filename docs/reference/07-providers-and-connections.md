@@ -398,7 +398,12 @@ stored provider key:
   micro-cents, 100 000 000 per USD. The Console uses this route and the OpenCode team points API users to it
   (anomalyco/opencode#10448), but it is not in their docs or OpenAPI file, so it may change. It needs a key from a
   workspace owner or admin that can read billing; the default "Models only" key gets 403 → `balance: forbidden`,
-  which never hides the limits. Whether **Use balance** is on is not read.
+  which never hides the limits.
+- **Credits used** — `GET /console/api/v2/usage/export?range=30d` (CSV), read only after the balance: the sum of
+  `cost_usd` over rows whose `provider` starts with `opencode`, for the whole workspace. Needs **Usage: Read**; without
+  it `spentUsd` is null. The API reports no total of what was ever topped up.
+- **Use balance** (the Console switch that pays from the balance past a Go limit) has no documented API to read or
+  change, so the settings card links to the Console instead.
 - Every other provider, and an OpenCode entry pointed at another host, is `unsupported` and shows no UI.
 - Answers are cached for 60s per key and concurrent requests are shared; `force` skips the cache.
 - Errors: `rejected` (401), `no-plan` (403 from the limits), `http`, `unreachable` (also an unreadable answer), `no-key`.

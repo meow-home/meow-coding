@@ -2,6 +2,7 @@ import type { ProviderBalance, ProviderUsageLimit, ProviderUsageResult } from '.
 
 const GO_USAGE_URL = 'https://opencode.ai/inference/go/v1/usage'
 const BALANCE_URL = 'https://opencode.ai/console/api/billing/status'
+const SPENT_URL = 'https://opencode.ai/console/api/v2/usage/export?range=30d'
 const MICRO_CENTS_PER_USD = 100_000_000
 const CACHE_TTL_MS = 60_000
 const KINDS = ['rolling', 'weekly', 'monthly'] as const
@@ -48,6 +49,24 @@ function parseBalance(body: unknown): number | null {
   return Number.isFinite(usd) ? usd : null
 }
 
+/**
+ * Sums the usage export (CSV). Only OpenCode's own providers are paid from the
+ * balance; a row of the user's own provider key is an estimate billed elsewhere.
+ */
+function parseSpent(csv: string): number | null {
+  const [head = '', ...lines] = csv.trim().split(/\r?\n/)
+  const cells = (line: string): string[] =>
+    [...line.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map(m => m[1] ?? m[2])
+  const columns = cells(head)
+  const provider = columns.indexOf('provider')
+  const cost = columns.indexOf('cost_usd')
+  if (provider < 0 || cost < 0) return null
+  const total = lines.map(cells)
+    .filter(row => row[provider]?.startsWith('opencode'))
+    .reduce((sum, row) => sum + Number(row[cost]), 0)
+  return Number.isFinite(total) ? total : null
+}
+
 export class ProviderUsageService {
   private readonly cache = new Map<string, { at: number; result: ProviderUsageResult }>()
   private readonly inFlight = new Map<string, Promise<ProviderUsageResult>>()
@@ -73,39 +92,41 @@ export class ProviderUsageService {
   }
 
   private async readGo(apiKey: string): Promise<ProviderUsageResult> {
-    const [usage, balance] = await Promise.all([this.fetchJson(GO_USAGE_URL, apiKey), this.fetchJson(BALANCE_URL, apiKey)])
+    const [usage, balance] = await Promise.all([this.read(GO_USAGE_URL, apiKey), this.readBalance(apiKey)])
     if (usage.status === 401) return { status: 'rejected' }
     if (usage.status === 403) return { status: 'no-plan' }
     if (usage.status === null) return { status: 'unreachable' }
     if (usage.status !== 200) return { status: 'http', code: usage.status }
     const limits = parseLimits(usage.body)
-    return limits.length > 0 ? { status: 'ok', limits, balance: toBalance(balance) } : { status: 'unreachable' }
+    return limits.length > 0 ? { status: 'ok', limits, balance: balance.balance } : { status: 'unreachable' }
   }
 
   private async readZen(apiKey: string): Promise<ProviderUsageResult> {
-    const answer = await this.fetchJson(BALANCE_URL, apiKey)
-    if (answer.status === 401) return { status: 'rejected' }
-    if (answer.status !== null && answer.status !== 200 && answer.status !== 403) return { status: 'http', code: answer.status }
-    const balance = toBalance(answer)
+    const { status, balance } = await this.readBalance(apiKey)
+    if (status === 401) return { status: 'rejected' }
+    if (status !== null && status !== 200 && status !== 403) return { status: 'http', code: status }
     return balance.status === 'unavailable' ? { status: 'unreachable' } : { status: 'ok', limits: [], balance }
   }
 
+  private async readBalance(apiKey: string): Promise<{ status: number | null; balance: ProviderBalance }> {
+    const { status, body } = await this.read(BALANCE_URL, apiKey)
+    if (status === 403) return { status, balance: { status: 'forbidden' } }
+    const usd = status === 200 ? parseBalance(body) : null
+    if (usd === null) return { status, balance: { status: 'unavailable' } }
+    const spent = await this.read(SPENT_URL, apiKey, 'text')
+    return { status, balance: { status: 'ok', usd, spentUsd: typeof spent.body === 'string' ? parseSpent(spent.body) : null } }
+  }
+
   /** `status` is null when there was no readable answer. */
-  private async fetchJson(url: string, apiKey: string): Promise<{ status: number | null; body?: unknown }> {
+  private async read(url: string, apiKey: string, as: 'json' | 'text' = 'json'): Promise<{ status: number | null; body?: unknown }> {
     try {
       const res = await this.fetchFn(url, {
         headers: { Authorization: `Bearer ${apiKey}` },
         signal: AbortSignal.timeout(10_000)
       })
-      return res.ok ? { status: 200, body: await res.json() } : { status: res.status }
+      return res.ok ? { status: 200, body: await res[as]() } : { status: res.status }
     } catch {
       return { status: null }
     }
   }
-}
-
-function toBalance(answer: { status: number | null; body?: unknown }): ProviderBalance {
-  if (answer.status === 403) return { status: 'forbidden' }
-  const usd = answer.status === 200 ? parseBalance(answer.body) : null
-  return usd === null ? { status: 'unavailable' } : { status: 'ok', usd }
 }

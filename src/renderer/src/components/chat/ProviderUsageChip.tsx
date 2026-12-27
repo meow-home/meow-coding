@@ -62,9 +62,12 @@ export default function ProviderUsageChip({ agentId, running }: { agentId: strin
 
   if (!usage) return null
   const headline = headlineLimit(usage.limits)
-  const label = headline
-    ? t(SHORT_LABELS[headline.kind], { percent: headline.percent })
-    : usage.balance.status === 'ok' ? formatUsd(usage.balance.usd) : null
+  const credits = usage.balance.status === 'ok' ? formatUsd(usage.balance.usd) : null
+  // Past a limit the balance is what may still pay for requests, so it joins the limit.
+  const label = [
+    headline && t(SHORT_LABELS[headline.kind], { percent: headline.percent }),
+    (!headline || headline.limited) && credits
+  ].filter(Boolean).join(' · ')
   if (!label) return null
   return (
     <BaseDropdown

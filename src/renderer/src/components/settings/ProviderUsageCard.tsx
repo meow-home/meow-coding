@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ProviderUsageResult } from '@shared/types'
-import { RefreshCw } from '../icons'
+import { ExternalLink, RefreshCw } from '../icons'
 import UsageLimits, { usageErrorText } from '../common/UsageLimits'
 import { useT } from '../../i18n'
+
+const CONSOLE_URL = 'https://opencode.ai/console'
 
 /** `revision` changes when the saved connection does, so a new key is read at once. */
 export default function ProviderUsageCard({ providerId, revision }: { providerId: string; revision: string | number }) {
@@ -43,9 +45,16 @@ export default function ProviderUsageCard({ providerId, revision }: { providerId
         : <p className="settings-hint" role="status">{usageErrorText(usage, t)}</p>}
       {usage.status === 'ok' && usage.balance.status === 'forbidden' && (
         <p className="settings-hint">
-          {t('To see the balance here, use an API key from a workspace owner or admin that can also read billing.')}
+          {t('To see your credits, a workspace owner or admin creates a Custom key in the OpenCode Console with Models: Request, Billing: Read and Usage: Read. Then use Change key above.')}
         </p>
       )}
+      <div className="provider-test">
+        <a className="btn" href={CONSOLE_URL} target="_blank" rel="noreferrer">
+          <ExternalLink size={14} aria-hidden="true" />
+          {t('Open OpenCode Console')}
+        </a>
+        <span className="settings-hint">{t('Top up or turn Use balance on and off there.')}</span>
+      </div>
     </section>
   )
 }

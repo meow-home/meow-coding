@@ -3,6 +3,13 @@ import { ProviderUsageService, providerUsageKind } from '../../src/main/provider
 
 const URL_GO = 'https://opencode.ai/inference/go/v1/usage'
 const URL_BALANCE = 'https://opencode.ai/console/api/billing/status'
+const URL_SPENT = 'https://opencode.ai/console/api/v2/usage/export?range=30d'
+const csv = [
+  'day,user_type,user_id,user_name,provider,model,requests,cost_micro_cents,cost_usd',
+  '2026-11-24,member,user_1,"Ada, ""A""",opencode,m,2,1,1.25',
+  '2026-11-24,member,user_1,ada,opencode-go,m,2,1,0.50',
+  '2026-11-23,member,user_1,ada,openai,m,2,1,99'
+].join('\r\n')
 const money = { balanceMicroCents: '4250000000', availableMicroCents: '4250000000', creditLimitMicroCents: null }
 const body = {
   usage: {
@@ -12,9 +19,10 @@ const body = {
   }
 }
 const reply = (status: number, json: unknown = {}): Response =>
-  ({ ok: status === 200, status, json: async () => json }) as unknown as Response
-const server = (go: Response, balance: Response = reply(200, money)) =>
-  vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => String(input) === URL_GO ? go : balance)
+  ({ ok: status === 200, status, json: async () => json, text: async () => json }) as unknown as Response
+const server = (go: Response, balance: Response = reply(200, money), spent: Response = reply(200, csv)) =>
+  vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => 
+    String(input) === URL_GO ? go : String(input) === URL_SPENT ? spent : balance)
 
 describe('providerUsageKind', () => {
   it('tells OpenCode Go, Zen and the rest apart', () => {
@@ -38,10 +46,10 @@ describe('ProviderUsageService', () => {
   it('reads the three limits and the balance with the stored key', async () => {
     const fetchFn = server(reply(200, body))
     const result = await new ProviderUsageService(fetchFn).get('go', 'k')
-    for (const url of [URL_GO, URL_BALANCE]) {
+    for (const url of [URL_GO, URL_BALANCE, URL_SPENT]) {
       expect(fetchFn).toHaveBeenCalledWith(url, expect.objectContaining({ headers: { Authorization: 'Bearer k' } }))
     }
-    expect(result).toEqual({ status: 'ok', balance: { status: 'ok', usd: 42.5 }, limits: [
+    expect(result).toEqual({ status: 'ok', balance: { status: 'ok', usd: 42.5, spentUsd: 1.75 }, limits: [
       { kind: 'rolling', percent: 30, limited: false, resetsAt: '2026-11-21T15:00:00.000Z' },
       { kind: 'weekly', percent: 100, limited: true, resetsAt: '2026-11-23T00:00:00.000Z' },
       { kind: 'monthly', percent: 50, limited: false, resetsAt: null }
@@ -56,7 +64,14 @@ describe('ProviderUsageService', () => {
     expect(await balance(reply(403))).toEqual({ status: 'forbidden' })
     expect(await balance(reply(500))).toEqual({ status: 'unavailable' })
     expect(await balance(reply(200, { balanceMicroCents: null }))).toEqual({ status: 'unavailable' })
-    expect(await balance(reply(200, { balanceMicroCents: '0' }))).toEqual({ status: 'ok', usd: 0 })
+    expect(await balance(reply(200, { balanceMicroCents: '0' }))).toEqual({ status: 'ok', usd: 0, spentUsd: 1.75 })
+  })
+
+  it('keeps the balance when the key cannot read usage', async () => {
+    for (const spent of [reply(403), reply(200, 'unexpected')]) {
+      const result = await new ProviderUsageService(server(reply(200, body), reply(200, money), spent)).get('go', 'k')
+      expect(result).toMatchObject({ balance: { status: 'ok', usd: 42.5, spentUsd: null } })
+    }
   })
 
   it('reads only the balance for Zen', async () => {
@@ -64,7 +79,7 @@ describe('ProviderUsageService', () => {
       const fetchFn = server(reply(500), answer)
       return new ProviderUsageService(fetchFn).get('zen', 'k').then(result => ({ result, calls: fetchFn.mock.calls.length }))
     }
-    expect(await get(reply(200, money))).toEqual({ calls: 1, result: { status: 'ok', limits: [], balance: { status: 'ok', usd: 42.5 } } })
+    expect(await get(reply(200, money))).toEqual({ calls: 2, result: { status: 'ok', limits: [], balance: { status: 'ok', usd: 42.5, spentUsd: 1.75 } } })
     expect((await get(reply(403))).result).toEqual({ status: 'ok', limits: [], balance: { status: 'forbidden' } })
     expect((await get(reply(401))).result).toEqual({ status: 'rejected' })
     expect((await get(reply(502))).result).toEqual({ status: 'http', code: 502 })

@@ -2554,6 +2554,9 @@ span.computer-access-icon { border-radius: var(--radius-sm); background: var(--b
 .usage-limit-bar { height: 0.5rem; border-radius: 0.25rem; overflow: hidden; background: var(--bg-active); }
 .usage-limit-bar span { display: block; height: 100%; border-radius: inherit; background: var(--usage-ink); }
 .usage-limit-reset { color: var(--text-dim); }
+.usage-balance { display: flex; flex-direction: column; gap: 0.333333rem; }
+.usage-balance-amount { font-weight: var(--fw-semibold); }
+.provider-test a.btn { text-decoration: none; }
 .usage-limit + .usage-balance { padding-top: 0.833333rem; border-top: 0.083333rem solid var(--hairline); }
 .context-panel-body { display: flex; flex-direction: column; gap: 0.5rem; }
 .context-popover-row { display: flex; align-items: center; gap: 0.666667rem; white-space: nowrap; }

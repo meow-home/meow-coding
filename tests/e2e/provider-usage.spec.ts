@@ -29,6 +29,9 @@ test('OpenCode Go limits and balance show in the chat footer and in Settings', a
         if (url === 'https://opencode.ai/console/api/billing/status' && authorized) {
           return Response.json({ balanceMicroCents: '4250000000', availableMicroCents: '4250000000' })
         }
+        if (url === 'https://opencode.ai/console/api/v2/usage/export?range=30d' && authorized) {
+          return new Response('provider,cost_usd\r\nopencode,0.31\r\n')
+        }
         if (url !== 'https://opencode.ai/inference/go/v1/usage') return real(input, init)
         const at = (hours: number): string => new Date(Date.now() + hours * 3_600_000).toISOString()
         return authorized
@@ -60,6 +63,8 @@ test('OpenCode Go limits and balance show in the chat footer and in Settings', a
     await expect(card.locator('[role="progressbar"]')).toHaveCount(3)
     await expect(card).toContainText('$42.50')
     await card.scrollIntoViewIfNeeded()
+    await expect(card).toContainText('$0.31')
+    await card.getByRole('link', { name: 'Open OpenCode Console' }).scrollIntoViewIfNeeded()
     await window.screenshot({ path: testInfo.outputPath('settings.png') })
   } finally {
     await app.close()

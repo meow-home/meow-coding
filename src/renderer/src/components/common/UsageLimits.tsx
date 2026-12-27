@@ -61,12 +61,22 @@ export default function UsageLimits({ limits, balance }: { limits: ProviderUsage
           {limit.resetsAt && <span className="usage-limit-reset">{formatReset(limit.resetsAt, now, t)}</span>}
         </div>
       ))}
-      {balance.status === 'ok' && (
-        <div className="usage-limit-head usage-balance">
-          <span>{t('Balance')}</span>
-          <span>{formatUsd(balance.usd)}</span>
+      <div className="usage-balance">
+        <div className="usage-limit-head">
+          <span>{t('Credits left')}</span>
+          {balance.status === 'ok'
+            ? <span className="usage-balance-amount">{formatUsd(balance.usd)}</span>
+            : <span className="usage-limit-reset">
+                {balance.status === 'forbidden' ? t('This key cannot read it') : t('Not available right now')}
+              </span>}
         </div>
-      )}
+        {balance.status === 'ok' && balance.spentUsd !== null && (
+          <div className="usage-limit-head usage-limit-reset">
+            <span>{t('Credits used in 30 days')}</span>
+            <span>{formatUsd(balance.spentUsd)}</span>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

@@ -42,9 +42,14 @@ const viMcpProviders: Record<string, string> = {
     'Không kết nối được tới máy chủ. Hãy kiểm tra địa chỉ và mạng.',
   Usage: 'Mức sử dụng',
   'OpenCode usage': 'Mức sử dụng OpenCode',
-  Balance: 'Số dư',
-  'To see the balance here, use an API key from a workspace owner or admin that can also read billing.':
-    'Để xem số dư tại đây, hãy dùng API key của chủ hoặc quản trị viên workspace có thêm quyền đọc billing.',
+  'Credits left': 'Credit còn lại',
+  'Credits used in 30 days': 'Credit đã dùng trong 30 ngày',
+  'This key cannot read it': 'Key này không có quyền xem',
+  'Not available right now': 'Hiện chưa đọc được',
+  'To see your credits, a workspace owner or admin creates a Custom key in the OpenCode Console with Models: Request, Billing: Read and Usage: Read. Then use Change key above.':
+    'Để xem credit, chủ hoặc quản trị viên workspace tạo key loại Custom trong OpenCode Console với Models: Request, Billing: Read và Usage: Read, rồi bấm Đổi key ở trên.',
+  'Open OpenCode Console': 'Mở OpenCode Console',
+  'Top up or turn Use balance on and off there.': 'Nạp credit hoặc bật/tắt Use balance tại đó.',
   '5-hour limit': 'Hạn mức 5 giờ',
   'Weekly limit': 'Hạn mức tuần',
   'Monthly limit': 'Hạn mức tháng',
