@@ -19,6 +19,7 @@ describe('ProvidersTab image switch', () => {
 
   beforeEach(() => {
     onChange.mockReset()
+    ;(window as unknown as { api: unknown }).api = { getProviderUsage: async () => ({ status: 'unsupported' }) }
     host = document.body.appendChild(document.createElement('div'))
     root = createRoot(host)
   })

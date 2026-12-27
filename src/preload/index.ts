@@ -104,6 +104,7 @@ const api: AgentApi = {
   getProviderModels: () => ipcRenderer.invoke(Channels.ProviderModels),
   fetchProviderModels: (providerId: string) => ipcRenderer.invoke(Channels.ProviderFetchModels, providerId),
   testProvider: (providerId: string, apiKey: string, baseUrl: string) => ipcRenderer.invoke(Channels.ProviderTest, providerId, apiKey, baseUrl),
+  getProviderUsage: (providerId: string, force?: boolean) => ipcRenderer.invoke(Channels.ProviderUsage, providerId, force),
   listProviderCatalog: () => ipcRenderer.invoke(Channels.ProviderCatalog),
   connectProvider: (providerId: string, apiKey: string, baseUrl?: string, models?: string[], providerType?: string) =>
     ipcRenderer.invoke(Channels.ProviderConnect, providerId, apiKey, baseUrl, models, providerType),

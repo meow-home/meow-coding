@@ -1310,6 +1310,8 @@ export function registerIpcHandlers(): void {
     mainApp.meowAgent.fetchProviderModels(providerId))
   ipcMain.handle(Channels.ProviderTest, (_e, providerId: string, apiKey: string, baseUrl: string) =>
     mainApp.meowAgent.testProvider(providerId, apiKey, baseUrl))
+  ipcMain.handle(Channels.ProviderUsage, (_e, providerId: string, force?: boolean) =>
+    mainApp.meowAgent.getProviderUsage(providerId, force))
   ipcMain.handle(Channels.ProviderCatalog, () => mainApp.meowAgent.listProviderCatalog())
   ipcMain.handle(Channels.ProviderConnect, (_e, providerId: string, apiKey: string, baseUrl?: string, models?: string[], providerType?: string) =>
     mainApp.meowAgent.connectProvider(providerId, apiKey, baseUrl, models, providerType))

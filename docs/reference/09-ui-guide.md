@@ -334,6 +334,7 @@ toggle (`PanelToolbar`), so the pane keeps no header row of its own. `App` handl
 | `commandBlocks.ts` | `shellLanguage` (which fence languages get a command box; `console`/`terminal` excluded) and `toTerminalInput` (a fenced block → one PTY write) |
 | `highlight.ts` | Shiki syntax highlighting |
 | `ContextFooter.tsx` | Context readout — a 24 × 24 icon-button ring; hovering shows a popover with session tokens in/out + cost. Hover-only, not clickable |
+| `ProviderUsageChip.tsx` | Plan usage (`5h 30%`) beside the context ring for a session on OpenCode Go, or the balance on OpenCode Zen; opens the limits with their reset times and the balance. See [7.9](07-providers-and-connections.md#79-usage-limits-and-balance-opencode) |
 | `BaseModal.tsx` | Base modal overlay portaled to `document.body` with backdrop click, Escape key, and size modifiers |
 | `BaseDropdown.tsx` / `Dropdown.tsx` | Base popover component with auto-flip / smart positioning (portaled to `document.body`, so a pane's `overflow: hidden` cannot clip it) & model / variant / build-plan mode selection |
 | `parseCommandInput.ts` | `parseCommandInput(raw) → { isCommand, prefix }` for the `/` menu |

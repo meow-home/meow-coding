@@ -2536,6 +2536,25 @@ span.computer-access-icon { border-radius: var(--radius-sm); background: var(--b
   box-shadow: var(--shadow-3); font-family: var(--font-ui); font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
 }
+.usage-chip {
+  height: 1.75rem; padding: 0 0.5rem; appearance: none; border: none; cursor: pointer; white-space: nowrap;
+  border-radius: var(--radius-xs); background: transparent; color: var(--text-dim);
+  font-family: var(--font-ui); font-size: inherit; font-variant-numeric: tabular-nums;
+  transition: background 120ms ease;
+}
+.usage-chip:hover, .usage-chip[aria-expanded="true"] { background: var(--bg-hover); }
+.usage-chip.warn { color: var(--yellow); }
+.usage-chip.danger { color: var(--red); }
+.usage-limits { display: flex; flex-direction: column; gap: 0.833333rem; font-variant-numeric: tabular-nums; }
+.usage-limit { display: flex; flex-direction: column; gap: 0.333333rem; --usage-ink: var(--accent-strong); }
+.usage-limit.warn { --usage-ink: var(--yellow); }
+.usage-limit.danger { --usage-ink: var(--red); }
+.usage-limit-head { display: flex; justify-content: space-between; gap: 0.666667rem; }
+.usage-limit:not(.normal) .usage-limit-percent { color: var(--usage-ink); }
+.usage-limit-bar { height: 0.5rem; border-radius: 0.25rem; overflow: hidden; background: var(--bg-active); }
+.usage-limit-bar span { display: block; height: 100%; border-radius: inherit; background: var(--usage-ink); }
+.usage-limit-reset { color: var(--text-dim); }
+.usage-limit + .usage-balance { padding-top: 0.833333rem; border-top: 0.083333rem solid var(--hairline); }
 .context-panel-body { display: flex; flex-direction: column; gap: 0.5rem; }
 .context-popover-row { display: flex; align-items: center; gap: 0.666667rem; white-space: nowrap; }
 .context-popover-label {

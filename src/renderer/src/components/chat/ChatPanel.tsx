@@ -29,6 +29,7 @@ import { openFilePreview } from '../preview/open-preview'
 import BranchChip from './BranchChip'
 import { useBrowserOcclusion } from '../common/useBrowserOcclusion'
 import ContextFooter from './ContextFooter'
+import ProviderUsageChip from './ProviderUsageChip'
 import BaseDropdown from '../common/BaseDropdown'
 import { SubagentFeedCard, type SubagentOverlayItem } from './SubagentOverlay'
 import { clearSubagents, getSubagent, hydrateSubagents, upsertSubagent } from './subagentStore'
@@ -1621,6 +1622,7 @@ if (e.type === 'usage') {
             )}
           </div>
           <div className="chat-footer-controls">
+            <ProviderUsageChip agentId={agentId} running={running} />
             <ContextFooter
               tokens={contextUsed}
               limit={contextLimit}

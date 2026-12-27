@@ -1,5 +1,5 @@
 import type {
-  AgentConfig, AppTheme, AgentState, ArtifactEntry, CatalogProviderSummary, ProviderTestResult, ChatEvent, ChatMessage, Command, ComputerAppList, ComputerState,
+  AgentConfig, AppTheme, AgentState, ArtifactEntry, CatalogProviderSummary, ProviderTestResult, ProviderUsageResult, ChatEvent, ChatMessage, Command, ComputerAppList, ComputerState,
   BackgroundProcInfo, ConnectionAccount, ContextChangedEvent, ContextInfo, DirEntry, FileContentResult, FileOpenResult, FileSuggestion, FileViewerPayload, ImageContentResult, MonitorInfo,
   GitActionResult, GitBlameLine, GitBranch, GitCommit, GitDiffResult, GitStatus, GitStatusDetail,
   ImageAttachment, LogLevel, McpServerStatus, MeowSettings, ModelRef, NewAgentInput, PendingPromptInfo, ProjectSearchHit, PromptResponse,
@@ -51,6 +51,7 @@ export const Channels = {
   ProviderModels: 'provider:models',
   ProviderFetchModels: 'provider:fetch-models',
   ProviderTest: 'provider:test',
+  ProviderUsage: 'provider:usage',
   ProviderCatalog: 'provider:catalog',
   ProviderConnect: 'provider:connect',
   ProviderDisconnect: 'provider:disconnect',
@@ -327,6 +328,8 @@ export interface AgentApi {
   fetchProviderModels(providerId: string): Promise<string[]>
   /** Blank `apiKey` tests the stored key, blank `baseUrl` the provider's default address. */
   testProvider(providerId: string, apiKey: string, baseUrl: string): Promise<ProviderTestResult>
+  /** Answers are cached for a minute; `force` asks the provider again. */
+  getProviderUsage(providerId: string, force?: boolean): Promise<ProviderUsageResult>
   listProviderCatalog(): Promise<CatalogProviderSummary[]>
   connectProvider(providerId: string, apiKey: string, baseUrl?: string, models?: string[], providerType?: string): Promise<MeowSettings>
   disconnectProvider(providerId: string): Promise<MeowSettings>

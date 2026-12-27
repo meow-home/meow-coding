@@ -643,6 +643,33 @@ export interface ConnectionAccount {
   error?: string
 }
 
+export interface ProviderUsageLimit {
+  /** `rolling` is the 5-hour window. */
+  kind: 'rolling' | 'weekly' | 'monthly'
+  /** Share of the limit already used, 0-100. */
+  percent: number
+  limited: boolean
+  resetsAt: string | null
+}
+
+/** Prepaid credit of the OpenCode workspace that owns the key. */
+export type ProviderBalance =
+  | { status: 'ok'; usd: number }
+  /** The key may not read billing. */
+  | { status: 'forbidden' }
+  | { status: 'unavailable' }
+
+/** Plan limits (OpenCode Go) and balance (OpenCode Go and Zen); Zen has no limits. */
+export type ProviderUsageResult =
+  | { status: 'ok'; limits: ProviderUsageLimit[]; balance: ProviderBalance }
+  | { status: 'unsupported' }
+  | { status: 'no-key' }
+  | { status: 'rejected' }
+  /** 403: the key is valid but no active plan covers it. */
+  | { status: 'no-plan' }
+  | { status: 'http'; code: number }
+  | { status: 'unreachable' }
+
 /** Outcome of asking a provider's `/models` endpoint with the key and URL being edited. */
 export type ProviderTestResult =
   | { status: 'ok'; models: number }

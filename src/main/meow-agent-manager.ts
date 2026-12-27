@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import type { BackgroundProcInfo, ChatDelegationMeta, ChatErrorItem, ChatEvent, ChatMessage, ChatTranscriptItem, ContextInfo, ContextSection, FileSuggestion, ImageAttachment, McpServerStatus, MeowSettings, MessageTokens, ModelUsage, MonitorInfo, NotificationsSettings, PendingPromptInfo, PromptKind, PromptResponse, QueuedMessage, StatsSummary, TaskHistoryRow, TodoItem, TranscriptWindow, TranscriptWindowOpts, UsageSummary } from '../shared/types'
-import { DRAFT_SESSION_ID, type AgentConfig, type AgentMode, type ArtifactEntry, type CatalogProviderSummary, ProviderSettings, ProviderTestResult, type Command, type ModelRef } from '../shared/types'
+import { DRAFT_SESSION_ID, type AgentConfig, type AgentMode, type ArtifactEntry, type CatalogProviderSummary, ProviderSettings, ProviderTestResult, type ProviderUsageResult, type Command, type ModelRef } from '../shared/types'
 import {
   configToSettings, loadMeowConfig, resolveAgentConfig, resolveApiKey, settingsToConfig, writeMeowConfig,
   resolveOutputTokens, resolveWireOutputTokens,
@@ -43,6 +43,7 @@ import { toLlmMessages } from './agent/message'
 import { estimateUsage } from './agent/token'
 import { referenceHints } from './agent/references'
 import { suggestFiles } from './file-suggest'
+import { ProviderUsageService, providerUsageKind } from './provider-usage'
 import { SnapshotStore } from './agent/snapshot'
 import type { SnapshotTurn } from './agent/snapshot'
 import { TruncationStore } from './agent/truncation'
@@ -228,6 +229,7 @@ export class MeowAgentManager {
   private cachedMcpOutputMaxTokens: number | undefined = undefined
   private learnedLimits: LearnedLimitsStore
   private limitsService: LimitsService
+  private readonly providerUsage = new ProviderUsageService()
   private modelVariants = new Map<string, Record<string, VariantBody>>()
   private modelImages = new Map<string, boolean>()
   private redoStacks = new Map<string, Array<{ items: ChatTranscriptItem[]; turn: SnapshotTurn }>>()
@@ -1509,6 +1511,14 @@ ${content}` : content
     if (!key) return { status: 'no-key' }
     const catalog = await this.deps.catalog.fetch()
     return this.deps.catalog.probe(providerId, baseUrl.trim() || catalog[providerId]?.api, key)
+  }
+
+  async getProviderUsage(providerId: string, force = false): Promise<ProviderUsageResult> {
+    const stored = this.getSettings().providers.find(p => p.id === providerId)
+    const kind = stored ? providerUsageKind(providerId, stored.baseUrl) : null
+    if (!stored || !kind) return { status: 'unsupported' }
+    const key = resolveApiKey(stored, this.deps.env, this.deps.vault ? ref => this.deps.vault!.getSecret(ref) : undefined)
+    return key ? this.providerUsage.get(kind, key, force) : { status: 'no-key' }
   }
 
   async listProviderCatalog(): Promise<CatalogProviderSummary[]> {

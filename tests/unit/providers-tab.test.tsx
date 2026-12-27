@@ -19,6 +19,7 @@ describe('ProvidersTab', () => {
   const api = {
     connectProvider: vi.fn(async () => { calls.push('connect'); return settings(['one', 'two']) }),
     testProvider: vi.fn(async () => ({ status: 'rejected' as const })),
+    getProviderUsage: vi.fn(async () => ({ status: 'unsupported' as const })),
     disconnectProvider: vi.fn(async () => { calls.push('disconnect'); return settings(['two']) })
   }
   const onPersisted = vi.fn()

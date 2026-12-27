@@ -3,6 +3,7 @@ import { Check, Plus, RefreshCw, ShieldCheck, Star, Trash2, X } from '../icons'
 import type { CatalogProviderSummary, MeowSettings, ProviderSettings, ProviderTestResult } from '@shared/types'
 import BaseSelect from '../common/BaseSelect'
 import Switch from '../common/Switch'
+import ProviderUsageCard from './ProviderUsageCard'
 import { useT } from '../../i18n'
 
 interface Props {
@@ -86,6 +87,7 @@ function ProviderDetail({ provider, settings, catalog, onChange, onPersisted, on
   const [error, setError] = useState('')
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [newModel, setNewModel] = useState('')
+  const [savedCount, setSavedCount] = useState(0)
 
   const isDefault = settings.defaultProvider === id
   const catalogImages = catalog.find(c => c.id === id)?.imageModels ?? []
@@ -118,6 +120,7 @@ function ProviderDetail({ provider, settings, catalog, onChange, onPersisted, on
     setUrl(saved?.baseUrl ?? '')
     setType(saved?.providerType ?? '')
     onPersisted(result)
+    setSavedCount(n => n + 1)
     setStatus(t('Saved.'))
   })
 
@@ -279,6 +282,8 @@ function ProviderDetail({ provider, settings, catalog, onChange, onPersisted, on
           </div>
         )}
       </section>
+
+      <ProviderUsageCard providerId={id} revision={savedCount} />
 
       <section className="settings-card">
         <div className="settings-card-head">

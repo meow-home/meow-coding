@@ -154,6 +154,7 @@ function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
 | `ProviderModels` | `provider:models` | `getProviderModels(): ModelRef[]` |
 | `ProviderFetchModels` | `provider:fetch-models` | `fetchProviderModels(providerId): string[]` |
 | `ProviderTest` | `provider:test` | `testProvider(providerId, apiKey, baseUrl): ProviderTestResult` (blank key tests the stored one, blank URL the provider's default address) |
+| `ProviderUsage` | `provider:usage` | `getProviderUsage(providerId, force?): ProviderUsageResult` (plan limits and balance; `unsupported` for every provider except OpenCode Go and Zen, cached for 60s unless `force`) |
 | `ProviderCatalog` | `provider:catalog` | `listProviderCatalog(): CatalogProviderSummary[]` |
 | `ProviderConnect` | `provider:connect` | `connectProvider(providerId, apiKey, baseUrl?, models?, providerType?): MeowSettings` |
 | `ProviderDisconnect` | `provider:disconnect` | `disconnectProvider(providerId): MeowSettings` |

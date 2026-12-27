@@ -381,3 +381,25 @@ the key and address being typed (or the stored key when the field is blank). Unl
 falls back to the catalog, it reports why it failed: `rejected` (401/403), `http` with the code, `unreachable`,
 or `no-key`. Anthropic and Google get their own key header and default address. Editing a provider keeps its place
 in the list, and an empty `providerType` returns it to auto-detect.
+
+## 7.9 Usage limits and balance (OpenCode)
+
+`getProviderUsage(providerId, force?)` → `ProviderUsageService` (`src/main/provider-usage.ts`), always with the
+stored provider key:
+
+| Kind | Provider | Reads |
+|---|---|---|
+| `go` | an `https://opencode.ai` address with a `go` path segment, or `opencode-go` with no address | limits + balance |
+| `zen` | any other `https://opencode.ai` address, or `opencode` with no address | balance only (pay as you go) |
+
+- **Limits** — `GET /inference/go/v1/usage`: `rolling` (5-hour), `weekly` and `monthly`, each with percent used,
+  whether it is reached, and the reset time. The API reports no amounts.
+- **Balance** — `GET /console/api/billing/status`: `availableMicroCents` (else `balanceMicroCents`), strings in
+  micro-cents, 100 000 000 per USD. The Console uses this route and the OpenCode team points API users to it
+  (anomalyco/opencode#10448), but it is not in their docs or OpenAPI file, so it may change. It needs a key from a
+  workspace owner or admin that can read billing; the default "Models only" key gets 403 → `balance: forbidden`,
+  which never hides the limits. Whether **Use balance** is on is not read.
+- Every other provider, and an OpenCode entry pointed at another host, is `unsupported` and shows no UI.
+- Answers are cached for 60s per key and concurrent requests are shared; `force` skips the cache.
+- Errors: `rejected` (401), `no-plan` (403 from the limits), `http`, `unreachable` (also an unreadable answer), `no-key`.
+- Shown in Settings → Providers (`ProviderUsageCard`) and beside the context ring (`ProviderUsageChip`).
