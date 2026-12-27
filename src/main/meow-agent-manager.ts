@@ -966,11 +966,9 @@ export class MeowAgentManager {
     runId: string
   ): Promise<void> {
     const agentId = agent.id
-    let runner = this.runners.get(agentId)
-    if (!runner) {
-      await this.register(agent)
-      runner = this.runners.get(agentId)
-    }
+    // No await when the runner exists: callers rely on the running slot being
+    // claimed synchronously.
+    const runner = this.runners.get(agentId) ?? await this.ensureRunner(agent)
     if (!runner) return
     // Sync contract: send()/drainQueue() expect the running slot to flip on
     // the same call that starts the turn, so claim it here, before any await
@@ -1664,11 +1662,9 @@ ${content}` : content
   async compactSession(agentId: string, focus: string): Promise<void> {
     const agent = this.agents.get(agentId)
     if (!agent) return
-    let runner = this.runners.get(agentId)
-    if (!runner) {
-      await this.register(agent)
-      runner = this.runners.get(agentId)
-    }
+    // No await when the runner exists: callers rely on the running slot being
+    // claimed synchronously.
+    const runner = this.runners.get(agentId) ?? await this.ensureRunner(agent)
     if (!runner) return
     if (this.compacting.has(agentId)) {
       this.emit({ type: 'notice', agentId, text: t(COMPACTION_IN_PROGRESS) })
@@ -1853,6 +1849,22 @@ ${content}` : content
       ...userTools.map(t => [t.name, t] as const),
       ...this.mcp.getTools()
     ])
+  }
+
+  /**
+   * The agent's runner, building it when needed. A mode/model change or a
+   * settings reload can supersede this registration while it awaits, which
+   * leaves no runner behind; try again then instead of silently dropping the
+   * user's turn.
+   */
+  private async ensureRunner(agent: AgentConfig): Promise<SessionRunner | undefined> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const runner = this.runners.get(agent.id)
+      if (runner) return runner
+      if (attempt > 0 && !this.agents.has(agent.id)) return undefined
+      await this.register(agent)
+    }
+    return this.runners.get(agent.id)
   }
 
   private async register(agent: AgentConfig, force = false): Promise<void> {

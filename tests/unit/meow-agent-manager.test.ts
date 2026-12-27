@@ -1053,6 +1053,24 @@ describe('MeowAgentManager', () => {
     expect(llmSystems[1]).toMatch(/PLAN MODE/)
   })
 
+  it('does not drop a message whose registration is superseded', async () => {
+    const { manager, llmSystems } = await makeManager({
+      partsQueue: [[{ kind: 'text', text: 'a' }, { kind: 'finish' }]]
+    })
+    const service = (manager as unknown as { limitsService: { resolveLimits(...a: unknown[]): Promise<unknown> } }).limitsService
+    vi.spyOn(service, 'resolveLimits').mockImplementation(async () => {
+      await new Promise(r => setTimeout(r, 10))
+      return { context: 128000, output: 32000 }
+    })
+    // Each switch drops the runner and starts a new registration while the send waits for its own.
+    manager.setMode('a1', 'plan')
+    const sent = manager.send('a1', 'hello')
+    manager.setMode('a1', 'build')
+    await sent
+    expect(llmSystems).toHaveLength(1)
+    expect(llmSystems[0]).not.toMatch(/PLAN MODE/)
+  })
+
   it('builds a structured harness system prompt with labeled sections', async () => {
     const { manager, llmSystems } = await makeManager({
       partsQueue: [[{ kind: 'text', text: 'hi' }, { kind: 'finish' }]]

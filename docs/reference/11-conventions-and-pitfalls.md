@@ -122,7 +122,7 @@ Windows is the primary development platform here, and several behaviors exist on
 | A subagent's token usage overwriting the parent's overflow signal | `reportUsage(..., isMainContext=false)` does not touch `lastUsageByAgent` |
 | A background subagent's result landing in whatever session is active when it finishes | `onBackgroundResult` delivers to the session recorded at `onBackgroundStart` |
 | Reporting a `length`-truncated answer as `complete` left the user reading a cut-off reply | `done.reason` is `'length'` in that case |
-| A superseded async registration overwriting a newer one | `registrationVersion` is compared before committing the runner |
+| A superseded async registration overwriting a newer one | `registrationVersion` is compared before committing the runner; a turn waiting on the superseded one retries through `ensureRunner`, so its message is not dropped |
 | A non-ASCII API key failing deep in undici with `Cannot convert argument to a ByteString` | Validated in `connectProvider` *and* at the stream entry point |
 
 ## 11.7 Renderer traps
