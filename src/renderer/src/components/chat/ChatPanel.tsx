@@ -692,7 +692,7 @@ function ChatPanel({ agentId, cwd, git, mode = 'build', variant, onModeChange, o
       return
     }
 if (e.type === 'usage') {
-      setContextUsed(contextTokens(e.tokens))
+      if (!e.outsideContext) setContextUsed(contextTokens(e.tokens))
       setSessionCost(e.sessionCost)
       setSessionTokens(e.sessionTokens)
       return

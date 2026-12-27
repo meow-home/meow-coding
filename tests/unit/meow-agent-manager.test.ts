@@ -2001,6 +2001,19 @@ describe('MeowAgentManager', () => {
     expect(usage?.type === 'usage' && usage.sessionTokens.output).toBe(1_000_000)
   })
 
+  it('bills the summary call of /compact to the session', async () => {
+    const step = (text: string) => [{ kind: 'text' as const, text }, { kind: 'finish' as const, tokens: { input: 1000, output: 0, total: 1000 } }]
+    const { manager, events } = await makeManager({ partsQueue: [step('a'), step('b'), step('c'), step('## Objective\nx')] })
+    for (const text of ['one', 'two', 'three']) await manager.send('a1', text)
+    events.length = 0
+    await manager.runCommand('a1', 'compact', '')
+    const usage = events.filter(e => e.type === 'usage')
+    expect(events.some(e => e.type === 'compacted')).toBe(true)
+    // Test price: input 1 $/M, so three turns and one summary cost 0.004.
+    expect(usage).toEqual([expect.objectContaining({ outsideContext: true, sessionCost: expect.closeTo(0.004, 10) })])
+    expect(manager.getStats().totalCost).toBeCloseTo(0.004, 10)
+  })
+
   it('getStats aggregates usage across sessions', async () => {
     const { manager } = await makeManager({
       partsQueue: [

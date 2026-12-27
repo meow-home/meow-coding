@@ -132,7 +132,8 @@ export interface LoopDeps {
    */
   getTodos?: () => TodoItem[]
   variantOptions?: Record<string, unknown>
-  onUsage?: (tokens: MessageTokens) => void
+  /** `outsideContext`: a summary call of a compaction. It is billed, but its tokens are not the size of the context. */
+  onUsage?: (tokens: MessageTokens, outsideContext?: boolean) => void
   computeCost?: (usage: { input: number; output: number; cacheRead?: number; cacheWrite?: number }) => number
   diagnostics?: (filePath: string, text: string) => Promise<string>
   // Resolved once per run, like `system`, so edits to the hooks config take
@@ -1151,10 +1152,11 @@ export class SessionRunner {
     )
     await this.hooks?.runPreCompact(manual ? 'manual' : 'auto')
     this.deps.onEvent({ type: 'compaction-start', agentId })
+    const onUsage = (tokens: MessageTokens): void => this.deps.onUsage?.(tokens, true)
     const cached = this.cachedSummaryRequest(manual?.focus, signal)
-    let summary = cached ? await compactWithPrefix(this.deps.llm, cached) : null
+    let summary = cached ? await compactWithPrefix(this.deps.llm, cached, onUsage) : null
     if (!summary && !signal?.aborted) {
-      summary = await compactTranscript({ llm: this.deps.llm, model: this.deps.model, prompt, signal, affinity: this.affinity })
+      summary = await compactTranscript({ llm: this.deps.llm, model: this.deps.model, prompt, signal, affinity: this.affinity, onUsage })
     }
     if (signal?.aborted) return { kind: 'aborted' }
     if (!summary) {

@@ -434,7 +434,8 @@ export type ChatEvent =
   | { type: 'compaction-failed'; agentId: string }
   | { type: 'notice'; agentId: string; text: string }
   | { type: 'retry'; agentId: string; attempt: number; maxAttempts: number; delayMs: number; unbounded?: boolean }
-  | { type: 'usage'; agentId: string; tokens: MessageTokens; sessionCost: number; sessionTokens: { input: number; output: number } }
+  // `outsideContext`: spent by a subagent or a compaction, so `tokens` is not the chat's context size.
+  | { type: 'usage'; agentId: string; tokens: MessageTokens; outsideContext?: true; sessionCost: number; sessionTokens: { input: number; output: number } }
   | { type: 'todo-updated'; agentId: string; todos: TodoItem[] }
   | { type: 'queue-updated'; agentId: string; queue: QueuedMessage[] }
   | { type: 'subagent-event'; agentId: string; taskId: string

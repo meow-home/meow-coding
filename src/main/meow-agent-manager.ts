@@ -1937,6 +1937,7 @@ ${content}` : content
     // Subagents spend real tokens, so their usage is billed to the session too,
     // but it must not overwrite lastUsageByAgent: that drives the parent's
     // context-overflow check and a subagent runs in a separate context.
+    // The same goes for the summary call of a compaction.
     // `used` names the subagent's own model so its tokens are priced correctly.
     const reportUsage = (tokens: MessageTokens, isMainContext: boolean, used?: { provider: string; model: string }): void => {
       const price = this.priceFor(used?.provider ?? resolved.provider, used?.model ?? resolved.model)
@@ -1960,6 +1961,7 @@ ${content}` : content
         type: 'usage',
         agentId: agent.id,
         tokens,
+        ...(isMainContext ? {} : { outsideContext: true as const }),
         sessionCost: sessionUsage.cost,
         // "in" counts cached tokens too, matching provider dashboards (e.g.
         // DeepSeek's prompt_tokens = cache hit + miss).
@@ -2212,7 +2214,7 @@ ${content}` : content
         cacheRead: tokens.cacheRead ?? 0,
         cacheWrite: tokens.cacheWrite ?? 0
       }, this.priceFor(resolved.provider, resolved.model)),
-      onUsage: (tokens) => reportUsage(tokens, true)
+      onUsage: (tokens, outsideContext) => reportUsage(tokens, !outsideContext)
     })
     this.runners.set(agent.id, runner)
   }

@@ -3144,6 +3144,22 @@ describe('SessionRunner progress-based and manual compaction', () => {
     expect(h.events.map(e => e.type)).toEqual(expect.arrayContaining(['compaction-start', 'compacted']))
   })
 
+  it('reports the usage of the summary call as spent outside the context, even when the summary fails', async () => {
+    const tokens = { input: 900, output: 50, total: 950 }
+    for (const [reply, outcomeKind] of [['summary', 'summarized'], ['', 'failed']] as const) {
+      const reported: unknown[] = []
+      const llm: LlmClient = {
+        async *stream(): AsyncGenerator<LlmStreamPart> {
+          yield { kind: 'text', text: reply }
+          yield { kind: 'finish', tokens }
+        }
+      }
+      const h = harness(new RoutingLlm(() => '', () => []), longTurn(3, 200), { llm, onUsage: (t, outside) => reported.push([t, outside]) })
+      expect((await h.runner.compactNow()).kind).toBe(outcomeKind)
+      expect(reported).toEqual([[tokens, true]])
+    }
+  })
+
   it('reports that there is nothing to compact without calling the model', async () => {
     const llm = new RoutingLlm(() => 's', () => textParts('done'))
     const h = harness(llm, [{ kind: 'message', message: { id: 'u1', role: 'user', text: 'hi', createdAt: 1 } }])

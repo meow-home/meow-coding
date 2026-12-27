@@ -3,7 +3,7 @@ import { withImagesDropped } from './image-pruning'
 import type { LlmClient, LlmStreamOptions } from './llm'
 import { charsForTokens, estimateTokens, estimateUsage } from './token'
 import { DEFAULT_MAX_CONTEXT_TOKENS } from './config'
-import type { CompactionSettings } from '../../shared/types'
+import type { CompactionSettings, MessageTokens } from '../../shared/types'
 import { COMPACTION_MARKER } from '../../shared/history'
 
 // ---------------------------------------------------------------------------
@@ -374,7 +374,11 @@ export function buildInlineCompactionPrompt(focus?: string): string {
  * from its prompt cache instead of billing it again. Null when the reply is not a usable summary
  * (error, tool call, template skipped); the caller then sends the history as text.
  */
-export async function compactWithPrefix(llm: LlmClient, options: LlmStreamOptions): Promise<string | null> {
+export async function compactWithPrefix(
+  llm: LlmClient,
+  options: LlmStreamOptions,
+  onUsage?: (tokens: MessageTokens) => void
+): Promise<string | null> {
   const controller = new AbortController()
   const onAbort = (): void => controller.abort()
   if (options.signal?.aborted) return null
@@ -382,6 +386,7 @@ export async function compactWithPrefix(llm: LlmClient, options: LlmStreamOption
   try {
     let text = ''
     for await (const part of llm.stream({ ...options, signal: controller.signal })) {
+      if (part.kind === 'finish' && part.tokens) onUsage?.(part.tokens)
       if (controller.signal.aborted || part.kind === 'error' || part.kind === 'tool-call') return null
       if (part.kind === 'text') text += part.text
     }
@@ -403,11 +408,13 @@ export interface CompactDeps {
   signal?: AbortSignal
   /** Session affinity for cache routing, so the summary shares the session's cache route. */
   affinity?: string
+  /** The call costs money whether or not its summary is usable. */
+  onUsage?: (tokens: MessageTokens) => void
 }
 
 // Runs the compaction LLM call. Returns the summary text or null on failure.
 export async function compactTranscript(deps: CompactDeps): Promise<string | null> {
-  const { llm, model, prompt, signal, affinity } = deps
+  const { llm, model, prompt, signal, affinity, onUsage } = deps
   const options: LlmStreamOptions = {
     model,
     system: COMPACTION_SYSTEM,
@@ -419,6 +426,7 @@ export async function compactTranscript(deps: CompactDeps): Promise<string | nul
   try {
     let text = ''
     for await (const part of llm.stream(options)) {
+      if (part.kind === 'finish' && part.tokens) onUsage?.(part.tokens)
       if (signal?.aborted) return null
       if (part.kind === 'text') text += part.text
       if (part.kind === 'error') return null

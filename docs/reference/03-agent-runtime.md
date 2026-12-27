@@ -496,6 +496,8 @@ transcript via `estimateUsage(toLlmMessages(items))`.
      automatic compactions in that run only truncate. `MAX_COMPACT_PER_RUN` (10) is a cost guard.
      `lastTokens` and the saved last request are cleared on every replacement so stale provider usage
      cannot re-trigger compaction.
+   - Every summary call that reports usage is billed to the session through `onUsage(tokens, true)`, a
+     failed one included. Its `usage` event carries `outsideContext`, so the context readout ignores it.
    - On failure `compaction-failed` is emitted and the ladder falls through to step 2.
 2. **Hard truncate** (`hardTruncate`) — last resort when the head is empty, the run is stalled or the
    cost guard is spent, or the summary call failed: clear every tool output, then drop the oldest
