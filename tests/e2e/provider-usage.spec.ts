@@ -1,5 +1,5 @@
 import { test, expect, _electron as electron } from '@playwright/test'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -36,7 +36,7 @@ test('OpenCode Go limits and balance show in the chat footer and in Settings', a
         const at = (hours: number): string => new Date(Date.now() + hours * 3_600_000).toISOString()
         return authorized
           ? Response.json({ usage: {
-              rolling: { status: 'ok', percent: 30, resetsAt: at(2.2) },
+              rolling: { status: 'ok', percent: 0, resetsAt: at(2.2) },
               weekly: { status: 'ok', percent: 84, resetsAt: at(70) },
               monthly: { status: 'ok', percent: 42, resetsAt: at(300) }
             } })
@@ -55,6 +55,30 @@ test('OpenCode Go limits and balance show in the chat footer and in Settings', a
     await expect(window.locator('.context-panel')).toContainText('Resets in 2h')
     await expect(window.locator('.context-panel')).toContainText('$42.50')
     await window.screenshot({ path: testInfo.outputPath('chat.png') })
+    // The unfilled part of a bar has to show on the panel in every theme.
+    const themes = [...readFileSync('src/renderer/src/theme.ts', 'utf8').matchAll(/^    id: '([\w-]+)'/gm)].map(m => m[1])
+    const faint = await window.evaluate((names: string[]) => {
+      const before = document.documentElement.dataset.theme
+      const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+      const panel = document.querySelector('.context-panel')!
+      const bar = panel.querySelector('.usage-limit-bar')!
+      const paint = (...colors: string[]): number[] => {
+        ctx.clearRect(0, 0, 1, 1)
+        for (const color of colors) { ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1) }
+        return [...ctx.getImageData(0, 0, 1, 1).data]
+      }
+      const result = names.filter(name => {
+        document.documentElement.dataset.theme = name
+        const base = getComputedStyle(panel).backgroundColor
+        const under = paint(base)
+        const track = paint(base, getComputedStyle(bar).backgroundColor)
+        return Math.max(...under.map((v, i) => Math.abs(v - track[i]))) < 20
+      })
+      document.documentElement.dataset.theme = before
+      return result
+    }, themes)
+    expect(themes).toContain('bento-dark')
+    expect(faint).toEqual([])
     await window.keyboard.press('Escape')
 
     await window.getByRole('button', { name: 'Settings', exact: true }).click()

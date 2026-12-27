@@ -2551,7 +2551,7 @@ span.computer-access-icon { border-radius: var(--radius-sm); background: var(--b
 .usage-limit.danger { --usage-ink: var(--red); }
 .usage-limit-head { display: flex; justify-content: space-between; gap: 0.666667rem; }
 .usage-limit:not(.normal) .usage-limit-percent { color: var(--usage-ink); }
-.usage-limit-bar { height: 0.5rem; border-radius: 0.25rem; overflow: hidden; background: var(--bg-active); }
+.usage-limit-bar { height: 0.5rem; border-radius: 0.25rem; overflow: hidden; background: color-mix(in srgb, var(--text) 18%, transparent); }
 .usage-limit-bar span { display: block; height: 100%; border-radius: inherit; background: var(--usage-ink); }
 .usage-limit-reset { color: var(--text-dim); }
 .usage-balance { display: flex; flex-direction: column; gap: 0.333333rem; }
