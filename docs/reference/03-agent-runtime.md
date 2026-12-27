@@ -502,6 +502,11 @@ transcript via `estimateUsage(toLlmMessages(items))`.
    turns, then the oldest steps of the final turn, always keeping its request and last step. The
    replacement is rebased like a compaction, so the kept transcript still carries a baseline.
 
+Both steps shorten only what the model sees. `SessionStore.replaceItems` moves the dropped items to the
+`archived_items` table, and `transcript`/`transcriptWindow` return them in front of the live items, so the
+chat keeps every message. The feed shows the marker and summary as one "Context compacted" divider that
+opens onto the summary (`CompactionRow.tsx`; `isCompactionPair` in `src/shared/history.ts`).
+
 ### Self-healing on provider rejection
 
 If the provider rejects the request with a context-overflow error

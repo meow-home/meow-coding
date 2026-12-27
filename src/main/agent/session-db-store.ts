@@ -3,7 +3,8 @@ import path from 'node:path'
 import type { ChatTranscriptItem, TodoItem, TranscriptWindow, UsageSummary } from '../../shared/types'
 import type { AppDatabase } from '../db/app-database'
 import { encodeProjectPath } from '../project-encode'
-import { itemId, type StoredSession } from './session'
+import { isCompactionPair, itemId, itemsToArchive } from '../../shared/history'
+import type { StoredSession } from './session'
 
 /** A session without its transcript. */
 export interface SessionRow extends Omit<StoredSession, 'items'> {
@@ -97,17 +98,53 @@ export class SessionDbStore {
     return this.load(id)?.session ?? null
   }
 
+  /** A page of the history the user reads: the archive, then the live items it does not hold. */
   window(id: string, limit: number, beforeId?: string): TranscriptWindow {
-    const anchor = beforeId === undefined
+    const seqOf = (table: 'session_items' | 'archived_items'): number | null => beforeId === undefined
       ? null
-      : this.db.prepare('SELECT min(seq) AS seq FROM session_items WHERE session_id = ? AND item_id = ?')
+      : this.db.prepare(`SELECT min(seq) AS seq FROM ${table} WHERE session_id = ? AND item_id = ?`)
         .get(id, beforeId)?.seq as number | null
+    // An archived anchor means the page ends before the live items start.
+    const archivedAnchor = seqOf('archived_items')
     // One row more than asked for tells whether older items exist.
-    const rows = this.db
-      .prepare('SELECT json FROM session_items WHERE session_id = ? AND seq <= ? ORDER BY seq DESC LIMIT ?')
-      .all(id, anchor ?? Number.MAX_SAFE_INTEGER, limit + 1)
-    const items = rows.slice(0, limit).reverse().map(r => JSON.parse(r.json as string) as ChatTranscriptItem)
-    return { items, hasMore: rows.length > limit }
+    const wanted = limit + 1
+    const rows = archivedAnchor !== null ? [] : this.db.prepare(`
+      SELECT json FROM session_items AS live WHERE session_id = ? AND seq <= ? AND NOT EXISTS
+        (SELECT 1 FROM archived_items AS old WHERE old.session_id = live.session_id AND old.item_id = live.item_id)
+      ORDER BY seq DESC LIMIT ?`).all(id, seqOf('session_items') ?? Number.MAX_SAFE_INTEGER, wanted)
+    if (rows.length < wanted) {
+      rows.push(...this.db
+        .prepare('SELECT json FROM archived_items WHERE session_id = ? AND seq <= ? ORDER BY seq DESC LIMIT ?')
+        .all(id, archivedAnchor ?? Number.MAX_SAFE_INTEGER, wanted - rows.length))
+    }
+    const items = rows.reverse().map(r => JSON.parse(r.json as string) as ChatTranscriptItem)
+    if (items.length <= limit) return { items, hasMore: false }
+    // A page never opens on a summary cut off from its marker.
+    if (!isCompactionPair(items[0], items[1])) return { items: items.slice(1), hasMore: true }
+    return { items, hasMore: this.hasOlder(id, itemId(items[0])) }
+  }
+
+  private hasOlder(id: string, itemIdAtStart: string): boolean {
+    const older = (table: 'session_items' | 'archived_items'): boolean => this.db.prepare(`
+      SELECT 1 FROM ${table} AS older JOIN ${table} AS first
+        ON first.session_id = older.session_id AND older.seq < first.seq
+      WHERE first.session_id = ? AND first.item_id = ? LIMIT 1`).get(id, itemIdAtStart) !== undefined
+    if (this.isArchived(id, itemIdAtStart)) return older('archived_items')
+    return older('session_items') || this.db.prepare('SELECT 1 FROM archived_items WHERE session_id = ? LIMIT 1').get(id) !== undefined
+  }
+
+  isArchived(id: string, itemIdToFind: string): boolean {
+    return this.db.prepare('SELECT 1 FROM archived_items WHERE session_id = ? AND item_id = ?').get(id, itemIdToFind) !== undefined
+  }
+
+  removeArchived(id: string, itemIdToRemove: string): boolean {
+    return this.db.prepare('DELETE FROM archived_items WHERE session_id = ? AND item_id = ?').run(id, itemIdToRemove).changes > 0
+  }
+
+  /** Drops an archived item and everything archived after it; does nothing when it is not archived. */
+  cutArchive(id: string, fromItemId: string): void {
+    this.db.prepare(`DELETE FROM archived_items WHERE session_id = ? AND seq >=
+      (SELECT min(seq) FROM archived_items WHERE session_id = ? AND item_id = ?)`).run(id, id, fromItemId)
   }
 
   create(session: StoredSession): void {
@@ -172,7 +209,14 @@ export class SessionDbStore {
 
   replaceItems(id: string, items: ChatTranscriptItem[], patch: MetaPatch): void {
     const entry = this.require(id)
+    const archived = new Set(this.db.prepare('SELECT item_id FROM archived_items WHERE session_id = ?').all(id).map(r => r.item_id as string))
+    const dropped = itemsToArchive(archived, entry.session.items, items)
     this.db.transaction(() => {
+      const next = this.db
+        .prepare('SELECT coalesce(max(seq), -1) + 1 AS seq FROM archived_items WHERE session_id = ?')
+        .get(id)?.seq as number
+      const archive = this.db.prepare('INSERT INTO archived_items (session_id, seq, item_id, json) VALUES (?, ?, ?, ?)')
+      dropped.forEach((item, i) => archive.run(id, next + i, itemId(item), JSON.stringify(item)))
       this.db.prepare('DELETE FROM session_items WHERE session_id = ?').run(id)
       items.forEach((item, i) => this.insertItem(id, i, item))
       this.updateRow(id, patch, items.length - entry.seqs.length)

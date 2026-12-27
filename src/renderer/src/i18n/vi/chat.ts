@@ -56,6 +56,7 @@ const viChat: Record<string, string> = {
   'Compacting context…': 'Đang nén ngữ cảnh…',
   'Context compaction failed': 'Nén ngữ cảnh thất bại',
   'Context compacted': 'Đã nén ngữ cảnh',
+  'Meow remembers everything above through this summary': 'Meow nhớ phần phía trên qua bản tóm tắt này',
   'Open sub-agent details': 'Mở chi tiết sub-agent',
   'Something went wrong': 'Đã xảy ra lỗi',
   'Ask the agent to continue from where it stopped': 'Yêu cầu agent viết tiếp từ chỗ đã dừng',

@@ -5,6 +5,7 @@ import type { GitStatus, AgentMode, ChatDelegationMeta, ChatEvent, ChatMessage, 
 import { DRAFT_SESSION_ID } from '@shared/types'
 import { appendStreamDelta } from '@shared/text'
 import { contextTokens } from '@shared/usage'
+import { isCompactionPair } from '@shared/history'
 import BackgroundTasksCard from './BackgroundTasksCard'
 import SessionWelcome from './SessionWelcome'
 import BackgroundShellCard from './BackgroundShellCard'
@@ -21,6 +22,8 @@ import ComputerControlBar from './ComputerControlBar'
 import ToolCluster, { type ClusterStep } from './ToolCluster'
 import TodoCard from './TodoCard'
 import MarkdownText from './MarkdownText'
+import CompactionRow from './CompactionRow'
+import { foldCompactions, type CompactionFeedItem } from './compactionFeed'
 import FeedMessage from './FeedMessage'
 import { openFilePreview } from '../preview/open-preview'
 import BranchChip from './BranchChip'
@@ -39,7 +42,7 @@ type FeedItem =
   | { kind: 'cluster'; id: string; steps: ClusterStep[] }
   | { kind: 'question'; id: string; item: AnsweredQuestion; echoId?: string }
   | { kind: 'error'; id: string; text: string; retryable?: boolean }
-  | { kind: 'compaction'; id: string; running?: boolean; failed?: boolean }
+  | CompactionFeedItem
   | { kind: 'retry'; id: string; attempt: number; maxAttempts: number; delayMs: number; unbounded?: boolean }
   | { kind: 'notice'; id: string; text: string }
   | ({ kind: 'subagent' } & SubagentOverlayItem)
@@ -64,6 +67,8 @@ function toFeedItem(it: ChatTranscriptItem): FeedItem {
   if (it.kind === 'tool') return { kind: 'tool', id: it.tool.id, call: { ...it.tool } }
   return { kind: 'error', id: it.error.id, text: it.error.message, retryable: it.error.retryable }
 }
+
+const toFeedItems = (items: ChatTranscriptItem[]): FeedItem[] => foldCompactions(items, toFeedItem)
 
 function feedItemKey(item: FeedItem): string {
   return item.kind === 'subagent' ? `subagent:${item.taskId}` : `${item.kind}:${item.id}`
@@ -366,9 +371,12 @@ function ChatPanel({ agentId, cwd, git, mode = 'build', variant, onModeChange, o
     if (agentId === DRAFT_SESSION_ID) return
     void window.api.listChatTranscript(agentId).then(({ items: tail, hasMore }) => {
       setItems(prev => {
-        const loaded = tail.map(toFeedItem)
+        const loaded = toFeedItems(tail)
         const loadedKeys = new Set(loaded.map(feedItemKey))
-        const kept = prev.filter(item => !loadedKeys.has(feedItemKey(item)))
+        // The live divider of a compaction has its own id; the stored one replaces it.
+        const summaries = new Set(loaded.flatMap(item => (item.kind === 'compaction' ? [item.summary] : [])))
+        const kept = prev.filter(item => !loadedKeys.has(feedItemKey(item)) &&
+          !(item.kind === 'compaction' && item.summary !== undefined && summaries.has(item.summary)))
         return [...loaded, ...dropEchoedOptimistic(loaded, kept)]
       })
       setHasMore(hasMore)
@@ -378,6 +386,8 @@ function ChatPanel({ agentId, cwd, git, mode = 'build', variant, onModeChange, o
       for (let i = tail.length - 1; i >= 0; i--) {
         const it = tail[i]
         if (it.kind !== 'message') continue
+        // Usage from before a compaction describes a prompt that no longer exists.
+        if (isCompactionPair(tail[i - 1], it)) break
         const tokens = it.message.tokens
         if (it.message.role === 'assistant' && tokens && tokens.output > 0) { used = contextTokens(tokens); break }
       }
@@ -402,7 +412,7 @@ function ChatPanel({ agentId, cwd, git, mode = 'build', variant, onModeChange, o
       .then(({ items: older, hasMore }) => {
         setItems(prev => {
           const existing = new Set(prev.map(i => `${i.kind}:${i.kind === 'subagent' ? i.taskId : i.id}`))
-          const fresh = older.map(toFeedItem).filter(i => !existing.has(`${i.kind}:${i.kind === 'subagent' ? i.taskId : i.id}`))
+          const fresh = toFeedItems(older).filter(i => !existing.has(`${i.kind}:${i.kind === 'subagent' ? i.taskId : i.id}`))
           return [...fresh, ...prev]
         })
         setHasMore(hasMore)
@@ -696,6 +706,7 @@ if (e.type === 'usage') {
       return
     }
     if (e.type === 'compacted' || e.type === 'compaction-failed') {
+      const outcome = e.type === 'compacted' ? { failed: false, summary: e.summary } : { failed: true }
       setItems(prev => {
         // Turn the in-progress line into its final state; if none is pending
         // (e.g. older sessions), just append the result line.
@@ -705,11 +716,11 @@ if (e.type === 'usage') {
         if (running) {
           return prev.map(i =>
             i === running
-              ? { kind: 'compaction', id: running.id, running: false, failed: e.type === 'compaction-failed' }
+              ? { kind: 'compaction', id: running.id, running: false, ...outcome }
               : i
           )
         }
-        return [...prev, { kind: 'compaction', id: 'c-' + Date.now(), failed: e.type === 'compaction-failed' }]
+        return [...prev, { kind: 'compaction', id: 'c-' + Date.now(), ...outcome }]
       })
       return
     }
@@ -1183,11 +1194,7 @@ if (e.type === 'usage') {
         )}
         {feedRows.map((item, index) => {
           if (item.kind === 'compaction') {
-            return (
-              <div key={item.id} className={`chat-compacted ${item.failed ? 'failed' : ''} ${item.running ? 'running' : ''}`}>
-                {item.running ? t('Compacting context…') : (item.failed ? t('Context compaction failed') : t('Context compacted'))}
-              </div>
-            )
+            return <CompactionRow key={item.id} running={item.running} failed={item.failed} summary={item.summary} />
           }
           if (item.kind === 'retry') {
             return (

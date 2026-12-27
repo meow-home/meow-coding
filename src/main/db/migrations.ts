@@ -73,5 +73,14 @@ export const MIGRATIONS: readonly string[] = [
     detail TEXT,
     PRIMARY KEY (agent_id, id)
   );
-  CREATE INDEX task_history_agent ON task_history (agent_id, started_at);`
+  CREATE INDEX task_history_agent ON task_history (agent_id, started_at);`,
+  // What compaction took out of a session's prompt, still shown in the chat.
+  `CREATE TABLE archived_items (
+    session_id TEXT NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
+    seq INTEGER NOT NULL,
+    item_id TEXT NOT NULL,
+    json TEXT NOT NULL,
+    PRIMARY KEY (session_id, seq)
+  );
+  CREATE INDEX archived_items_item ON archived_items (session_id, item_id);`
 ]

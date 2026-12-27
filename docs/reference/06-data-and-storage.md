@@ -85,7 +85,8 @@ SQLite through Node's built-in `node:sqlite` (no native dependency), opened by `
 | Table | Content |
 |---|---|
 | `sessions` | One row per session: ids, title, `message_count`, timestamps, `usage` and `todos` as JSON |
-| `session_items` | One row per transcript item: `(session_id, seq)` key, `item_id` (not unique), the item as JSON. `seq` only orders; gaps are normal |
+| `session_items` | One row per transcript item: `(session_id, seq)` key, `item_id` (not unique), the item as JSON. `seq` only orders; gaps are normal. Holds what the model sees |
+| `archived_items` | Items compaction took out of `session_items`, same columns. The chat shows them in front of the live items; an item in both keeps its archived place |
 | `delegations` | One row per delegation, the record as JSON; `seq` keeps creation order |
 | `subagents` | One row per sub-agent task of a session: `meta` (the Tasks-list row: title, state, times, tools) and `json` (the whole feed record). Written while the run streams (deltas coalesced to 1/s), so the pane and the Tasks list keep their history after a restart; 30-day retention |
 | `task_history` | One row per background shell or watch: label, status, start/end and a JSON detail (command, cwd, exit code, watch target, result). The live stores are in memory, so this is what makes a session's task history survive the process; 30-day retention |
@@ -222,7 +223,7 @@ else:
 
 ## 6.4 Session format
 
-Sessions live in the `sessions` and `session_items` tables of `meow.db` ([6.2a](#62a-the-database-meowdb)).
+Sessions live in the `sessions`, `session_items` and `archived_items` tables of `meow.db` ([6.2a](#62a-the-database-meowdb)).
 `SessionDbStore` (`agent/session-db-store.ts`) makes each change in one transaction that touches only the affected
 rows, and updates its cached copy after the commit. Listing sessions, opening one and reading a transcript window do
 not load the whole transcript; running a turn does.

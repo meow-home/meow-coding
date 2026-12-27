@@ -35,12 +35,19 @@ test('legacy sessions are imported, and new messages survive a killed app', asyn
     mkdirSync(folder, { recursive: true })
     writeFileSync(legacy, [
       { type: 'meta', v: 1, sessionId: 'legacy-1', agentId: 'e2e-meow', projectPath: project, title: 'Old chat', createdAt: 1 },
-      { type: 'message', uuid: 'u1', parentUuid: null, ts: 2, message: { id: 'm1', role: 'user', text: 'from the old format', createdAt: 2 } }
+      { type: 'message', uuid: 'u1', parentUuid: null, ts: 2, message: { id: 'm1', role: 'user', text: 'from the old format', createdAt: 2 } },
+      { type: 'message', uuid: 'u2', parentUuid: 'u1', ts: 3, message: { id: 'c1', role: 'user', text: 'What did we do so far?', createdAt: 3 } },
+      { type: 'message', uuid: 'u3', parentUuid: 'u2', ts: 3, message: { id: 'c2', role: 'assistant', text: 'the summary of before', createdAt: 3 } }
     ].map(r => JSON.stringify(r)).join('\n') + '\n')
     const before = readFileSync(legacy, 'utf-8')
 
     const first = await open()
-    await expect(first.locator('.chat-msg.user').first()).toContainText('from the old format')
+    await expect(first.locator('.chat-msg.user')).toHaveText([/from the old format/])
+    // A compaction reads as one divider that opens onto its summary.
+    await expect(first.getByText('the summary of before')).toHaveCount(0)
+    await first.locator('.chat-compacted-toggle').click()
+    await expect(first.locator('.chat-compaction-summary')).toContainText('the summary of before')
+    if (process.env['MEOW_E2E_SHOT']) await first.screenshot({ path: process.env['MEOW_E2E_SHOT'] })
     await first.locator('.chat-input-field').fill('written to the database')
     await first.locator('.chat-input-field').press('Enter')
     await expect(first.locator('.chat-msg.user').last()).toContainText('written to the database')

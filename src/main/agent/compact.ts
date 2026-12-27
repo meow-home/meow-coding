@@ -4,6 +4,7 @@ import type { LlmClient, LlmStreamOptions } from './llm'
 import { charsForTokens, estimateTokens, estimateUsage } from './token'
 import { DEFAULT_MAX_CONTEXT_TOKENS } from './config'
 import type { CompactionSettings } from '../../shared/types'
+import { COMPACTION_MARKER } from '../../shared/history'
 
 // ---------------------------------------------------------------------------
 // Token-based compaction (modeled on opencode session/compaction.ts)
@@ -117,7 +118,7 @@ function dropOldestSteps(
   return out
 }
 
-export const COMPACTION_MARKER = 'What did we do so far?'
+export { COMPACTION_MARKER }
 
 type Turn = { start: number; end: number }
 

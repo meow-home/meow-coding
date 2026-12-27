@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { ChatErrorItem, ChatMessage, ChatTranscriptItem, ChatTurnContext, SessionSummary, TodoItem, ToolCallData, TranscriptWindow, TranscriptWindowOpts, UsageSummary } from '../../shared/types'
 import type { SessionDbStore, SessionRow } from './session-db-store'
 import { withImagesDropped } from './image-pruning'
+import { itemId } from '../../shared/history'
 
 export const DEFAULT_SESSION_TITLE = 'New session'
 
@@ -19,12 +20,7 @@ export interface StoredSession {
 
 export type { SessionSummary }
 
-/** Stable id of a transcript item, whatever its kind. */
-export function itemId(item: ChatTranscriptItem): string {
-  if (item.kind === 'message') return item.message.id
-  if (item.kind === 'tool') return item.tool.id
-  return item.error.id
-}
+export { itemId }
 
 export function titleFrom(text: string): string {
   const cleanText = text
@@ -100,7 +96,11 @@ export class SessionStore {
     return session
   }
 
-  transcript(id: string): ChatTranscriptItem[] { return this.store.get(id)?.items ?? [] }
+  /**
+   * The full conversation as the user reads it, including what compaction took out of the prompt.
+   * `get(id).items` holds only the part the model still sees.
+   */
+  transcript(id: string): ChatTranscriptItem[] { return this.store.window(id, Number.MAX_SAFE_INTEGER - 1).items }
 
   transcriptWindow(id: string, opts?: TranscriptWindowOpts): TranscriptWindow {
     return this.store.window(id, Math.max(1, Math.trunc(opts?.limit ?? 50)), opts?.beforeId || undefined)
@@ -112,6 +112,7 @@ export class SessionStore {
     if (this.store.has(id)) this.store.saveMeta(id, { todos, updatedAt: this.nextUpdatedAt() })
   }
 
+  /** Replaces what the model sees (compaction, truncation); the items taken out move to the archive. */
   replaceItems(id: string, items: ChatTranscriptItem[]): void {
     if (this.store.has(id)) this.store.replaceItems(id, items, { updatedAt: this.nextUpdatedAt() })
   }
@@ -137,6 +138,7 @@ export class SessionStore {
   }
 
   removeMessage(id: string, messageId: string): void {
+    this.store.removeArchived(id, messageId)
     this.removeWhere(id, it => it.kind === 'message' && it.message.id === messageId)
   }
 
@@ -158,6 +160,8 @@ export class SessionStore {
     if (cut < 0) return []
     const removed = s.items.slice(cut)
     this.store.deleteItems(id, removed.map((_, i) => cut + i), { updatedAt: this.nextUpdatedAt() })
+    // A turn compacted halfway has its request and older steps in the archive too.
+    this.store.cutArchive(id, itemId(removed[0]))
     return removed
   }
 
@@ -178,7 +182,7 @@ export class SessionStore {
     if (!session) return false
     return session.items.some(
       it => it.kind === 'message' && it.message.id === messageId
-    )
+    ) || this.store.isArchived(id, messageId)
   }
 
   /**
@@ -203,7 +207,8 @@ export class SessionStore {
 
   /** Drops a persisted error item (its turn was retried). False when absent. */
   removeError(id: string, errorId: string): boolean {
-    return this.removeWhere(id, it => it.kind === 'error' && it.error.id === errorId)
+    const archived = this.store.removeArchived(id, errorId)
+    return this.removeWhere(id, it => it.kind === 'error' && it.error.id === errorId) || archived
   }
 
   setTitle(id: string, title: string): void {

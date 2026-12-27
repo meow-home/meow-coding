@@ -1355,6 +1355,22 @@ select.input { width: 100%; }
 .chat-compacted::before, .chat-compacted::after {
   content: ""; flex: 1; height: 0.083333rem; background: var(--hairline);
 }
+.chat-compacted-toggle {
+  display: inline-flex; align-items: center; gap: 0.333333rem; padding: 0.166667rem 0.5rem;
+  background: none; border: 0; border-radius: var(--r-pill); cursor: pointer;
+  font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit;
+}
+.chat-compacted-toggle:hover { color: var(--text); background: var(--bg-raised); }
+.chat-compacted-toggle svg { transition: transform 0.15s; }
+.chat-compacted-toggle svg.open { transform: rotate(180deg); }
+.chat-compaction-summary {
+  max-height: 24rem; overflow: auto; margin-top: 0.5rem; padding: 0.75rem 1rem;
+  background: var(--bg-raised); border-radius: 0.75rem;
+}
+/* The panel is the box here, so the message bubble around markdown goes away in every theme. */
+.chat-compaction-summary > .chat-text.chat-md {
+  max-width: none; padding: 0; background: none; border: 0; box-shadow: none; color: var(--text-dim);
+}
 .chat-compacted.failed { color: var(--red); }
 .chat-compacted.failed::before, .chat-compacted.failed::after { background: rgba(224, 108, 117, 0.35); }
 .chat-compacted.running { color: var(--accent); }

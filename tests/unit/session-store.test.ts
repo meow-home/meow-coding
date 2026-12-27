@@ -137,17 +137,19 @@ describe('SessionStore', () => {
     expect(store.todos(other.id)).toEqual([])
   })
 
-  it('replaces the transcript items for a session', () => {
+  it('replaces what the model sees and keeps the history', () => {
     const store = makeStore(dir)
     const a = store.create('agent1', '/p')
     store.appendMessage(a.id, userMessage('hi'))
     expect(store.transcript(a.id)).toHaveLength(1)
     store.replaceItems(a.id, [])
-    expect(store.transcript(a.id)).toHaveLength(0)
+    expect(store.get(a.id)?.items).toHaveLength(0)
+    expect(store.transcript(a.id)).toHaveLength(1)
     store.replaceItems(a.id, [
       { kind: 'message', message: userMessage('compacted') }
     ])
-    expect(store.transcript(a.id)[0].kind).toBe('message')
+    expect(store.get(a.id)?.items).toHaveLength(1)
+    expect(store.transcript(a.id)).toHaveLength(2)
   })
 
   it('stores a turn context on a message copy and persists it across a reload', () => {
