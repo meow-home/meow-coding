@@ -181,6 +181,8 @@ loop:
     tool-call        → accepted: record ToolCallData (SDK-invalid → denied with an error), emit tool-start
     guard verdict ≠ ok → abort the step's stream
     finish / error   → as before (error: compact-on-reject retry)
+    retryable error after output → emit step-discarded{reason:'interrupted'}, back off, re-run the step
+                       (≤ MAX_INTERRUPT_RETRIES = 3 in a row, then keep the partial output and emit error)
   repetition with no calls → this.recovery.onHit('repetition') climbs the ladder (recovery-policy.ts):
     level 1-3 → emit step-discarded{recovery:{level,of:3}}, re-run the step with an ephemeral recoveryNote()
                 (level 2+ also sets antiRepetition; level 3 force-compacts first); transcript untouched
@@ -630,11 +632,19 @@ is unwrapped and its inner cause classified. `AbortError` is never retried.
 A gateway may stream a **bare SSE error chunk** with no numeric HTTP status but a rate-limit marker —
 e.g. `{ message, type: 'rate_limit_error', code: 'RATE_LIMIT' }`. The `code`/`type`/`name` fields are
 matched against `/rate[-_ ]?limit/i`, so such a chunk is treated like a 429 (bounded, not unbounded)
-rather than ending the turn.
+rather than ending the turn. The same goes for a server-side marker in `type`/`code`: `server_error`,
+`internal_server_error`, `overloaded_error` or `upstream_interrupted` — OpenCode Go sends
+`{ message: '… [upstream_interrupted] …', type: 'server_error' }` when the model host behind it drops.
+
+`withRetry` only repeats a request that has produced nothing yet. When a retryable error arrives after
+output, the agent loop discards the step (`step-discarded`, `reason: 'interrupted'`) and runs it again
+after 1, 2 and 4 s (or the provider's `Retry-After`, capped at 60 s). Tool calls only run once the
+stream has ended, so nothing runs twice. The count resets when a step streams to its end; after three
+failures in a row the partial output is persisted and the error card appears.
 
 Server (5xx) and socket errors are classified as **unbounded**: the turn keeps retrying past
 `maxAttempts` until the network/API comes back (Claude CLI-style), with only success or Stop as a way
-out. Rate limits (408/409/425/429, plus a bare `RATE_LIMIT` marker) retry up to `maxAttempts` (10)
+out. Rate limits (408/409/425/429, plus a bare `RATE_LIMIT` or server-error marker) retry up to `maxAttempts` (10)
 and then surface the error.
 
 `onRetry` fires before each real retry, and the manager turns it into a `retry` `ChatEvent` so the

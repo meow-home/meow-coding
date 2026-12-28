@@ -325,6 +325,13 @@ export function createTaskTool(opts: {
             ...(e.call.error !== undefined ? { toolError: e.call.error } : {}),
             parentTaskId: ctx.taskId
           })
+        } else if (e.type === 'step-discarded' && e.reason === 'interrupted') {
+          for (const toolId of e.toolCallIds ?? []) {
+            ctx.emitSubagent?.(id, {
+              sub: 'tool-end', toolId, toolPermission: 'denied',
+              toolError: 'not run: the model stream was interrupted', parentTaskId: ctx.taskId
+            })
+          }
         } else if (e.type === 'done') {
           stopReason = e.reason
           ctx.emitSubagent?.(id, {

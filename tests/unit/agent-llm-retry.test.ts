@@ -68,6 +68,18 @@ describe('classifyLlmError', () => {
     expect(c.unbounded).toBe(false)
   })
 
+  it('classifies a bare server_error chunk as retryable and bounded', () => {
+    const c = classifyLlmError({
+      message: 'Streaming response failed: [upstream_interrupted] upstream stream interrupted before completion',
+      type: 'server_error'
+    })
+    expect(c).toEqual({ retryable: true, unbounded: false })
+    expect(classifyLlmError({ code: 'upstream_interrupted' }).retryable).toBe(true)
+    expect(classifyLlmError({ type: 'overloaded_error' }).retryable).toBe(true)
+    expect(classifyLlmError({ type: 'invalid_request_error', code: 'unknown_error' }).retryable).toBe(false)
+    expect(classifyLlmError({ statusCode: 400, type: 'server_error' }).retryable).toBe(false)
+  })
+
   it('matches rate-limit markers on code, type, or name', () => {
     expect(classifyLlmError({ code: 'rate_limit' }).retryable).toBe(true)
     expect(classifyLlmError({ type: 'RateLimitError' }).retryable).toBe(true)

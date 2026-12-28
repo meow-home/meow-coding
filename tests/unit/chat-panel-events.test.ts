@@ -646,6 +646,55 @@ describe('ChatPanel live event reconciliation', () => {
 })
 
 describe('ChatPanel reasoning across a tool call', () => {
+  it('drops the output of an interrupted stream and shows a retry notice until the re-run streams', async () => {
+    let resolveTranscript!: (page: TranscriptPage) => void
+    const transcript = new Promise<TranscriptPage>(resolve => { resolveTranscript = resolve })
+    let onEvent: ((event: ChatEvent) => void) | undefined
+    const api = new Proxy({}, {
+      get: (_target, key) => {
+        if (key === 'listChatTranscript') return () => transcript
+        if (key === 'onChatEvent') return (listener: (event: ChatEvent) => void) => { onEvent = listener; return () => {} }
+        if (key === 'getAgentVariants' || key === 'getChatTodos' || key === 'listCommands' || key === 'listModels') {
+          return async () => []
+        }
+        if (key === 'getContextInfo') return async () => ({ limit: 128000, compactThreshold: 100000, sessionCost: 0 })
+        if (key === 'isChatRunning') return async () => true
+        if (key === 'getPendingPrompt') return async () => null
+        return async () => undefined
+      }
+    }) as Window['api']
+    Object.defineProperty(window, 'api', { configurable: true, value: api })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+
+    await act(async () => { root?.render(createElement(ChatPanel, { agentId: 'agent-1', cwd: 'C:\repo' })) })
+    await act(async () => { resolveTranscript({ items: [], hasMore: false }); await transcript })
+
+    act(() => onEvent?.({ type: 'step-start', agentId: 'agent-1', step: 1 }))
+    act(() => onEvent?.({ type: 'text-delta', agentId: 'agent-1', delta: 'half an answer' }))
+    act(() => onEvent?.({
+      type: 'tool-start', agentId: 'agent-1',
+      call: { id: 'lost', tool: 'bash', input: { command: 'cat x' }, permission: 'pending' }
+    }))
+    await act(async () => { await new Promise(r => setTimeout(r, 50)) })
+    expect(container.textContent).toContain('half an answer')
+    expect(container.querySelectorAll('.tool-call').length).toBeGreaterThan(0)
+
+    act(() => onEvent?.({
+      type: 'step-discarded', agentId: 'agent-1', reason: 'interrupted', retry: { attempt: 1, of: 3 }, toolCallIds: ['lost']
+    }))
+    expect(container.textContent).not.toContain('half an answer')
+    expect(container.querySelectorAll('.tool-call')).toHaveLength(0)
+    expect(container.textContent).toContain('retrying (1/3)')
+
+    act(() => onEvent?.({ type: 'step-start', agentId: 'agent-1', step: 1 }))
+    act(() => onEvent?.({ type: 'text-delta', agentId: 'agent-1', delta: 'whole answer' }))
+    await act(async () => { await new Promise(r => setTimeout(r, 50)) })
+    expect(container.textContent).toContain('whole answer')
+    expect(container.textContent).not.toContain('retrying (1/3)')
+  })
+
   // A step streams its reasoning, then announces a tool call. The tool-start
   // arrives while the reasoning deltas are still sitting in the rAF buffer, so
   // the bubble must be flushed BEFORE the tool row is appended — otherwise the

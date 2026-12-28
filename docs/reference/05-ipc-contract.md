@@ -287,6 +287,7 @@ The full agent-behavior stream. Every variant carries `agentId`.
 | `reasoning-delta` | `delta: string` | Streamed reasoning text |
 | `step-start` | `step: number` | A model request is about to start (display-only; the UI opens a new bubble for the step) |
 | `step-discarded` | `reason: 'repetition'; recovery?: { level: 1\|2\|3; of: 3 }` | The step's streamed output was dropped by the repetition guard and the step is re-run; `recovery` is present for automatic levels 1-3 (display-only) |
+| `step-discarded` | `reason: 'interrupted'; retry: { attempt, of }; toolCallIds?: string[]` | The stream broke midway with a retryable error; its output and the announced calls in `toolCallIds` (none of which ran) are dropped and the step is re-run after a backoff |
 | `tool-start` | `call: ToolCallData` | A tool call was requested (`permission: 'pending'`) |
 | `tool-result` | `call: ToolCallData` | The tool finished; `output` / `error` / final `permission` are set |
 | `prompt-request` | `promptId`, `kind: 'permission' \| 'question' \| 'computer-access'`, `call?`, `access?` (`ComputerAccessRequest`, for `computer-access`), `question?`, `options?`, `multiple?`, `custom?`, `submitLabel?`, `skipLabel?`, `customLabel?`, `taskId?`, `subagentType?` | The agent is blocked awaiting the user; answer with `respondPrompt` |

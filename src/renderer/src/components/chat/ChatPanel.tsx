@@ -848,16 +848,20 @@ if (e.type === 'usage') {
     if (e.type === 'step-discarded') {
       flushDeltas()
       const drop = new Set(stepBubbleIdsRef.current)
+      const dropCalls = new Set(e.reason === 'interrupted' ? e.toolCallIds : undefined)
       stepBubbleIdsRef.current = []
       stepBubbleIdRef.current = null
+      clearNotice()
       const id = 'n-' + Date.now()
       noticeIdRef.current = id
       setItems(prev => [
-        ...prev.filter(i => !(i.kind === 'message' && drop.has(i.id))),
+        ...prev.filter(i => !(i.kind === 'message' && drop.has(i.id)) && !(i.kind === 'tool' && dropCalls.has(i.id))),
         {
           kind: 'notice',
           id,
-          text: e.recovery
+          text: e.reason === 'interrupted'
+            ? t('[meow] The model stream was interrupted — retrying ({attempt}/{of})', { attempt: e.retry.attempt, of: e.retry.of })
+            : e.recovery
             ? t('[meow] Model started repeating itself — recovering ({level}/{of})', { level: e.recovery.level, of: e.recovery.of })
             : t('[meow] Model kept repeating itself — waiting for your answer')
         }

@@ -44,6 +44,7 @@ const viChat: Record<string, string> = {
   'Retrying now…': 'Đang thử lại…',
   '(attempt {attempt}/{max})': '(lần thử {attempt}/{max})',
   '(attempt {attempt} — waiting for the network/API to recover)': '(lần thử {attempt} — đang chờ mạng/API hồi phục)',
+  '[meow] The model stream was interrupted — retrying ({attempt}/{of})': '[meow] Luồng trả lời của model bị ngắt — đang thử lại ({attempt}/{of})',
   '[meow] Model started repeating itself — recovering ({level}/{of})': '[meow] Model bắt đầu lặp lại — đang khôi phục ({level}/{of})',
   '[meow] Model kept repeating itself — waiting for your answer': '[meow] Model vẫn lặp lại — đang chờ bạn trả lời',
   'The model hit its output limit, so this answer is cut off. Ask it to continue where it stopped.': 'Model đã chạm giới hạn output nên câu trả lời này bị cắt. Hãy yêu cầu model viết tiếp từ chỗ đã dừng.',

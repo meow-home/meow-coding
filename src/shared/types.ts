@@ -415,6 +415,8 @@ export type ChatEvent =
   | { type: 'reasoning-delta'; agentId: string; delta: string }
   | { type: 'step-start'; agentId: string; step: number }
   | { type: 'step-discarded'; agentId: string; reason: 'repetition'; recovery?: { level: 1 | 2 | 3; of: 3 } }
+  /** The stream broke midway; the step runs again. `toolCallIds`: calls already announced that never ran. */
+  | { type: 'step-discarded'; agentId: string; reason: 'interrupted'; retry: { attempt: number; of: number }; toolCallIds?: string[] }
   | { type: 'tool-start'; agentId: string; call: ToolCallData }
   | { type: 'tool-result'; agentId: string; call: ToolCallData }
   | { type: 'prompt-request'; agentId: string; promptId: string

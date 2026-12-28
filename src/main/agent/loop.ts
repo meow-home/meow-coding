@@ -4,7 +4,7 @@ import { appendStreamDelta } from '../../shared/text'
 import type { LlmClient, LlmStreamOptions, LlmStreamPart } from './llm'
 import type { AgentRunContext } from './run-context'
 import { t } from '../i18n'
-import { formatLlmError } from './llm'
+import { abortableSleep, classifyLlmError, formatLlmError, MAX_RETRY_AFTER_MS } from './llm'
 import { toLlmMessages } from './message'
 import { imagesToDrop } from './image-pruning'
 import type { ToLlmOptions, ToolImageOptions, TranscriptItem } from './message'
@@ -151,6 +151,9 @@ const DEFAULT_MAX_STEPS = 0
 // Cost guard only: MIN_COMPACTION_GAIN is what normally stops repeated compaction.
 const MAX_COMPACT_PER_RUN = 10
 const MAX_OVERFLOW_RETRIES = 2
+/** Re-runs in a row of a step whose stream broke after it had already produced output. */
+export const MAX_INTERRUPT_RETRIES = 3
+const INTERRUPT_RETRY_BASE_MS = 1000
 const MIN_COMPACTION_GAIN = 0.2
 export const NOTHING_TO_COMPACT = '[meow] Nothing to compact yet.'
 export const LOW_GAIN_COMPACT = '[meow] Compaction saved little context — the recent steps are most of it.'
@@ -230,6 +233,8 @@ export class SessionRunner {
   // Context-overflow rejects already self-healed in this run — bounded by
   // MAX_OVERFLOW_RETRIES so a prompt truly over the limit emits an error instead of looping.
   private rejectRetriesThisRun = 0
+  // Broken streams re-run in a row; a step that streams to its end resets it.
+  private interruptRetries = 0
   // Set when an automatic compaction shrank the context by less than
   // MIN_COMPACTION_GAIN; later automatic compactions in the run only truncate.
   private compactionStalled = false
@@ -346,6 +351,7 @@ export class SessionRunner {
     this.compactedThisRun = 0
     this.compactionStalled = false
     this.rejectRetriesThisRun = 0
+    this.interruptRetries = 0
     this.lengthResumesThisRun = 0
     this.recovery = recoveryPolicy()
     this.recoveryHitsThisRun = 0
@@ -402,6 +408,23 @@ export class SessionRunner {
         })
       }
       let recover = false
+      // A stream that broke midway is replayed from scratch. No call has run yet
+      // (they run after the stream ends), so nothing happens twice. Returns the
+      // delay before the re-run, or undefined when the error must be surfaced.
+      const discardInterrupted = (retryable: boolean | undefined, after: number | undefined): number | undefined => {
+        if (!retryable || signal?.aborted) return undefined
+        if (!textBuffer && !reasoningBuffer && calls.length === 0) return undefined
+        if (this.interruptRetries >= MAX_INTERRUPT_RETRIES) return undefined
+        const attempt = ++this.interruptRetries
+        this.deps.onEvent({
+          type: 'step-discarded', agentId, reason: 'interrupted',
+          retry: { attempt, of: MAX_INTERRUPT_RETRIES },
+          ...(calls.length > 0 ? { toolCallIds: calls.map(c => c.id) } : {})
+        })
+        pending = { note: false, antiRepetition: false, ...adjust, rerun: true }
+        return Math.min(after ?? INTERRUPT_RETRY_BASE_MS * 2 ** (attempt - 1), MAX_RETRY_AFTER_MS)
+      }
+      let retryDelayMs: number | undefined
       // Each step gets its own controller chained to the run's. Aborting it
       // when the guard cuts a stream short actually cancels the provider's
       // HTTP/SSE request — a `break` out of the `for await` only stops
@@ -482,6 +505,8 @@ export class SessionRunner {
               recover = true
               break
             }
+            retryDelayMs = discardInterrupted(part.retryable, part.retryAfterMs)
+            if (retryDelayMs !== undefined) break
             persistPartial()
             this.deps.onEvent({ type: 'error', agentId, message: part.error ?? 'llm error' })
             return
@@ -496,13 +521,17 @@ export class SessionRunner {
           signal?.removeEventListener('abort', onRunAbort)
           continue
         }
-        persistPartial()
-        if (signal?.aborted) {
-          this.deps.onEvent({ type: 'done', agentId, reason: 'stopped' })
-        } else {
-          this.deps.onEvent({ type: 'error', agentId, message })
+        const { retryable, retryAfterMs } = classifyLlmError(err)
+        retryDelayMs = discardInterrupted(retryable, retryAfterMs)
+        if (retryDelayMs === undefined) {
+          persistPartial()
+          if (signal?.aborted) {
+            this.deps.onEvent({ type: 'done', agentId, reason: 'stopped' })
+          } else {
+            this.deps.onEvent({ type: 'error', agentId, message })
+          }
+          return
         }
-        return
       } finally {
         signal?.removeEventListener('abort', onRunAbort)
       }
@@ -510,6 +539,12 @@ export class SessionRunner {
         stepController.abort()
         continue
       }
+      if (retryDelayMs !== undefined) {
+        stepController.abort()
+        await abortableSleep(retryDelayMs, signal)
+        continue
+      }
+      this.interruptRetries = 0
 
       if (signal?.aborted) {
         persistPartial()

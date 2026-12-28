@@ -400,6 +400,13 @@ function isRateLimitMarker(value: unknown): boolean {
   return typeof value === 'string' && RATE_LIMIT_TEXT.test(value)
 }
 
+// The same kind of bare chunk for a failure on the provider's side, e.g.
+// OpenCode Go's { message: '… [upstream_interrupted] …', type: 'server_error' }.
+const SERVER_ERROR_MARKER = /^(?:internal_)?server_error$|^overloaded_error$|^upstream_interrupted$/i
+function isServerErrorMarker(value: unknown): boolean {
+  return typeof value === 'string' && SERVER_ERROR_MARKER.test(value)
+}
+
 export interface LlmErrorClass {
   retryable: boolean
   retryAfterMs?: number
@@ -436,6 +443,11 @@ export function classifyLlmError(err: unknown): LlmErrorClass {
   // limit: { message, type: 'rate_limit_error', code: 'RATE_LIMIT' }. Treat it
   // like a 429 — bounded, not unbounded — so the turn retries rather than ends.
   if (isRateLimitMarker(e.code) || isRateLimitMarker(e.type) || isRateLimitMarker(e.name)) {
+    return { retryable: true, unbounded: false }
+  }
+  // Bounded too: without a status there is no telling an outage from a request
+  // this provider can never serve.
+  if (isServerErrorMarker(e.code) || isServerErrorMarker(e.type)) {
     return { retryable: true, unbounded: false }
   }
   if (e.code && RETRYABLE_CODES.has(e.code)) return { retryable: true, unbounded: true }
@@ -492,7 +504,8 @@ export function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> 
  * connection used to end the whole turn, losing the work in flight; the AI SDK
  * only retries the initial request, not a failure mid-stream. Once any part has
  * been yielded the attempt is not repeated — replaying would duplicate text the
- * caller already consumed — so the error is surfaced instead.
+ * caller already consumed — so the error is surfaced instead, and the agent loop
+ * decides whether to discard the step and run it again.
  *
  * Rate-limit responses retry up to `maxAttempts` (default 10). Network/server
  * failures (`unbounded`) keep retrying past the cap, like Claude CLI, until the

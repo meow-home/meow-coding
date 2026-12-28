@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { formatToolError, LOW_GAIN_COMPACT, MAX_STOP_BLOCKS, NOTHING_TO_COMPACT, SessionRunner } from '../../src/main/agent/loop'
+import { formatToolError, LOW_GAIN_COMPACT, MAX_INTERRUPT_RETRIES, MAX_STOP_BLOCKS, NOTHING_TO_COMPACT, SessionRunner } from '../../src/main/agent/loop'
 import { CLEARED_OUTPUT, COMPACTION_MARKER, COMPACTION_SYSTEM } from '../../src/main/agent/compact'
 import type { LoopDeps } from '../../src/main/agent/loop'
 import type { LlmClient, LlmStreamOptions, LlmStreamPart } from '../../src/main/agent/llm'
@@ -2234,6 +2234,112 @@ function loopingReasoning(): LlmStreamPart[] {
     { kind: 'finish' as const }
   ]
 }
+
+describe('SessionRunner interrupted stream', () => {
+  const dropped: LlmStreamPart = { kind: 'error', error: 'upstream interrupted', retryable: true, unbounded: false }
+  const partial = (text: string): LlmStreamPart[] => [{ kind: 'reasoning', text }, dropped]
+  const discards = (events: ChatEvent[]) =>
+    events.flatMap(e => (e.type === 'step-discarded' && e.reason === 'interrupted' ? [e] : []))
+
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('discards the partial output and re-runs the same step', async () => {
+    const h = makeHarness()
+    h.llm.queue = [partial('half a thought'), textParts('final answer')]
+    const run = h.runner.run()
+    await vi.advanceTimersByTimeAsync(1000)
+    await run
+
+    expect(h.llm.calls).toHaveLength(2)
+    expect(h.llm.calls[1].messages).toEqual(h.llm.calls[0].messages)
+    expect(discards(h.events)).toEqual([
+      { type: 'step-discarded', agentId: 'a1', reason: 'interrupted', retry: { attempt: 1, of: MAX_INTERRUPT_RETRIES } }
+    ])
+    expect(h.events.flatMap(e => (e.type === 'step-start' ? [e.step] : []))).toEqual([1, 1])
+    expect(JSON.stringify(h.items)).not.toContain('half a thought')
+    expect(doneEvent(h.events).reason).toBe('complete')
+    expect(h.events.some(e => e.type === 'error')).toBe(false)
+  })
+
+  it('never runs a call announced before the break, and runs the replayed one once', async () => {
+    const ran = vi.fn(async () => ({ output: 'ok' }))
+    const h = makeHarness({ tools: new Map([['write', stubTool('write', ran)]]) })
+    const call = (id: string): LlmStreamPart => ({ kind: 'tool-call', toolCallId: id, toolName: 'write', toolInput: {} })
+    h.llm.queue = [[call('lost'), dropped], [call('kept'), { kind: 'finish' }], textParts('done')]
+    const run = h.runner.run()
+    await vi.advanceTimersByTimeAsync(1000)
+    await run
+
+    expect(discards(h.events)[0].toolCallIds).toEqual(['lost'])
+    expect(ran).toHaveBeenCalledTimes(1)
+    expect(h.items.flatMap(i => (i.kind === 'tool' ? [i.tool.id] : []))).toEqual(['kept'])
+  })
+
+  it('surfaces the error and keeps the partial output once the retries run out', async () => {
+    const h = makeHarness()
+    h.llm.queue = Array.from({ length: MAX_INTERRUPT_RETRIES + 1 }, (_, i) => partial(`try ${i + 1}`))
+    const run = h.runner.run()
+    await vi.advanceTimersByTimeAsync(7000)
+    await run
+
+    expect(h.llm.calls).toHaveLength(MAX_INTERRUPT_RETRIES + 1)
+    expect(discards(h.events).map(e => e.retry.attempt)).toEqual([1, 2, 3])
+    expect(h.events.at(-1)).toEqual({ type: 'error', agentId: 'a1', message: 'upstream interrupted' })
+    expect(h.items.map(i => i.kind === 'message' && i.message.reasoning)).toEqual(['try 4'])
+  })
+
+  it('starts counting again after a step that streamed to its end', async () => {
+    const h = makeHarness({ tools: new Map([['write', stubTool('write')]]) })
+    h.llm.queue = [
+      partial('a'),
+      [{ kind: 'tool-call', toolCallId: 't1', toolName: 'write', toolInput: {} }, { kind: 'finish' }],
+      partial('b'),
+      textParts('done')
+    ]
+    const run = h.runner.run()
+    await vi.advanceTimersByTimeAsync(2000)
+    await run
+    expect(discards(h.events).map(e => e.retry.attempt)).toEqual([1, 1])
+  })
+
+  it('re-runs when the stream throws a dropped connection midway', async () => {
+    const h = makeHarness()
+    let calls = 0
+    h.llm.stream = async function* () {
+      if (++calls === 1) {
+        yield { kind: 'text', text: 'half' }
+        throw Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' })
+      }
+      yield* textParts('whole')
+    }
+    const run = h.runner.run()
+    await vi.advanceTimersByTimeAsync(1000)
+    await run
+    expect(h.items.map(i => i.kind === 'message' && i.message.text)).toEqual(['whole'])
+    expect(doneEvent(h.events).reason).toBe('complete')
+  })
+
+  it('does not retry an error that would fail again', async () => {
+    const h = makeHarness()
+    h.llm.queue = [[{ kind: 'text', text: 'half' }, { kind: 'error', error: 'bad request', retryable: false }]]
+    await h.runner.run()
+    expect(h.llm.calls).toHaveLength(1)
+    expect(h.events.at(-1)?.type).toBe('error')
+  })
+
+  it('stops at once when the user presses Stop during the wait', async () => {
+    const h = makeHarness()
+    h.llm.queue = [partial('half')]
+    const controller = new AbortController()
+    const run = h.runner.run(controller.signal)
+    await vi.advanceTimersByTimeAsync(100)
+    controller.abort()
+    await run
+    expect(h.llm.calls).toHaveLength(1)
+    expect(doneEvent(h.events).reason).toBe('stopped')
+  })
+})
 
 describe('SessionRunner stream repetition guard', () => {
   it('discards a repeating stream and re-runs the step with an ephemeral recovery note', async () => {

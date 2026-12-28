@@ -356,7 +356,9 @@ Chat conventions:
   exhausted (level 4, no `recovery` on the event), the notice reads
   `[meow] Model kept repeating itself — waiting for your answer` next to the question popup
   (Continue / Stop / custom text). Choosing Stop, or dismissing the prompt, ends the turn with a
-  `Stopped: …` error (stream or tool wording depending on `stuckCategory`).
+  `Stopped: …` error (stream or tool wording depending on `stuckCategory`). With `reason: 'interrupted'`
+  the notice reads `[meow] The model stream was interrupted — retrying (n/3)` and the step's bubbles and
+  announced tool rows are removed.
 - **Command boxes.** A fenced block in an assistant message whose language is a shell (`bash`, `sh`,
   `shell`, `zsh`, `fish`, `ksh`, `dash`, `powershell`, `pwsh`, `ps1`, `cmd`, `bat`, `batch`) renders as a
   command box instead of a bare `pre`: the command on the left, `Run in terminal` and `Copy command` on
