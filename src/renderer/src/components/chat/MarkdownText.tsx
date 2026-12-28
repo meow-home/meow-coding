@@ -82,6 +82,35 @@ function decorateCommandBlock(doc: Document, pre: Element, runLabel: string, cop
   box.append(pre, actions)
 }
 
+// Every other fence becomes a code panel: a header with the fence's language and
+// a Copy button over the code. The code scrolls below the header, so Copy stays
+// in place on long lines.
+function decorateCodeBlock(doc: Document, pre: Element, language: string, copyLabel: string): void {
+  pre.classList.add('chat-code-text')
+  const box = doc.createElement('div')
+  box.className = 'chat-code'
+  const head = doc.createElement('div')
+  head.className = 'chat-code-head'
+  const lang = doc.createElement('span')
+  lang.className = 'chat-code-lang'
+  lang.textContent = language
+  const copy = doc.createElement('button')
+  copy.type = 'button'
+  copy.className = 'chat-code-copy'
+  copy.dataset.codeCopy = ''
+  setCopyContent(copy, ICON_COPY, copyLabel)
+  head.append(lang, copy)
+  pre.replaceWith(box)
+  box.append(head, pre)
+}
+
+function setCopyContent(button: HTMLElement, icon: string, label: string): void {
+  const text = button.ownerDocument.createElement('span')
+  text.textContent = label
+  button.innerHTML = icon
+  button.append(text)
+}
+
 function commandText(button: HTMLElement): string {
   const code = button.closest('.chat-cmd')?.querySelector('.chat-cmd-text')
   return (code?.textContent ?? '').replace(/\s+$/, '')
@@ -92,6 +121,9 @@ export default function MarkdownText({ text, onOpenFile, onRunCommand }: Props) 
   const canRun = Boolean(onRunCommand)
   const runLabel = t('Run in terminal')
   const copyLabel = t('Copy command')
+  const copyCodeLabel = t('Copy')
+  const copiedLabel = t('Copied!')
+  const codeLabel = t('Code')
   const html = useMemo(() => {
     const raw = marked.parse(escapeSingleDollars(normalizeMarkdownTables(text)), { async: false }) as string
     const sanitized = DOMPurify.sanitize(raw, DOMPURIFY_CONFIG)
@@ -118,17 +150,18 @@ export default function MarkdownText({ text, onOpenFile, onRunCommand }: Props) 
         code.classList.add('chat-file-link')
       }
     })
-    if (canRun) {
-      doc.querySelectorAll('pre > code').forEach(code => {
-        const pre = code.parentElement
-        if (!pre) return
-        if (shellLanguage(code.className.match(/(?:^|\s)language-(\S+)/)?.[1])) {
-          decorateCommandBlock(doc, pre, runLabel, copyLabel)
-        }
-      })
-    }
+    doc.querySelectorAll('pre > code').forEach(code => {
+      const pre = code.parentElement
+      if (!pre) return
+      const language = code.className.match(/(?:^|\s)language-(\S+)/)?.[1]
+      if (canRun && shellLanguage(language)) {
+        decorateCommandBlock(doc, pre, runLabel, copyLabel)
+      } else {
+        decorateCodeBlock(doc, pre, language ?? codeLabel, copyCodeLabel)
+      }
+    })
     return doc.body.innerHTML
-  }, [text, canRun, runLabel, copyLabel])
+  }, [text, canRun, runLabel, copyLabel, copyCodeLabel, codeLabel])
 
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-cmd-action]')
@@ -147,6 +180,19 @@ export default function MarkdownText({ text, onOpenFile, onRunCommand }: Props) 
           }, 1500)
         }).catch(() => {})
       }
+      return
+    }
+    const copyBtn = (e.target as HTMLElement).closest<HTMLElement>('[data-code-copy]')
+    if (copyBtn) {
+      const code = copyBtn.closest('.chat-code')?.querySelector('.chat-code-text')?.textContent ?? ''
+      void navigator.clipboard.writeText(code.replace(/\n$/, '')).then(() => {
+        copyBtn.classList.add('copied')
+        setCopyContent(copyBtn, ICON_CHECK, copiedLabel)
+        setTimeout(() => {
+          copyBtn.classList.remove('copied')
+          setCopyContent(copyBtn, ICON_COPY, copyCodeLabel)
+        }, 1500)
+      }).catch(() => {})
       return
     }
     if (!onOpenFile) return

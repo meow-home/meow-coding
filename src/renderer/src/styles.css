@@ -502,7 +502,7 @@
   padding: 0.75rem 0.916667rem;
 }
 [data-theme^="macos"] .chat-md blockquote { border-left: 0.25rem solid var(--accent-border); }
-[data-theme^="macos"] .chat-md .chat-cmd { border: 0; border-radius: 0.833333rem; background: var(--bg-code); }
+[data-theme^="macos"] .chat-md :is(.chat-cmd, .chat-code) { border: 0; border-radius: 0.833333rem; background: var(--bg-code); }
 [data-theme^="macos"] .chat-md .chat-cmd-actions { border-left: 0; }
 
 /* Cards — 12px and a hairline; the header strip is one step below white. The
@@ -3397,6 +3397,35 @@ span.computer-access-icon { border-radius: var(--radius-sm); background: var(--b
   font-size: 0.88em; line-height: 1.4;
 }
 .chat-md pre code { background: transparent; border: none; padding: 0; }
+/* Code panel: every other fence. The header names the language and holds Copy;
+   the code scrolls on its own below it. */
+.chat-md .chat-code {
+  margin: 0.5rem 0; overflow: hidden; background: var(--bg-code);
+  border: 0.083333rem solid var(--hairline); border-radius: var(--radius);
+}
+.chat-code-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.666667rem;
+  padding: 0.25rem 0.333333rem 0.25rem 0.833333rem; user-select: none;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.chat-code-lang {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text-dim); font-family: var(--font-mono); font-size: var(--fs-xs);
+}
+.chat-code-copy {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.333333rem;
+  height: 1.666667rem; padding: 0 0.5rem;
+  background: transparent; border: none; border-radius: var(--radius-sm);
+  color: var(--text-dim); font-family: var(--font-ui); font-size: var(--fs-sm); cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.chat-code-copy:hover, .chat-code-copy:focus-visible { background: var(--bg-hover); color: var(--text-strong); }
+.chat-code-copy.copied { color: var(--green); }
+.chat-md .chat-code pre.chat-code-text {
+  margin: 0; padding: 0.666667rem 0.833333rem;
+  border: none; border-radius: 0; background: transparent; line-height: 1.5;
+}
+.chat-md .chat-code pre code { color: var(--text); }
 /* Command box: a shell fence the user can run in the session terminal or copy.
    The code scrolls on its own so the actions never slide out of view. */
 .chat-md .chat-cmd {
@@ -3815,14 +3844,10 @@ span.computer-access-icon { border-radius: var(--radius-sm); background: var(--b
   max-width: none; background: transparent; border: none; padding: 0; box-shadow: none;
   font-size: var(--fs-base);
 }
-/* In the viewer, wide blocks (code, tables) stretch to natural width and the
-   body owns the horizontal scrollbar; paragraphs still wrap. */
-.viewer-md .chat-md pre,
+/* In the viewer, wide tables stretch to natural width and the body owns their
+   horizontal scrollbar; code panels scroll inside themselves, paragraphs wrap. */
 .viewer-md .chat-md table {
   width: max-content; min-width: 100%;
-}
-.viewer-md .chat-md pre {
-  overflow-x: visible;
 }
 /* The universal * { border-radius } rule rounds every element; the file
    content area stays square (VS Code-like). */
@@ -6134,7 +6159,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 [data-theme^="bento"] :is(.chat-prompt-toggle, .chat-prompt-close) { border-radius: 50%; color: inherit; }
 [data-theme^="bento"] :is(.chat-prompt-toggle, .chat-prompt-close):hover { background: var(--bg-panel); }
 [data-theme^="bento"] :is(.chat-prompt-text, .chat-prompt-collapsed-text) code { background: var(--bg-panel); color: var(--text); }
-[data-theme^="bento"] :is(.chat-prompt-text, .chat-prompt-collapsed-text) .chat-md :is(pre, .chat-cmd) { background: var(--bg-panel); }
+[data-theme^="bento"] :is(.chat-prompt-text, .chat-prompt-collapsed-text) .chat-md :is(.chat-code, .chat-cmd) { background: var(--bg-panel); }
 [data-theme^="bento"] :is(.chat-prompt-text, .chat-prompt-collapsed-text, .chat-prompt-hint, .chat-prompt-input-hint, .chat-prompt-multi-hint) { color: var(--text); }
 [data-theme^="bento"] .chat-options { gap: 0.333333rem; }
 [data-theme^="bento"] .chat-option { background: var(--bg-panel); border-radius: 1.166667rem; padding: 0.666667rem 0.833333rem; }

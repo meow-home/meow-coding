@@ -63,6 +63,7 @@ const viChat: Record<string, string> = {
   'Ask the agent to continue from where it stopped': 'Yêu cầu agent viết tiếp từ chỗ đã dừng',
   Retry: 'Thử lại',
   Copy: 'Sao chép',
+  Code: 'Mã',
   'Copy error text': 'Sao chép nội dung lỗi',
   'The chat view hit an unexpected error.': 'Khung chat gặp lỗi không mong muốn.',
   'Reload chat view': 'Tải lại khung chat',

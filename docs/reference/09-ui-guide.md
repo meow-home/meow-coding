@@ -328,7 +328,7 @@ toggle (`PanelToolbar`), so the pane keeps no header row of its own. `App` handl
 | `ComputerAccessCard.tsx` | Approval card for desktop apps (prompt kind `computer-access`): the model's reason as plain text under **Meow says**, then icon, name, warning and access level per app. Focus starts on **Deny**; the 1/2/3 keys of the permission prompt do not apply. With `fullControl` it asks to take over the computer and explains Esc |
 | `ComputerControlBar.tsx` | Bar above the composer while the session uses a desktop app: `Meow is using <app>`, or that it controls the computer, and **Stop** |
 | `DiffView.tsx` | Inline diff for edit-style tool calls |
-| `MarkdownText.tsx` | `marked` + `DOMPurify.sanitize`; with `onRunCommand` (assistant feed only) a shell fence becomes a `.chat-cmd` box with Run in terminal / Copy command |
+| `MarkdownText.tsx` | `marked` + `DOMPurify.sanitize`; with `onRunCommand` (assistant feed only) a shell fence becomes a `.chat-cmd` box with Run in terminal / Copy command; every other fence becomes a `.chat-code` panel (language header + Copy) |
 | `markdownTable.ts` | `normalizeMarkdownTables` — repairs table pipes before rendering |
 | `markdownPaths.ts` | Turns file paths in markdown into clickable `openFile` links |
 | `commandBlocks.ts` | `shellLanguage` (which fence languages get a command box; `console`/`terminal` excluded) and `toTerminalInput` (a fenced block → one PTY write) |
@@ -365,9 +365,12 @@ Chat conventions:
   the right (`.chat-cmd`, always visible but dimmed until hover/focus). Run opens this session's
   pane on a terminal tab and types the whole block there (`App.handleRunCommand` →
   `pickTerminalForCommand`); Copy writes the command to the clipboard and flashes a check for 1.5 s.
-  `console`/`terminal` fences stay plain code — they mix a prompt with its output, so replaying them
+  `console`/`terminal` fences are not runnable — they mix a prompt with its output, so replaying them
   would run the wrong thing. Question prompts, sub-agent output, the Preview panel and the update dialog
-  render `MarkdownText` without `onRunCommand`, so they keep plain code blocks.
+  render `MarkdownText` without `onRunCommand`, so their shell fences are code panels.
+- **Code panels.** Every fence that is not a command box renders as `.chat-code`: a header with the fence's
+  language (`Code` when it has none) and a `Copy` button (reads `Copied!` for 1.5 s), over code that scrolls
+  horizontally inside the panel, so Copy stays in place. The rendered Markdown file view uses the same panel.
 - **Prompt placement.** The permission/question prompt is the **last row of the feed**
   (`.chat-prompt` inside `.chat-feed-content`, before the `chat-latest-boundary` anchor) — the
   meow-chatui `PromptCard` placement — so it scrolls with the transcript it interrupts instead of

@@ -6,7 +6,7 @@ import path from 'node:path'
 // A shell fence in an assistant message renders as a command box: the command
 // with Run in terminal / Copy command. Run opens this session's terminal panel
 // and types the block there (a fresh tab when the session has none); Copy puts
-// the command on the clipboard. Non-shell fences must stay plain code blocks.
+// the command on the clipboard. Other fences are code panels with Copy only.
 
 const COMMAND = 'echo meow-cmd-ok'
 
@@ -74,8 +74,14 @@ test('a shell fence in the chat runs in the session terminal and copies to the c
     const box = window.locator('.chat-cmd')
     await expect(box).toHaveCount(1)
     await expect(box.locator('.chat-cmd-text')).toHaveText(COMMAND)
-    // `console` fences mix a prompt with its output and stay plain code.
-    await expect(window.locator('.chat-md > pre')).toHaveCount(1)
+    // `console` fences mix a prompt with its output and are not runnable.
+    const panel = window.locator('.chat-md > .chat-code')
+    await expect(panel).toHaveCount(1)
+    await expect(panel.locator('.chat-code-lang')).toHaveText('console')
+    await panel.locator('.chat-code-copy').click()
+    await expect
+      .poll(async () => app.evaluate(({ clipboard }) => clipboard.readText().replace(/\r\n/g, '\n')))
+      .toBe('$ npm test\nok')
 
     await app.evaluate(({ clipboard }) => clipboard.writeText(''))
     await box.locator('button[aria-label="Copy command"]').click()

@@ -48,7 +48,7 @@ describe('MarkdownText command boxes', () => {
     expect(container.textContent).toContain('Run this:')
   })
 
-  it('leaves non-shell fences as plain code blocks', () => {
+  it('renders non-shell fences as code panels, not command boxes', () => {
     render('```ts\nconst a = 1\n```\n\n```console\n$ npm test\nok\n```\n', vi.fn())
 
     expect(boxes()).toHaveLength(0)
@@ -60,6 +60,28 @@ describe('MarkdownText command boxes', () => {
 
     expect(boxes()).toHaveLength(0)
     expect(container.querySelector('pre')?.textContent).toBe('git status\n')
+  })
+
+  it('gives other fences a header with the language and a Copy button', async () => {
+    const onOpenFile = vi.fn()
+    act(() => {
+      root.render(createElement(MarkdownText, {
+        text: '```ts\nif (a) {\n  b()\n}\n```\n\n```\nsrc/a.ts\n```\n', onRunCommand: vi.fn(), onOpenFile
+      }))
+    })
+    const panels = [...container.querySelectorAll<HTMLElement>('.chat-code')]
+    expect(panels.map(p => p.querySelector('.chat-code-lang')?.textContent)).toEqual(['ts', 'Code'])
+
+    const copy = panels[0].querySelector<HTMLButtonElement>('.chat-code-copy')!
+    expect(copy.textContent).toBe('Copy')
+    await act(async () => {
+      copy.click()
+      await Promise.resolve()
+    })
+
+    expect(copied).toEqual(['if (a) {\n  b()\n}'])
+    expect(copy.textContent).toBe('Copied!')
+    expect(onOpenFile).not.toHaveBeenCalled()
   })
 
   it('hands the whole block to onRunCommand', () => {
