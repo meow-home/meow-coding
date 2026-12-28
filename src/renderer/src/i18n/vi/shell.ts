@@ -20,6 +20,7 @@ const viShell: Record<string, string> = {
   'menu {name}': 'menu {name}',
   'Open Folder': 'Mở thư mục',
   'Open in VS Code': 'Mở trong VS Code',
+  'Copy session ID': 'Sao chép ID session',
   'Delete session': 'Xóa session',
   'Delete session "{name}"? This cannot be undone.': 'Xóa session "{name}"? Không thể hoàn tác.',
   Delete: 'Xóa',

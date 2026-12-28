@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MoreVertical } from './icons'
 import type { AgentState } from '@shared/types'
+import { DRAFT_SESSION_ID } from '@shared/types'
 import BaseDropdown from './common/BaseDropdown'
 import ConfirmDialog from './ConfirmDialog'
 import RemoteButton from './remote/RemoteButton'
@@ -69,6 +70,14 @@ export default function SessionTitle({ agentId, name, state, waiting = false, cw
             </button>
             <div className="menu-sep" aria-hidden="true" />
           </>
+        )}
+        {agentId !== DRAFT_SESSION_ID && (
+          <button
+            className="menu-item"
+            onClick={() => { close(); void navigator.clipboard.writeText(agentId).catch(() => {}) }}
+          >
+            {t('Copy session ID')}
+          </button>
         )}
         <button className="menu-item danger" onClick={() => { close(); setConfirmRemove(true) }}>
           {t('Delete session')}

@@ -356,6 +356,7 @@ export default function Sidebar({
                       )}
                       <span className={`session-dot session-status-${status}`} aria-label={t(status)} />
                       <SessionRowMenu
+                        sessionId={s.id}
                         running={running}
                         onRename={name => onRenameSession(ws.projectPath, s.id, name)}
                         onDelete={() => onDeleteSession(ws.projectPath, s.id)}
@@ -433,11 +434,12 @@ export default function Sidebar({
 }
 
 /**
- * Per-session `...` menu: Rename (inline input), Delete (always) and Stop (only
- * while running). Owns its own outside-click handling — `open` is local state,
+ * Per-session `...` menu: Rename (inline input), Copy session ID, Delete (always)
+ * and Stop (only while running). Owns its own outside-click handling — `open` is local state,
  * so Sidebar's document listener cannot close it.
  */
-function SessionRowMenu({ running, onRename, onDelete, onStop }: {
+function SessionRowMenu({ sessionId, running, onRename, onDelete, onStop }: {
+  sessionId: string
   running: boolean
   onRename: (name: string) => void
   onDelete: () => void
@@ -468,6 +470,12 @@ function SessionRowMenu({ running, onRename, onDelete, onStop }: {
       >
         <button className="menu-item" onClick={() => { setOpen(false); setRenaming(true) }}>
           {t('Rename')}
+        </button>
+        <button
+          className="menu-item"
+          onClick={() => { setOpen(false); void navigator.clipboard.writeText(sessionId).catch(() => {}) }}
+        >
+          {t('Copy session ID')}
         </button>
         {running && (
           <button className="menu-item" onClick={() => { setOpen(false); onStop() }}>
