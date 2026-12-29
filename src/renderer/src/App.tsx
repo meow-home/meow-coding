@@ -64,7 +64,7 @@ const NO_BUFFERS: Record<string, FileBuffer> = {}
 // `workspace-active` wrapper, so hidden ChatPanels keep streaming events.
 function WorkspaceView({
   runtime, backgrounds, activeSessionByPath, onActiveChange, onSendDraftMessage, onToggleTerminal, onTogglePane, onToggleBrowser, onRunCommand, onOpenSubagent,
-  onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch
+  onOpenTasks, onOpenGit, onForkSession, projects, onSelectProject, onChooseFolder, onStartFromScratch
 }: {
   runtime: WorkspaceRuntime
   backgrounds: Record<string, boolean>
@@ -78,6 +78,7 @@ function WorkspaceView({
   onOpenSubagent: (item: SubagentOverlayItem) => void
   onOpenTasks: (id: string, monitorId?: string, subagentId?: string) => void
   onOpenGit: (path: string) => void
+  onForkSession: (id: string, messageId?: string) => void
   projects: { path: string; name: string; scratch?: boolean }[]
   onSelectProject: (path: string) => void
   onChooseFolder: () => void
@@ -131,6 +132,7 @@ function WorkspaceView({
         onOpenSubagent={onOpenSubagent}
         onOpenTasks={onOpenTasks}
         onOpenGit={onOpenGit}
+        onForkSession={onForkSession}
         projects={projects}
         onSelectProject={onSelectProject}
         onChooseFolder={onChooseFolder}
@@ -991,6 +993,26 @@ export default function App() {
     handleWorkspaceActiveChange(path, id)
   }, [activate, handleWorkspaceActiveChange])
 
+  // Forks a session, whole (session menus) or up to one message (chat), and opens the copy.
+  const forkingRef = useRef(false)
+  const onForkSession = useCallback(async (id: string, messageId?: string) => {
+    if (forkingRef.current) return
+    forkingRef.current = true
+    try {
+      const { runtime, agentId } = await window.api.forkSession(id, messageId)
+      const path = runtime.workspace.projectPath
+      setRuntimes(prev => (prev[path]
+        ? { ...prev, [path]: { ...prev[path], ...runtime, git: prev[path].git } }
+        : prev))
+      onSelectSession(path, agentId)
+      await refreshWorkspaces()
+    } catch (err) {
+      void window.api.writeSystemLog('ERROR', `fork session failed: ${String(err)}`)
+    } finally {
+      forkingRef.current = false
+    }
+  }, [onSelectSession, refreshWorkspaces])
+
   const onRenameSession = useCallback(async (path: string, id: string, name: string) => {
     try {
       await window.api.renameAgent(path, id, name)
@@ -1142,6 +1164,7 @@ export default function App() {
             state={activePane.state}
             waiting={Boolean(activePath && needsInput[activePath]?.includes(activePane.agent.id))}
             cwd={activePane.agent.cwd}
+            onFork={() => void onForkSession(activePane.agent.id)}
             onRemove={() => { if (activePath) handleRemovePane(activePath, activePane.agent.id) }}
             onOpenRemoteSettings={() => { setSettingsTab('remote'); setShowSettings(true) }}
           />
@@ -1185,6 +1208,7 @@ export default function App() {
             onRenameSession={onRenameSession}
             onDeleteSession={onDeleteSession}
             onStopSession={onStopSession}
+            onForkSession={onForkSession}
             onOpenSettings={() => { setSettingsTab('providers'); setShowSettings(true); setSidebarHovered(false) }}
             onOpenGit={path => { handleOpenGit(path); setSidebarHovered(false) }}
             onReorder={handleReorderWorkspaces}
@@ -1208,6 +1232,7 @@ export default function App() {
             onRenameSession={onRenameSession}
             onDeleteSession={onDeleteSession}
             onStopSession={onStopSession}
+            onForkSession={onForkSession}
             onOpenSettings={() => { setSettingsTab('providers'); setShowSettings(true) }}
             onOpenGit={handleOpenGit}
             onReorder={handleReorderWorkspaces}
@@ -1234,6 +1259,7 @@ export default function App() {
                   onOpenSubagent={handleOpenSubagent}
                   onOpenTasks={handleOpenTasks}
                   onOpenGit={handleOpenGit}
+                  onForkSession={onForkSession}
                   projects={projectOptions}
                   onSelectProject={onNewSession}
                   onChooseFolder={handleChooseFolder}
@@ -1261,6 +1287,7 @@ export default function App() {
                     onOpenSubagent={handleOpenSubagent}
                     onOpenTasks={handleOpenTasks}
                     onOpenGit={handleOpenGit}
+                    onForkSession={onForkSession}
                     projects={projectOptions}
                     onSelectProject={onNewSession}
                     onChooseFolder={handleChooseFolder}

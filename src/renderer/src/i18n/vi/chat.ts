@@ -33,6 +33,7 @@ const viChat: Record<string, string> = {
   '{n} words': '{n} từ',
   'Copied!': 'Đã sao chép!',
   'Copy message': 'Sao chép tin nhắn',
+  'Fork chat from here': 'Rẽ nhánh chat từ đây',
   delegation: 'ủy thác',
   'CLI agent: {name}': 'agent CLI: {name}',
   'From {name}': 'Từ {name}',

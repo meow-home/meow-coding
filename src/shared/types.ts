@@ -466,6 +466,8 @@ export type ChatEvent =
   /** An assistant-side message appended outside the turn (a background shell's
    *  exit notice), pushed so the feed shows the row without a reload. */
   | { type: 'message-appended'; agentId: string; message: ChatMessage }
+  /** The running step's assistant message was saved: the id its streamed bubble goes by in the transcript. */
+  | { type: 'assistant-stored'; agentId: string; messageId: string }
   | { type: 'message-removed'; agentId: string; messageId: string }
   | { type: 'session-created'; agentId: string }
 

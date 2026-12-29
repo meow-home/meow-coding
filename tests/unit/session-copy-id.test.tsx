@@ -25,7 +25,7 @@ function renderTitle(agentId: string): void {
   act(() => {
     root.render(createElement(SessionTitle, {
       agentId, name: 'Fix login', state: { id: agentId, status: 'idle', exitCode: null } as never,
-      onRemove: vi.fn(), onOpenRemoteSettings: vi.fn()
+      onFork: vi.fn(), onRemove: vi.fn(), onOpenRemoteSettings: vi.fn()
     }))
   })
   openMenu('[title="Session menu"]')
@@ -68,7 +68,7 @@ describe('Copy session ID', () => {
       root.render(createElement(Sidebar, {
         workspaces: [workspace], needsInput: {}, activePath: '/p', runtimes: {}, activeSessionByPath: {},
         onOpen: vi.fn(), onRemove: vi.fn(), onRefresh: vi.fn(), onOpenSettings: vi.fn(), onOpenGit: vi.fn(),
-        onNewSession: vi.fn(), onSelectSession, onRenameSession: vi.fn(), onDeleteSession: vi.fn(), onStopSession: vi.fn()
+        onNewSession: vi.fn(), onSelectSession, onRenameSession: vi.fn(), onDeleteSession: vi.fn(), onStopSession: vi.fn(), onForkSession: vi.fn()
       }))
     })
     openMenu('.session-menu [title="Session menu"]')

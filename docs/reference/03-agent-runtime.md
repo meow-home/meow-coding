@@ -793,6 +793,25 @@ finishes.
 - The redo stack is cleared whenever a new turn starts.
 - The `revert` tool exposes the same snapshot store to the model.
 
+### Forking a session
+
+`MainApp.forkSession(agentId, throughMessageId?)` adds a session with the source's name (`Name (fork)`,
+`Name (fork 2)`, …), cwd, model, account, variant and mode, then `MeowAgentManager.forkSession` copies the
+transcript through `SessionStore.fork`. The source is only read, so it may be running.
+
+- Without a message id everything is copied, except the empty assistant message of a step whose tools are
+  still running. With one, the copy ends at that message, and the todo list is the one of the last
+  `todowrite` before it.
+- The archive is copied too, so the fork shows the full history. When the fork point was archived by a later
+  compaction, `forkHistory` rebuilds the prompt of that time: the last summary before the point (plus the
+  request, if that turn was compacted halfway) and what followed it, or all messages when there was none.
+- Tool images are copied into the new session's folder, because deleting a session deletes its folder.
+- Not carried over: usage and cost (start at zero), undo history, sub-agent and task history, terminals, remote
+  control and the parent of a sub-session. Files on disk are shared and stay as they are.
+  `delegate_result` still answers only the session that delegated.
+- The feed needs the stored id of an answer it streamed: `assistant-stored` carries it, and the fork button
+  appears only then.
+
 ## 3.13 Slash commands
 
 `src/main/agent/commands.ts`, dispatched by `MeowAgentManager.runCommand`.

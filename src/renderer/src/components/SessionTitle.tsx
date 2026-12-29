@@ -14,6 +14,7 @@ interface Props {
   /** A permission or question prompt is pending in this session. */
   waiting?: boolean
   cwd?: string
+  onFork: () => void
   onRemove: () => void
   onOpenRemoteSettings: () => void
 }
@@ -28,7 +29,7 @@ const STATUS_LABEL: Record<AgentState['status'], string> = {
  * the `⋮` menu. There is no separate pane header row — the chat pane starts right at
  * the top, and the title must ellipsize instead of pushing the tools off the bar.
  */
-export default function SessionTitle({ agentId, name, state, waiting = false, cwd, onRemove, onOpenRemoteSettings }: Props) {
+export default function SessionTitle({ agentId, name, state, waiting = false, cwd, onFork, onRemove, onOpenRemoteSettings }: Props) {
   const t = useT()
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -70,6 +71,11 @@ export default function SessionTitle({ agentId, name, state, waiting = false, cw
             </button>
             <div className="menu-sep" aria-hidden="true" />
           </>
+        )}
+        {agentId !== DRAFT_SESSION_ID && (
+          <button className="menu-item" onClick={() => { close(); onFork() }}>
+            {t('Fork session')}
+          </button>
         )}
         {agentId !== DRAFT_SESSION_ID && (
           <button

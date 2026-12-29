@@ -38,7 +38,7 @@ import { useT } from '../../i18n'
 import { useRichT } from '../../i18n/rich'
 
 type FeedItem =
-  | { kind: 'message'; id: string; role: ChatMessage['role']; text: string; reasoning?: string; images?: ImageAttachment[]; delegation?: ChatDelegationMeta; notice?: ChatNotice; via?: 'remote' }
+  | { kind: 'message'; id: string; role: ChatMessage['role']; text: string; reasoning?: string; images?: ImageAttachment[]; delegation?: ChatDelegationMeta; notice?: ChatNotice; via?: 'remote'; storedId?: string }
   | { kind: 'tool'; id: string; call: ToolCallData }
   | { kind: 'cluster'; id: string; steps: ClusterStep[] }
   | { kind: 'question'; id: string; item: AnsweredQuestion; echoId?: string }
@@ -62,7 +62,7 @@ function toFeedItem(it: ChatTranscriptItem): FeedItem {
       kind: 'message', id: it.message.id, role: it.message.role,
       text: it.message.displayText ?? it.message.text,
       reasoning: it.message.reasoning, images: it.message.images, delegation: it.message.delegation,
-      notice: it.message.notice, via: it.message.via
+      notice: it.message.notice, via: it.message.via, storedId: it.message.id
     }
   }
   if (it.kind === 'tool') return { kind: 'tool', id: it.tool.id, call: { ...it.tool } }
@@ -197,6 +197,8 @@ interface Props {
   /** Runs a command from a chat command box in this session's terminal panel. */
   onRunCommand?: (command: string) => void
   onOpenGit?: (path: string) => void
+  /** Opens a new session holding this chat up to and including the message. */
+  onFork?: (messageId: string) => void
   /** Known project folders — the footer picker's options while this session is new. */
   projects?: { path: string; name: string; scratch?: boolean }[]
   onSelectProject?: (path: string) => void
@@ -224,7 +226,7 @@ function RetryCountdown({ id, attempt, maxAttempts, delayMs, unbounded }: { id: 
   )
 }
 
-function ChatPanel({ agentId, cwd, git, mode = 'build', variant, onModeChange, onVariantChange, onSendDraftMessage, onOpenSubagent, onOpenTasks, onRunCommand, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
+function ChatPanel({ agentId, cwd, git, mode = 'build', variant, onModeChange, onVariantChange, onSendDraftMessage, onOpenSubagent, onOpenTasks, onRunCommand, onOpenGit, onFork, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
   const t = useT()
   const rich = useRichT()
   const [items, setItems] = useState<FeedItem[]>([])
@@ -838,6 +840,14 @@ if (e.type === 'usage') {
       setPendingPrompt(cur => cur?.promptId === e.promptId ? null : cur)
       return
     }
+    if (e.type === 'assistant-stored') {
+      flushDeltas()
+      const bubbleId = stepBubbleIdRef.current
+      if (bubbleId) {
+        setItems(prev => prev.map(i => (i.kind === 'message' && i.id === bubbleId ? { ...i, storedId: e.messageId } : i)))
+      }
+      return
+    }
     if (e.type === 'step-start') {
       flushDeltas()
       newBubbleRef.current = true
@@ -1233,6 +1243,8 @@ if (e.type === 'usage') {
                 images={item.images}
                 delegation={item.delegation}
                 via={item.via}
+                forkId={item.storedId}
+                onFork={onFork}
                 commands={commands}
                 cwd={cwd}
                 onOpenImage={setLightboxUrl}

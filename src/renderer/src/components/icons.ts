@@ -146,6 +146,7 @@ export const Code2 = Code
 export const Terminal = icon('terminal', { solid: [PROMPT] })
 export const SquareTerminal = icon('square-terminal', { solid: [PROMPT] })
 export const Diff = icon('diff', { solid: [TILE + plus(12, 9.5, 3.5) + bar([[9.5, 16.3], [14.5, 16.3]])] })
+export const GitFork = icon('git-fork', { solid: [dot(7, 6, 2.5), dot(17, 6, 2.5), dot(12, 18, 2.5)], line: ['M7 8.5c0 4 5 2.5 5 7', 'M17 8.5c0 4-5 2.5-5 7'] })
 export const GitBranch = icon('git-branch', { solid: [dot(7, 6, 2.5), dot(7, 18, 2.5), dot(17, 8, 2.5)], line: ['M7 8.5v7', 'M17 10.5c0 3-4 3-9.5 5'] })
 export const GitCommit = icon('git-commit-horizontal', { solid: [dot(12, 12, 4)], line: ['M3 12h5', 'M16 12h5'] })
 export const Type = icon('type', { line: ['M5 8V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1', 'M12 5v14', 'M9.5 19h5'] })

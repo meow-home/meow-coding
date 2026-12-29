@@ -35,6 +35,7 @@ interface Props {
   onRenameSession: (path: string, id: string, name: string) => void
   onDeleteSession: (path: string, id: string) => void
   onStopSession: (id: string) => void
+  onForkSession: (id: string) => void
   onReorder?: (newPaths: string[]) => void
 }
 
@@ -42,7 +43,7 @@ export default function Sidebar({
   collapsed = false,
   workspaces, needsInput, activePath, runtimes, activeSessionByPath, onOpen, onRemove, onRefresh,
   onOpenSettings, onOpenGit,
-  onNewSession, onSelectSession, onRenameSession, onDeleteSession, onStopSession, onReorder
+  onNewSession, onSelectSession, onRenameSession, onDeleteSession, onStopSession, onForkSession, onReorder
 }: Props) {
   const t = useT()
   const [openProjectMenu, setOpenProjectMenu] = useState<string | null>(null)
@@ -359,6 +360,7 @@ export default function Sidebar({
                         sessionId={s.id}
                         running={running}
                         onRename={name => onRenameSession(ws.projectPath, s.id, name)}
+                        onFork={() => onForkSession(s.id)}
                         onDelete={() => onDeleteSession(ws.projectPath, s.id)}
                         onStop={() => onStopSession(s.id)}
                       />
@@ -434,14 +436,15 @@ export default function Sidebar({
 }
 
 /**
- * Per-session `...` menu: Rename (inline input), Copy session ID, Delete (always)
+ * Per-session `...` menu: Rename (inline input), Fork session, Copy session ID, Delete (always)
  * and Stop (only while running). Owns its own outside-click handling — `open` is local state,
  * so Sidebar's document listener cannot close it.
  */
-function SessionRowMenu({ sessionId, running, onRename, onDelete, onStop }: {
+function SessionRowMenu({ sessionId, running, onRename, onFork, onDelete, onStop }: {
   sessionId: string
   running: boolean
   onRename: (name: string) => void
+  onFork: () => void
   onDelete: () => void
   onStop: () => void
 }) {
@@ -470,6 +473,9 @@ function SessionRowMenu({ sessionId, running, onRename, onDelete, onStop }: {
       >
         <button className="menu-item" onClick={() => { setOpen(false); setRenaming(true) }}>
           {t('Rename')}
+        </button>
+        <button className="menu-item" onClick={() => { setOpen(false); onFork() }}>
+          {t('Fork session')}
         </button>
         <button
           className="menu-item"

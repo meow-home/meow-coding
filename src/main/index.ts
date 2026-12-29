@@ -23,6 +23,7 @@ import { AlertService } from './alert-service'
 import { NotificationService } from './notification-service'
 import { Updater } from './updater'
 import { SessionStore, titleFrom, DEFAULT_SESSION_TITLE } from './agent/session'
+import { forkName } from './agent/session-fork'
 import { SessionDbStore } from './agent/session-db-store'
 import { importSessions } from './db/import-sessions'
 import { importDelegations } from './db/import-delegations'
@@ -85,7 +86,7 @@ import { ExternalDelegationFacade } from './external-api/facade'
 import { AntigravityCli } from './cli-agents'
 import { registerCliAgentsIpc } from './cli-agents/ipc'
 import { registerMediaProtocol, registerMediaScheme } from './media-protocol'
-import { Channels } from '../shared/ipc'
+import { Channels, type ForkSessionResult } from '../shared/ipc'
 import { formatLogArg, safeJson } from '../shared/log-helpers'
 import type { AgentState, AppTheme, Command, ComputerSettings, FileOpenResult, FileViewerPayload, ImageAttachment, LogLevel, MeowSettings, ModelRef, NewAgentInput, ProjectSearchHit, PromptResponse, SessionDelegation, TerminalCreateOptions, TranscriptWindowOpts, UpdaterStatusEvent, Workspace, WorkspaceRuntime } from '../shared/types'
 
@@ -964,6 +965,38 @@ export class MainApp {
   }
 
   /**
+   * Copies a session into a new, independent one with the same model and mode. The source keeps
+   * running, and neither its files nor its undo history, tasks or remote control are carried over.
+   */
+  async forkSession(agentId: string, throughMessageId?: string): Promise<ForkSessionResult> {
+    const ws = this.findWorkspaceByAgent(agentId)
+    const source = ws?.agents.find(a => a.id === agentId)
+    if (!ws || !source) throw new Error(`Session not found: ${agentId}`)
+    const updated = this.workspaces.addAgent(ws.projectPath, {
+      name: forkName(source.name, ws.agents.map(a => a.name)),
+      templateId: source.templateId,
+      cwd: source.cwd,
+      kind: 'native',
+      ...(source.mode ? { mode: source.mode } : {}),
+      ...(source.model ? { model: source.model } : {}),
+      ...(source.accountId ? { accountId: source.accountId } : {}),
+      ...(source.variant ? { variant: source.variant } : {})
+    })
+    const agent = updated.agents[updated.agents.length - 1]
+    try {
+      if (!this.meowAgent.forkSession(agentId, agent.id, throughMessageId)) {
+        throw new Error('[meow] There is nothing to fork at this point of the chat.')
+      }
+      await this.meowAgent.ensureAgent(agent)
+    } catch (err) {
+      this.meowAgent.removeAgent(agent.id)
+      this.workspaces.removeAgent(ws.projectPath, agent.id)
+      throw err
+    }
+    return { runtime: this.runtimeFor(updated), agentId: agent.id }
+  }
+
+  /**
    * Removes a session and every sub-session delegated from it, cleaning up the
    * agent runtime, terminals, browser tabs, delegation records and state.
    */
@@ -1271,6 +1304,9 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle(Channels.AgentRename, (_e, projectPath: string, agentId: string, name: string) =>
     mainApp.renameAgent(projectPath, agentId, name))
+
+  ipcMain.handle(Channels.AgentFork, (_e, agentId: string, throughMessageId?: string) =>
+    mainApp.forkSession(agentId, throughMessageId))
 
   ipcMain.handle(Channels.AgentSetMode, (_e, agentId: string, mode: 'build' | 'plan') =>
     mainApp.setAgentMode(agentId, mode))

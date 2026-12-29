@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { ToolImage } from '../shared/types'
@@ -48,6 +48,19 @@ export class ToolImageStore {
     const file = path.join(dir, `${hash}.${image.mimeType === 'image/png' ? 'png' : 'jpg'}`)
     await writeFile(file, image.bytes)
     return { path: file, mimeType: image.mimeType, width: image.width, height: image.height }
+  }
+
+  /** Copies a stored image into another session's folder, which is deleted with that session. */
+  copyTo(sessionId: string, image: ToolImage): ToolImage {
+    const dir = this.dirFor(sessionId)
+    const file = path.join(dir, path.basename(image.path))
+    try {
+      mkdirSync(dir, { recursive: true })
+      copyFileSync(image.path, file)
+      return { ...image, path: file }
+    } catch {
+      return image
+    }
   }
 
   /** Base64 content, or null when the file is gone. */

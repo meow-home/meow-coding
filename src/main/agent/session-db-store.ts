@@ -147,7 +147,13 @@ export class SessionDbStore {
       (SELECT min(seq) FROM archived_items WHERE session_id = ? AND item_id = ?)`).run(id, id, fromItemId)
   }
 
-  create(session: StoredSession): void {
+  /** What compaction took out of the prompt, oldest first. */
+  archived(id: string): ChatTranscriptItem[] {
+    return this.db.prepare('SELECT json FROM archived_items WHERE session_id = ? ORDER BY seq').all(id)
+      .map(r => JSON.parse(r.json as string) as ChatTranscriptItem)
+  }
+
+  create(session: StoredSession, archived: readonly ChatTranscriptItem[] = []): void {
     const seqs = session.items.map((_, i) => i)
     this.db.transaction(() => {
       this.db.prepare(`INSERT INTO sessions (${ROW_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
@@ -155,6 +161,7 @@ export class SessionDbStore {
         session.createdAt, session.updatedAt, JSON.stringify(session.usage), JSON.stringify(session.todos)
       )
       session.items.forEach((item, i) => this.insertItem(session.id, i, item))
+      archived.forEach((item, i) => this.insertArchived(session.id, i, item))
     })
     this.loaded.set(session.id, { session, seqs })
   }
@@ -215,8 +222,7 @@ export class SessionDbStore {
       const next = this.db
         .prepare('SELECT coalesce(max(seq), -1) + 1 AS seq FROM archived_items WHERE session_id = ?')
         .get(id)?.seq as number
-      const archive = this.db.prepare('INSERT INTO archived_items (session_id, seq, item_id, json) VALUES (?, ?, ?, ?)')
-      dropped.forEach((item, i) => archive.run(id, next + i, itemId(item), JSON.stringify(item)))
+      dropped.forEach((item, i) => this.insertArchived(id, next + i, item))
       this.db.prepare('DELETE FROM session_items WHERE session_id = ?').run(id)
       items.forEach((item, i) => this.insertItem(id, i, item))
       this.updateRow(id, patch, items.length - entry.seqs.length)
@@ -261,6 +267,11 @@ export class SessionDbStore {
 
   private insertItem(id: string, seq: number, item: ChatTranscriptItem): void {
     this.db.prepare('INSERT INTO session_items (session_id, seq, item_id, json) VALUES (?, ?, ?, ?)')
+      .run(id, seq, itemId(item), JSON.stringify(item))
+  }
+
+  private insertArchived(id: string, seq: number, item: ChatTranscriptItem): void {
+    this.db.prepare('INSERT INTO archived_items (session_id, seq, item_id, json) VALUES (?, ?, ?, ?)')
       .run(id, seq, itemId(item), JSON.stringify(item))
   }
 

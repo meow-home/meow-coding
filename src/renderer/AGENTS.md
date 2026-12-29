@@ -17,7 +17,7 @@ React renderer (no direct Node/Electron access).
   badges) and handles `onActivateAgent` (OS notification click) by opening the target
   workspace and activating the waiting agent's session.
 - `src/components/` — `Sidebar` (project list; expand a project to see its session rows with a
-  status dot and a per-row rename/copy ID/stop/delete menu, plus a `+` that creates and activates a
+  status dot and a per-row rename/fork/copy ID/stop/delete menu, plus a `+` that creates and activates a
   session; a delegated sub-session is indented under its parent with a branch glyph), `SessionPanes`, `Pane`, `SessionTitle`, `EmptyState`,
   `NoticeStack`, `TitleBar`, `UpdateDialog`,
   `InstallGuideDialog`, `pane/` (the unified pane: `pane-tabs`, `PaneTabStrip`, `WorkspacePane`, `PaneTabBody`, `PaneToolbar`, `PaneLauncher`), `browser/` (the built-in browser tab: `BrowserTabBody`, `BrowserToolbar`, `BrowserControlBanner`, `BrowserViewport`, `BrowserErrorPage`, `normalizeUrlInput`), `files/` (file tabs and the Files sidebar:

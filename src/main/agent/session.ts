@@ -3,6 +3,7 @@ import type { ChatErrorItem, ChatMessage, ChatTranscriptItem, ChatTurnContext, S
 import type { SessionDbStore, SessionRow } from './session-db-store'
 import { withImagesDropped } from './image-pruning'
 import { itemId } from '../../shared/history'
+import { forkHistory } from './session-fork'
 
 export const DEFAULT_SESSION_TITLE = 'New session'
 
@@ -16,6 +17,13 @@ export interface StoredSession {
   usage: UsageSummary
   createdAt: number
   updatedAt: number
+}
+
+export interface ForkOptions {
+  /** The last message to copy; the whole session when absent. */
+  throughMessageId?: string
+  /** Adapts an item to the new session (e.g. files stored per session). */
+  mapItem?: (item: ChatTranscriptItem, newSessionId: string) => ChatTranscriptItem
 }
 
 export type { SessionSummary }
@@ -84,6 +92,27 @@ export class SessionStore {
 
   create(agentId: string, projectPath: string): StoredSession {
     return this.insert(randomUUID(), agentId, projectPath)
+  }
+
+  /**
+   * Copies a session to another agent, whole or up to and including one message. The copy starts
+   * with no usage: those tokens were billed to the source. Null when the source or message is gone.
+   */
+  fork(id: string, agentId: string, opts: ForkOptions = {}): StoredSession | null {
+    const source = this.get(id); if (!source) return null
+    const history = forkHistory(this.store.archived(id), source.items, opts.throughMessageId)
+    if (!history) return null
+    const newId = randomUUID()
+    const copy = (items: ChatTranscriptItem[]): ChatTranscriptItem[] =>
+      items.map(item => opts.mapItem?.(item, newId) ?? item)
+    const session: StoredSession = {
+      id: newId, agentId, projectPath: source.projectPath, title: source.title,
+      items: copy(history.live), todos: history.todos ?? source.todos,
+      usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 },
+      createdAt: Date.now(), updatedAt: this.nextUpdatedAt()
+    }
+    this.store.create(session, copy(history.archived))
+    return session
   }
 
   private insert(id: string, agentId: string, projectPath: string): StoredSession {

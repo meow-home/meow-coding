@@ -211,6 +211,23 @@ describe('MeowAgentManager', () => {
     expect(manager.isRunning('a1')).toBe(false)
   })
 
+  it('forks the active session to a new agent at a streamed answer', async () => {
+    const { manager, events } = await makeManager()
+    await manager.send('a1', 'hello')
+    await manager.send('a1', 'second')
+    const stored = events.flatMap(e => (e.type === 'assistant-stored' ? [e.messageId] : []))
+    expect(stored).toHaveLength(2)
+
+    expect(manager.forkSession('a1', 'f1', stored[0])).toBe(true)
+    await manager.ensureAgent({ ...MEOW_AGENT, id: 'f1' })
+    expect(manager.listMessages('f1').map(m => m.id)).toEqual(manager.listMessages('a1').slice(0, 2).map(m => m.id))
+
+    await manager.send('f1', 'another way')
+    expect(manager.listMessages('f1').filter(m => m.role === 'user').map(m => m.text)).toEqual(['hello', 'another way'])
+    expect(manager.listMessages('a1').filter(m => m.role === 'user').map(m => m.text)).toEqual(['hello', 'second'])
+    expect(manager.forkSession('a1', 'f2', 'missing')).toBe(false)
+  })
+
   it('invokes onUserMessage for each user message (drives session auto-naming)', async () => {
     const seen: Array<{ agentId: string; text: string; displayText?: string }> = []
     const { manager } = await makeManager({

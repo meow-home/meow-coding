@@ -174,6 +174,7 @@ export function toRemoteEvent(e: ChatEvent): RemoteEvent | 'resync' | null {
     case 'retry':
     case 'compaction-start':
     case 'compaction-failed':
+    case 'assistant-stored':
     case 'subagent-event': return null
     default: return unmapped(e)
   }

@@ -21,13 +21,14 @@ interface Props {
   onOpenSubagent?: (item: SubagentOverlayItem) => void
   onOpenTasks?: (monitorId?: string, subagentId?: string, shellId?: string) => void
   onOpenGit?: (path: string) => void
+  onForkSession?: (id: string, messageId?: string) => void
   projects: { path: string; name: string; scratch?: boolean }[]
   onSelectProject: (path: string) => void
   onChooseFolder: () => void
   onStartFromScratch: () => void
 }
 
-export default function Pane({ pane, background, active, git, onFocus, onSendDraftMessage, onToggleTerminal, onTogglePane, onToggleBrowser, onRunCommand, onOpenSubagent, onOpenTasks, onOpenGit, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
+export default function Pane({ pane, background, active, git, onFocus, onSendDraftMessage, onToggleTerminal, onTogglePane, onToggleBrowser, onRunCommand, onOpenSubagent, onOpenTasks, onOpenGit, onForkSession, projects, onSelectProject, onChooseFolder, onStartFromScratch }: Props) {
   const t = useT()
   const id = pane.agent.id
   const isDraft = id === DRAFT_SESSION_ID
@@ -48,6 +49,8 @@ export default function Pane({ pane, background, active, git, onFocus, onSendDra
   const handleRunCommand = useCallback((command: string) => {
     if (!isDraft) onRunCommand?.(command)
   }, [isDraft, onRunCommand])
+
+  const handleFork = useCallback((messageId: string) => onForkSession?.(id, messageId), [id, onForkSession])
 
   useEffect(() => {
     if (!active || !onTogglePane) return
@@ -129,6 +132,7 @@ export default function Pane({ pane, background, active, git, onFocus, onSendDra
             onOpenTasks={onOpenTasks ? handleOpenTasks : undefined}
             onRunCommand={onRunCommand && !isDraft ? handleRunCommand : undefined}
             onOpenGit={onOpenGit}
+            onFork={onForkSession && !isDraft ? handleFork : undefined}
             projects={projects}
             onSelectProject={onSelectProject}
             onChooseFolder={onChooseFolder}

@@ -613,6 +613,26 @@ export class MeowAgentManager {
     return this.deps.store.summary(session.id)!
   }
 
+  /**
+   * Gives a new agent a copy of this agent's active session, whole or up to one message. Must run
+   * before the agent is used, or it starts on an empty session. False when there is nothing to copy.
+   */
+  forkSession(sourceAgentId: string, agentId: string, throughMessageId?: string): boolean {
+    const active = this.activeSessions.get(sourceAgentId)
+    const sourceId = active && this.deps.store.has(active) ? active : this.deps.store.latestId(sourceAgentId)
+    if (!sourceId) return false
+    const images = this.deps.toolImages
+    const forked = this.deps.store.fork(sourceId, agentId, {
+      throughMessageId,
+      mapItem: (item, sessionId) => images && item.kind === 'tool' && item.tool.images
+        ? { kind: 'tool', tool: { ...item.tool, images: item.tool.images.map(i => (i.dropped ? i : images.copyTo(sessionId, i))) } }
+        : item
+    })
+    if (!forked) return false
+    this.activeSessions.set(agentId, forked.id)
+    return true
+  }
+
   switchSession(agentId: string, sessionId: string): SessionSummary | null {
     if (this.deps.store.summary(sessionId)?.agentId !== agentId) return null
     this.stop(agentId)
@@ -2200,7 +2220,10 @@ ${content}` : content
       },
       onArtifact: (entry) => this.deps.onArtifact?.(entry),
       getItems: () => this.deps.store.get(this.runSessionId(agent.id))?.items ?? [],
-      appendMessage: (msg) => this.deps.store.appendMessage(this.runSessionId(agent.id), msg),
+      appendMessage: (msg) => {
+        this.deps.store.appendMessage(this.runSessionId(agent.id), msg)
+        if (msg.role === 'assistant') this.emit({ type: 'assistant-stored', agentId: agent.id, messageId: msg.id })
+      },
       appendTool: (tool) => this.deps.store.appendTool(this.runSessionId(agent.id), tool),
       setMessageContext: (messageId, context) =>
         this.deps.store.setMessageContext(this.runSessionId(agent.id), messageId, context),

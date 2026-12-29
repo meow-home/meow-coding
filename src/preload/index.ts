@@ -91,6 +91,8 @@ const api: AgentApi = {
     ipcRenderer.invoke(Channels.AgentRemove, projectPath, agentId),
   renameAgent: (projectPath: string, agentId: string, name: string) =>
     ipcRenderer.invoke(Channels.AgentRename, projectPath, agentId, name),
+  forkSession: (agentId: string, throughMessageId?: string) =>
+    ipcRenderer.invoke(Channels.AgentFork, agentId, throughMessageId),
   setAgentMode: (agentId: string, mode: 'build' | 'plan') =>
     ipcRenderer.invoke(Channels.AgentSetMode, agentId, mode),
   setAgentVariant: (agentId: string, variant: string | null) =>

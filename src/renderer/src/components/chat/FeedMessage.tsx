@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, ChevronUp, Copy, Smartphone } from '../icons'
+import { Check, ChevronDown, ChevronRight, ChevronUp, Copy, GitFork, Smartphone } from '../icons'
 import type { ChatDelegationMeta, ChatMessage, Command, ImageAttachment } from '@shared/types'
 import { isExternalPeer } from '@shared/external-api-types'
 import MarkdownText from './MarkdownText'
@@ -38,7 +38,7 @@ function MentionText({ text, commands }: { text: string; commands: Command[] }) 
 // Owns the per-message subtree so streamed deltas only re-render the message
 // that changed, not the whole feed. Props are primitives or stable state
 // references (commands), so React.memo works.
-const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, commands = NO_COMMANDS, messageId, cwd, delegation, via, onOpenImage, onOpenFile, onRunCommand }: {
+const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, commands = NO_COMMANDS, messageId, cwd, delegation, via, forkId, onFork, onOpenImage, onOpenFile, onRunCommand }: {
   role: ChatMessage['role']
   text: string
   reasoning?: string
@@ -48,6 +48,9 @@ const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, c
   cwd: string
   delegation?: ChatDelegationMeta
   via?: 'remote'
+  /** The message's id in the stored transcript; absent while it is still streaming. */
+  forkId?: string
+  onFork?: (messageId: string) => void
   onOpenImage?: (url: string) => void
   onOpenFile?: (path: string) => void
   onRunCommand?: (command: string) => void
@@ -96,6 +99,16 @@ const FeedMessage = memo(function FeedMessage({ role, text, reasoning, images, c
               >
                 {copied ? <Check size={14} style={{ color: '#22c55e' }} /> : <Copy size={14} />}
               </button>
+              {forkId && onFork && (
+                <button
+                  className="chat-action-btn"
+                  onClick={() => onFork(forkId)}
+                  title={t('Fork chat from here')}
+                  aria-label={t('Fork chat from here')}
+                >
+                  <GitFork size={14} />
+                </button>
+              )}
             </div>
           )}
         </>

@@ -42,6 +42,7 @@ export const Channels = {
   AgentAdd: 'agent:add',
   AgentRemove: 'agent:remove',
   AgentRename: 'agent:rename',
+  AgentFork: 'agent:fork',
   AgentSetMode: 'agent:set-mode',
   AgentSetVariant: 'agent:set-variant',
   AgentGetVariants: 'agent:get-variants',
@@ -276,6 +277,12 @@ export interface ActivateAgentEvent {
   agentId: string
 }
 
+export interface ForkSessionResult {
+  runtime: WorkspaceRuntime
+  /** The new session. */
+  agentId: string
+}
+
 export interface AgentApi {
   listWorkspaces(): Promise<WorkspaceSummary[]>
   addWorkspace(projectPath: string, name: string): Promise<WorkspaceRuntime | null>
@@ -318,6 +325,8 @@ export interface AgentApi {
   addAgent(projectPath: string, input: NewAgentInput): Promise<WorkspaceRuntime>
   removeAgent(projectPath: string, agentId: string): Promise<void>
   renameAgent(projectPath: string, agentId: string, name: string): Promise<void>
+  /** Copies a session into a new one, whole or up to and including `throughMessageId`. */
+  forkSession(agentId: string, throughMessageId?: string): Promise<ForkSessionResult>
   setAgentMode(agentId: string, mode: 'build' | 'plan'): Promise<void>
   setAgentVariant(agentId: string, variant: string | null): Promise<void>
   getAgentVariants(agentId: string): Promise<string[]>

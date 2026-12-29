@@ -302,6 +302,8 @@ interface StoredSession {
 - `removeMessage(id, messageId)` removes a single message (a steered message the user deleted after
   it was injected).
 - Deleting an agent (`removeAgent`) purges its sessions.
+- `fork(id, agentId, { throughMessageId, mapItem })` writes a copy (live items and archive) for another agent,
+  see [3.12](03-agent-runtime.md#forking-a-session).
 - `ensure(id, agentId, projectPath)` returns the session with the given id, creating it if
   absent — so a delegated turn can target a concrete session that does not exist yet.
 - `hasMessage(sessionId, messageId)` / `appendMessageIfMissing(sessionId, message)` support

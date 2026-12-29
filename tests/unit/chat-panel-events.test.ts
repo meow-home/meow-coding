@@ -645,6 +645,47 @@ describe('ChatPanel live event reconciliation', () => {
   })
 })
 
+describe('ChatPanel fork button', () => {
+  it('appears on a streamed answer once it is stored, and forks by the stored id', async () => {
+    let onEvent: ((event: ChatEvent) => void) | undefined
+    const api = new Proxy({}, {
+      get: (_target, key) => {
+        if (key === 'listChatTranscript') return async () => ({
+          items: [{ kind: 'message', message: { id: 'old', role: 'assistant', text: 'earlier', createdAt: 1 } }], hasMore: false
+        })
+        if (key === 'onChatEvent') return (listener: (event: ChatEvent) => void) => { onEvent = listener; return () => {} }
+        if (key === 'getAgentVariants' || key === 'getChatTodos' || key === 'listCommands' || key === 'listModels') {
+          return async () => []
+        }
+        if (key === 'getContextInfo') return async () => ({ limit: 128000, compactThreshold: 100000, sessionCost: 0 })
+        if (key === 'isChatRunning') return async () => true
+        if (key === 'getPendingPrompt') return async () => null
+        return async () => undefined
+      }
+    }) as Window['api']
+    Object.defineProperty(window, 'api', { configurable: true, value: api })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    const onFork = vi.fn()
+    const buttons = () => container.querySelectorAll<HTMLButtonElement>('[aria-label="Fork chat from here"]')
+
+    await act(async () => { root?.render(createElement(ChatPanel, { agentId: 'agent-1', cwd: 'C:/repo', onFork })) })
+    expect(buttons()).toHaveLength(1)
+
+    act(() => onEvent?.({ type: 'step-start', agentId: 'agent-1', step: 1 }))
+    act(() => onEvent?.({ type: 'text-delta', agentId: 'agent-1', delta: 'new answer' }))
+    await act(async () => { await new Promise(r => setTimeout(r, 50)) })
+    expect(container.textContent).toContain('new answer')
+    expect(buttons()).toHaveLength(1)
+
+    act(() => onEvent?.({ type: 'assistant-stored', agentId: 'agent-1', messageId: 'stored-1' }))
+    expect(buttons()).toHaveLength(2)
+    act(() => buttons()[1].click())
+    expect(onFork).toHaveBeenCalledExactlyOnceWith('stored-1')
+  })
+})
+
 describe('ChatPanel reasoning across a tool call', () => {
   it('drops the output of an interrupted stream and shows a retry notice until the re-run streams', async () => {
     let resolveTranscript!: (page: TranscriptPage) => void

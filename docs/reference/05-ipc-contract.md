@@ -100,6 +100,7 @@ function subscribe<T>(channel: string, cb: (e: T) => void): () => void {
 | `AgentAdd` | `agent:add` | `addAgent(projectPath, input: NewAgentInput): WorkspaceRuntime` |
 | `AgentRemove` | `agent:remove` | `removeAgent(projectPath, agentId)` |
 | `AgentRename` | `agent:rename` | `renameAgent(projectPath, agentId, name)` — renames the session (the UI term for the agent) |
+| `AgentFork` | `agent:fork` | `forkSession(agentId, throughMessageId?): ForkSessionResult` — copies the session into a new one (`{ runtime, agentId }`), whole or up to and including that message; rejects when the message is gone |
 | `AgentSetMode` | `agent:set-mode` | `setAgentMode(agentId, 'build' \| 'plan')` |
 | `AgentSetVariant` | `agent:set-variant` | `setAgentVariant(agentId, variant \| null)` |
 | `AgentGetVariants` | `agent:get-variants` | `getAgentVariants(agentId): string[]` |
@@ -295,6 +296,7 @@ The full agent-behavior stream. Every variant carries `agentId`.
 | `usage` | `tokens: MessageTokens`, `sessionCost`, `sessionTokens { input, output }` | Per-step usage. `sessionTokens.input` includes cache read/write to match provider dashboards |
 | `todo-updated` | `todos: TodoItem[]` | The todo list changed |
 | `queue-updated` | `queue: QueuedMessage[]` | The pending-message queue changed |
+| `assistant-stored` | `messageId` | The running step's assistant message was saved; the feed attaches the id to its streamed bubble so the chat can be forked there. Not sent to the web |
 | `message-removed` | `messageId` | A queued/injected message was deleted |
 | `compaction-start` | — | Compaction began (transient UI line only) |
 | `compacted` | `summary: string` | Compaction succeeded; the transcript was replaced |
