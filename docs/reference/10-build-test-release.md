@@ -194,10 +194,12 @@ Notes:
 
 Trigger: **`push` on tags matching `v*`**.
 
-The macOS leg runs on `macos-15-intel`, not `macos-latest`: the arm64 runner pool is
-capacity-constrained and a queued job can be cancelled after ~15 minutes without ever being
-assigned a runner ("The job was not acquired by Runner of type hosted"), which fails the whole
-release. The Intel image is a separate pool and electron-builder still builds both arches from it.
+The release workflow builds Windows and Linux only; there is no macOS leg in CI for now (the local
+`dist:mac` scripts are still kept). Re-adding it means a `macos-15-intel` matrix entry (not
+`macos-latest`: the arm64 runner pool is capacity-constrained and a queued job can be cancelled after
+~15 minutes without ever being assigned a runner, which fails the whole release; the Intel image is a
+separate pool and electron-builder still builds both arches from it), plus the darwin node-pty /
+ripgrep binaries step and the retried `--mac` packaging step from git history.
 
 ```
 test (ubuntu-latest)
@@ -208,19 +210,16 @@ test (ubuntu-latest)
   npm test
     │
     ▼
-build (matrix: windows-latest→win, macos-15-intel→mac, ubuntu-latest→linux)
+build (matrix: windows-latest→win, ubuntu-latest→linux)
   actions/cache: electron + electron-builder binaries (same key as the test leg)
   npm ci (retried up to 3×, 20s apart)
   npx @electron/rebuild -f -w @lydell/node-pty
-  [mac only] add the node-pty and ripgrep darwin binaries for the arch the runner did not install
-    (the leg packages x64 + arm64; both packages resolve their binary per arch at run time)
-  setup-go (version from sidecars/meow-cliproxy/go.mod), npm run build:cliproxy  (mac: x64 + arm64)
+  setup-go (version from sidecars/meow-cliproxy/go.mod), npm run build:cliproxy
   npm run build
   [win only] azure/login for Trusted Signing
-  [mac only] add --detach-retries 10 to dmg-builder's dmgbuild call (in node_modules)
-  npx electron-builder --<target> --publish never  (mac: retried up to 3×, from an empty release/)
+  npx electron-builder --<target> --publish never
   [win only] verify every release/*.exe and both bundled helper .exe files have a Valid Authenticode signature (fails the job otherwise)
-  upload-artifact: *.exe *.dmg *.zip *.AppImage *.deb *.blockmap *.yml  (if-no-files-found: error)
+  upload-artifact: *.exe *.AppImage *.deb *.blockmap *.yml  (if-no-files-found: error)
     │
     ▼
 publish (ubuntu-latest, on tags)
@@ -237,12 +236,6 @@ notify (ubuntu-latest, always — even when an earlier job failed)
 ```
 
 `fail-fast: false` on the matrix, so one platform failing still produces the others.
-
-**macOS DMG: "couldn't eject disk2 - Resource busy".** `dmgbuild` mounts a scratch volume, copies the
-app in and detaches it; when a background macOS process still holds the volume, its CLI gives up after
-5 tries (~20s) and the leg fails. electron-builder cannot pass `--detach-retries`, so the workflow edits
-the call in `node_modules/dmg-builder/out/dmgUtil.js` (10 tries, ~3 minutes) and retries packaging as a
-whole. If a dmg-builder upgrade changes that line, the step only warns: update its pattern then.
 
 **Electron's postinstall is the flakiest step of a release.** It fetches the Electron binary from
 GitHub releases, and a hosted runner occasionally loses DNS for a moment
