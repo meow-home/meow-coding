@@ -6951,3 +6951,87 @@ label.settings-item { cursor: pointer; }
 [data-theme^="bento"] .settings-banner.danger .btn.danger { background: var(--bg-panel); color: var(--tone-red); }
 [data-theme^="bento"] .mcp-empty-card { border-radius: 1.846154rem; }
 .settings-modal-dialog .settings-content .settings-row > .btn { width: fit-content; }
+
+/* ── Responsive desktop layout (window-width tiers) ───────────────────────────
+   Thresholds live in src/renderer/src/layout.ts and are mirrored onto
+   <html data-tier>. wide ≥1200: sidebar + docked pane; compact 900–1199:
+   sidebar hidden, pane docks; narrow 640–899: pane overlays; small <640. */
+.sidebar-scrim {
+  position: fixed; inset: 0; z-index: 999;
+  background: rgba(0, 0, 0, 0.45);
+}
+.workspace-pane.overlay {
+  position: absolute; z-index: 40; inset: 0;
+  width: auto; max-width: none; border-left: none;
+}
+.pane-overlay-close { margin-left: 0.25rem; }
+
+/* Composer + footer: drop the secondary controls as the window narrows. */
+[data-tier="compact"] .chat-input-bar .model-trigger { max-width: 18rem; }
+[data-tier="narrow"] .chat-input-bar .model-trigger { max-width: 12rem; }
+[data-tier="small"] .chat-input-bar .model-trigger { max-width: 9rem; }
+[data-tier="narrow"] .chat-input-bar .base-select-container:has(.variant-label),
+[data-tier="small"] .chat-input-bar .base-select-container:has(.variant-label) { display: none; }
+[data-tier="narrow"] .chat-footer-controls .base-dropdown-container:has(.usage-chip),
+[data-tier="small"] .chat-footer-controls .base-dropdown-container:has(.usage-chip) { display: none; }
+[data-tier="small"] .chat-footer-branch-name { display: none; }
+[data-tier="narrow"] .chat-footer-project-name { max-width: 12rem; }
+[data-tier="small"] .chat-footer-project-name { max-width: 6rem; }
+
+/* Floating menus never exceed the window. */
+.base-dropdown-menu { max-width: calc(100vw - 1rem); }
+
+/* Dialogs: a sheet bound to the window below the compact tier, full-screen in small. */
+[data-tier="narrow"] .dialog,
+[data-tier="small"] .dialog {
+  width: calc(100vw - 1rem) !important;
+  max-width: calc(100vw - 1rem) !important;
+  max-height: calc(100vh - 1rem);
+}
+[data-tier="narrow"] .dialog.settings-modal-dialog,
+[data-tier="small"] .dialog.settings-modal-dialog {
+  height: calc(100vh - 1rem);
+  max-height: calc(100vh - 1rem);
+}
+[data-tier="small"] .dialog-backdrop { padding: 0; }
+[data-tier="small"] .dialog {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100vh;
+  max-height: 100vh;
+  border-radius: 0;
+}
+
+/* Settings: the nav turns into a horizontal scroll strip above the content. */
+[data-tier="narrow"] .settings-body,
+[data-tier="small"] .settings-body { flex-direction: column; }
+[data-tier="narrow"] .settings-sidebar,
+[data-tier="small"] .settings-sidebar {
+  flex: 0 0 auto;
+  border-right: none;
+  border-bottom: 0.083333rem solid var(--hairline);
+}
+[data-tier="narrow"] .settings-nav,
+[data-tier="small"] .settings-nav {
+  flex-direction: row; align-items: center; gap: 0.25rem;
+  padding: 0.5rem 0.666667rem;
+  overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none;
+}
+[data-tier="narrow"] .settings-nav::-webkit-scrollbar,
+[data-tier="small"] .settings-nav::-webkit-scrollbar { display: none; }
+[data-tier="narrow"] .settings-nav-group,
+[data-tier="small"] .settings-nav-group { flex-direction: row; align-items: center; }
+[data-tier="narrow"] .settings-nav-title,
+[data-tier="small"] .settings-nav-title { display: none; }
+[data-tier="narrow"] .settings-nav-group-system,
+[data-tier="small"] .settings-nav-group-system { margin-top: 0; padding-top: 0; border-top: none; }
+[data-tier="narrow"] .settings-nav-item,
+[data-tier="small"] .settings-nav-item { width: auto; flex: 0 0 auto; white-space: nowrap; }
+[data-tier="narrow"] .settings-content,
+[data-tier="small"] .settings-content { padding: 0.666667rem 0.833333rem; }
+[data-tier="narrow"] .mcp-fields-grid,
+[data-tier="narrow"] .context-fields-grid,
+[data-tier="small"] .mcp-fields-grid,
+[data-tier="small"] .context-fields-grid { grid-template-columns: 1fr; }
+[data-tier="small"] .dialog.settings-modal-dialog { height: 100vh; max-height: 100vh; }

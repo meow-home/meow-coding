@@ -1096,6 +1096,9 @@ function createWindow(): void {
   win = new BrowserWindow({
     width,
     height,
+    // The smallest layout tier (small): the window stops where the composer and title bar still fit.
+    minWidth: 480,
+    minHeight: 520,
     title: 'Meow Coding',
     backgroundColor: '#1e2227',
     ...getWindowChromeOptions(process.platform),

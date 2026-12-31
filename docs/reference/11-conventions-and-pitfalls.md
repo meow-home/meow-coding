@@ -136,6 +136,7 @@ Windows is the primary development platform here, and several behaviors exist on
 | Unstable callbacks defeating `memo()` — the 5s git poll re-rendering the whole chat | `useCallback` with correct deps; row components take primitive props |
 | `requestAnimationFrame` assumed to be free | It is a real API call; measure before and after |
 | `styles.css` and test files use CRLF, so exact-match edits fail | Edit them with a script when the edit tool cannot match |
+| Layout depending on the window width | Breakpoints live only in `src/renderer/src/layout.ts` (`useLayoutTier()`, mirrored on `<html data-tier>`): CSS selects `[data-tier="…"]`, JS branches off the hook — never hardcode another width threshold |
 | Transient chat lines (compaction/retry) being written to the transcript | They live only in renderer feed state |
 
 ## 11.8 Changelog format

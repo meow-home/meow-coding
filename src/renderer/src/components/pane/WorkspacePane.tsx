@@ -77,17 +77,24 @@ interface Props {
   stripHost?: HTMLElement | null
   /** Maximize button of the inline strip; the title bar has its own. */
   onToggleMaximize?: () => void
+  /** Narrow window: the pane covers the chat instead of docking beside it, with its own header. */
+  overlay?: boolean
+  /** Close button of the overlay header (the title-bar toggle is hidden behind the overlay). */
+  onClosePane?: () => void
 }
 
 export default function WorkspacePane({
   agentId, projectPath, state, onChange, maximized, terminals, browserTabs, tasks, fileBuffers, onBufferChange, error, onDismissError, onError,
-  onNew, onCloseTabs, onOpenBrowser, onRunCommand, filesFocusToken = 0, stripHost, onToggleMaximize
+  onNew, onCloseTabs, onOpenBrowser, onRunCommand, filesFocusToken = 0, stripHost, onToggleMaximize,
+  overlay = false, onClosePane
 }: Props) {
   const t = useT()
   // Live sub-agent records (status icons and tab labels) come from the store,
   // so a running sub-agent's tab keeps updating without the app re-rendering.
   const subagents = useSubagents(agentId)
   const rootRef = useRef<HTMLElement>(null)
+  // An overlay covers the chat and is always full-bleed; the maximize toggle only applies to a docked pane.
+  const fullBleed = maximized || overlay
   const [toolbarHost, setToolbarHost] = useState<HTMLElement | null>(null)
   const [width, setWidth] = useState(readWidth)
   const [filterFocus, setFilterFocus] = useState(0)
@@ -428,16 +435,21 @@ export default function WorkspacePane({
   return (
     <section
       ref={rootRef}
-      className={`workspace-pane${maximized ? ' maximized' : ''}`}
-      style={maximized ? undefined : { width, minWidth: `min(${minWidth}px, ${PANE_FIT_WIDTH})`, maxWidth: PANE_FIT_WIDTH }}
+      className={`workspace-pane${maximized ? ' maximized' : ''}${overlay ? ' overlay' : ''}`}
+      style={fullBleed ? undefined : { width, minWidth: `min(${minWidth}px, ${PANE_FIT_WIDTH})`, maxWidth: PANE_FIT_WIDTH }}
       aria-label="Pane"
       onKeyDownCapture={onKeyDownCapture}
     >
-      {!maximized && resizer('pane-resizer')}
-      {stripHost === undefined ? (
+      {!fullBleed && resizer('pane-resizer')}
+      {stripHost === undefined || overlay ? (
         <div className="pane-head">
           {strip}
-          {onToggleMaximize && <PaneMaximizeButton maximized={maximized} onToggle={onToggleMaximize} />}
+          {overlay && onClosePane && (
+            <button className="icon-btn pane-overlay-close" title={t('Close pane')} aria-label={t('Close pane')} onClick={onClosePane}>
+              <X size={14} aria-hidden="true" />
+            </button>
+          )}
+          {!overlay && onToggleMaximize && <PaneMaximizeButton maximized={maximized} onToggle={onToggleMaximize} />}
         </div>
       ) : stripHost && createPortal(
         <>

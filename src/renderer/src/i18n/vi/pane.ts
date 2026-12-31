@@ -28,6 +28,7 @@ const viPane: Record<string, string> = {
   'Toggle file tree': 'Bật/tắt cây file',
   'Restore size': 'Khôi phục kích thước',
   'Maximize pane': 'Phóng to pane',
+  'Close pane': 'Đóng khung',
 
   // PaneLauncher
   'Open in pane': 'Mở trong pane',

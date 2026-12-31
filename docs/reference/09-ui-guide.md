@@ -34,6 +34,29 @@ tabs).
 Overlays: `SettingsDialog` (centered modal size xl tabbed),
 `InstallGuideDialog`, `UpdateDialog`, `NoticeStack` (non-modal cards), `FileContextMenu`.
 
+### Responsive layout tiers
+
+`src/renderer/src/layout.ts` maps the window width to a tier — `wide` ≥ 1200, `compact` 900–1199,
+`narrow` 640–899, `small` < 640 — from the content thresholds (468px chat lane + 320px pane minimum +
+268px sidebar). `useLayoutTier()` returns it and `App` mirrors it onto `<html data-tier>`; CSS keys off
+`[data-tier="…"]`, JS branches off the hook. The main window's `minWidth: 480 / minHeight: 520` stops the
+window at the small tier.
+
+- **Sidebar** — hidden below `wide` (`hidden = sidebarCollapsed || tier !== 'wide'`), with no rail: the
+  brand shrinks to logo + toggle, and hovering the brand or clicking the toggle opens the existing
+  `.sidebar-popover` as an overlay over a `.sidebar-scrim` (Esc or the scrim closes; below `wide` the
+  toggle pins it). `meow.sidebar.collapsed` is still written only by the toggle in the wide tier, so
+  widening the window restores the docked sidebar.
+- **Pane** — below `narrow` it cannot dock beside the chat and renders as `.workspace-pane.overlay`
+  (covers `.main`, tab strip + close button in its own `.pane-head`; the title-bar pane slot and the
+  maximize button are not rendered). `Ctrl/Cmd+\` and the toolbar toggle still open/close it.
+- **Composer / footer** — `[data-tier]` CSS drops the secondary controls: model picker capped at 18/12/9rem
+  (compact/narrow/small), variant picker and provider usage chip hidden in narrow/small, branch name
+  hidden and project name capped at 6rem in small.
+- **Dialogs** — below `compact` a `.dialog` is a sheet bound to the window (`100vw − 1rem`), full-screen in
+  `small`; the settings nav becomes a horizontal scroll strip and the two-column MCP/context field grids
+  collapse to one column. `.base-dropdown-menu` never exceeds the window width.
+
 ### File tabs and Files sidebar
 
 A file is a pane **file tab** (`files/FileTabBody` over `file-content/FileContentView`); there is no

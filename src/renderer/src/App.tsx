@@ -12,6 +12,7 @@ import TitleBar from './components/TitleBar'
 import SessionTitle from './components/SessionTitle'
 import PanelToolbar from './components/PanelToolbar'
 import { usePaneStripInline } from './theme'
+import { useLayoutTier } from './layout'
 import { onPreviewOpen } from './components/preview/open-preview'
 import { dirtyPaths, dropBuffer, dropProject, markSaved, setBuffer, type FileBuffer, type FileBuffers } from './components/pane/file-buffers'
 import TasksPanel, { type TasksPanelSession } from './components/processes/TasksPanel'
@@ -203,15 +204,48 @@ export default function App() {
   const manualCheckRef = useRef(false)
   const updateDialogOpenRef = useRef(false)
   const dismissedUpdateRef = useRef<string | null>(null)
+  const tier = useLayoutTier()
+  useLayoutEffect(() => {
+    document.documentElement.dataset.tier = tier
+  }, [tier])
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('meow.sidebar.collapsed') === '1')
   const [sidebarHovered, setSidebarHovered] = useState(false)
+  // Below the wide tier the sidebar is always hidden; the toggle opens it as a pinned overlay.
+  const [sidebarOverlayPinned, setSidebarOverlayPinned] = useState(false)
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const suppressHoverRef = useRef(false)
+  const sidebarHidden = sidebarCollapsed || tier !== 'wide'
+  const sidebarOverlayOpen = sidebarHidden && (sidebarHovered || sidebarOverlayPinned)
 
   useEffect(() => {
     updateDialogOpenRef.current = updateDialogOpen
     if (updateDialogOpen) setUpdateToast(null)
   }, [updateDialogOpen])
+
+  const closeSidebarOverlay = useCallback(() => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
+    suppressHoverRef.current = false
+    setSidebarHovered(false)
+    setSidebarOverlayPinned(false)
+  }, [])
+
+  // Widening the window brings the docked sidebar back; the overlay state belongs to the narrow tiers.
+  useEffect(() => {
+    if (tier === 'wide') {
+      setSidebarOverlayPinned(false)
+      setSidebarHovered(false)
+      suppressHoverRef.current = false
+    }
+  }, [tier])
+
+  useEffect(() => {
+    if (!sidebarOverlayOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) closeSidebarOverlay()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [sidebarOverlayOpen, closeSidebarOverlay])
 
   const handleMouseEnterBrand = useCallback(() => {
     if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
@@ -228,15 +262,23 @@ export default function App() {
   }, [])
 
   const handleToggleSidebar = useCallback(() => {
+    if (tier !== 'wide') {
+      if (sidebarOverlayOpen) closeSidebarOverlay()
+      else {
+        suppressHoverRef.current = false
+        setSidebarOverlayPinned(true)
+        setSidebarHovered(true)
+      }
+      return
+    }
+    setSidebarOverlayPinned(false)
+    setSidebarHovered(false)
     setSidebarCollapsed(v => {
       const next = !v
-      if (next) {
-        setSidebarHovered(false)
-        suppressHoverRef.current = true
-      }
+      if (next) suppressHoverRef.current = true
       return next
     })
-  }, [])
+  }, [tier, sidebarOverlayOpen, closeSidebarOverlay])
 
   // PARKED: the RightPanel (directory tree + artifacts) is no longer rendered —
   // the Files overlay replaces it. These values, the artifacts state below and
@@ -1142,18 +1184,21 @@ export default function App() {
   const sidebarPopoverRef = useRef<HTMLDivElement>(null)
   const [sidebarPopoverOverlaps, setSidebarPopoverOverlaps] = useState(false)
   useLayoutEffect(() => {
-    if (!sidebarCollapsed || !sidebarHovered) {
+    if (!sidebarOverlayOpen) {
       setSidebarPopoverOverlaps(false)
       return
     }
     setSidebarPopoverOverlaps(overlapsBrowserViewport(sidebarPopoverRef.current?.getBoundingClientRect() ?? null))
-  }, [sidebarCollapsed, sidebarHovered])
-  useBrowserOcclusion(sidebarCollapsed && sidebarHovered && sidebarPopoverOverlaps, 'overlay')
+  }, [sidebarOverlayOpen])
+  useBrowserOcclusion(sidebarOverlayOpen && sidebarPopoverOverlaps, 'overlay')
+
+  // Below the narrow tier the pane cannot dock beside the chat: it covers the main area instead.
+  const paneOverlay = tier === 'narrow' || tier === 'small'
 
   return (
     <div className="app">
       <TitleBar
-        sidebarCollapsed={sidebarCollapsed}
+        sidebarCollapsed={sidebarHidden}
         onToggleSidebar={handleToggleSidebar}
         onMouseEnterBrand={handleMouseEnterBrand}
         onMouseLeaveBrand={handleMouseLeaveBrand}
@@ -1172,7 +1217,7 @@ export default function App() {
         tools={(
           <PanelToolbar
             paneMaximized={paneMaximized}
-            onTogglePaneMaximize={paneStripInline ? undefined : () => setPaneMaximized(v => !v)}
+            onTogglePaneMaximize={paneStripInline || paneOverlay ? undefined : () => setPaneMaximized(v => !v)}
             projectPath={activePath}
             paneOpen={paneOpen}
             paneAvailable={!!activePath && !!activeRuntime}
@@ -1180,16 +1225,18 @@ export default function App() {
             onTogglePane={handleTogglePane}
           />
         )}
-        paneOpen={paneOpen && !paneStripInline}
+        paneOpen={paneOpen && !paneStripInline && !paneOverlay}
         paneHostRef={setPaneStripHost}
       />
-      {sidebarCollapsed && sidebarHovered && (
-        <div
-          className="sidebar-popover"
-          ref={sidebarPopoverRef}
-          onMouseEnter={handleMouseEnterBrand}
-          onMouseLeave={handleMouseLeaveBrand}
-        >
+      {sidebarOverlayOpen && (
+        <>
+          <div className="sidebar-scrim" onClick={closeSidebarOverlay} />
+          <div
+            className="sidebar-popover"
+            ref={sidebarPopoverRef}
+            onMouseEnter={handleMouseEnterBrand}
+            onMouseLeave={handleMouseLeaveBrand}
+          >
           <Sidebar
             collapsed={false}
             workspaces={workspaces}
@@ -1203,20 +1250,21 @@ export default function App() {
             onNewSession={onNewSession}
             onSelectSession={(path, id) => {
               onSelectSession(path, id)
-              setSidebarHovered(false)
+              closeSidebarOverlay()
             }}
             onRenameSession={onRenameSession}
             onDeleteSession={onDeleteSession}
             onStopSession={onStopSession}
             onForkSession={onForkSession}
-            onOpenSettings={() => { setSettingsTab('providers'); setShowSettings(true); setSidebarHovered(false) }}
-            onOpenGit={path => { handleOpenGit(path); setSidebarHovered(false) }}
+            onOpenSettings={() => { setSettingsTab('providers'); setShowSettings(true); closeSidebarOverlay() }}
+            onOpenGit={path => { handleOpenGit(path); closeSidebarOverlay() }}
             onReorder={handleReorderWorkspaces}
           />
-        </div>
+          </div>
+        </>
       )}
       <div className="app-body">
-        {!sidebarCollapsed && (
+        {!sidebarHidden && (
           <Sidebar
             collapsed={false}
             workspaces={workspaces}
@@ -1303,7 +1351,9 @@ export default function App() {
               projectPath={activePath}
               state={paneState}
               onChange={update => updatePane(activePaneKey, update)}
-              maximized={paneMaximized}
+              maximized={paneMaximized && !paneOverlay}
+              overlay={paneOverlay}
+              onClosePane={handleTogglePane}
               terminals={activePaneAgentId ? (terminalsBySession[activePaneAgentId] ?? []) : []}
               browserTabs={activePaneAgentId ? (browserTabsBySession[activePaneAgentId] ?? []) : []}
               tasks={tasksPanel}
@@ -1317,8 +1367,8 @@ export default function App() {
               onOpenBrowser={(agentId, tabId) => void openBrowserTab(agentId, tabId)}
               onRunCommand={activePaneAgentId ? (command: string) => void handleRunCommand(activePaneAgentId, command) : undefined}
               filesFocusToken={filesFocusSeq}
-              stripHost={paneStripInline ? undefined : paneStripHost}
-              onToggleMaximize={() => setPaneMaximized(v => !v)}
+              stripHost={paneStripInline || paneOverlay ? undefined : paneStripHost}
+              onToggleMaximize={paneOverlay ? undefined : () => setPaneMaximized(v => !v)}
             />
           )}
         </main>
@@ -1362,7 +1412,7 @@ export default function App() {
           dismissedUpdateRef.current = updateToast
           setUpdateToast(null)
         }}
-        layoutKey={`${paneOpen}:${paneMaximized}:${sidebarCollapsed}`}
+        layoutKey={`${paneOpen}:${paneMaximized}:${sidebarHidden}`}
       />
       {upToDateOpen && (
         <UpToDateDialog version={updateStatus?.type === 'up-to-date' ? updateStatus.currentVersion : undefined} onClose={() => setUpToDateOpen(false)} />
