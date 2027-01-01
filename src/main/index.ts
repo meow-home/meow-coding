@@ -965,8 +965,9 @@ export class MainApp {
   }
 
   /**
-   * Copies a session into a new, independent one with the same model and mode. The source keeps
-   * running, and neither its files nor its undo history, tasks or remote control are carried over.
+   * Copies a session into a new one, a child of the session it was forked from, with the same
+   * model and mode. The source keeps running, and neither its files nor its undo history, tasks
+   * or remote control are carried over.
    */
   async forkSession(agentId: string, throughMessageId?: string): Promise<ForkSessionResult> {
     const ws = this.findWorkspaceByAgent(agentId)
@@ -980,7 +981,8 @@ export class MainApp {
       ...(source.mode ? { mode: source.mode } : {}),
       ...(source.model ? { model: source.model } : {}),
       ...(source.accountId ? { accountId: source.accountId } : {}),
-      ...(source.variant ? { variant: source.variant } : {})
+      ...(source.variant ? { variant: source.variant } : {}),
+      parentAgentId: source.id
     })
     const agent = updated.agents[updated.agents.length - 1]
     try {

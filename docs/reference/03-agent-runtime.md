@@ -795,9 +795,11 @@ finishes.
 
 ### Forking a session
 
-`MainApp.forkSession(agentId, throughMessageId?)` adds a session with the source's name (`Name (fork)`,
-`Name (fork 2)`, …), cwd, model, account, variant and mode, then `MeowAgentManager.forkSession` copies the
-transcript through `SessionStore.fork`. The source is only read, so it may be running.
+`MainApp.forkSession(agentId, throughMessageId?)` adds a **child session** of the source
+(`parentAgentId: source.id`, so the sidebar nests it under the session it was forked from) with the source's
+name (`Name (fork)`, `Name (fork 2)`, …), cwd, model, account, variant and mode, then
+`MeowAgentManager.forkSession` copies the transcript through `SessionStore.fork`. The source is only read,
+so it may be running. Deleting the source deletes its forks with its sub-sessions.
 
 - Without a message id everything is copied, except the empty assistant message of a step whose tools are
   still running. With one, the copy ends at that message, and the todo list is the one of the last
@@ -806,9 +808,9 @@ transcript through `SessionStore.fork`. The source is only read, so it may be ru
   compaction, `forkHistory` rebuilds the prompt of that time: the last summary before the point (plus the
   request, if that turn was compacted halfway) and what followed it, or all messages when there was none.
 - Tool images are copied into the new session's folder, because deleting a session deletes its folder.
-- Not carried over: usage and cost (start at zero), undo history, sub-agent and task history, terminals, remote
-  control and the parent of a sub-session. Files on disk are shared and stay as they are.
-  `delegate_result` still answers only the session that delegated.
+- Not carried over: usage and cost (start at zero), undo history, sub-agent and task history, terminals and
+  remote control. Files on disk are shared and stay as they are. `delegate_result` still answers only the
+  session that delegated.
 - The feed needs the stored id of an answer it streamed: `assistant-stored` carries it, and the fork button
   appears only then.
 

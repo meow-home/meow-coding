@@ -33,7 +33,7 @@ export interface AgentConfig {
   /** OAuth connection account for account-scoped providers (e.g. codex). */
   accountId?: string
   background?: boolean
-  /** Parent session that spawned this one through delegation (a sub-session). */
+  /** Parent session: a session that spawned this one through delegation, or forked from it. */
   parentAgentId?: string
   /** The user switched on remote control for this session. Never copied to a sub-session. */
   remote?: boolean
@@ -48,7 +48,7 @@ export interface Workspace {
 export interface SessionMeta {
   id: string
   name: string
-  /** Set on a delegated sub-session; the sidebar nests it under its parent. */
+  /** Set on a child session (delegated or forked); the sidebar nests it under its parent. */
   parentAgentId?: string
   remote?: boolean
 }

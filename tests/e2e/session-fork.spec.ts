@@ -80,6 +80,10 @@ test('forks a chat from an answer and from the session menu', async () => {
       await first.getByRole('button', { name: 'Fork chat from here' }).click()
 
       await expect(window.locator('.title-bar-session-name')).toHaveText('Session 1 (fork)')
+      // The fork is a child session, nested under the session it was forked from.
+      const forkRow = window.locator('.session-row.sub-session', { hasText: 'Session 1 (fork)' })
+      await expect(forkRow).toHaveAttribute('title', 'Sub-session of Session 1')
+      await expect(window.locator('.session-row')).toHaveCount(2)
       await expect(pane.locator('.chat-msg')).toHaveText([/question one/, /answer 1/])
       await ask('question three', 'answer 3')
       expect(bodies[2]).toContain('question one')
