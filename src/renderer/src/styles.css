@@ -6838,7 +6838,11 @@ button.notice-text { cursor: pointer; }
   padding: 0.083333rem 0.5rem; border-radius: 1rem; white-space: nowrap; font-family: var(--font-ui);
   background: var(--tint-amber, rgba(234, 179, 8, 0.14)); color: var(--ink-amber, var(--yellow));
 }
-[data-theme^="bento"] .chat-footer-sync.ahead { color: var(--ink-amber); }
+[data-theme^="bento"] .chat-footer-sync.ahead {
+  padding: 0.083333rem 0.5rem; border-radius: 1rem; white-space: nowrap;
+  background: var(--tint-amber); color: var(--ink-amber);
+  font-family: var(--font-ui); font-weight: var(--fw-bold);
+}
 
 .chat-check .lucide { stroke-width: 3; }
 
